@@ -291,17 +291,18 @@ A modal for finding things and running actions, modeled on JetBrains' Search Eve
   - `+N` when other commands run in the background, and a chevron.
   - Next to it, ▶ Run, or for a live command ↻ Restart and ■ Stop.
   - With no commands, the button is labeled `Commands`.
+- **Look.** The toolbar capsule (`ui/SegmentGroup`, [Task window](task-window.md#toolbar)): the name part 13 / 500 with 9 px sides and a `--fg3` chevron, square glyph parts in `--fg2`, ▶ in `--green`, a 1 × 14 `--line` rule between parts. `+N` is a 16 px `--tint2` pill, 10.5 / 600 `--fg2`. A running command's dot is 7 px `--green` with a 3 px ring of `--green` at 18 %.
 - **Narrow toolbars** ([Task window](task-window.md)). The button shrinks to `compact` (state glyph, chevron and action; the name moves to the tooltip) below 620 px of toolbar width. It shrinks to `minimal` (state glyph and chevron only) near the toolbar-labels threshold (threshold + 160). There Run and Stop live in the menu and on `⌃⌘R` / `⌃⌘.`. Below that it moves into the toolbar's `…` overflow.
 - Run current command and Stop current command act on the current command of the open task. They do nothing while a dialog is open.
 
 <a id="commands-menu"></a>
 ### Commands menu
 
-- A `ui/Popover` with the header `Commands · <project>` and Esc ([Esc rule](appearance.md)).
-- **Rows.** State glyph, name, repo (or the project name), the line in monospace, a `:N` port chip or `exit N`, and a ▶/■ button. Clicking a row shows its console tab, or runs a command that has not been run yet.
-- Rows take `--tint` on hover and under `:has(:focus-visible)`, never `:focus-within`. A menu opened by a click therefore highlights only the hovered row, and a menu opened from the keyboard highlights the first row with its focus ring.
+- A `ui/Popover`, 420 wide, with the header `Commands` and the note `· <project>`, and Esc ([Esc rule](appearance.md)).
+- **Rows.** 44 high, radius 8, 10 px gaps: the state glyph in a 16 px box at the name's line, the name 13 with the repo (or the project name) in mono 10.5 `--fg3`, the line in mono 11 `--fg2`, a `:N` port chip (a 22 px `--accent-soft` pill, mono 11 / 500 `--accent`) or `exit N` (mono 11 `--red`), and a 26 px ▶/■ button (▶ `--green`, ■ `--fg2`). Clicking a row shows its console tab, or runs a command that has not been run yet.
+- Rows take `--hover` on hover and under `:has(:focus-visible)`, never `:focus-within`. A menu opened by a click therefore highlights only the hovered row, and a menu opened from the keyboard highlights the first row with its focus ring.
 - **Right-click** opens a native menu (`commands:menu`). Its set of items is fixed; items that do not apply are disabled: Run/Stop · Restart · Show in console · Open in browser · Edit… · Duplicate · Delete. Glyphs come from `commandMenuIcons`.
-- **Footer.** `New command…`. When the project has no commands: `No commands`, a `pnpm run dev` example and a primary `Add command…` button.
+- **Footer.** Over a half-pixel `--line`: `New command…` as a menu row with its shortcut 12 `--fg3`. When the project has no commands: `No commands`, a `pnpm run dev` example and a primary `Add command…` button.
 
 <a id="commands-search"></a>
 ### Commands in Search Everywhere

@@ -301,6 +301,8 @@ function AgentsPopup({
 		<dialog
 			ref={dialog}
 			className={s.popup}
+			// spec/tasks#live-agents: the popover's controls are S (24): Stop, «…», the confirmation, Retry and Stop all.
+			data-size="s"
 			aria-label={t(locale, 'Agents in work')}
 			onCancel={(event) => {
 				event.preventDefault();

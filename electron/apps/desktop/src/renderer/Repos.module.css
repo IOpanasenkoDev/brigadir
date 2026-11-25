@@ -4,9 +4,9 @@
 .line {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 5px;
 	min-width: 0;
-	height: 20px;
+	height: 18px;
 	font-size: var(--text-11);
 	color: var(--fg2);
 }
@@ -39,12 +39,21 @@
 	background: var(--pill, transparent);
 	transition: background-color var(--motion-fast) var(--motion-ease);
 }
+/* spec/task-window#repo-line: the repo chip starts 2 px before its mark; the name 500 --fg, the branch --fg2 after a --fg3 glyph. */
+.repoChip.repoChip {
+	margin-left: -2px;
+	padding: 0 6px 0 2px;
+}
 .chipName {
 	flex: none;
+	font-weight: 500;
 	color: var(--fg);
 }
-.branch {
+.repoChip > [data-glyph='sidebar-branch'] {
 	color: var(--fg3);
+}
+.branch {
+	color: var(--fg2);
 }
 .dot {
 	flex: none;

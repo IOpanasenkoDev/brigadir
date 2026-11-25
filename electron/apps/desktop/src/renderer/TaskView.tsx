@@ -3234,6 +3234,7 @@ export function TaskView({
 				<header
 					ref={toolbar}
 					className={styles.toolbar}
+					data-pill
 					data-labels={toolbarLabels === 'labels' && wideToolbar}
 					aria-label={t(locale, 'View')}>
 					<div className={styles.title}>
@@ -3297,7 +3298,7 @@ export function TaskView({
 						</span>
 					)}
 					<span className={styles.fixed} data-toolbar-fixed>
-						{/* 1 × 20 px rules round Search, between the task's buttons and the window's. */}
+						{/* 1 × 16 px rules round Search, between the task's buttons and the window's. */}
 						{((modules.commands && shownInToolbar('commands')) || shownInToolbar('agents')) && (
 							<span className={styles.rule} aria-hidden="true" />
 						)}

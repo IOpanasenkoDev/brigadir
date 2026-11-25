@@ -11,16 +11,23 @@
 	display: flex;
 	flex-direction: column;
 }
+/* spec/task-window#toolbar: 48 high on the window's colour, 4 px between controls, 18 px before the title and 10 after the last control, a
+   half-pixel --hair under it on the line of the sidebar strip's. A pill row (data-pill): pill buttons, round icon buttons. */
 .toolbar {
+	position: relative;
+	z-index: 6;
 	height: var(--strip-h);
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0 14px;
+	gap: 4px;
+	padding: 0 10px 0 18px;
 	background: var(--strip-bg);
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	-webkit-app-region: drag;
+	/* An icon button's dot (the amber one on «…») sits on the glyph's corner, ringed in the strip's colour. */
+	--dot-inset: 5px;
+	--dot-ring: var(--strip-bg);
 }
 .toolbar button {
 	-webkit-app-region: no-drag;
@@ -30,7 +37,8 @@
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
+	padding-right: 12px;
 }
 .title h1 {
 	overflow: hidden;
@@ -39,13 +47,15 @@
 	font-size: var(--text-13);
 	font-weight: 600;
 }
-/* spec/appearance#evolution-redesign: the second line is 11 px — the repo line of a task, «main tree · repo» of the main tree. */
+/* spec/appearance#evolution-redesign: the second line is 11 / 14 px — the repo line of a task, «main tree · repo» of the main tree. */
 .title > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--fg2);
 	font-size: var(--text-11);
+	line-height: 14px;
+	letter-spacing: 0.06px;
 }
 .separator {
 	width: 1px;
@@ -157,11 +167,24 @@
 	}
 }
 
+/* spec/task-window-workspace#two-columns: the Needs you band under the toolbar — 12 / 18 / 14 padding, cards 12 apart and at most 760 wide,
+   a half-pixel --hair under it. */
 .pending {
 	max-height: 280px;
 	overflow: auto;
 	flex: none;
-	border-bottom: 1px solid var(--sep);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 12px 18px 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+.pending > * {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 760px;
+	margin: 0;
 }
 
 .queuedReview {
@@ -399,14 +422,23 @@
 .fixed {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 4px;
 	flex: none;
 }
+/* 1 × 16 --line rules, 3 px off their neighbours. */
 .rule {
 	width: 1px;
-	height: 20px;
+	height: 16px;
 	flex: none;
-	background: var(--sep);
+	margin: 0 3px;
+	background: var(--line);
+}
+/* The capsules stand 4 px further from their neighbours: Agents after the command, Layout after Tools (inside the measured boxes). */
+.slot[data-toolbar-item='agents'] {
+	padding-left: 4px;
+}
+.fixed > [data-switches] {
+	margin-left: 4px;
 }
 /* spec/task-window-workspace#work-area: the bottom group under the chat (the work area hidden or beside it). */
 .underChat {
@@ -427,9 +459,10 @@
 :root:is([data-platform='win32'], [data-platform='linux']) .toolbar {
 	padding-right: calc(var(--os-controls-right) + 6px);
 }
-/* spec/task-window#toolbar: the toolbar's captions are 500 — the command's name and the agents' count. */
+/* spec/task-window#toolbar: the toolbar's captions are 500 — the command's name and the agents' and tools' counts. */
 .toolbar [data-quick-commands] > button,
-.toolbar [data-toolbar-item] > button {
+.toolbar [data-toolbar-item] > button,
+.toolbar [data-tools-button] {
 	font-weight: 500;
 }
 

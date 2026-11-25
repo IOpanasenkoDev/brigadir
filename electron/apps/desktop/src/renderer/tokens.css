@@ -68,6 +68,9 @@
 	--column-ink: #000000;
 	--column-rest: 0.5;
 	--column-hover: 0.85;
+	/* spec/task-window-workspace#layout-switch: in the toolbar capsule a column that is on is --fg strong, one that is off --fg3. */
+	--column-on: 0.86;
+	--column-off: 0.45;
 	/* spec/appearance#popover-shell: glass surfaces — the popover and toast glass, the composer island, glass strips and the toolbar
 	   capsule — and the lifts that go with them. Under «Reduce transparency» a surface takes its -solid value without blur. */
 	--pop: rgba(255, 255, 255, 0.88);
@@ -157,6 +160,8 @@
 	--column-ink: #ffffff;
 	--column-rest: 0.55;
 	--column-hover: 0.87;
+	--column-on: 0.9;
+	--column-off: 0.44;
 	--pop: rgba(48, 48, 50, 0.9);
 	--pop-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 18px 48px -12px rgba(0, 0, 0, 0.75);
 	--card-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 22px -8px rgba(0, 0, 0, 0.7);
@@ -423,6 +428,12 @@
 	--c-sw-h: var(--control-sw-h-xl);
 	--c-seg-r: var(--control-seg-r-xl);
 	--c-ghost-r: var(--control-r-xl);
+}
+/* spec/task-window#toolbar: a pill row — the task toolbar. Its controls take half their height as the radius (a 28 button is a
+   14-radius pill), and a ghost icon button is a circle. A size set inside the row resets the radius with its own scale. */
+[data-pill] {
+	--c-r: calc(var(--c-h) / 2);
+	--c-ghost-r: 50%;
 }
 /* Appearance: the colour set a solid, soft, ghost or outline control draws with. Soft and ghost text is the appearance's own colour;
    --ap-line is the appearance's own colour for an outline's text and 1 px edge (spec/tasks#archive-window). */

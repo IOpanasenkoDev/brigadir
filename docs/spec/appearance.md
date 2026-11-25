@@ -337,6 +337,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 - The row declares the size (`data-size` on the header, toolbar or footer). Controls in it set none. When a row grows (text became a field, a button appeared), all its controls follow.
 - `PopupClose` has no size of its own. In a row with `data-size` it takes the row's size (sheet header and Search Everywhere L 32, Archive and crew editor M 28). In a header with only a title it is S 24. The composer options menu header declares M.
 - The composer action row is M with Send M 28. A deliberate mixed row is marked `data-row-mixed` and its reason written in the spec.
+- A pill row (`data-pill`, the task toolbar) keeps its size and takes half the control height as the radius: 28 px pills, round ghost icon buttons. Its capsule (Commands, Layout) is the row's height + 2 round parts of the row's height − 2 ([Task window](task-window.md#toolbar)).
 - Text fields measure by their wrapper, not the inner `input`.
 
 <a id="one-look-one-component"></a>

@@ -25,7 +25,8 @@ Column geometry, the title strip and narrow-window rules are in [Task window](ta
 ### Tools button and menu
 
 The toolbar has one **Tools** button (`Task tools`). It is not a split button. It shows a glyph, the number of open
-tool tabs, an agent dot and `▾`. The menu is a shared `ui/Popover` menu (`ToolsMenu.tsx`):
+tool tabs (13 / 500), an agent dot (6 px `--accent` on the glyph's top-right, ringed in `--strip-bg`) and `▾`: a pill of
+the toolbar's pill row, open in `--accent-soft` / `--accent` like Agents and `…`. The menu is a shared `ui/Popover` menu (`ToolsMenu.tsx`):
 
 | Item | Key | Notes |
 |---|---|---|
@@ -169,18 +170,18 @@ under `ssh`, `sudo -s`, nested shells or `exec`.
 <a id="layout-switch"></a>
 ## Layout switch
 
-`Layout` is the last control in the toolbar (`LayoutSwitch.tsx`). In three columns it is a flat capsule of three
-independent on/off switches (`ui/Controls` `Switches`), **Chat**, **Work area** and **Panel**, followed by `▾`. Each
-switch toggles its own column. It does not switch between columns.
+`Layout` is the last control in the toolbar (`LayoutSwitch.tsx`). In three columns it is the toolbar capsule
+([Task window](task-window.md#toolbar)) of three independent on/off switches (`ui/Controls` `Switches`), **Chat**,
+**Work area** and **Panel**, followed by `▾`. Each switch toggles its own column. It does not switch between columns.
 
 | Rule | Behavior |
 |---|---|
-| Glyph | A window frame with two dividers. The switch's own column is filled when it is on. Only the fill shows the state, and the capsule is not raised |
-| Glyph color | One opaque color with opacity on the whole glyph (`#fff` · 0.55 dark, `#000` · 0.5 light; hover 0.87 / 0.85, as `--fg2` / `--fg`). The fill sits under the frame, and a column that is on takes over its adjacent dividers (no light seams) |
+| Glyph | A window frame with two dividers. The switch's own column is filled when it is on. The fill and the glyph's strength show the state; the switch itself has no on look |
+| Glyph color | One opaque color with opacity on the whole glyph (`--column-ink`). In the capsule a column that is on is `--column-on` (.86 light, .9 dark, as `--fg`), one that is off `--column-off` (.45 / .44, as `--fg3`). Elsewhere (menus) the glyph rests at .5 / .55 and takes .85 / .87 on hover. The fill sits under the frame, and a column that is on takes over its adjacent dividers (no light seams) |
 | Any column may go | Chat, work area and panel each turn off, and all three can be off together. With neither the chat nor the work area visible, the task shows its [empty state](#empty-state) |
-| Hidden work area | Its switch shows the number of its tabs. The number is amber when a tab has unsaved changes |
+| Hidden work area | Its switch shows the number of its tabs, 11 / 600 `--fg2` 2 px after the glyph (sides 7 / 8). The number is amber when a tab has unsaved changes |
 | Empty work area | Turning it on opens Tools instead ([below](#empty-work-area)) |
-| `▾` | 18 px wide, below the 24 px target size (marked `data-allow-small`) |
+| `▾` | 18 px wide, `--fg3`, below the 24 px target size (marked `data-allow-small`) |
 | Main tree | Only two switches, `Work area` and `Panel`. Both turn off |
 
 - **Shortcuts** (`View ▸ Layout`): `⌘1` Chat, `⌘2` Work area, `⌘3` Panel, then `Show all` and `Reset column widths`.
@@ -397,6 +398,8 @@ The main tree has no chat and ignores the setting.
 
 An agent request that arrives while a file is shown appears as a row above the document, the same one used when the
 chat is hidden: `Deny` · `Allow` · `Open chat`. `Open chat` also appears in three columns when the chat is hidden.
+The band under the toolbar has 12 / 18 / 14 px padding and a half-pixel `--hair` under it; its cards stand 12 px apart,
+at most 760 wide.
 
 <a id="two-columns-controls"></a>
 ### Controls in two columns

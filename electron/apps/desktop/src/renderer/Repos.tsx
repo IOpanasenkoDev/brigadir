@@ -939,6 +939,7 @@ function RepoChip({ scope }: { scope: RepoScope }) {
 					actions.trigger.current = node;
 				}}
 				data-repo-chip
+				className={styles.repoChip}
 				aria-haspopup={actions.picks ? 'dialog' : 'menu'}
 				aria-expanded={actions.picks ? actions.picking : actions.menuOpen}
 				aria-label={
@@ -979,6 +980,7 @@ function ReposButton() {
 				ref={anchor}
 				count
 				filled
+				pinned={open}
 				data-repos-button
 				aria-haspopup="dialog"
 				aria-expanded={open}

@@ -1,10 +1,11 @@
 import { Children, Fragment, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import c from './Controls.module.css';
 import s from './SegmentGroup.module.css';
 
 /**
- * spec/task-window#repo-line: a framed group of parts — the toolbar's command `start ▾ │ ▶`. A 1 px frame inside, the row's height
- * (rule 16), parts 2 px less; the outer parts keep the outer radius and meet with a straight edge. A 1 px rule between
- * parts hides next to a hovered, pressed or open part, so the hover never sits under a line.
+ * spec/task-window#toolbar: the toolbar's command `start ▾ │ ▶` — its parts in the shared capsule (`Controls` `.capsule`, the look of
+ * Layout's Switches too): the row's height + 2, pill parts of the row's height − 2. A 1 px rule between parts hides next to a hovered,
+ * pressed, open or focused part, so the hover never sits under a line.
  */
 export function SegmentGroup({
 	children,
@@ -15,7 +16,7 @@ export function SegmentGroup({
 }) {
 	const parts = Children.toArray(children).filter(Boolean);
 	return (
-		<div {...data} className={`${s.group} ${className}`}>
+		<div {...data} className={`${c.capsule} ${className}`}>
 			{parts.map((part, index) => (
 				<Fragment key={index}>
 					{index > 0 && <span className={s.rule} aria-hidden="true" />}

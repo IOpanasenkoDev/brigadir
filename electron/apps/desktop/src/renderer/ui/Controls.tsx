@@ -562,7 +562,7 @@ export function Switches({
 	return (
 		<div
 			ref={rootRef}
-			className={s.switches}
+			className={`${s.capsule} ${s.switches}`}
 			role="group"
 			aria-label={label}
 			data-size={size}

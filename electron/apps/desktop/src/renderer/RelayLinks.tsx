@@ -214,8 +214,8 @@ export function TaskLinksChip({
 					<HeaderChip
 						ref={more}
 						count
+						filled
 						pinned={hover.mode === 'pinned'}
-						className={styles.more}
 						data-relay-more
 						aria-haspopup="menu"
 						aria-expanded={hover.open}

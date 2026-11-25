@@ -466,10 +466,11 @@ function CommandsMenu({
 			open={open}
 			onClose={close}
 			anchor={anchor}
-			width={400}
+			width={420}
 			className={s.menu}
 			label={t(locale, 'Project commands')}
-			title={`${t(locale, 'Commands')} · ${project.name}`}
+			title={t(locale, 'Commands')}
+			note={`· ${project.name}`}
 			locale={locale}
 			initialFocus={(popover) => popover.querySelector<HTMLElement>('[data-command-row] button')}>
 			{rows.length ? (
@@ -500,6 +501,7 @@ function CommandsMenu({
 								<Button
 									size="s"
 									appearance="primary"
+									variant="soft"
 									className={s.port}
 									title={t(locale, 'Open in browser')}
 									onClick={() =>

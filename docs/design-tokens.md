@@ -290,6 +290,7 @@ identity.
 | `--introGlint` | `rgba(255,255,255,.7)` | the light over the helmet in the intro |
 | `--providerClaude` | `#d97757` | the Claude provider mark |
 | `--column-ink` / `--column-rest` / `--column-hover` | `#000000` / `0.5` / `0.85` light; `#ffffff` / `0.55` / `0.87` dark | Layout glyphs: one opaque colour with the glyph's opacity |
+| `--column-on` / `--column-off` | `0.86` / `0.45` light; `0.9` / `0.44` dark | Layout switches in the toolbar capsule: a column that is on (as `--fg`) and off (as `--fg3`) |
 | `--os-controls-right`, `--os-strip` | from the Window Controls Overlay; `--strip-h` | Windows and Linux only: room for the OS caption buttons |
 
 ## Motion

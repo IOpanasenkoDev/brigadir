@@ -141,8 +141,13 @@
 	min-height: 36px;
 	padding: 0 0 0 8px;
 }
+/* The note follows the name (canvas v4 «Commands · business», «Active agents 6»); it takes the room before Esc. */
 .header > .note {
-	flex: none;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	font-size: var(--text-12);
 	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
@@ -175,6 +180,9 @@
 	font-size: var(--text-12);
 	font-weight: 600;
 	color: var(--fg);
+}
+.header.header > h2:has(+ .note) {
+	flex: 0 1 auto;
 }
 
 /* ── Menu ─────────────────────────────────────────────────────────────────────────────────────────────── */

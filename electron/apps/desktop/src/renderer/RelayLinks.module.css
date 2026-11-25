@@ -25,7 +25,7 @@
 	color: var(--fg2);
 }
 
-/* spec/appearance#evolution-redesign: the relation in the task header's second line — ui/HeaderChip placed 4 px out to the
+/* spec/appearance#evolution-redesign: the relation in the task header's second line — ui/HeaderChip placed 3 px out to the
    left. It shrinks a thousand times faster than the repo chip, so its name truncates while the repo line stays whole;
    only a window too narrow for both lets the repo chip give way. */
 .dot {
@@ -34,7 +34,7 @@
 }
 .chip {
 	flex: 0 1000 auto;
-	margin-left: -4px;
+	margin-left: -3px;
 	overflow: hidden;
 }
 .chip > svg {
@@ -49,10 +49,8 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	font-weight: 500;
 	color: var(--fg);
-}
-.more {
-	margin-left: -4px;
 }
 .gone {
 	flex: none;

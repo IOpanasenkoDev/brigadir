@@ -203,6 +203,24 @@
 	min-width: var(--c-h);
 	padding: 0 calc(var(--c-px) - 4px);
 }
+/* spec/task-window#toolbar: in a pill row (`data-pill`, tokens.css) a ghost button with a caption (Agents, Tools) is --fg with 8 px sides and its
+   chevron --fg3; a glyph alone stays --fg2. Open, both take the selected accent-soft / accent above. */
+[data-pill]
+	.button[data-variant='ghost'][data-appearance='neutral']:is(
+		[data-shape='auto'],
+		:not(.iconButton)
+	):not([aria-expanded='true'], [popover] *) {
+	color: var(--fg);
+}
+[data-pill]
+	.button[data-variant='ghost']:is([data-shape='auto'], :not(.iconButton)):not([popover] *) {
+	padding: 0 8px;
+}
+[data-pill]
+	.button[data-variant='ghost']:not([aria-expanded='true'], [popover] *)
+	> svg[viewBox='0 0 10 10'] {
+	color: var(--fg3);
+}
 
 /* ── Split button: one capsule, the main action and a 24 px chevron (the least target, spec/appearance#control-scale) (or a square glyph) behind a 1 px line ──────────── */
 .split {
@@ -535,63 +553,93 @@
 	color: var(--fg2);
 }
 
-/* ── Switches (spec/task-window-workspace#layout-switch): Segments' capsule with independent on/off parts; the state is the glyph's own fill ──────────── */
-.switches {
+/* ── Capsule (spec/task-window#toolbar): the toolbar's raised frame round its parts — the command (ui/SegmentGroup) and Layout (Switches), one
+   look (rule 17). The row's height + 2 (30 at M), a pill on --cap with --cap-shadow and 2 px sides; the parts are pills of the row's height − 2
+   (26 at M), at least 30 wide: hover --segment-hover, pressed --segment-press and .96, open --segment-press, keyboard focus --ring-soft. ──────── */
+.capsule {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
-	gap: 2px;
 	flex: none;
-	height: var(--c-h);
+	min-width: 0;
+	height: calc(var(--c-h) + 2px);
 	box-sizing: border-box;
-	padding: 2px;
-	border-radius: calc(var(--c-seg-r) + 2px);
-	background: var(--tint);
+	padding: 0 2px;
+	border-radius: calc(var(--c-h) / 2 + 1px);
+	background: var(--cap);
+	box-shadow: var(--cap-shadow);
 	-webkit-app-region: no-drag;
 }
-.switches > button {
+.capsule > button {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	gap: 3px;
-	height: calc(var(--c-h) - 4px);
-	min-width: calc(var(--c-h) - 2px);
+	gap: var(--c-gap);
+	flex: none;
+	min-width: calc(var(--c-h) + 2px);
+	height: calc(var(--c-h) - 2px);
 	box-sizing: border-box;
-	padding: 0 5px;
+	padding: 0;
 	border: 0;
-	border-radius: var(--c-seg-r);
+	border-radius: calc(var(--c-h) / 2 - 1px);
 	background: transparent;
-	color: var(--fg2);
+	color: var(--fg);
+	font: inherit;
+	font-size: var(--c-fs);
+	white-space: nowrap;
+	outline: none;
 	-webkit-app-region: no-drag;
 	transition:
-		background-color var(--motion-fast) ease,
+		background-color var(--motion-fast) var(--motion-ease),
 		scale var(--motion-nudge) var(--motion-ease);
 }
-.switches > button:hover {
+.capsule > button:hover:not(:disabled) {
 	background: var(--segment-hover);
-	color: var(--fg);
 }
-.switches > button:active,
-.switches > button[aria-expanded='true'] {
+.capsule > button:active:not(:disabled),
+.capsule > button[aria-expanded='true'] {
 	background: var(--segment-press);
-	color: var(--fg);
 }
-.switches > button:active {
-	scale: 0.97;
+.capsule > button:active:not(:disabled) {
+	scale: 0.96;
 }
+.capsule > button:disabled {
+	opacity: var(--control-disabled);
+}
+.capsule > button:focus-visible {
+	z-index: 1;
+	box-shadow: var(--ring-soft);
+}
+
+/* ── Switches (spec/task-window-workspace#layout-switch): independent on/off parts in the capsule; the state is the glyph's own fill and
+   strength — a column that is on --fg (--column-on), one that is off --fg3 (--column-off). ──────────────────────────────────────────── */
+.switches > button > svg[data-column='true'] {
+	opacity: var(--column-on);
+}
+.switches > button[aria-checked='false'] > svg[data-column='true'] {
+	opacity: var(--column-off);
+}
+/* A hidden work area with its tab count: the glyph and the number, 8 / 7 px sides. */
+.switches > button:has(> .switchTail) {
+	gap: 4px;
+	padding: 0 8px 0 7px;
+}
+/* ▾: 18 wide, --fg3. */
 .switches > button[data-menu] {
 	min-width: 18px;
-	padding: 0 3px;
+	width: 18px;
+	color: var(--fg3);
+}
+.switchTail {
+	margin-left: -2px;
+	font-size: var(--text-11);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--fg2);
 }
 .switchTail [data-unsaved] {
 	color: var(--amber);
-}
-.switchTail {
-	font-size: var(--text-10);
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-	color: var(--fg);
 }
 
 /* ── Popup (dropdown): a raised button the height of its size (spec/appearance#fields) ─────────────────── */
@@ -1293,7 +1341,7 @@ label:hover > .choice:not(:checked):not(:disabled) {
 	}
 	.button:not(.split > *):active:not(:disabled, [aria-disabled='true']),
 	.split:has(> button:active:not(:disabled, [aria-disabled='true'])),
-	.switches > button:active {
+	.capsule > button:active {
 		scale: none;
 	}
 }
