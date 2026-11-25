@@ -53,7 +53,7 @@ The conversation hides the system scrollbar (`Rows scrollbar="hidden"`). Wheel, 
 <a id="turn-status-row"></a>
 ### Turn status row
 
-While a turn runs, the last row of the log is a status line, for example `⟳ Working · 34 s · pnpm install`. It uses the same `StatusIcon` (`working`) as the sidebar, followed by the state word, the elapsed time and the target. It sits where the turn footer will appear, with no background, in small secondary text.
+While a turn runs, the last row of the log is a status line, for example `⟳ Working · 34 s · pnpm install`. It uses the same `StatusIcon` (`working`) as the sidebar, followed by the state word, the elapsed time and the target. It sits where the turn footer will appear, with no background: 24 px, 12.5 `--fg2`, the spinner in accent in a 16 px slot, the word in `--fg`, the seconds 12 tabular and the target mono 11.5 in `--fg3`, `+N` a 20 px `--tint` capsule.
 
 - **When it shows.** From the click on Send (before the `turn.started` echo, `shownTurnStatus(records, submittedAt)`) until `turn.completed`, `session.failed` or `host.stopped`. It hides while the turn waits for the person: a pending permission, `ask_user` question, crew question, `create_task` proposal or crew plan. The card itself is the call to action. A queued prompt does not restart it. A CLI-transport task has its own status line instead.
 - **State word** (`core/turn-status.ts`, computed from the tail of the turn with no new events):
@@ -68,14 +68,14 @@ While a turn runs, the last row of the log is a status line, for example `⟳ Wo
 <a id="turn-footer"></a>
 ### Turn footer
 
-Each completed turn ends with a footer: `Done · 1 min 4 s` (or `Plan sent back` / `Interrupted` / `Error`), then `Copy response`, `Turn actions` (`…`), an optional background chip, and **changed-file chips** with `+N −M`.
+Each completed turn ends with a footer: the state glyph and `Done · 1 min 4 s` (or `Plan sent back` / `Interrupted` / `Error`) in 11.5 tabular `--fg3`, an optional background chip, and **changed-file chips** with `+N −M` (20 px `--tint` capsules, mono 11). `Copy response` and `Turn actions` (`…`) stand at the right end of the first line.
 
 - **`Plan sent back`** ends a turn whose plan for approval went back for revision — plan chat, `Plan further…`, `Send edits`, a plan review's findings or `Fix N` reject the request with its reject option and the agent ends the turn (`turn.completed` `cancelled`). It is the normal end of a planning turn: the `Turns` panel shows it with the done glyph, and the task's status after it is not `interrupted`. `Interrupted` stays for a turn the person stopped or that a host restart cut off.
 - Chips come from the turn's **snapshot checkpoints**, not from parsing tool calls (see [Diff and review](diff-and-review.md)). They are the real delta of the turn, including changes made through the terminal (`sed`, code generators). `activity:turn-changes` (`readTurnChanges`) returns at most 200 files plus `total`.
 - Clicking a chip opens the Changes panel and the diff on that file, limited to the turn's range.
 - The chip path is truncated **from the left**, with the file name in bold (`FilePath`), the same pattern as the diff file header and the sidebar repo section.
 - **Two lines at most.** The footer, including `Done · time`, the buttons and the chips, takes at most two lines. A measurement against the chat width (re-run on resize) decides how many chips fit. At the end of the second line an S button `Show all · N` (N = all changed files of the turn) takes the place of the last chip if it would otherwise wrap to a third line. Expanded, the footer shows every chip (up to 200) and `Show less`. When the turn changed more than 200 files, a `Show changes · N` button also shows; it opens the Changes panel on the turn's range. If everything fits in two lines there is no button. The expanded state is local to the footer and not saved.
-- On one line the chips stand on the right; once they wrap they follow the buttons.
+- The chips follow the state; the two buttons keep the right end of the first line, the chips wrap under.
 - The `…` menu (native) has `Copy response` and `Show changes`; `Show changes` is disabled when the turn has no range.
 - Copy failures and read failures are toasts; the footer only shows `Copied` for 2 s.
 
@@ -164,8 +164,8 @@ The UI names are kept apart (`Plan row`, `Plan card`). The plan row is fed **onl
 ### Plan row (agent checklist)
 
 - **One live plan per session.** Each `plan` carries all `entries` and replaces the previous one, so the row is updated in place instead of a new row being added.
-- **Collapsed by default, laid out like a tool row.** It shows a chevron, the plan glyph, `Plan`, `d/n` in monospace, then one segment per step: done steps in a secondary colour, the current step in accent, the rest in the separator colour. With more than 12 steps (`planSummary(...).segments === false`) the segments become one progress bar so the row does not grow. Next comes the current step's text, truncated. With no current step it shows the next pending step, and when every step is done it shows `done`.
-- **Expanding.** A click opens the list (`<details>`, like tool rows), indented 24 px. A completed step has the done glyph and struck-through text; the current step has the working glyph in accent with primary text; a pending step has an empty circle. Step icons are labelled `Done` / `Working` / `Queued`.
+- **Collapsed by default, laid out like a tool row.** It shows a chevron, the plan glyph, `Plan`, `d/n` in monospace, then one segment per step (12 × 4 px): done steps in `--fg3`, the current step in accent, the rest in `--tint2`. With more than 12 steps (`planSummary(...).segments === false`) the segments become one progress bar so the row does not grow. Next comes the current step's text, truncated. With no current step it shows the next pending step, and when every step is done it shows `done`.
+- **Expanding.** A click opens the list (`<details>`, like tool rows) on a `--hair` guide 16 px in, the steps 24 px in, 24 px tall, 12.5 px. A completed step has the done glyph and struck-through text; the current step has the working glyph in accent with primary text; a pending step has an empty circle. Step icons are labelled `Done` / `Working` / `Queued`.
 - **Whole plan on the spot.** When the checklist has a plan behind it, the row shows the S ghost accent button `Whole plan · N lines`. It is the same button as on the approval card. It opens a card under the row with the plan's Markdown and the same frame as the approval card, with `Collapse plan` at the bottom, and the button reads `Collapse plan` while the card is open. This is separate from the chevron: it never expands the steps. The open state lives with the task's other activity expansions. The plan behind the checklist (`checklistPlan(records, before)`) is the last plan for approval before the checklist (Claude: the `ExitPlanMode` text), else the last plan document the agent did not remove (Codex `plan_update`). With neither, there is no button.
 
 <a id="checklist-tools"></a>
@@ -195,7 +195,8 @@ A plan the agent writes in plan mode, so the person can read it, edit it and app
 1. **What counts.** A permission request with `tool.category === 'switch_mode'` (`isPlanApproval`). The plan text is the tool's text `content`, else the last plan document of the session before the request that was not removed (`planApprovalText`). `rawInput` (for example `planFilePath`) is never read. A `switch_mode` permission without any text stays an ordinary permission card.
 2. **Plan documents.** The transport declares `clientCapabilities.plan` and maps `plan_update` kind `markdown` → `plan.document {planId, text}`, kind `items` → `plan.changed {entries}` (the step checklist, as `plan`), and `plan_removed` → `plan.removed`. Kind `file` is not shown. While the agent writes a plan without a request, the transcript shows a `Plan · <agent> is writing…` card at the place of that `planId`'s first `plan.document`, updated in place.
 3. **Card.** It takes the request's place in the chat, at the width of the conversation column.
-   - Header: a "waiting for you" dot, the document glyph, `Plan for approval`, `<agent> is waiting for approval`, an `edited in the editor` badge when it applies, and `Open in editor` on the right.
+   - Frame: the log card (radius 14) with the amber ring of a card that waits (`--card-wait-shadow`) and an `--amber-soft` 44 px header.
+   - Header: the document glyph in amber, `Plan for approval`, `<agent> is waiting for approval`, `edited in the editor` in accent when it applies, and `Open in editor` on the right.
    - Body: the chat's Markdown renderer, folded to about 210 px with a fade, plus `Whole plan · N lines` / `Collapse plan`.
    - From the second revision on, a bar over the body switches `Changes · Plan` (see [Changes between revisions](#plan-revisions)).
    - Above the footer, the [plan review](reviews.md#plan-surfaces) line: the saved sources as chips and the review's state (reading, findings and gaps as links that expand the strip, passed).
@@ -311,17 +312,17 @@ A question is a **tool call**, not text in the turn. The agent calls the Brigadi
 
 | Part | Look |
 | --- | --- |
-| Card | Body `--card`; border `--amber` mixed 50 % with `--sep`; radius 10; no padding of its own. Content below the header has 14 px side and 12 px bottom insets, 10 px between blocks |
-| Header strip | `--amber-soft`, padding 7 × 14 px, bottom line `--amber` 28 %. It holds the glyph, `Question`, the `header` chip (`--tint`, text `--fg`, no border) and on the right `waiting <age>` (11 px, `--fg2`, shown after one minute) |
-| Question | Markdown, 13 px, weight 500 (see below) |
-| Options | **One list**: border `--sep`, radius 8, background `--content`; rows 8 × 10 px with no border of their own, separated by `--sep` lines. Hover is `--tint` over the whole row, description included; selected is `--accent-soft`. The last row's fill reaches the list border |
-| Radio / checkbox | Empty state: a 1.5 px `--fg2` ring with no fill. Option description: 11 px `--fg2` |
+| Card | Body `--card`; the amber ring of a waiting card (`--card-wait-shadow`: `--amber` 45 %, `--amber` itself with High Contrast); radius 14; no padding of its own. Content below the header has 14 px side insets, 10 px between blocks |
+| Header strip | `--amber-soft`, 44 px, padding 10 × 12 × 8 × 14, no line under it. It holds the glyph, `Question` (13 / 600), the `header` (12 `--fg2`) and on the right `waiting <age>` (11.5 `--amber`, shown after one minute) |
+| Question | Markdown, 13.5 / 20, weight 500 (see below) |
+| Options | **One list**: a 0.5 px `--line` frame, radius 10, no fill; rows 8 × 12 px, 13 / 18, separated by `--hair` lines. Hover is `--hover` over the whole row, description included; selected is `--accent-soft`. The last row's fill reaches the list border |
+| Radio / checkbox | Empty state: a 1.5 px `--fg2` ring with no fill. Option description: 12 / 17 `--fg2` |
 | Own answer | The last row of the list: a field with placeholder `Your answer…` (`--fg2`) and a radio or checkbox that is checked while the field has text |
-| Footer | Hint (11 px): `{key} to answer`, or `{n} selected` when several are chosen. `Skip` and `Submit answer` are 11 px buttons on `--tint` with no border, hover `--fg` 11 %. `Submit answer` stays the primary (`--accent-fill`) button at 45 % opacity until the answer is valid, never grey |
+| Footer | 48 px under a `--hair` line, padding 8 × 10 × 10 × 14. Hint (11.5 `--fg3`): `{key} to answer`, or `{n} selected` when several are chosen. `Skip` and `Submit answer` are 11 px buttons on `--tint` with no border, hover `--fg` 11 %. `Submit answer` stays the primary (`--accent-fill`) button at 45 % opacity until the answer is valid, never grey |
 
-- The amber lives only in the header strip and the border, so the "needs you" signal is where the eye looks, and text and controls sit on surfaces their tokens were chosen for. The **permission card** (strip with `Permission` and the tool and path, actions below) and the **crew question row** (strip with the question, then the escalated answer) belong to the same family.
+- The amber lives only in the header strip and the ring, so the "needs you" signal is where the eye looks, and text and controls sit on surfaces their tokens were chosen for. The **permission card** (strip with `Permission` and the tool and the path mono 11.5 `--fg2`, the agent's options right-aligned below) and the **crew question row** (strip with the question, then the escalated answer) belong to the same family.
 - **Markdown.** On desktop the question text renders with the chat's `MarkdownBlock` (`QuestionText`: code, bold, lists, links, code highlighting and task file links); `Question` takes a ready `body`, like `PermissionCard`, and falls back to plain text without one. The phone renders it with its card Markdown, in task questions and escalated worker questions. Blocks within one question are 6 px apart. Option labels and descriptions stay plain text.
-- **After resolution** the card collapses to the plain-text line `<question> · Resolved`. The `question.resolved` row shows the answer, `labels · text`, or `No answer`. One-line summaries (the resolved line, the sidebar activity, the crew question row) stay plain text.
+- **After resolution** the card collapses to the plain-text line `<question> · Resolved`, a 40 px strip in a 12 px `--line` frame, 12.5 `--fg2`. The `question.resolved` row shows the answer, `labels · text`, or `No answer`. One-line summaries (the resolved line, the sidebar activity, the crew question row) stay plain text.
 - On the phone the card uses touch sizes (52 px rows, 44 px buttons) and no key hint. A crew question on the phone has no `Skip`, because the worker waits for an answer.
 
 <a id="budget-card"></a>

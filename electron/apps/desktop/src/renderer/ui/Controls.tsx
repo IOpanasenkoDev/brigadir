@@ -1,4 +1,4 @@
-import { Glyph } from './Glyph';
+import { Glyph, type GlyphName } from './Glyph';
 import { ClearField } from './ClearField';
 import { usePresence } from './use-presence';
 import { motionTime } from './motion';
@@ -1368,12 +1368,15 @@ export function StatusIcon({
 	question = false,
 	signIn = false,
 	size = 16,
+	glyph,
 }: {
 	question?: boolean;
 	signIn?: boolean;
 	status: AgentTask['status'];
 	label: string;
 	size?: number;
+	/** spec/chat#tool-states: a finished tool call draws its ACP kind instead of the check; the status and label stay. */
+	glyph?: GlyphName;
 }) {
 	return (
 		<span
@@ -1386,7 +1389,8 @@ export function StatusIcon({
 			<Glyph
 				size={size}
 				name={
-					signIn && status === 'failed'
+					glyph ??
+					(signIn && status === 'failed'
 						? 'agent-key'
 						: status === 'rate-limited'
 							? 'agent-hourglass'
@@ -1406,7 +1410,7 @@ export function StatusIcon({
 													? 'agent-queued'
 													: status === 'completed'
 														? 'agent-completed'
-														: 'agent-idle'
+														: 'agent-idle')
 				}
 			/>
 		</span>

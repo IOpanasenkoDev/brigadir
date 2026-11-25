@@ -294,6 +294,7 @@ export function PlanApproval({
 			className={styles.card}
 			aria-label={t(locale, 'Plan for approval')}
 			data-plan-approval={request.id}
+			data-waiting
 			data-edited={edited || undefined}>
 			<header className={styles.head} data-size="m">
 				<span className={styles.wait} aria-hidden="true" />

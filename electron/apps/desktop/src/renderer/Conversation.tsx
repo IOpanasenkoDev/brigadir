@@ -108,7 +108,7 @@ import {
 } from './task-state';
 import { pasteKind, clipboardHasImage } from './composer-paste';
 import { applySessionEvent, mergeRecords, sessionReads } from './session-read';
-import { Glyph } from './ui/Glyph';
+import { Glyph, type GlyphName } from './ui/Glyph';
 import { Button, Chevron, IconButton, StatusIcon } from './ui/Controls';
 import { Question, PermissionCard } from './ui/SessionInputs';
 import {
@@ -185,6 +185,24 @@ const chatNavigation = [
 ] as const;
 /** spec/notifications-slack-notes-and-schedules#message-classes: what a failed session command was, for its own toast. */
 /** spec/tasks#move-to-worktree: the newest move of the task waits for the turn or runs. */
+/** spec/chat#tool-states: a finished call draws its ACP kind; a kind without a drawing keeps the check. */
+function toolKindGlyph(category: string | undefined): GlyphName | undefined {
+	return category === 'read'
+		? 'file'
+		: category === 'edit'
+			? 'edit'
+			: category === 'execute'
+				? 'console'
+				: category === 'search'
+					? 'search'
+					: category === 'delete'
+						? 'trash'
+						: category === 'fetch'
+							? 'globe'
+							: category === 'think'
+								? 'why'
+								: undefined;
+}
 function moveUnderWay(records: readonly { event: SessionEvent }[]) {
 	const last = records.findLast((record) => record.event.kind === 'workspace.move')?.event;
 	return last?.kind === 'workspace.move' && (last.state === 'waiting' || last.state === 'moving');
@@ -1080,7 +1098,8 @@ export function Conversation({
 		const pinned = key !== row.id,
 			toolDisclosure = disclosure(key, fallback),
 			head = toolHeadline(row.tool),
-			exit = row.tool.exitCode;
+			exit = row.tool.exitCode,
+			kindGlyph = row.tool.status === 'completed' ? toolKindGlyph(row.tool.category) : undefined;
 		// spec/chat#subagents: a `think` call of an older log (a subagent before subagent sessions) shows its prompt, not its raw input.
 		const prompt =
 			row.tool.category === 'think' && row.tool.input ? toolInputPrompt(row.tool.input) : null;
@@ -1115,6 +1134,7 @@ export function Conversation({
 										? 'Interrupted'
 										: 'Working'
 						)}
+						{...(kindGlyph ? { glyph: kindGlyph } : {})}
 					/>
 					{head.name && <strong>{head.name}</strong>}
 					{head.target && (

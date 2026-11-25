@@ -176,6 +176,106 @@
 	justify-content: flex-start;
 }
 
+/* spec/chat-turns-plans-and-questions#question-card, spec/appearance#evolution-redesign: on the desktop the waiting card is the log's
+   card — radius 14, an amber ring (--card-wait-shadow), a 44-px amber-soft head; the options a 10-px list in a --line frame;
+   the actions a 48-px foot under a hairline. */
+.question:not([data-touch]) {
+	padding: 0;
+	border: 0;
+	border-radius: 14px;
+	box-shadow: var(--card-wait-shadow);
+}
+.question:not([data-touch]) > header,
+.permission:not([data-touch]) > .permissionHead {
+	gap: 8px;
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 10px 12px 8px 14px;
+	border-bottom: 0;
+	font-size: var(--text-13);
+}
+.question:not([data-touch]) > header > svg {
+	flex: none;
+}
+.question:not([data-touch]) > header strong {
+	font-size: var(--text-13);
+	font-weight: 600;
+}
+.question:not([data-touch]) > header small {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--fg2);
+	font-size: var(--text-12);
+}
+.question:not([data-touch]) .waited {
+	color: var(--amber);
+	font-size: calc(11.5px * var(--ui-scale));
+	font-variant-numeric: tabular-nums;
+}
+.question:not([data-touch]) h3,
+.question:not([data-touch]) > .text {
+	margin-top: 2px;
+	font-size: calc(13.5px * var(--ui-scale));
+	font-weight: 500;
+	line-height: 20px;
+}
+.question:not([data-touch]) .options {
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	box-shadow: inset 0 0 0 0.5px var(--line);
+}
+.question:not([data-touch]) .questionOption {
+	align-items: flex-start;
+	gap: 10px;
+	padding: 8px 12px;
+	font-size: var(--text-13);
+	line-height: 18px;
+}
+.question:not([data-touch]) .questionOption + .questionOption {
+	border-top: 0;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.question:not([data-touch]) .questionOption:not([data-selected='true']):not(:has(:disabled)):hover {
+	background: var(--hover);
+}
+.question:not([data-touch]) .questionOption > input {
+	margin-top: 1px;
+}
+.question:not([data-touch]) .description {
+	font-size: var(--text-12);
+	line-height: 17px;
+}
+.question:not([data-touch]) > .actions {
+	min-height: 48px;
+	box-sizing: border-box;
+	margin: 2px 0 0;
+	padding: 8px 10px 10px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.question:not([data-touch]) .footHint {
+	color: var(--fg3);
+	font-size: calc(11.5px * var(--ui-scale));
+}
+.permission:not([data-touch]) > .permissionHead > span:not(.waited) {
+	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+}
+.permission:not([data-touch]) .actions {
+	justify-content: flex-end;
+}
+.permission:not([data-touch]) > .permissionHead + .actions {
+	margin-top: -10px;
+	box-shadow: none;
+}
+.question:not([data-touch]) pre {
+	border-radius: 10px;
+}
+
 /* spec/remote-access-and-mobile#phone-app: the same cards in the phone's scale. The band 9 × 14, the body
    12 × 14 × 14 with 12 between blocks, option rows of 52 on the whole width with a ring radio, 44 buttons sharing the row;
    the permission's path and the edit's first lines in the body, its actions one under another. */

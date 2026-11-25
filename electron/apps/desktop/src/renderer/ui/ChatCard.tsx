@@ -3,7 +3,7 @@ import { Glyph, type GlyphName } from './Glyph';
 import s from './ChatCard.module.css';
 /**
  * spec/appearance#one-look-one-component: a card in the log — a head with a glyph, a title and a muted hint, a body and a foot with a note and
- * actions. `waiting` adds the amber dot of a card that waits for the person (rule 17).
+ * actions. `waiting` rings the card in amber and tints its head: it waits for the person (rule 17).
  */
 export function ChatCard({
 	glyph,
@@ -26,7 +26,7 @@ export function ChatCard({
 		[key: `data-${string}`]: string | boolean | undefined;
 	}) {
 	return (
-		<section {...rest} className={s.card}>
+		<section {...rest} className={s.card} data-waiting={waiting || undefined}>
 			<header className={s.head}>
 				{waiting && <span className={s.wait} aria-hidden="true" />}
 				<Glyph name={glyph} size={14} />

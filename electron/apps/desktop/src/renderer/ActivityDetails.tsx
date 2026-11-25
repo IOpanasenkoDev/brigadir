@@ -275,8 +275,21 @@ export function TurnFooter({
 		<footer
 			ref={footer}
 			className={styles.turnFooter}
+			data-turn-state={turn.status}
 			aria-label={`${t(locale, 'Turn')} ${turn.number}`}>
 			<span>
+				<Glyph
+					name={
+						turn.status === 'failed'
+							? 'agent-failed'
+							: turn.status === 'interrupted'
+								? 'agent-stopped'
+								: turn.status === 'returned'
+									? 'undo'
+									: 'turn-done'
+					}
+					size={12}
+				/>
 				{t(
 					locale,
 					turn.status === 'interrupted'
