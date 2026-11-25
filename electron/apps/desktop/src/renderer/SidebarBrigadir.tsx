@@ -126,7 +126,7 @@ export function SidebarBrigadir({
 	);
 	return (
 		<>
-			<div className={styles.taskFilter} data-size="l">
+			<div className={styles.taskFilter} data-size="m">
 				<SearchField
 					className={styles.taskFilterField}
 					locale={locale}
