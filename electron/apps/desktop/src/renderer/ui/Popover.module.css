@@ -1,6 +1,6 @@
-/* spec/appearance#popover-shell: the one popover shell and menu (rule 17). Shell: card, 1 px --sep, radius 9, padding 5, shadow 0 10 30 — the
-   look of the composer's Send menu and the toolbar's «…», the most frequent among the old copies. Header: name 12/600
-   --fg and Esc, one row of the popover's size (rule 16). Active row: --accent-fill under --selfg (spec/appearance#accent). */
+/* spec/appearance#popover-shell: the one popover shell and menu (rule 17). Shell: glass --pop (blur 30, saturate 180 %), radius 12,
+   padding 6 (0 6 6 under a header), --pop-shadow with its half-pixel rim. Header 36: name 12/600 --fg, a --fg3 note and Esc, one row
+   of the popover's size (rule 16). Active row: --accent-fill under --selfg (spec/appearance#accent). */
 .popover {
 	position: fixed;
 	inset: auto;
@@ -9,15 +9,17 @@
 	min-width: 200px;
 	max-width: calc(100vw - 16px);
 	box-sizing: border-box;
-	padding: 5px;
+	padding: 6px;
 	display: flex;
 	flex-direction: column;
 	overflow: visible;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
+	border: 0;
+	border-radius: 12px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg);
-	box-shadow: var(--shadow-menu);
+	box-shadow: var(--pop-shadow);
 	text-align: left;
 	-webkit-app-region: no-drag;
 	outline: none;
@@ -39,6 +41,16 @@
 		opacity var(--motion-enter-time) var(--motion-ease),
 		translate var(--motion-enter-time) var(--motion-ease),
 		scale var(--motion-enter-time) var(--motion-ease);
+}
+.popover:has(> .header) {
+	padding-top: 0;
+}
+@media (prefers-reduced-transparency: reduce) {
+	.popover {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 .popover[data-side='top'] {
 	transform-origin: calc(var(--arrow-left) + 5px) bottom;
@@ -93,7 +105,7 @@
 	transition: none;
 	max-width: 100%;
 }
-/* The nub of a hover popover: on the edge facing the anchor, at its middle. */
+/* The nub of a hover popover: on the edge facing the anchor, at its middle — the popover's glass with its half-pixel rim. */
 .popover[data-arrow]::after {
 	content: '';
 	position: absolute;
@@ -101,24 +113,24 @@
 	width: 10px;
 	height: 10px;
 	transform: rotate(45deg);
-	background: var(--card);
+	background: var(--pop);
 }
 .popover[data-arrow][data-side='top']::after {
-	bottom: -6px;
-	border-right: 1px solid var(--sep);
-	border-bottom: 1px solid var(--sep);
+	bottom: -5px;
+	border-radius: 0 0 2px 0;
+	box-shadow: 0.5px 0.5px 0 var(--line);
 }
 .popover[data-arrow][data-side='bottom']::after {
-	top: -6px;
-	border-left: 1px solid var(--sep);
-	border-top: 1px solid var(--sep);
+	top: -5px;
+	border-radius: 2px 0 0 0;
+	box-shadow: -0.5px -0.5px 0 var(--line);
 }
 /* spec/sidebar#section-rail: beside the sections rail the nub is on the left edge, at the anchor's middle. */
 .popover[data-arrow][data-side='right']::after {
-	left: -6px;
+	left: -5px;
 	top: var(--arrow-top);
-	border-left: 1px solid var(--sep);
-	border-bottom: 1px solid var(--sep);
+	border-radius: 0 0 0 2px;
+	box-shadow: -0.5px 0.5px 0 var(--line);
 }
 
 .header {
@@ -126,12 +138,14 @@
 	align-items: center;
 	gap: 6px;
 	flex: none;
-	padding: 3px 3px 5px 8px;
+	min-height: 36px;
+	padding: 0 0 0 8px;
 }
 .header > .note {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
 .header > :not(h2, .note, button):first-child {
 	margin-right: auto;
@@ -167,7 +181,7 @@
 .items {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 0;
 	min-height: 0;
 	overflow: auto;
 	overscroll-behavior: contain;
@@ -175,14 +189,14 @@
 .item {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 9px;
 	width: 100%;
 	min-height: var(--c-h);
 	flex: none;
 	box-sizing: border-box;
 	padding: 0 8px;
 	border: 0;
-	border-radius: calc(var(--c-r) - 2px);
+	border-radius: calc(var(--c-r) - 1px);
 	background: transparent;
 	color: var(--fg);
 	font-size: var(--c-fs);
@@ -196,15 +210,19 @@
 }
 .tick {
 	display: inline-flex;
-	width: 11px;
+	justify-content: center;
+	width: 12px;
+	margin-right: -3px;
 	flex: none;
-	color: inherit;
+	color: var(--fg2);
 }
 .items:not(:has([aria-checked])) .tick {
 	display: none;
 }
 .icon {
 	display: inline-flex;
+	justify-content: center;
+	width: 16px;
 	flex: none;
 	color: var(--fg2);
 }
@@ -226,23 +244,25 @@
 .tail {
 	flex: none;
 	font-size: var(--text-11);
-	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .kbd {
 	flex: none;
 	font: inherit;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	letter-spacing: 0.4px;
+	color: var(--fg3);
 }
 .item:focus-visible {
 	outline: none;
 }
-.item[data-danger] {
+.item[data-danger],
+.item[data-danger] .icon {
 	color: var(--red);
 }
-.item:disabled {
+.item:disabled,
+.item:disabled :is(.icon, .tick, .tail, .kbd) {
 	color: var(--fg3);
 }
 /* Rule 15: the whole row lights, by the pointer or the keyboard (not both at once). */
@@ -252,9 +272,9 @@
 	background: var(--accent-fill);
 	color: var(--selfg);
 }
-.items:not([data-keyboard]) .item:not(:disabled):hover :is(.icon, .tail, .kbd, small),
-.item:not(:disabled):focus-visible :is(.icon, .tail, .kbd, small),
-.items[data-keyboard] .item:not(:disabled):focus :is(.icon, .tail, .kbd, small) {
+.items:not([data-keyboard]) .item:not(:disabled):hover :is(.tick, .icon, .tail, .kbd, small),
+.item:not(:disabled):focus-visible :is(.tick, .icon, .tail, .kbd, small),
+.items[data-keyboard] .item:not(:disabled):focus :is(.tick, .icon, .tail, .kbd, small) {
 	color: var(--selfg);
 }
 /* A status line among the rows (spec/remote-access-and-mobile#module-and-settings: «Connected via LAN» in the window chip's menu): the row's look, no action. */
@@ -267,23 +287,26 @@
 	color: var(--fg2);
 }
 .reason {
-	margin: 0 0 3px;
-	padding: 0 8px 0 27px;
+	margin: -4px 0 4px;
+	padding: 0 8px 0 33px;
 	font-size: var(--text-11);
 	line-height: 1.35;
-	color: var(--fg2);
+	color: var(--fg3);
 	white-space: normal;
 }
 .section {
-	padding: 7px 8px 3px;
-	font-size: var(--text-10);
+	display: flex;
+	align-items: center;
+	min-height: 24px;
+	padding: 0 8px;
+	font-size: var(--text-11);
 	font-weight: 600;
-	letter-spacing: 0.02em;
+	letter-spacing: 0.06px;
 	color: var(--fg3);
 }
 .separator {
-	height: 1px;
+	height: 0.5px;
 	flex: none;
-	margin: 4px;
-	background: var(--sep);
+	margin: 5px 8px;
+	background: var(--line);
 }

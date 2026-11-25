@@ -114,7 +114,7 @@ Classified as B, not S: the sign-in card in the chat log, browser page errors, `
 | Aspect | Rule |
 | --- | --- |
 | Place | Centered over the task's main area, zero layout pixels; 10 px above the highest `[data-toast-avoid]` of its column (composer dock with queue and status rows, review footer, quick task strip, the terminal of a CLI task); without them 30 px from the bottom. Outside a task (board, empty screen) the host in `App` `<main>` shows toasts at the bottom center, only while no task is visible. |
-| Look | Height ≥ 36, padding `6 6 6 12`, radius 9, `--card`, `1px --sep` ring, `--shadow`; glyph 14; text 12/16, up to two lines, max width 540; file names bold (`bold`). |
+| Look | Height ≥ 44, padding `9 8 9 14`, radius 14, the popover glass `--pop` (blur 30, saturate 180 %; solid `--card` under «Reduce transparency»), `--pop-shadow`; glyph 14; text 13/18, up to two lines, max width 540; file names bold (`bold`); the action is accent text 12.5. |
 | Kinds | success (`check-pass`, `--green`), info (`--accent`), warning (`--amber`), error (`--red`); glyphs `toast-success/info/warning/error`. Text is always `--fg`. Success/info `role="status"`, warning/error `role="alert"`; one region labelled `Notifications`. |
 | Close | Shared `ui/PopupClose` (Esc) on every toast. Esc closes the focused toast and returns focus to where it was. A toast never takes focus. |
 | Action | At most one (`Retry`, `Open`, …), shared `Button` size S, text `--accent-text` (lighter accent for contrast on dark). The toast leaves after its action runs. |

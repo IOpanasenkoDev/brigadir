@@ -1,12 +1,12 @@
-/* An option card: 9 12 padding, radius 8, a 1 px edge; hover — the segment hover; chosen — 1.5 px accent ring
-   on --sel; off — dimmed. The radio sits on the first line. */
+/* An option card: --tint, 10 12 padding, radius 10; hover — the --hover layer; chosen — --accent-soft; off — dimmed. The radio sits on the
+   first line. */
 .card {
 	display: flex;
 	gap: 10px;
 	align-items: flex-start;
-	padding: 9px 12px;
-	border-radius: 8px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	padding: 10px 12px;
+	border-radius: 10px;
+	background-color: var(--tint);
 	min-width: 0;
 	cursor: default;
 	transition:
@@ -14,11 +14,10 @@
 		box-shadow var(--motion-fast) ease-out;
 }
 .card:hover:not([data-disabled]) {
-	background: var(--segment-hover);
+	background-image: linear-gradient(var(--hover), var(--hover));
 }
 .card[data-checked] {
-	background: var(--sel);
-	box-shadow: inset 0 0 0 1.5px var(--accent);
+	background-color: var(--accent-soft);
 }
 .card[data-disabled] {
 	opacity: 0.5;
@@ -66,9 +65,9 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	min-height: 16px;
-	font-size: var(--text-12-5);
-	font-weight: 600;
+	min-height: 18px;
+	font-size: var(--text-13);
+	font-weight: 500;
 	color: var(--fg);
 }
 .copy b > svg {
@@ -86,5 +85,5 @@
 .copy small {
 	font-size: var(--text-11-5);
 	line-height: 16px;
-	color: var(--fg2);
+	color: var(--fg3);
 }

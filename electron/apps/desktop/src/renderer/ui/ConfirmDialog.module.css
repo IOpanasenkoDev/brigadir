@@ -1,21 +1,38 @@
-/* spec/git#main-tree-branches: the popover's shell (Popover.module.css) as a modal confirm — card, 1 px --sep, radius 9, padding 5. */
+/* spec/appearance#dialogs, spec/git#main-tree-branches: a popover's glass as a modal confirm — --pop, radius 14, --pop-shadow; a 44 header,
+   the body 0 16 10, a footer 12 14 14 under a hairline. */
 .dialog {
 	width: min(320px, calc(100vw - 48px));
 	inset: 150px auto auto 50%;
 	transform: translateX(-50%);
 	margin: 0;
 	box-sizing: border-box;
-	padding: 5px;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
+	padding: 0;
+	border: 0;
+	border-radius: 14px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg);
-	box-shadow: var(--shadow-menu);
+	box-shadow: var(--pop-shadow);
+}
+@media (prefers-reduced-transparency: reduce) {
+	.dialog {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+.dialog > header {
+	min-height: 44px;
+	padding: 8px 8px 6px 16px;
+	align-items: flex-start;
 }
 /* A confirm names its question in full: a long name wraps (canvas 17.2, «Delete all review comments?» with its sign). */
-.dialog h2 {
+.dialog.dialog > header > h2 {
+	padding-top: 4px;
 	white-space: normal;
-	line-height: 1.3;
+	font-size: var(--text-13);
+	line-height: 17px;
 }
 .dialog h2 > svg {
 	flex: none;
@@ -24,9 +41,9 @@
 	background: var(--modal-scrim);
 }
 .body {
-	padding: 0 8px 8px;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	padding: 0 16px 10px;
+	font-size: var(--text-13);
+	line-height: 18px;
 	color: var(--fg);
 }
 .body p {
@@ -40,15 +57,14 @@
 	font: var(--text-11) var(--mono-family);
 }
 .error {
-	margin: 0 8px 8px;
-	font-size: var(--text-11);
+	margin: 0 16px 10px;
+	font-size: var(--text-12);
 	color: var(--red);
 }
 .footer {
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
-	margin-top: 6px;
-	padding: 6px 3px 3px;
-	border-top: 1px solid var(--sep);
+	padding: 12px 14px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }

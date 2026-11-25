@@ -6,17 +6,24 @@
 	flex: none;
 	height: var(--c-h);
 	min-width: var(--c-h);
-	padding: 0 8px;
-	border-radius: var(--c-r);
+	padding: 0 6px;
+	/* One step tighter than the row's controls: 6 at S, 7 at M. */
+	border-radius: calc(var(--c-r) - 1px);
 	background-color: transparent;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	font-weight: 500;
+	color: var(--fg3);
 }
 [data-size] > .close {
 	--c-h: inherit;
 	--c-r: inherit;
 }
+[data-size]:not([data-size='s']) > .close {
+	padding: 0 8px;
+}
 .close:hover {
+	background-color: var(--tint);
+	background-image: none;
 	color: var(--fg);
 }
 /* spec/remote-access-and-mobile#phone-app: the phone's × — a 44 target, the tint circle 28 inside it; pressed darkens the circle, not the target. */

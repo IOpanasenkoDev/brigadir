@@ -440,7 +440,22 @@ export function Kit({ locale }: { locale: Locale }) {
 				</h2>
 				<Spec title={msg('Surfaces')}>
 					{() => (
-						<Swatches tokens={['win', 'sb', 'card', 'tb', 'field', 'term', 'sep', 'diffGutter']} />
+						<Swatches
+							tokens={[
+								'win',
+								'sb',
+								'card',
+								'pop',
+								'glass',
+								'glass-c',
+								'cap',
+								'bubble',
+								'field',
+								'term',
+								'sep',
+								'hunk',
+							]}
+						/>
 					)}
 				</Spec>
 				<Spec
@@ -486,12 +501,27 @@ export function Kit({ locale }: { locale: Locale }) {
 				<Spec
 					title={msg('Layers')}
 					note={msg('Hover and press lie over a fill, not in place of it.')}>
-					{() => <Swatches tokens={['tint', 'tint2', 'hover', 'segment-hover', 'segment-press']} />}
+					{() => (
+						<Swatches
+							tokens={[
+								'tint',
+								'tint2',
+								'hover',
+								'hair',
+								'line',
+								'line2',
+								'segment-on',
+								'solid-hover',
+							]}
+						/>
+					)}
 				</Spec>
 				<Spec title={msg('Diff')}>
 					{() => (
 						<div className={styles.swatches}>
-							<Swatches tokens={['diffAddedBg', 'diffRemovedBg']} />
+							<Swatches
+								tokens={['diffAddedBg', 'diffRemovedBg', 'diffAddedWord', 'diffRemovedWord']}
+							/>
 							<div className={styles.swatch}>
 								<span className={styles.tile} data-text style={{ color: 'var(--diffAddedFg)' }}>
 									+142
@@ -536,15 +566,15 @@ export function Kit({ locale }: { locale: Locale }) {
 				<Spec title={msg('Shadow and scrim')}>
 					{() => (
 						<div className={styles.row}>
-							<Sample caption="0 10 30 · shadow-menu">
+							<Sample caption="pop-shadow · shadow-menu">
 								<PopoverFrame label={msg('Popover')} locale={locale} width={160}>
-									<p className={styles.caption}>10 · 9 px</p>
+									<p className={styles.caption}>10 · 12 px</p>
 								</PopoverFrame>
 							</Sample>
 							{(
 								[
-									['modal', '0 16 48 · shadow-modal'],
-									['float', '0 8 24 · shadow-float'],
+									['modal', 'pop-shadow · shadow-modal'],
+									['float', 'pop-shadow · shadow-float'],
 								] as const
 							).map(([level, caption]) => (
 								<Sample key={level} caption={caption}>
@@ -641,7 +671,7 @@ export function Kit({ locale }: { locale: Locale }) {
 				<Spec title={msg('Radii')}>
 					{() => (
 						<div className={styles.radii}>
-							{[3, 4, 5, 6, 7, 8, 9, 10, 11].map((radius) => (
+							{[4, 5, 6, 7, 8, 9, 10, 12, 14].map((radius) => (
 								<span key={radius}>
 									<i style={{ borderRadius: radius }} />
 									{radius}
@@ -862,7 +892,7 @@ export function Kit({ locale }: { locale: Locale }) {
 				</Spec>
 				<Spec
 					title={msg('Popup')}
-					note={msg('A tint fill without a border; open and focused — a 2 px accent ring inside.')}>
+					note={msg('A raised seg-on button; open and focused — a soft accent ring around it.')}>
 					{() => {
 						const popup = (props: { disabled?: boolean } = {}) => (
 							<Popup
@@ -1074,7 +1104,7 @@ export function Kit({ locale }: { locale: Locale }) {
 				<Spec
 					title={msg('Segments')}
 					note={msg(
-						'A tint track with 2 px inside; the chosen one is the card with a shadow. Arrows, Home and End move it.'
+						'A tint track with 2 px inside; the chosen one is seg-on with its shadow. Arrows, Home and End move it.'
 					)}>
 					{() => (
 						<div className={styles.row}>
@@ -1330,7 +1360,7 @@ export function Kit({ locale }: { locale: Locale }) {
 						</div>
 					)}
 				</Spec>
-				<Spec title={msg('States and badges')} note="StatusIcon 16 · Badge 16 · Tag 9">
+				<Spec title={msg('States and badges')} note="StatusIcon 16 · Badge 20 · Tag 16">
 					{() => (
 						<div className={styles.row}>
 							<Sample
@@ -1371,8 +1401,12 @@ export function Kit({ locale }: { locale: Locale }) {
 						'One shell for every popover on a button; Esc first, focus goes back to the anchor.'
 					)}>
 					{() => (
-						<Sample caption="card · 1 px sep · 9 · 5 · 0 10 30">
-							<PopoverFrame label={`${msg('Repo actions')} · business`} locale={locale} width={220}>
+						<Sample caption="pop · 12 · 0 6 6 · pop-shadow">
+							<PopoverFrame
+								label={msg('Repo actions')}
+								note="· business"
+								locale={locale}
+								width={220}>
 								<MenuList label={msg('Repo actions')}>
 									<MenuItem
 										icon={<Glyph name="git-pull" size={14} />}
@@ -1423,7 +1457,7 @@ export function Kit({ locale }: { locale: Locale }) {
 				</Spec>
 				<Spec
 					title={msg('Checks and shortcuts')}
-					note={msg('A 14 fg2 glyph, a count, an 11 fg2 shortcut.')}>
+					note={msg('A 16 fg2 glyph, a count, a 12 fg3 shortcut.')}>
 					{() => (
 						<div className={styles.row}>
 							<Sample caption={msg('Rest')}>{layoutMenu(false)}</Sample>
@@ -1596,12 +1630,12 @@ export function Kit({ locale }: { locale: Locale }) {
 						<div className={styles.row}>
 							<Sample caption={msg('Below the anchor')}>
 								<PopoverFrame label={msg('Popover')} locale={locale} width={200} arrow="top">
-									<p className={styles.caption}>10 · 9 px</p>
+									<p className={styles.caption}>10 · 12 px</p>
 								</PopoverFrame>
 							</Sample>
 							<Sample caption={msg('Above the anchor')}>
 								<PopoverFrame label={msg('Popover')} locale={locale} width={200} arrow="bottom">
-									<p className={styles.caption}>10 · 9 px</p>
+									<p className={styles.caption}>10 · 12 px</p>
 								</PopoverFrame>
 							</Sample>
 						</div>
@@ -1610,7 +1644,7 @@ export function Kit({ locale }: { locale: Locale }) {
 				<Spec
 					title={msg('Confirmation')}
 					note={msg(
-						'The popover shell as a modal, 320 wide; focus on Cancel; an M footer. A failed action shows a red line; a running one turns both buttons off.'
+						'The popover glass as a modal, 320 wide, radius 14; focus on Cancel; an M footer. A failed action shows a red line; a running one turns both buttons off.'
 					)}>
 					{(palette) => (
 						<div className={styles.row}>
@@ -1630,7 +1664,9 @@ export function Kit({ locale }: { locale: Locale }) {
 				</Spec>
 				<Spec
 					title={msg('Modal')}
-					note={msg('Radius 11, a 14 / 600 header with Esc, a 12 / 1.45 body, a tint footer.')}>
+					note={msg(
+						'Radius 14, a 48 header 14 / 600 with Esc, a 13 / 18 body, a footer under a hairline; pop-shadow.'
+					)}>
 					{(palette) => (
 						<Button onClick={() => palette === 'light' && setDialog('modal')}>{msg('Open')}</Button>
 					)}
@@ -1638,11 +1674,11 @@ export function Kit({ locale }: { locale: Locale }) {
 				<Spec
 					title={msg('Sheet and container card')}
 					note={msg(
-						'The real ModalDialog (radius 11, a tint footer) and ListCard (radius 9, rows under a hairline).'
+						'The real ModalDialog (radius 14) and ListCard (a tint card, radius 10, rows apart by a line).'
 					)}>
 					{(palette) => (
 						<div className={styles.row}>
-							<Sample caption="ModalDialog · 0 16 48">
+							<Sample caption="ModalDialog · 14 · pop-shadow">
 								<Button data-kit-sheet onClick={() => palette === 'light' && setDialog('sheet')}>
 									{msg('Open')}
 								</Button>

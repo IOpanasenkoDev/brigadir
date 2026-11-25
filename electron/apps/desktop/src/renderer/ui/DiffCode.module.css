@@ -43,10 +43,10 @@
 	padding-right: 12px;
 }
 .code[data-kind='added'] [data-changed='true'] {
-	background: color-mix(in srgb, var(--green) 24%, transparent);
+	background: var(--diffAddedWord);
 }
 .code[data-kind='removed'] [data-changed='true'] {
-	background: color-mix(in srgb, var(--red) 24%, transparent);
+	background: var(--diffRemovedWord);
 }
 .ending {
 	color: var(--fg2);

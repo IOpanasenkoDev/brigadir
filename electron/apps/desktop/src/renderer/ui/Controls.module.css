@@ -55,6 +55,13 @@
 	color: var(--ap-fg, var(--selfg));
 	font-weight: var(--c-fw-solid, 500);
 }
+.button[data-variant='solid']:hover:not(:disabled) {
+	background-image: linear-gradient(var(--solid-hover), var(--solid-hover));
+}
+/* spec/appearance#appearance-variants: a soft accent, amber or red button carries its colour at 500, as solid; neutral stays 400. */
+.button[data-variant='soft']:not([data-appearance='neutral']) {
+	font-weight: var(--c-fw-solid, 500);
+}
 .button[data-variant='ghost'] {
 	background-color: transparent;
 	color: var(--ap-text, var(--fg));
@@ -78,7 +85,13 @@
 .button[data-variant='outline'] {
 	background-color: transparent;
 	color: var(--ap-line, var(--fg2));
+	font-weight: var(--c-fw-solid, 500);
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ap-line, var(--fg2)) 45%, transparent);
+}
+/* A neutral outline is --fg on the radio's --line2 edge. */
+.button[data-variant='outline'][data-appearance='neutral'] {
+	color: var(--fg);
+	box-shadow: inset 0 0 0 1px var(--line2);
 }
 .button[data-variant='outline']:hover:not(:disabled),
 .button[data-variant='outline']:active:not(:disabled) {
@@ -142,6 +155,10 @@
 	width: var(--c-h);
 	padding: 0;
 }
+/* spec/appearance#control-scale: a ghost icon button S is a circle; from M up the size radius. */
+.iconButton[data-variant='ghost']:not([data-shape='auto']) {
+	border-radius: var(--c-ghost-r);
+}
 /* spec/sidebar#status-filter: a dot over the glyph's top-right corner, ringed in the surface so it reads apart from the glyph. */
 .iconButton[data-dot] {
 	position: relative;
@@ -198,18 +215,23 @@
 	border-top-right-radius: 0;
 	border-bottom-right-radius: 0;
 }
+.split > .splitMain {
+	padding-right: calc(var(--c-px) - 2px);
+}
+/* The chevron part: 26 at M, never under the 24 target. */
 .split > .splitSecond {
-	width: auto;
-	padding: 0 7px;
+	width: max(var(--control-min-target), calc(var(--c-h) - 2px));
+	padding: 0;
 	border-top-left-radius: 0;
 	border-bottom-left-radius: 0;
-	box-shadow: inset 1px 0 0 var(--sep);
+	box-shadow: inset 1px 0 0 var(--line);
 }
 .split > .splitSecond[data-variant='solid'] {
-	box-shadow: inset 1px 0 0 color-mix(in srgb, var(--ap-fg, #fff) 28%, transparent);
+	box-shadow: inset 1px 0 0 color-mix(in srgb, var(--ap-fg, var(--selfg)) 30%, transparent);
 }
 .split > .splitSecond[data-content] {
 	/* The agent part is quieter than the action — 11.5 px, --fg2, 6 px sides. */
+	width: auto;
 	padding: 0 6px;
 	font-size: 11.5px;
 	color: var(--fg2);
@@ -248,6 +270,10 @@
 .split:hover > button:not(:disabled),
 .split > button:focus-visible {
 	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+}
+.split:hover > button[data-variant='solid']:not(:disabled),
+.split > button[data-variant='solid']:focus-visible {
+	background-image: linear-gradient(var(--solid-hover), var(--solid-hover));
 }
 .split:has(> button:active:not(:disabled)) > button:not(:disabled) {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));
@@ -289,8 +315,8 @@
 	width: var(--c-sw-w);
 	height: var(--c-sw-h);
 	border-radius: 999px;
-	background: var(--tint);
-	box-shadow: inset 0 0 0 1px var(--sep);
+	background: var(--tint2);
+	box-shadow: inset 0 0 0 0.5px var(--line);
 	transition: background-color var(--motion-fast) ease;
 }
 .track::after {
@@ -301,7 +327,8 @@
 	width: calc(var(--c-sw-h) - 4px);
 	height: calc(var(--c-sw-h) - 4px);
 	border-radius: 50%;
-	background: var(--fg3);
+	background: var(--knob);
+	box-shadow: var(--knob-shadow);
 	transition:
 		transform var(--motion-travel) var(--motion-ease-move),
 		background-color var(--motion-fast) ease;
@@ -321,7 +348,7 @@
 .segments {
 	display: inline-flex;
 	padding: 2px;
-	border-radius: var(--c-r);
+	border-radius: calc(var(--c-seg-r) + 2px);
 	background: var(--tint);
 	flex: none;
 	height: var(--c-h);
@@ -374,6 +401,7 @@
 .segments button[aria-selected='true'] {
 	background: var(--segment-on);
 	color: var(--fg);
+	font-weight: 500;
 	box-shadow: var(--segment-on-shadow);
 }
 .segments[data-tabs='true'] {
@@ -517,7 +545,7 @@
 	height: var(--c-h);
 	box-sizing: border-box;
 	padding: 2px;
-	border-radius: var(--c-r);
+	border-radius: calc(var(--c-seg-r) + 2px);
 	background: var(--tint);
 	-webkit-app-region: no-drag;
 }
@@ -566,7 +594,7 @@
 	color: var(--fg);
 }
 
-/* ── Popup (dropdown): a field the height of its size ─────────────────────────────────────────────────── */
+/* ── Popup (dropdown): a raised button the height of its size (spec/appearance#fields) ─────────────────── */
 .popupRoot {
 	position: relative;
 	min-width: 170px;
@@ -577,10 +605,11 @@
 	gap: var(--c-gap);
 	height: var(--c-h);
 	width: 100%;
-	padding: 0 var(--c-px);
+	padding: 0 max(7px, calc(var(--c-px) - 6px)) 0 max(9px, calc(var(--c-px) - 4px));
 	border: 0;
 	border-radius: var(--c-r);
-	background: var(--tint);
+	background: var(--segment-on);
+	box-shadow: var(--segment-on-shadow);
 	font-size: var(--c-fs);
 	color: var(--fg);
 }
@@ -593,7 +622,7 @@
 	min-width: 0;
 }
 .popup > svg {
-	color: var(--fg2);
+	color: var(--fg3);
 	flex: none;
 }
 /* A field's leading glyph (the Helper agent's provider) is --fg2 like its chevron. */
@@ -610,37 +639,38 @@
 	text-overflow: ellipsis;
 }
 .popup[aria-expanded='true'] {
-	background: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow: var(--segment-on-shadow), var(--ring-soft);
 	background-image: none;
 }
 .popup:focus-visible {
 	outline: none;
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow: var(--segment-on-shadow), var(--ring-soft);
 }
 .popupRoot[data-chip='true'] {
 	min-width: 0;
 	max-width: 220px;
 }
-/* spec/crew#activity: a chip is a --tint pill as wide as its value, glyph and name 5 px apart;
-   hover --tint2, open --sel without the field's ring. */
+/* spec/crew#activity: a chip is a pill without a fill, as wide as its value, glyph and name 5 px apart;
+   hover --hover, open --tint2, no ring. */
 .popupRoot[data-chip='true'] .popup {
 	gap: 5px;
 	padding: 0 8px;
-	background: var(--tint);
+	border-radius: calc(var(--c-h) / 2);
+	background: transparent;
+	box-shadow: none;
 	color: var(--fg);
 	transition: background-color var(--motion-fast) ease;
 }
 .popupRoot[data-chip='true'] .popup:not(:disabled):hover {
-	background-color: var(--tint2);
+	background-color: var(--hover);
 	background-image: none;
 }
 .popupRoot[data-chip='true'] .popup[aria-expanded='true'] {
-	background: var(--sel);
+	background: var(--tint2);
 	box-shadow: none;
 }
 .popupRoot[data-chip='true'] .popup:focus-visible {
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow: var(--ring-soft);
 }
 .popupRoot[data-chip='true'] .popup > span {
 	gap: 5px;
@@ -655,15 +685,28 @@
 .popupRoot[data-ghost='true'] {
 	min-width: 0;
 }
+/* A ghost popup: no fill of its own; hover --hover, open the accent's soft fill under --accent. */
 .popupRoot[data-ghost='true'] .popup {
 	background: transparent;
+	box-shadow: none;
 	transition: background-color var(--motion-fast) ease;
 }
-.popupRoot[data-ghost='true'] .popup:not(:disabled):hover,
+.popupRoot[data-ghost='true'] .popup:not(:disabled):hover {
+	background: var(--hover);
+	background-image: none;
+}
 .popupRoot[data-ghost='true'] .popup[aria-expanded='true'] {
-	background: var(--tint);
+	background: var(--accent-soft);
 	background-image: none;
 	box-shadow: none;
+	color: var(--accent);
+}
+.popupRoot[data-ghost='true'] .popup[aria-expanded='true'] > svg,
+.popupRoot[data-ghost='true'] .popup[aria-expanded='true'] > span > svg {
+	color: inherit;
+}
+.popupRoot[data-ghost='true'] .popup:focus-visible {
+	box-shadow: var(--ring-soft);
 }
 /* spec/pull-requests-and-ci#ci-segment: a filter trigger as wide as its text; the ✓ of the chosen option stays in its list, the
    trigger keeps the tint and the common hover layer. */
@@ -676,14 +719,11 @@
 .popupRoot[data-fit='true'] .popup > span {
 	flex: none;
 }
-.popupRoot[data-marks='true']:not([data-fit]):not([data-chip='true'])
-	.popup:not(:disabled):not([aria-expanded='true']):hover {
-	background: color-mix(in srgb, var(--field), var(--fg) 6%);
-}
+/* The hover of a raised popup is the --hover layer over --segment-on (the global button rule). */
 
 /* ── Menu of a Popup ──────────────────────────────────────────────────────────────────────────────────── */
-/* spec/appearance#component-details (rule 17): one menu look — the ui/Popover shell's metrics: radius 9, padding 5, a row 0 8 with the
-   radius r − 2, the menus' shadow. */
+/* spec/appearance#component-details (rule 17): one menu look — the ui/Popover shell's: glass --pop, radius 12, padding 6, --pop-shadow;
+   a row 0 8 with the radius r − 1. */
 .menu {
 	position: absolute;
 	z-index: 10;
@@ -691,24 +731,33 @@
 	left: 0;
 	/* spec/settings-modules-and-onboarding#settings-window: never narrower than its trigger, so a 240 field (Settings, `wide`) never opens a 200 list. */
 	min-width: max(200px, 100%);
-	background: var(--card);
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	padding: 5px;
-	box-shadow: var(--shadow-menu);
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	border: 0;
+	border-radius: 12px;
+	padding: 6px;
+	box-shadow: var(--pop-shadow);
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 0;
 	outline: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+	.menu {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 .menu > div,
 .menu > [role='listbox'] > div {
 	display: flex;
 	align-items: center;
-	gap: var(--c-gap);
+	gap: 9px;
 	min-height: var(--c-h);
 	padding: 0 8px;
-	border-radius: calc(var(--c-r) - 2px);
+	border-radius: calc(var(--c-r) - 1px);
 	font-size: var(--c-fs);
 	white-space: nowrap;
 }
@@ -773,19 +822,30 @@
 .menu > [role='listbox'] {
 	display: contents;
 }
+/* A search field on top of a long list: a --tint field 30 high, radius 7, that stays while the list scrolls under it. */
 .menuSearch {
 	position: sticky;
-	top: -5px;
+	top: -6px;
 	z-index: 1;
+	isolation: isolate;
 	display: flex;
 	align-items: center;
-	gap: var(--c-gap);
-	margin: -5px -5px 3px;
-	padding: 0 13px;
-	min-height: var(--c-h);
-	border-bottom: 1px solid var(--sep);
-	background: var(--card);
-	color: var(--fg2);
+	gap: 6px;
+	margin: -6px -6px 4px;
+	padding: 6px 16px 0;
+	min-height: 36px;
+	background: var(--glass-c-solid);
+	border-radius: 12px 12px 0 0;
+	color: var(--fg3);
+	font-size: var(--text-12-5);
+}
+.menuSearch::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 6px 8px 0;
+	border-radius: 7px;
+	background: var(--tint);
 }
 .menuSearch input {
 	flex: 1;
@@ -835,11 +895,12 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	min-height: 0;
-	padding: 5px 8px 3px;
+	min-height: 24px;
+	padding: 0 8px;
 	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
+	letter-spacing: 0.06px;
+	color: var(--fg3);
 	border-radius: 0;
 }
 .menu > .menuHead > svg,
@@ -862,13 +923,17 @@
 .menu > .menuSep,
 .menu > [role='listbox'] > .menuSep {
 	flex: none;
-	height: 1px;
-	margin: 4px 6px;
-	background: var(--sep);
+	height: 0.5px;
+	min-height: 0;
+	margin: 5px 8px;
+	padding: 0;
+	background: var(--line);
 }
 /* spec/composer-steering-queue-and-ghost#ghost-headless: Settings popups — ✓ on the chosen option in its own column. */
 .mark {
-	width: 10px;
+	width: 12px;
+	margin-right: -3px;
+	color: var(--fg2);
 	flex: none;
 	display: flex;
 	align-items: center;
@@ -880,12 +945,12 @@
 	padding: 2px 0;
 }
 .optionDescription {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	color: var(--fg2);
 }
-[role='option'][data-active='true'] .optionDescription {
+[role='option'][data-active='true'] .optionDescription,
+[role='option'][data-active='true'] .mark {
 	color: inherit;
-	opacity: 0.75;
 }
 /* spec/pull-requests-and-ci#from-into: a label that gives way — a git ref is mono 11.5 and loses its middle first (BranchName). */
 .optionLabel {
@@ -902,12 +967,11 @@
 	flex: none;
 	margin-left: auto;
 	padding-left: 12px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 [role='option'][data-active='true'] .optionTail {
 	color: inherit;
-	opacity: 0.7;
 }
 /* spec/task-window-workspace#tool-tab-look, the device picker: a running option — a green dot on its icon's bottom-right. */
 .optionLive {
@@ -998,32 +1062,39 @@
 	background-color: color-mix(in srgb, var(--selfg) 22%, transparent);
 }
 
-/* ── Stepper ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* ── Stepper: the value in its own --tint field, then − and + (24 each) in one --tint capsule, 6 apart ───── */
 .stepper {
-	composes: frame from './Input.module.css';
 	height: var(--c-h);
 	display: inline-flex;
 	align-items: stretch;
-	border-radius: var(--c-r);
-	overflow: hidden;
-	background: var(--tint);
+	gap: 6px;
 }
 .stepper input[type] {
-	width: 60px;
+	width: 48px;
 	height: 100%;
 	min-width: 0;
-	padding: 0 var(--c-px);
+	padding: 0 10px;
 	font-size: var(--c-fs);
 	font-variant-numeric: tabular-nums;
+	text-align: center;
 	border: 0;
-	border-radius: 0;
-	background: transparent;
+	border-radius: var(--c-r);
+	background: var(--tint);
 	appearance: textfield;
 	box-shadow: none;
+}
+.stepper input[type]:focus {
+	background: var(--field);
+	box-shadow: inset 0 0 0 2px var(--accent);
 }
 /* A text value (Unlimited) takes 100; a fractional step stays a 60 px number (spec/settings-modules-and-onboarding#settings-window). */
 .stepper[data-automatic='true'] input[type] {
 	width: 100px;
+}
+.stepper > span {
+	border-radius: var(--c-r);
+	overflow: hidden;
+	background: var(--tint);
 }
 .stepper input::-webkit-inner-spin-button {
 	appearance: none;
@@ -1035,7 +1106,7 @@
 .stepper button {
 	display: grid;
 	place-items: center;
-	width: 26px;
+	width: 24px;
 	height: 100%;
 	padding: 0;
 	line-height: 1;
@@ -1049,10 +1120,6 @@
 .stepper[data-disabled='true'] input {
 	color: var(--fg3);
 }
-.stepper:focus-within {
-	background: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
-}
 
 /* ── Checkbox and radio: the indicator scales with the size; the row around it (label) is the target ───────── */
 .choice {
@@ -1063,9 +1130,9 @@
 	padding: 0;
 	margin: 0;
 	border: 0;
-	border-radius: 5px;
-	background: var(--tint);
-	box-shadow: inset 0 0 0 1px var(--sep);
+	border-radius: 4px;
+	background: var(--card);
+	box-shadow: inset 0 0 0 1px var(--line2);
 	display: inline-grid;
 	place-content: center;
 }
@@ -1076,7 +1143,7 @@
 /* spec/search-menus-and-commands#command-editor, rule 15: a box answers the hover of its label row, wherever the pointer is on it — the ring darkens to
    --fg2. */
 label:hover > .choice:not(:checked):not(:disabled) {
-	box-shadow: inset 0 0 0 1px var(--fg2);
+	box-shadow: inset 0 0 0 1px var(--fg3);
 }
 .choice[type='checkbox']:checked::after {
 	content: '';
@@ -1148,9 +1215,9 @@ label:hover > .choice:not(:checked):not(:disabled) {
 	align-items: center;
 	gap: 5px;
 	height: var(--control-h-s);
-	padding: 0 var(--control-px-s);
+	padding: 0 10px 0 8px;
 	border: 0;
-	border-radius: var(--control-r-s);
+	border-radius: calc(var(--control-h-s) / 2);
 	font-size: var(--text-11);
 	background: var(--tint);
 	color: var(--fg2);
@@ -1167,8 +1234,10 @@ label:hover > .choice:not(:checked):not(:disabled) {
 	padding: 0;
 	justify-content: center;
 }
-/* spec/tasks#sheet-rail: under the pointer a plain chip's text comes up to `--fg`. */
+/* spec/tasks#sheet-rail: under the pointer a plain chip is --tint2 and its text comes up to `--fg`. */
 .chip[data-tone='normal']:not(:disabled):hover {
+	background-color: var(--tint2);
+	background-image: none;
 	color: var(--fg);
 }
 /* Rule 15, spec/tasks#worktree-preparation: a selected chip hovers too —
@@ -1181,7 +1250,7 @@ label:hover > .choice:not(:checked):not(:disabled) {
 /* spec/tasks#worktree-preparation: a chip just added — a folder from «Add folder…» —
    carries an accent ring outside; when the caller drops `fresh` after ~2 s, the ring fades out (`.chip` transition). */
 .chip[data-fresh='true'] {
-	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+	box-shadow: var(--ring-soft);
 }
 .status {
 	display: inline-flex;
@@ -1228,25 +1297,34 @@ label:hover > .choice:not(:checked):not(:disabled) {
 		scale: none;
 	}
 }
+/* spec/appearance#component-details: a badge is a 20 px pill, 11 / 600. */
 .badge {
 	display: inline-flex;
 	align-items: center;
-	height: 16px;
-	padding: 0 6px;
-	border-radius: 8px;
-	font-size: var(--text-10);
+	gap: 4px;
+	height: 20px;
+	padding: 0 8px;
+	border-radius: 10px;
+	font-size: var(--text-11);
+	font-weight: 600;
+	white-space: nowrap;
 	background: var(--accent-soft);
+	color: var(--accent);
 }
 .badge[data-warning='true'] {
 	color: var(--amber);
 	background: var(--amber-soft);
 	font-weight: 600;
 }
+/* A tag: 16 high, mono 9 on --tint. */
 .tag {
-	border: 1px solid var(--sep);
-	border-radius: 3px;
-	padding: 0 3px;
-	font-size: var(--text-9);
+	display: inline-flex;
+	align-items: center;
+	height: 16px;
+	border-radius: 4px;
+	padding: 0 4px;
+	background: var(--tint);
+	font: var(--text-9) var(--mono-family);
 	color: var(--fg2);
 }
 /* spec/settings-modules-and-onboarding#row-hover: a settings row whose control is a switch is one target (rule 15). The switch's ::after spans the row, so a click
@@ -1286,17 +1364,20 @@ label:hover > .choice:not(:checked):not(:disabled) {
 	gap: 1px;
 	width: 100%;
 	height: auto;
-	min-height: var(--c-h);
-	padding-block: 4px;
+	min-height: 44px;
+	padding: 7px 14px;
+	border-radius: var(--control-r-m);
 	text-align: left;
 	white-space: normal;
 }
 .choiceButton strong {
-	font-size: var(--text-12);
-	font-weight: 600;
+	font-size: var(--text-13);
+	font-weight: 500;
 }
 .choiceButton small {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
+	color: var(--fg2);
+}
+.choiceButton[data-appearance='danger'] small {
 	color: inherit;
-	opacity: 0.78;
 }

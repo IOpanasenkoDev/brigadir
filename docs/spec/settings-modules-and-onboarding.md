@@ -235,7 +235,7 @@ Rules:
 - A dropped folder is opened like a chosen one (IPC `project:add-path`, absolute folder path only). In a device's window a dropped local folder is refused with a message. A failed pick or drop shows `The settings could not be saved.` as a red line in the footer.
 - The demo window uses the app's real components in display mode: sections rail, `ComposerIsland` with Send M 28, `PlanCard`, `CrewCard`, board. Its sidebar footer shows only the quota rings, and nothing until the first quota is known; agent, git and GitHub states live in the step cards. On Windows and Linux the sidebar strip has an inactive `app-menu` button, and the toolbar leaves room for the OS window buttons (`--os-controls-right`).
 - Card hover: cards with a preview (theme, task layout) get a `--fg3` border without fill. Other cards and options (board view, `When`, code themes) use the shared button hover layer (`--segment-hover`). Rows with a switch hover and toggle as a whole.
-- Intro controls are the system ones: `Segments`, the − N + stepper and the 28 × 16 switch. The Claude glyph uses the `--providerClaude` colour.
+- Intro controls are the system ones: `Segments`, the − N + stepper and the 30 × 18 switch. The Claude glyph uses the `--providerClaude` colour.
 
 <a id="intro-crew"></a>
 ### Crew step
