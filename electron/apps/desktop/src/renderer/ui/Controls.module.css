@@ -730,6 +730,42 @@
 .popupRoot[data-chip='true'] .menu {
 	overflow: auto;
 }
+/* spec/chat-turns-plans-and-questions#plan-row: a filled chip sits on the tint — 12 px, 8/10 sides, glyph 6 px from the name;
+   hover --tint2, open the accent's soft fill in the accent. */
+.popupRoot[data-chip='true'][data-filled] .popup {
+	gap: 6px;
+	padding: 0 10px 0 8px;
+	background-color: var(--tint);
+	font-size: var(--text-12);
+}
+.popupRoot[data-chip='true'][data-filled] .popup > span {
+	gap: 6px;
+}
+.popupRoot[data-filled] .popup:not(:disabled):hover {
+	background-color: var(--tint2);
+	background-image: none;
+}
+.popupRoot[data-chip='true'][data-filled] .popup[aria-expanded='true'] {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+/* spec/tasks#sheet-rail: a filled field popup — the tint instead of the raised fill, radius 8, its glyph in a 14-px slot 7 px from the
+   value, the chevron --fg3; open, a 2-px accent ring at 55 %. */
+.popupRoot[data-chip='false'][data-filled] .popup {
+	gap: 7px;
+	padding: 0 9px 0 10px;
+	border-radius: 8px;
+	background-color: var(--tint);
+	box-shadow: none;
+	font-size: calc(12.5px * var(--ui-scale));
+}
+.popupRoot[data-chip='false'][data-filled] .popup > span {
+	gap: 7px;
+}
+.popupRoot[data-chip='false'][data-filled] .popup[aria-expanded='true'],
+.popupRoot[data-chip='false'][data-filled] .popup:focus-visible {
+	box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
 .popupRoot[data-ghost='true'] {
 	min-width: 0;
 }

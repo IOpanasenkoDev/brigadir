@@ -1,13 +1,14 @@
-/* Crew tree (spec/crew-templates-and-editor#crew-editor): 976 px sheet, tree with dotted background on the left, 376 px inspector on the right. */
+/* Crew tree (spec/crew-templates-and-editor#crew-editor): 976 px sheet on the window's colour, radius 14, --pop-shadow; the tree on a
+   dotted --tint on the left, the 376 px inspector on the right. */
 .dialog {
 	width: min(976px, calc(100vw - 48px));
 	height: min(720px, calc(100vh - 48px));
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-radius: 11px;
+	border: 0;
+	border-radius: 14px;
 	color: var(--fg);
-	background: var(--card);
-	box-shadow: 0 18px 44px var(--shadow);
+	background: var(--win);
+	box-shadow: var(--pop-shadow);
 	overflow: hidden;
 }
 .dialog[open] {
@@ -21,21 +22,24 @@
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	/* spec/crew-templates-and-editor#editor-inspector: 10 / 12 / 10 / 16 round the M row. */
-	padding: 10px 12px 10px 16px;
-	border-bottom: 1px solid var(--sep);
+	gap: 10px;
+	/* spec/crew-templates-and-editor#editor-inspector: a 48-px header, 0 / 10 / 0 / 16 round the M row, a hairline under it. */
+	height: 48px;
+	box-sizing: border-box;
+	padding: 0 10px 0 16px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .title {
-	font-size: var(--text-14);
+	font-size: var(--text-15);
 	font-weight: 600;
+	letter-spacing: -0.2px;
 }
 .crewName {
 	width: 220px;
 }
 .cap {
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
 	white-space: nowrap;
 }
 .space {
@@ -54,9 +58,9 @@
 	flex-direction: column;
 	padding: 16px;
 	overflow: auto;
-	background: var(--content);
-	background-image: radial-gradient(var(--sep) 1px, transparent 1px);
-	background-size: 16px 16px;
+	background:
+		radial-gradient(circle, var(--line2) 0.9px, transparent 1.3px) 0 0 / 16px 16px,
+		var(--tint);
 }
 .canvas {
 	position: relative;
@@ -73,49 +77,54 @@
 .nodeWrap {
 	position: absolute;
 }
+/* spec/crew-templates-and-editor#editor-tree: a node is a 46-px card of radius 10 with a half-pixel --line2 edge and a small lift; the root a
+   32-px pill. A checker rings in amber, the selected node in a 2-px accent ring. */
 .nodeWrap[style] > .node {
-	height: 54px;
+	height: 46px;
 }
 .node {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: 1px;
 	width: 100%;
 	height: 100%;
-	padding: 6px 9px;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
+	padding: 6px 8px 0;
+	border: 0;
+	border-radius: 10px;
 	background: var(--card);
+	box-shadow:
+		0 0 0 0.5px var(--line2),
+		0 2px 6px -3px var(--line2);
 	text-align: left;
 	color: var(--fg);
-	transition:
-		border-color var(--motion-fast),
-		box-shadow var(--motion-fast);
+	transition: box-shadow var(--motion-fast);
 }
 .nodeWrap[style] > .node[data-root='true'] {
-	height: 34px;
+	height: 32px;
 }
 .node[data-root='true'] {
 	flex-direction: row;
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
 	padding: 0 12px;
-	border-color: var(--fg3);
+	border-radius: 16px;
 }
 .node[data-root='true'] code {
-	font-size: var(--text-10-5);
+	font: var(--text-11) var(--mono-family);
 	color: var(--fg2);
 }
 .node[data-root='true'] > span > svg:last-of-type {
 	color: var(--fg2);
 }
 .node[data-role='reviewer'] {
-	border-color: var(--amber);
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--amber) 70%, transparent),
+		0 2px 6px -3px var(--line2);
 }
 .node[data-selected='true'] {
-	border-color: var(--accent);
-	border-width: 1.5px;
-	box-shadow: 0 0 0 3px var(--accent-soft);
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 2px 8px -3px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 /* spec/crew-templates-and-editor#editor-inspector: hovering a node shows its «+», the card itself stays; no global hover layer. */
 .node:hover {
@@ -127,13 +136,15 @@
 .nodeTitle {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 5px;
 	min-width: 0;
 	width: 100%;
 }
 .nodeTitle strong {
 	font-size: var(--text-12);
+	line-height: 17px;
 	font-weight: 600;
+	letter-spacing: -0.05px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -147,8 +158,9 @@
 }
 .nodeSub {
 	display: block;
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	line-height: 15px;
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -156,13 +168,13 @@
 .addChild {
 	position: absolute;
 	left: calc(50% - var(--c-h) / 2);
-	top: 58px;
+	top: 50px;
 	animation: var(--motion-fade);
 }
 .slotWrap {
 	position: absolute;
 	width: 104px;
-	height: 54px;
+	height: 46px;
 }
 .slot {
 	display: flex;
@@ -172,17 +184,19 @@
 	gap: 2px;
 	width: 100%;
 	height: 100%;
-	border: 1px dashed var(--fg3);
-	border-radius: 9px;
+	border: 0;
+	border-radius: 10px;
+	outline: 1px dashed var(--line2);
+	outline-offset: -1px;
 	background: transparent;
-	color: var(--fg2);
-	font-size: var(--text-10-5);
+	color: var(--fg3);
+	font-size: var(--text-11);
 }
 .slot:hover,
 .slot[aria-expanded='true'] {
-	border: 1px solid var(--accent);
+	outline: 1px solid var(--accent);
 	background: var(--accent-soft);
-	color: var(--fg);
+	color: var(--accent);
 }
 /* The empty agent has no glyph: the gap keeps its name under the others. */
 .menuSpace {
@@ -194,8 +208,9 @@
 	padding-top: 12px;
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	font-size: var(--text-10-5);
+	gap: 0;
+	font-size: var(--text-11);
+	line-height: 17px;
 	color: var(--fg2);
 }
 .legendRow {
@@ -220,7 +235,7 @@
 	flex: none;
 }
 .legend small {
-	font-size: var(--text-10-5);
+	font-size: var(--text-11);
 	color: var(--fg3);
 }
 .warn {
@@ -231,11 +246,12 @@
 	flex: none;
 	min-width: 0;
 	overflow: auto;
-	border-left: 1px solid var(--sep);
-	padding: 12px 14px;
+	box-shadow: inset 0.5px 0 0 var(--line);
+	background: var(--win);
+	padding: 12px 16px 14px;
 	display: flex;
 	flex-direction: column;
-	gap: 9px;
+	gap: 6px;
 }
 .hint {
 	font-size: var(--text-12);
@@ -245,7 +261,8 @@
 .row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
+	min-height: 30px;
 	min-width: 0;
 }
 .row[data-align='start'] {
@@ -255,9 +272,9 @@
 	padding-top: 5px;
 }
 .label {
-	width: 76px;
+	width: 84px;
 	flex: none;
-	font-size: var(--text-10-5);
+	font-size: calc(11.5px * var(--ui-scale));
 	color: var(--fg2);
 }
 .nameField {
@@ -297,27 +314,27 @@
 	display: inline-flex;
 }
 .dim {
-	font-size: var(--text-10-5);
+	font-size: calc(11.5px * var(--ui-scale));
 	color: var(--fg3);
 }
 .leadNote {
-	padding: 5px 8px;
-	border-radius: 6px;
+	padding: 7px 10px;
+	border-radius: 9px;
 	background: var(--accent-soft);
-	font-size: var(--text-10-5);
-	line-height: 1.4;
+	font-size: calc(11.5px * var(--ui-scale));
+	line-height: 16px;
 	color: var(--fg2);
 }
 .sep {
 	border: 0;
-	border-top: 1px solid var(--sep);
-	margin: 0;
+	height: 0.5px;
+	background: var(--line);
+	margin: 4px 0;
 }
 .group {
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
 	font-weight: 600;
 	color: var(--fg2);
-	letter-spacing: 0.02em;
 }
 /* spec/crew-templates-and-editor#editor-inspector: 64 px under its caption, the buttons right below; the field does not eat the inspector. */
 .extra {
@@ -330,12 +347,13 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 10px 16px;
-	border-top: 1px solid var(--sep);
-	background: var(--tint);
+	height: 56px;
+	box-sizing: border-box;
+	padding: 0 14px 0 16px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .issue {
-	font-size: var(--text-10-5);
+	font-size: var(--text-12);
 	color: var(--amber);
 	min-width: 0;
 	overflow: hidden;
@@ -374,4 +392,8 @@
 .glyphSlot {
 	width: 10px;
 	flex: none;
+}
+/* Claude's sign keeps its colour in the tree, as in the sheet's roster. */
+.nodeTitle > svg[data-glyph='claude'] {
+	color: var(--providerClaude);
 }

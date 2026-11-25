@@ -34,6 +34,23 @@
 .card[data-waiting] > .head > svg {
 	color: var(--amber);
 }
+.head[data-plain] > svg {
+	color: var(--fg);
+}
+/* The head's right end: glyphs and a count in 11.5 --fg3 (the crew plan's crew, the hire's total). */
+.aside {
+	flex: 0 1 auto;
+	min-width: 0;
+	margin-left: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
+}
 .head > strong {
 	flex: none;
 	font-size: var(--text-13);
@@ -59,6 +76,12 @@
 	align-items: flex-start;
 	gap: 6px;
 	padding: 6px 14px 12px;
+}
+/* A flush body: its sections run edge to edge and draw their own insets and hairlines. */
+.body[data-flush] {
+	align-items: stretch;
+	gap: 0;
+	padding: 0;
 }
 .chips {
 	display: flex;
@@ -125,6 +148,11 @@
 	white-space: nowrap;
 	font-size: calc(11.5px * var(--ui-scale));
 	color: var(--fg3);
+}
+.note[data-wrap] {
+	padding-right: 6px;
+	line-height: 15px;
+	white-space: normal;
 }
 .chip[data-folder] > svg {
 	color: var(--accent);

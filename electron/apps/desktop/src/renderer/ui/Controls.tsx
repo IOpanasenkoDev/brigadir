@@ -699,6 +699,7 @@ export function Popup({
 	value,
 	onChange,
 	chip = false,
+	filled = false,
 	ghost = false,
 	fit = false,
 	chevron = !chip,
@@ -728,6 +729,9 @@ export function Popup({
 	value: string;
 	onChange(value: string): void;
 	chip?: boolean;
+	/** spec/chat-turns-plans-and-questions#plan-row: a chip on the tint — 24 px, 12 px text, --tint2 on hover, the accent's soft fill while
+	 *  its list is open (the plan's and the hire's agent chip). spec/tasks#sheet-rail: a field popup on the tint instead of raised —
+	 *  radius 8, --tint2 on hover, an accent ring while open (the new-task sheet's rail). */ filled?: boolean;
 	/** spec/appearance#evolution-redesign: a trigger without its own fill — the strip's colour at rest, `tint` on hover and
 	 *  while its list is open, no ring; the text keeps `fg` and the chevron stays. */ ghost?: boolean;
 	/** spec/pull-requests-and-ci#ci-segment: the trigger is as wide as its text — a filter in a row of filters, not a field. */
@@ -991,6 +995,7 @@ export function Popup({
 			className={s.popupRoot}
 			data-size={size ?? (chip ? 's' : undefined)}
 			data-chip={chip}
+			data-filled={filled || undefined}
 			data-ghost={ghost || undefined}
 			data-fit={fit || undefined}
 			data-marks={marks || undefined}

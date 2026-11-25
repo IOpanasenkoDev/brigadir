@@ -199,6 +199,7 @@ function Row({
 				</span>
 				<div className={styles.popup} data-changed={!!chosen || undefined}>
 					<Popup
+						filled
 						align="end"
 						disabled={!state || !!held}
 						label={t(locale, 'Branch of {repo}').replace('{repo}', name)}

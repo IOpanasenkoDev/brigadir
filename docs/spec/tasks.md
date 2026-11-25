@@ -66,8 +66,8 @@ One sheet (`NewTask.tsx`) serves New task, Edit task… (backlog), Duplicate tas
 <a id="sheet-layout"></a>
 ### Layout
 
-- Two columns, 780 px wide (narrower windows reflow; 600 px is a supported width). Left: task name and prompt. Right: a 248 px parameter rail on `--tint`, separated by `--sep`, grouped with 14 px gaps, 14 px top and bottom padding. The header and the footer stay in place: when the sheet is taller than the window, the two columns between them scroll, each on its own.
-- Header: the task name field in place of a heading (borderless text, placeholder `Task name (optional)`), the project name and `Esc`. The dialog is named for screen readers through `aria-label`. What kind of task it is comes from the rail's `Crew` group ([Parameter rail](#sheet-rail)).
+- The sheet hangs 8 px under the window's top strip on the window's colour: radius 14, `--pop-shadow`, no frame; a 52 px header and a 56 px footer under half-pixel hairlines. Two columns, 780 px wide (narrower windows reflow; 600 px is a supported width). Left: task name and prompt, 14 / 16 px in. Right: a 248 px parameter rail on the window's colour behind a half-pixel `--hair`, grouped with 14 px gaps, 12 px top and 14 px bottom padding. The header and the footer stay in place: when the sheet is taller than the window, the two columns between them scroll, each on its own.
+- Header: the task name field in place of a heading (a 30 px `--tint` field of radius 8, 13.5 / 600, placeholder `Task name (optional)`), the project name (12 `--fg2`) and `Esc`. The dialog is named for screen readers through `aria-label`. What kind of task it is comes from the rail's `Crew` group ([Parameter rail](#sheet-rail)).
 - Prompt: the shared CodeMirror prompt editor, borderless, 13.5 / 21 like the composer, at least 84 px. Placeholder `Write a message… (optional)`. Markdown is rendered in place; markers hide except on the caret line. `@` inserts mentions (files of selected repos and folders, crew nodes when a named crew is chosen, agents `Claude` / `Codex`), shown as pills; mentions go to the agent as paths or English template names ([Composer](composer.md)). The hint row `+ · @ · ⌘V` sits right under the text; clicking the empty rest of the column puts the caret in the text.
 - A task can be created with only a name (backlog) or only a prompt.
 - Focus opens in the prompt.
@@ -93,7 +93,7 @@ A named crew replaces `Role`, `Agent` and `Transport` with the crew under the po
 - Worktree fields expand and collapse with the shared disclosure motion; values persist while the sheet is open.
 - Starting isolation: `Worktree` for `Auto` on GUI and for a named crew (hiring and crews need a worktree, [Isolation](#isolation)); for `CLI` it comes from `agents.isolation` (Settings ▸ Agents). It is never the last choice in the project.
 - Repos, isolation, base ref, setup command and `.env` copying are remembered per project (`workspace.json`); the caption `Saves launch settings for this project.` says so. The branch is generated per task and never becomes a default. The crew is not remembered; a `crewTemplateId` that older data keeps in `launchDefaults` is ignored and dropped on the next save.
-- Rail labels: 11 px `--fg2` on a 16 px line, 6 px above the control; git refs (branch, setup command, base ref) are mono 11.5. Controls use the shared `ui/` sizes; rail popups open `align="end"` and show `PopupMarks` (✓).
+- Rail labels: 11.5 / 500 `--fg2` on an 18 px line, 6 px above the control; git refs (branch, setup command, base ref) are mono 11.5. Controls use the shared `ui/` sizes; rail popups are filled field popups (`--tint`, radius 8, 12.5, an accent ring while open), open `align="end"` and show `PopupMarks` (✓).
 - A project with no git repo shows `A Git repository is required for worktree isolation.` in red under the fields.
 
 <a id="sheet-role"></a>
@@ -125,7 +125,7 @@ A searchable popup, not a text field. List: `for-each-ref refs/heads refs/remote
 
 - One chip row: a selected repo is `× name`, an unselected one `+ name`. Order is the project's discovery order, root first, and never jumps on selection.
 - Folders from outside the project stand in the same row with a folder glyph; an external git repo carries `↗`, a folder without git carries `no git` (read-only).
-- `Add folder…` (dashed chip, last in the row) opens the system folder picker. The folder joins **this task only**; project launch defaults include only repos under the project root. A just-added chip shows an accent ring that fades in about 2 s.
+- Repo chips are mono 11. `Add folder…` (a chip with no fill and a 1 px `--line2` ring, 11.5, last in the row) opens the system folder picker. The folder joins **this task only**; project launch defaults include only repos under the project root. A just-added chip shows an accent ring that fades in about 2 s.
 - A selected repo always takes a lock (see [Locks](#locks)), so the lock conflict check runs whenever a repo is chosen.
 - Repo selection model, discovery and read-only rules: [Projects](projects-and-board.md).
 
@@ -178,7 +178,7 @@ Order is fixed: **root → submodules → nested repos → `.env` copy → setup
 - A branch is created in **every** repository (root, each submodule, each nested repo).
 - A durable manifest (`worktree.json`) records the copies. On a first run an existing branch is rejected (`Branch already exists in <repo>`); a retry after partial failure reuses the copies of its own manifest; after `Remove worktree…` the branch named in `worktree-released.json` is accepted, any other existing branch is still refused.
 - Preparation is a task state (`preparing` with `preparation.step`), not a modal spinner. The task window shows `Preparing workspace` with the current step: `Naming the branch…`, `Switching the branch`, `Pulling from origin`, `Creating working copies…`, `Copying .env…`, `Running setup…`; plus `Cancel` and, after failure, `Retry`. A start waiting for a slot shows `Waiting for a free slot.`
-- `Setup log` (soft disclosure button) shows `worktree-setup.log`, polled every second while preparing: raw host output with `--- time ---` markers, no wrapping (horizontal scroll), mono 11 / 17, bounded size.
+- `Setup log` (soft disclosure button) shows `worktree-setup.log`, polled every second while preparing: raw host output with `--- time ---` markers, no wrapping (horizontal scroll), mono 11 / 18 on a `--tint` plate of radius 10, bounded size. The preparation view is 24 / 28 / 26 px in: the title 15 / 20 / 600, the step 12.5 `--fg2`.
 - Setup failure → preparation `failed` with `Setup command failed (<code>). See worktree-setup.log.`; the copies are already usable and stay.
 - The setup supervisor kills its process group if the controlling process dies; its kernel identity is recorded before the shell starts, so a retry never overlaps a still-exiting previous command.
 - Removal walks copies in reverse order, leaves source files and branches, refuses to traverse symlinks, and never adopts an unregistered existing folder as its own.
@@ -263,6 +263,7 @@ Shown at launch (and when a busy repo is chosen), before anything starts. Title 
 | `Work despite the lock` | Override for this one launch. Both tasks write to one repo; their diffs mix; both show the contention marker. |
 | `Cancel` / `Esc` | Nothing starts; focus returns. |
 
+- Look: the new-task sheet's family — 8 px under the window's top strip, the window's colour, radius 14, `--pop-shadow`; a 48 px header (the amber warning glyph, the title 13 / 600, `Esc`) and a 56 px footer under hairlines. The owners read 13 / 20 with the repo in mono. The options are `--tint` cards of radius 10 (9 / 12 inside, 6 apart, 12.5 / 600 title over 11.5 / 16 `--fg2`), the whole card `--tint2` under the pointer; the override's glyph is amber.
 - There is no "don't ask again": this is the one place where a silent default is dangerous.
 - While an override lasts, the repo is **contended**: both tasks carry the amber contention chip in the composer footer and the repo group header ([Notice chips](notifications-slack-notes-and-schedules.md)); the scope heading shows the lock marker with its owners.
 
@@ -343,6 +344,8 @@ Clicking a repo row in the sidebar opens the project's main working tree for tha
 ### Quick task
 
 Every "send to agent" without a task (editor selection, PR comments, the field `New quick task in {branch}…` at the bottom of the main tree, `⌘N` there) opens the `New quick task` sheet: name and prompt (`What should the agent do?`) prefilled with context chips, the agent from Settings, `No isolation`. `More options…` opens the full New task sheet. After start the person stays in the main tree; the task appears as a sidebar card with an `Open` toast. Locks apply as for any in-place task.
+
+Look: the sheet is the new-task sheet's family (the window's colour, radius 14, `--pop-shadow`, 460 wide) with a 48 px header and a 56 px footer under hairlines; the name a 32 px field, the prompt a `--tint` box of radius 10 (at least 76 px) with context chips as 26 px pills on the window's colour, the facts 22 px `--tint` tags of radius 6. The field under the main tree is a 40 px band under a hairline, 12.5 `--fg2`, `--hover` under the pointer, the branch 11.5 `--fg3` after an amber branch glyph.
 
 PR branch ≠ current branch: if the main tree is clean, the quick task fetches the PR branch and `git switch`es to it, and the sheet says so; if dirty, the sheet offers a worktree from `origin/<head>`. The person can also switch the main tree's branch from the repo row picker ([Git](git.md)).
 

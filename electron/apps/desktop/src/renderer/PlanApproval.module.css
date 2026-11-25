@@ -176,59 +176,7 @@
 	font-size: calc(11.5px * var(--ui-scale));
 	color: var(--fg3);
 }
-/* The decided plan: a 40-px row in a 12-px frame of --line; hover covers the whole row (rule 15); open, the body stands under a hairline. */
-.summary {
-	margin: 0 16px 12px;
-	border: 0;
-	border-radius: 12px;
-	background: transparent;
-	box-shadow: inset 0 0 0 0.5px var(--line);
-	overflow: hidden;
-}
-.summary > summary {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	min-width: 0;
-	min-height: 40px;
-	padding: 0 10px 0 12px;
-	color: var(--fg2);
-	font-size: calc(12.5px * var(--ui-scale));
-	list-style: none;
-	cursor: default;
-}
-.summary > summary::-webkit-details-marker {
-	display: none;
-}
-.summary > summary:hover {
-	background: var(--hover);
-}
-.summary > summary:active {
-	background: var(--tint2);
-}
-.summary > summary > svg:first-child {
-	flex: none;
-	color: var(--green);
-}
-.summary[data-plan-approval-summary='revision'] > summary > svg:first-child {
-	color: var(--fg2);
-}
-.summary > summary > svg:last-child {
-	flex: none;
-	width: 16px;
-	color: var(--fg3);
-	transform: rotate(-90deg);
-	transition: transform var(--motion-nudge) var(--motion-ease);
-}
-.summary[open] > summary > svg:last-child {
-	transform: none;
-}
-.summary strong {
-	flex: none;
-	font-size: calc(12.5px * var(--ui-scale));
-	font-weight: 600;
-	color: var(--fg);
-}
+/* The decided plan folds into ui/FoldStrip; the plan's title gives way first. */
 .title {
 	flex: 0 1 auto;
 	min-width: 0;
@@ -238,15 +186,10 @@
 	font-size: var(--text-12);
 	color: var(--fg2);
 }
-.mode,
-.time {
+.mode {
 	flex: none;
 	font-size: var(--text-11);
 	color: var(--fg3);
-}
-.time {
-	letter-spacing: 0.06px;
-	font-variant-numeric: tabular-nums;
 }
 .quote {
 	margin: 0 14px 10px 14px;

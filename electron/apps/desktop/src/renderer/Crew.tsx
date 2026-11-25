@@ -45,10 +45,12 @@ import {
 	budgetLabel,
 } from '@brigadir/core';
 import { Glyph, type GlyphName } from './ui/Glyph';
+import { FoldBody, FoldNote, FoldRows, FoldStrip, FoldTime } from './ui/FoldStrip';
 import { Button, Chevron, Popup, PopupMarks } from './ui/Controls';
 import { TextInput, TextArea } from './ui/Input';
 import styles from './Crew.module.css';
 import { ChangeCounts } from './ui/ChangeCounts';
+import { ChatCard } from './ui/ChatCard';
 import { toastError } from './ui/Toast';
 import { CrewEditor } from './CrewEditor';
 import { markdown, MarkdownBlock, MarkdownStill } from './MarkdownBlock';
@@ -227,25 +229,64 @@ export function PlanCard({
 						...general.map(text),
 					].join(' · ');
 	return (
-		<section
+		<ChatCard
 			className={styles.plan}
 			data-plan-id={plan.id}
-			aria-label={t(locale, 'The foreman proposes a split')}>
-			<header>
-				<Glyph name="helmet" size={16} />
-				<strong>{t(locale, 'The foreman proposes a split')}</strong>
-				<small title={spec.root.agents.map((item) => crewLabel(locale, item.name)).join(', ')}>
+			aria-label={t(locale, 'The foreman proposes a split')}
+			glyph="helmet"
+			plainGlyph
+			flush
+			noteWraps
+			title={t(locale, 'The foreman proposes a split')}
+			aside={
+				<span
+					className={styles.crewLine}
+					title={spec.root.agents.map((item) => crewLabel(locale, item.name)).join(', ')}>
 					<span className={styles.glyphs}>
 						{spec.root.agents.map((item) => (
-							<Glyph key={item.id} name={agentGlyph(item)} size={10} />
+							<Glyph key={item.id} name={agentGlyph(item)} size={11} />
 						))}
 					</span>
 					{crew
 						? t(locale, 'crew from the foreman')
 						: `${t(locale, 'Crew').toLocaleLowerCase(locale)} ${crewLabel(locale, spec.name)}`}{' '}
 					· {crewAgentCountLabel(locale, crewCount(spec.root))}
-				</small>
-			</header>
+				</span>
+			}
+			note={
+				<span className={styles.differences} data-blocked={blockedParts.length > 0 || blocked}>
+					{footer}
+				</span>
+			}
+			actions={
+				<>
+					<Button
+						disabled={disabled}
+						onClick={() =>
+							send({ kind: 'decidePlan', decision: { id: plan.id, approved: false, parts: null } })
+						}>
+						{t(locale, 'Reject')}
+					</Button>
+					<Button
+						appearance="primary"
+						disabled={disabled || blocked || incomplete}
+						onClick={() =>
+							send({
+								kind: 'decidePlan',
+								decision: {
+									id: plan.id,
+									approved: true,
+									parts: edited
+										? parts.map((part) => ({ ...part, title: part.title.trim() }))
+										: null,
+									...(crewEdited && crew ? { crew } : {}),
+								},
+							})
+						}>
+						{t(locale, 'Start workers')}
+					</Button>
+				</>
+			}>
 			{plan.summary && (
 				<PlanSummaryText
 					id={plan.id}
@@ -318,7 +359,7 @@ export function PlanCard({
 					libraryChanged={setLibrary}
 				/>
 			)}
-			<ol aria-label={t(locale, 'Plan parts')}>
+			<ol className={styles.parts} aria-label={t(locale, 'Plan parts')}>
 				{parts.map((part, index) => {
 					const agent = agents.find((item) => item.name === part.agent),
 						issues = differences.filter((item) => item.partId === part.id),
@@ -341,6 +382,7 @@ export function PlanCard({
 										<Popup
 											label={t(locale, 'Agent')}
 											chip
+											filled
 											align="end"
 											disabled={disabled}
 											value={agent?.id ?? ''}
@@ -389,35 +431,7 @@ export function PlanCard({
 			</ol>
 			{/* spec/reviews#plan-surfaces: the saved sources and the plan review's state, above the footer. */}
 			{task && <PlanReviewLine task={task} locale={locale} />}
-			<footer data-size="m">
-				<span className={styles.differences} data-blocked={blockedParts.length > 0 || blocked}>
-					{footer}
-				</span>
-				<Button
-					disabled={disabled}
-					onClick={() =>
-						send({ kind: 'decidePlan', decision: { id: plan.id, approved: false, parts: null } })
-					}>
-					{t(locale, 'Reject')}
-				</Button>
-				<Button
-					appearance="primary"
-					disabled={disabled || blocked || incomplete}
-					onClick={() =>
-						send({
-							kind: 'decidePlan',
-							decision: {
-								id: plan.id,
-								approved: true,
-								parts: edited ? parts.map((part) => ({ ...part, title: part.title.trim() })) : null,
-								...(crewEdited && crew ? { crew } : {}),
-							},
-						})
-					}>
-					{t(locale, 'Start workers')}
-				</Button>
-			</footer>
-		</section>
+		</ChatCard>
 	);
 }
 /** The foreman's reasoning above the parts: chat markdown, as the agent's plan body (spec/chat-turns-plans-and-questions#plan-approval). */
@@ -584,29 +598,17 @@ export function CardFold({
 	data: Record<`data-${string}`, string | boolean>;
 }) {
 	return (
-		<details className={styles.planSummary} {...data} open={open} onToggle={onToggle}>
-			<summary>
-				<Glyph name={glyph} size={13} />
-				<strong>{title}</strong>
-				{count && <small>{count}</small>}
-				<span className={styles.summaryTail}>{tail}</span>
-				<time dateTime={at}>{formatTime(at)}</time>
-				<Chevron />
-			</summary>
-			{rows ? (
-				<ol>
-					{rows.map((row, index) => (
-						<li key={row.id}>
-							<span>{index + 1}</span>
-							<span>{row.title}</span>
-							{row.who}
-						</li>
-					))}
-				</ol>
-			) : (
-				<div className={styles.foldBody}>{open && children}</div>
-			)}
-		</details>
+		<FoldStrip
+			{...data}
+			glyph={glyph}
+			title={title}
+			open={open}
+			onToggle={onToggle}
+			body={rows ? <FoldRows rows={rows} /> : open ? <FoldBody>{children}</FoldBody> : null}>
+			{count && <FoldNote>{count}</FoldNote>}
+			<span className={styles.summaryTail}>{tail}</span>
+			<FoldTime at={at} />
+		</FoldStrip>
 	);
 }
 /** spec/chat-turns-plans-and-questions#plan-row: after the decision the card folds into one framed row; the chevron lists the parts read-only. */

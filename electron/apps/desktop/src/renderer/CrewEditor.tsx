@@ -47,11 +47,11 @@ import { TextArea, TextInput } from './ui/Input';
 import { PopupClose } from './ui/PopupClose';
 import styles from './CrewEditor.module.css';
 import { MenuItem, MenuPopover, MenuSeparator } from './ui/Popover';
-/** Crew tree geometry (spec/crew-templates-and-editor#crew-editor): root 180×34, nodes 104×54, 10 px between nodes, 100 px between levels. */
+/** Crew tree geometry (spec/crew-templates-and-editor#crew-editor): root 180×32, nodes 104×46, 10 px between nodes, 100 px between levels. */
 const NODE_W = 104,
-	NODE_H = 54,
+	NODE_H = 46,
 	ROOT_W = 180,
-	ROOT_H = 34,
+	ROOT_H = 32,
 	GAP = 10,
 	LEVEL = 100,
 	TOP = 8,
@@ -886,6 +886,7 @@ export function CrewEditor({
 										}}
 									/>
 									<Popup
+										filled
 										align="end"
 										label={t(locale, 'Agent templates')}
 										disabled={busy || isLead || isRoot}
@@ -956,6 +957,7 @@ export function CrewEditor({
 									<span className={styles.label}>{t(locale, 'Model')}</span>
 									{modelOption ? (
 										<Popup
+											filled
 											align="end"
 											label={t(locale, 'Model')}
 											disabled={busy}
@@ -993,6 +995,7 @@ export function CrewEditor({
 									<div className={styles.row}>
 										<span className={styles.label}>{t(locale, 'Effort')}</span>
 										<Popup
+											filled
 											align="end"
 											label={t(locale, 'Effort')}
 											disabled={busy}
@@ -1014,6 +1017,7 @@ export function CrewEditor({
 									<div className={styles.row}>
 										<span className={styles.label}>{t(locale, 'Mode')}</span>
 										<Popup
+											filled
 											align="end"
 											label={t(locale, 'Mode')}
 											disabled={busy}

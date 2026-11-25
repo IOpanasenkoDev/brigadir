@@ -12,6 +12,11 @@ export function ChatCard({
 	waiting = false,
 	note,
 	actions,
+	aside,
+	flush = false,
+	noteWraps = false,
+	plainGlyph = false,
+	className = '',
 	children,
 	...rest
 }: {
@@ -21,22 +26,32 @@ export function ChatCard({
 	waiting?: boolean;
 	note?: ReactNode;
 	actions?: ReactNode;
+	/** What the head shows at its right end: the crew's glyphs and size (spec/chat-turns-plans-and-questions#plan-row). */ aside?: ReactNode;
+	/** The body draws its own sections edge to edge, each under a hairline (the crew plan and the hire card). */ flush?: boolean;
+	/** The foot's note wraps instead of ending in «…»: a reason the person must read whole. */ noteWraps?: boolean;
+	/** The head's glyph in `--fg`, not the accent: the foreman's helmet. */ plainGlyph?: boolean;
+	className?: string | undefined;
 	children: ReactNode;
 } & Omit<HTMLAttributes<HTMLElement>, 'title'> & {
 		[key: `data-${string}`]: string | boolean | undefined;
 	}) {
 	return (
-		<section {...rest} className={s.card} data-waiting={waiting || undefined}>
-			<header className={s.head}>
+		<section {...rest} className={`${s.card} ${className}`} data-waiting={waiting || undefined}>
+			<header className={s.head} data-plain={plainGlyph || undefined}>
 				{waiting && <span className={s.wait} aria-hidden="true" />}
 				<Glyph name={glyph} size={14} />
 				<strong>{title}</strong>
 				{hint && <small className={s.hint}>{hint}</small>}
+				{aside && <span className={s.aside}>{aside}</span>}
 			</header>
-			<div className={s.body}>{children}</div>
+			<div className={s.body} data-flush={flush || undefined}>
+				{children}
+			</div>
 			{(note || actions) && (
 				<footer className={s.foot}>
-					<small className={s.note}>{note}</small>
+					<small className={s.note} data-wrap={noteWraps || undefined}>
+						{note}
+					</small>
 					{actions}
 				</footer>
 			)}

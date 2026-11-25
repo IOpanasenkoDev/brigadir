@@ -289,9 +289,9 @@ Each child is described as `` `Name` (when to use: …; Provider · model · eff
 
 | Element | Behaviour |
 | --- | --- |
-| Geometry | Root 180×34; nodes 104×54; 10 px between nodes; 100 px between levels. Each subtree is as wide as its row of children. |
+| Geometry | Root 180×32 (a pill); nodes 104×46 (cards of radius 10 on `--card` with a half-pixel `--line2` edge and a small lift); 10 px between nodes; 100 px between levels. Each subtree is as wide as its row of children. The tree stands on `--tint` with `--line2` dots every 16 px. |
 | Root node | One line: helmet glyph, name, then the provider glyph and model in mono |
-| Agent node | Provider glyph and name; second line: template name (or `Foreman` for a lead, `Agent` for an empty agent) · model · `N subordinates` for a lead (4 plural forms in Ukrainian). A reviewer has an amber frame; the selected node has an accent ring. |
+| Agent node | Provider glyph and name; second line: template name (or `Foreman` for a lead, `Agent` for an empty agent) · model · `N subordinates` for a lead (4 plural forms in Ukrainian). A reviewer has a 1 px amber ring; the selected node a 2 px accent ring. |
 | Lead | Carries the helmet glyph, because it is the foreman of its branch |
 | Delegation lines | Solid, from parent to each child. Lines from the root use `--fg3`; lines from a lead use the accent colour. The legend reads "delegates and accepts". |
 | Check edges | Amber dashed line with an arrow from the checker to the checked node. Each edge gets its own lane below the row (6 px apart). The legend reads "up to 2 review rounds, then escalation to the lead". |
@@ -328,7 +328,7 @@ The inspector is 376 px wide, with row size M. Its rows, top to bottom:
 - **Root inspector**: name, template (locked to Foreman), provider, model, effort, mode, template instructions and the addition. It has no zone (the root owns the whole project), no When to use and no Checked by. The caption says these instructions add to the briefing and do not replace it. For a running foreman the root shows only "The foreman is already working: its settings stay."
 - **Catalog source**: the editor and the library call `readProviderCatalog` (IPC `templates:catalog`). Main probes the provider in a temporary directory. If that fails, it falls back to the catalog of the latest task of that provider in this workspace. A failed probe is retried after 5 minutes.
 - While a save is in flight, every field is disabled.
-- Small text (captions, labels, the node's second line, legend, notes, the issue line) is 10.5 px. Fields, popups, segments, buttons and chips use the shared `ui/` components at their own sizes; the editor adds no local copies.
+- The editor is a sheet on the window's colour (radius 14, `--pop-shadow`): a 48 px header and a 56 px footer under hairlines, the title 15/600. Small text is 11.5 px (captions, labels in an 84 px column, notes) or 11 px (the node's second line, the legend); the issue line is 12. Fields, popups, segments, buttons and chips use the shared `ui/` components at their own sizes; the editor adds no local copies.
 
 <a id="editor-operations"></a>
 ### Editor operations
