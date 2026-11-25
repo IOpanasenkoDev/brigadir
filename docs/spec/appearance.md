@@ -492,7 +492,7 @@ Tooltips are the OS tooltip (`title`). There is no custom tooltip component. `Ic
 - `Switch`: the track `--tint2` with a half-pixel `--line` rim when off, `--accent-fill` when on; the knob `--knob` with `--knob-shadow` in both states.
 - `Choice` (checkbox and radio): `--card` with a 1 px `--line2` ring (radius 4 for a box), `--accent-fill` when checked; a hovered label row darkens the ring to `--fg3`.
 - `Chip`: S 24, a pill (radius 12), padding 0 10 0 8, 11 px on `--tint` under `--fg2`; hover `--tint2` under `--fg`; selected `--accent-soft` under `--accent`; a `fresh` one carries `--ring-soft`.
-- `Badge`: a 20 px pill, 11/600, `--accent` on `--accent-soft` (warning: `--amber` on `--amber-soft`). `Tag`: 16 high, mono 9 on `--tint`, radius 4.
+- `Badge`: a 20 px pill, 11/600, `--accent` on `--accent-soft` (warning: `--amber` on `--amber-soft`). `Tag`: 16 high, mono 9 on `--tint`, radius 4. The state tag `ui/Tag` (findings, design review rows, Slack items) is an 18-px capsule, radius 9, 10.5/500, its tone on that tone's soft fill (`--tint` and `--fg2` when neutral, `--fg3` when quiet).
 - `ChoiceButton`: at least 44 high, padding 7 14, radius 8, title 13/500, the consequence 11 `--fg2` under it; danger keeps both lines `--red`.
 - `ListCard`: a `--tint` card, radius 10, no border; rows 40 high (8 12), 12 apart inside, split by a half-pixel `--line` 12 from the sides; a row that toggles whole hovers `--hover` and presses `--tint2`; the second line 11.5 `--fg2`.
 - `OptionCard`: `--tint`, radius 10, padding 10 12; hover the `--hover` layer; chosen `--accent-soft`; the title 13/500, the description 11.5 `--fg3`.

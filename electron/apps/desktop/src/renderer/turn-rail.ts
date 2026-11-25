@@ -146,7 +146,7 @@ export function railBand(
 	return { top: Math.max(0, Math.min(layout.total - min, (from + to - min) / 2)), height: min };
 }
 export type MarkState = 'rest' | 'shown' | 'active' | 'running';
-/** Mark length: 8 px at rest, 12 px on screen, 18 px in focus; the lens adds up to 8 px to its neighbours. */
+/** Mark length: 8 px at rest, 14 px on screen or running, 16 px in focus; the lens adds up to 8 px to its neighbours. */
 export function markWidth(state: MarkState, shown: boolean, weight: number) {
-	return state === 'active' ? 18 : (shown ? 12 : 8) + 8 * weight;
+	return state === 'active' ? 16 : (shown || state === 'running' ? 14 : 8) + 8 * weight;
 }

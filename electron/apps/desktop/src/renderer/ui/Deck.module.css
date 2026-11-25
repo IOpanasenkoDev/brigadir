@@ -138,6 +138,13 @@
 	gap: 2px;
 	margin-right: -6px;
 }
+/* A row's chevron (a disclosure, no selected fill) points right while the row is closed and down while it is open. */
+.actions > button[aria-expanded] > svg {
+	transition: transform var(--motion-nudge) var(--motion-ease);
+}
+.actions > button[aria-expanded='false'] > svg {
+	transform: rotate(-90deg);
+}
 /* spec/chat-turns-plans-and-questions#background-commands, spec/composer-steering-queue-and-ghost#queue-deck: a row that opens something takes the hover
    on its whole width (rule 15) — a --hover pill 4 px in from the deck's edges, radius 9 — and a toned row its fill: the fill runs edge to
    edge across the deck's side padding, up to the deck's top edge in its first row and down to the island in its last. The row's own

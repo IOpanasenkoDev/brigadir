@@ -349,23 +349,37 @@
 }
 
 /* spec/chat-turns-plans-and-questions#plan-row: the decided plan, folded into one framed row. */
+/* A decided card folds into the log's 40-px strip in a 12-px frame of --line (PlanApproval's summary, rule 17): 12.5 in --fg2 with the
+   title in --fg 600, the time 11 in --fg3, --hover over the whole strip. */
 .planSummary {
-	margin: 0 16px 6px;
-	border: 1px solid var(--sep);
-	border-radius: 10px;
+	margin: 0 16px 12px;
+	border: 0;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 	overflow: hidden;
 }
 .planSummary > summary {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 36px;
-	padding: 0 12px;
+	min-height: 40px;
+	padding: 0 10px 0 12px;
 	list-style: none;
 	cursor: default;
-	font-size: var(--text-12);
-	color: var(--fg);
+	font-size: var(--text-12-5);
+	color: var(--fg2);
 	min-width: 0;
+	transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.planSummary > summary:hover {
+	background: var(--hover);
+}
+.planSummary > summary:active {
+	background: var(--tint2);
+}
+.planSummary > summary:focus-visible {
+	outline: none;
+	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .planSummary > summary::-webkit-details-marker {
 	display: none;
@@ -376,17 +390,20 @@
 }
 .planSummary > summary strong {
 	flex: none;
-	font-weight: 500;
+	font-weight: 600;
+	color: var(--fg);
 }
-.planSummary > summary small,
-.planSummary time {
+.planSummary > summary small {
 	flex: none;
-	font-size: var(--text-10-5);
+	font-size: var(--text-12-5);
 	color: var(--fg2);
 }
 .planSummary time {
+	flex: none;
 	margin-left: auto;
-	font-family: var(--mono-family);
+	font-size: var(--text-11);
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
 .planSummary > summary > svg:last-child {
 	flex: none;
@@ -415,14 +432,14 @@
 }
 /* spec/design-review#card: a folded card's own body under the summary. */
 .foldBody {
-	border-top: 1px solid var(--sep);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	padding: 10px 14px 12px;
 }
 .planSummary ol {
 	margin: 0;
-	padding: 0;
+	padding: 4px 0;
 	list-style: none;
-	border-top: 1px solid var(--sep);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .planSummary li {
 	display: flex;
@@ -445,18 +462,20 @@
 	white-space: nowrap;
 }
 
-/* Crew activity: service rows of the crew, 5px 8px, tint background (spec/crew#notes).
-   spec/crew#activity: 11.5 with 10.5 tails, 6 px under a plate — plates of the crew stack closer than
-   the log's 12. */
+/* Crew activity: service rows of the log — 28 px, 3 px 10 px, radius 9, the tint (spec/crew#notes, spec/chat#service-rows).
+   12 / 17 in --fg with 11.5 quiet words in --fg3; 6 px under a plate — plates stack closer than the log's 12. */
 .service {
 	display: flex;
 	align-items: center;
 	gap: 7px;
 	margin: 0 16px 6px;
-	padding: 5px 8px;
-	border-radius: 6px;
+	min-height: 28px;
+	box-sizing: border-box;
+	padding: 3px 10px;
+	border-radius: 9px;
 	background: var(--tint);
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
+	line-height: 17px;
 	color: var(--fg);
 	min-width: 0;
 }
@@ -466,8 +485,8 @@
 }
 .service > small {
 	flex: none;
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .label {
 	flex: 1;
@@ -479,14 +498,22 @@
 .label > span {
 	color: var(--fg2);
 }
+/* A link among the quiet words at the end (a count, `Show`) reads in --fg2. */
+.service [data-text-link] {
+	font-size: var(--text-11-5);
+	color: var(--fg2);
+}
+.service :is(.ok, .warn) [data-text-link] {
+	color: inherit;
+}
 .service code {
 	flex: none;
-	font-size: var(--text-10-5);
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 .counts {
 	flex: none;
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 }
 .ok {
@@ -539,7 +566,7 @@
    the whole plate hovers (rule 15). */
 .answer {
 	margin: 0 16px 6px;
-	border-radius: 6px;
+	border-radius: 9px;
 }
 .answer > summary.service {
 	margin: 0;
@@ -558,22 +585,22 @@
 	transform: none;
 }
 .answer > summary:hover {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .answer > summary:focus-visible {
 	outline: none;
 	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .answer[open] > summary {
-	border-radius: 6px 6px 0 0;
+	border-radius: 9px 9px 0 0;
 }
 .answer > p {
 	margin: 0;
-	padding: 2px 10px 8px 43px;
-	border-radius: 0 0 6px 6px;
+	padding: 2px 10px 8px 45px;
+	border-radius: 0 0 9px 9px;
 	background: var(--tint);
-	font-size: var(--text-11-5);
-	line-height: 16px;
+	font-size: var(--text-12);
+	line-height: 17px;
 	color: var(--fg);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
@@ -668,8 +695,8 @@
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	margin: -2px 16px 6px 43px;
-	font: var(--text-10-5) / 16px var(--mono-family);
+	margin: -2px 16px 6px 45px;
+	font: var(--text-11) / 16px var(--mono-family);
 	color: var(--fg2);
 	min-width: 0;
 }

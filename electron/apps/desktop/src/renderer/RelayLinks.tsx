@@ -154,7 +154,7 @@ export function RelayLinks({
 
 /**
  * spec/appearance#evolution-redesign: the task's relations in the second line of its header, after repo · branch · state —
- * the first one a chip (accent glyph, `fg2` label, `fg` name that alone truncates), the rest behind «+N» with the
+ * the first one a chip (accent glyph, `fg3` label, `fg` name that alone truncates), the rest behind «+N» with the
  * «Related tasks» menu. A deleted source is quiet text without an action.
  */
 export function TaskLinksChip({

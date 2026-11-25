@@ -99,7 +99,7 @@ Static scripts in the app bundle (`packages/host/resources/shell`) add markers. 
 <a id="console-links"></a>
 ### Links and ⌘+click
 
-- A plain click always belongs to the terminal. Only `⌘`+click (Ctrl+click on other platforms) opens a link. While `⌘` is held and the pointer moves, the link under it is underlined in `--accent`, the cursor becomes a hand, and a tip shows `⌘+click opens the link` or, for a file, `⌘+click opens in editor`.
+- A plain click always belongs to the terminal. Only `⌘`+click (Ctrl+click on other platforms) opens a link. While `⌘` is held and the pointer moves, the link under it is underlined in `--accent`, the cursor becomes a hand, and a tip (24 px, radius 7, 11.5, on the popover glass) shows `⌘+click opens the link` or, for a file, `⌘+click opens in editor`.
 - **Detected text links** (own provider, no `@xterm/addon-web-links`): `http(s)` and `mailto` URLs that `externalLink` allows. Trailing punctuation and unbalanced brackets are trimmed, and a URL wrapped across screen rows is matched whole. `path[:line[:col]]` candidates come from `filePathCandidates`. Main confirms that each path exists in the task's roots, so a path that does not exist is not clickable. A file opens in the editor at that line. A folder shows it in Files.
 - **OSC 8 links** emitted by a CLI go through the same routing. xterm's default `confirm()` + `window.open` is replaced.
 - **Routing** (`openTaskLink`, shared with the chat): `localhost`, `127.0.0.1`, `[::1]` and `*.localhost` open in the task browser (in the system browser when the Browser module is off). A PR of this project opens in the PR panel ([Pull requests](pull-requests-and-ci.md)). Everything else opens in the system browser.
@@ -168,12 +168,12 @@ Two read-only MCP tools (`readOnlyHint`), available to every role (solo, foreman
 - A CLI task starts no ACP session. The host claims scope locks as it would for ACP, takes the diff baseline before the PTY starts, writes the launch files and creates the `agent` terminal.
 - Prompt delivery is the host's job in one place. Every entry point (in place, worktree, foreman, queue promotion, board drop, lock-conflict exits, Continue) creates the task with its transport, and the host passes the prompt as a CLI argument. The prompt is never typed into the PTY and never sent over ACP. The task title and relay links are set as in GUI mode.
 - The prompt is optional: an empty first prompt leaves the TUI at an empty input line.
-- **Launch stage** (`AgentLaunchState`), shown while there is no live agent terminal: the provider glyph, its name (Claude Code / Codex), one line of explanation and one primary button.
+- **Launch stage** (`AgentLaunchState`), shown while there is no live agent terminal, centred: the provider glyph (22 px, in its own colour), its name (Claude Code / Codex, 15/600), one line of explanation (13/18, `--fg2`) and the M buttons in a row 12 px under it, the primary first. While it opens or starts, a spinner stands before the heading.
 
 | State | Heading / text | Control |
 | --- | --- | --- |
-| first read | `Opening terminal…` / `Checking the saved session.` | wait dots |
-| `queued`, no session, no terminal | `Starting {agent}…` / `The agent is starting in this task’s terminal.` | wait dots; no button |
+| first read | `Opening terminal…` / `Checking the saved session.` | spinner; no button |
+| `queued`, no session, no terminal | `Starting {agent}…` / `The agent is starting in this task’s terminal.` | spinner; no button |
 | never started | `{agent}` / `Start the agent to work on this task in the terminal.` | Start {agent} |
 | has `session.started` | `{agent}` / `Continue the saved session in the terminal.` | Resume {agent} · Continue in a new task |
 | read failed | `The terminal could not be opened.` | Retry |
@@ -251,7 +251,7 @@ Two read-only MCP tools (`readOnlyHint`), available to every role (solo, foreman
 
 - One journal projection serves GUI and CLI (`TurnSummary`): number, title (first line of the prompt, shown up to 120 chars), start, duration, tool count, status (`running`, `done`, `interrupted`, `failed`) and checkpoint range. The current turn uses the last recorded checkpoint, with no invented end. The panel never shows the response or tool output, so it is not a second transcript.
 - It opens as the **Turns** panel tab (View ▸ Turns, `⌘⇧U`) and has a search field. Selecting a turn lists **Changes of turn N** with **Why did this change?** and switches the main surface to the conversation.
-- In a CLI task, on `turn.started` the host places an xterm marker at the agent's current line once earlier output has been parsed, but only in the normal buffer. Markers live in RAM, move with reflow and scrollback, and are capped at 1000. They travel with terminal events only when they change. Selecting a turn scrolls to its anchor and tints the turn's lines `--accent-soft` with a 2 px `--accent` left border. If the anchor was trimmed, the process restarted, or the TUI is on the alternate screen, a strip says `Turn N · This turn is no longer in the terminal buffer.` with **Dismiss**. The turn's diff works regardless of the buffer. **Back to diff** returns to the diff when the jump came from there.
+- In a CLI task, on `turn.started` the host places an xterm marker at the agent's current line once earlier output has been parsed, but only in the normal buffer. Markers live in RAM, move with reflow and scrollback, and are capped at 1000. They travel with terminal events only when they change. Selecting a turn scrolls to its anchor and tints the turn's lines `--accent-soft` with a 2 px `--accent` left border. If the anchor was trimmed, the process restarted, or the TUI is on the alternate screen, a 40-px `--tint` band over the terminal says `Turn N` (600) `· This turn is no longer in the terminal buffer.` (`--fg2`) with **Dismiss**. The turn's diff works regardless of the buffer. **Back to diff** returns to the diff when the jump came from there.
 - Turns are never detected by parsing ANSI or TUI text.
 
 <a id="later"></a>

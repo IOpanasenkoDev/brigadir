@@ -150,7 +150,7 @@ Adapter behaviour as measured:
   - `To the queue`: "Sent after the turn ends", `⌘↩`.
 
   Arrow keys move between items, Escape closes, and focus returns to Send.
-- **Held-message row in the activity**: the person's row shows where it was sent, with a clock and `Waiting for the agent`. Under a pending permission request or question, the clock is amber and the text reads "Sent after you answer the request". A message sent with Enter while a plan waits for approval is not held: it answers the plan (see [Chat while the plan waits](chat-turns-plans-and-questions.md#plan-chat)). The row has 22×22 `Edit message` and `Remove message` buttons, which use the same `edit` / `close` glyphs as the deck. Edit removes the message and puts its text back in the field. Once the agent takes the message, the row becomes a normal message row.
+- **Held-message row in the activity**: the person's row shows where it was sent — a 440-px bubble at the right with the text, a clock and `Waiting for the agent` (11.5, `--fg3`) and the 24-px edit and remove buttons on its line. Under a pending permission request or question, the clock and its words are amber and the text reads "Sent after you answer the request". A message sent with Enter while a plan waits for approval is not held: it answers the plan (see [Chat while the plan waits](chat-turns-plans-and-questions.md#plan-chat)). The row has 22×22 `Edit message` and `Remove message` buttons, which use the same `edit` / `close` glyphs as the deck. Edit removes the message and puts its text back in the field. Once the agent takes the message, the row becomes a normal message row.
 
 <a id="ghost"></a>
 ## Ghost next-prompt suggestion

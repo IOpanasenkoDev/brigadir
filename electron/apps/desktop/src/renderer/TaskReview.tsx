@@ -525,6 +525,7 @@ export function ReviewEventRow({
 					state={e.open + e.introduced ? 'open' : 'passed'}
 					glyph={e.open + e.introduced ? 'agent-question' : 'check-pass'}>
 					{head(e.point)}
+					<span className={service.label} />
 					{e.open + e.introduced ? (
 						<small className={service.warn}>
 							{t(locale, '{count} open').replace(
@@ -954,6 +955,7 @@ export function ReviewStripView({
 							<IconButton
 								size="s"
 								label={t(locale, shown ? 'Collapse' : 'Expand')}
+								disclosure
 								aria-expanded={shown}
 								onClick={() => onToggle(!shown)}>
 								<Glyph name="chevron-down" size={12} />

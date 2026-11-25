@@ -9,7 +9,7 @@ export function TextLink({
 	...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
 	return (
-		<button type="button" {...rest} className={s.link}>
+		<button type="button" {...rest} className={s.link} data-text-link>
 			{children}
 		</button>
 	);

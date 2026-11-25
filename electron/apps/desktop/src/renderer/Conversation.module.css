@@ -501,11 +501,12 @@
 
 /* The queue deck and the background commands: ui/Deck (spec/composer#queue-deck, spec/chat-turns-plans-and-questions#background-commands). */
 
-/* spec/composer-steering-queue-and-ghost#steering-hold: a held message — text, «Waiting for the agent» and two 24 px buttons on its first line. */
+/* spec/composer-steering-queue-and-ghost#steering-hold: a held message — text, «Waiting for the agent» and two 24 px buttons on its first line,
+   in a 440-px bubble at the right. */
 .user[data-held] {
 	display: flex;
 	align-items: flex-start;
-	gap: 8px;
+	gap: 10px;
 }
 .userText {
 	flex: 1;
@@ -517,24 +518,25 @@
 .heldStatus {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 5px;
 	height: var(--control-h-s);
 	flex: none;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	white-space: nowrap;
 }
 .heldStatus > svg {
 	flex: none;
 }
-.heldStatus[data-after-answer] > svg {
+.heldStatus[data-after-answer] {
 	color: var(--amber);
 }
 .heldActions {
 	display: flex;
-	gap: 2px;
+	gap: 0;
 	flex: none;
-	margin: 0 -4px 0 2px;
+	margin: 0 -6px 0 0;
+	color: var(--fg2);
 }
 
 /* spec/chat-turns-plans-and-questions#plan-row, spec/appearance#evolution-redesign: the agent plan is a quiet row like a tool call — «Plan» 500, the count mono,
@@ -845,10 +847,10 @@
 }
 /* A held message stands in the running turn, 12 px under the row above. */
 .user[data-held] {
-	width: auto;
+	width: min(calc(440px * var(--ui-scale)), calc(100% - 32px));
 	max-width: none;
 	margin-top: 0;
-	padding-block: 8px;
+	padding-block: 7px;
 	align-items: center;
 }
 /* spec/chat#tool-calls: headings without a rule — h1 15, h2 14, h3 13 — 6 px above their text. */

@@ -1,4 +1,5 @@
-/* spec/reviews#class-row: a dot in a colour of the project-icon palette on that colour at 16 %, the name in --fg — 18 px high, fully rounded. */
+/* spec/reviews#class-row: a 6-px dot and the name in a colour of the project-icon palette (mixed toward --fg to read) on that colour at 16 % —
+   18 px high, fully rounded. */
 .pill {
 	display: inline-flex;
 	flex: none;
@@ -8,20 +9,21 @@
 	height: 18px;
 	padding: 0 8px 0 6px;
 	border-radius: 9px;
+	--dot-text: color-mix(in srgb, var(--dot) 62%, var(--fg));
 	background: color-mix(in srgb, var(--dot) 16%, transparent);
-	color: var(--fg);
+	color: var(--dot-text);
 	font: 500 var(--text-11-5) / 1 var(--ui-family);
 	white-space: nowrap;
 }
-/* The name keeps --fg inside a muted line (a service row's label greys its spans). */
+/* The name keeps its colour inside a muted line (a service row's label greys its spans). */
 .text {
-	color: var(--fg);
+	color: var(--dot-text);
 }
 .pill::before {
 	content: '';
 	flex: none;
-	width: 7px;
-	height: 7px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: var(--dot);
 }

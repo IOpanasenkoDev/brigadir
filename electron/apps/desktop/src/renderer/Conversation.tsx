@@ -2621,14 +2621,14 @@ function HeldMessage({
 						label={t(locale, 'Edit message')}
 						disabled={disabled}
 						onClick={() => onEdit(item)}>
-						<Glyph name="edit" size={14} />
+						<Glyph name="edit" size={12} />
 					</IconButton>
 					<IconButton
 						size="s"
 						label={t(locale, 'Remove message')}
 						disabled={disabled}
 						onClick={() => onRemove(item)}>
-						<Glyph name="close" size={14} />
+						<Glyph name="close" size={12} />
 					</IconButton>
 				</span>
 			)}

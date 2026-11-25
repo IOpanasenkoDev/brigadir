@@ -240,7 +240,7 @@ Behavior:
 <a id="context-compacted"></a>
 ### Context compaction
 
-A [`context.compacted`](agents-and-providers.md#context-compacted) event is one service row in the crew service-row look (`--tint` strip, radius 6, 11.5 px, `collapse-all` glyph in `--fg2`): **Context compacted**, then ` · 940k → 62k` in secondary text when both sizes are known (`formatTokenCount`, the context meter's format). Without the sizes the row is the label alone. It is not a button, has no hover and no menu; it shows where in the conversation the agent's memory was cut to a summary. The phone chat skips it.
+A [`context.compacted`](agents-and-providers.md#context-compacted) event is one service row in the crew service-row look (`--tint` strip of 28 px, radius 9, 12 px, `collapse-all` glyph in `--fg2`): **Context compacted**, then ` · 940k → 62k` in secondary text when both sizes are known (`formatTokenCount`, the context meter's format). Without the sizes the row is the label alone. It is not a button, has no hover and no menu; it shows where in the conversation the agent's memory was cut to a summary. The phone chat skips it.
 
 <a id="links"></a>
 ## Links

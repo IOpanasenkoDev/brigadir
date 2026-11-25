@@ -42,7 +42,12 @@
 }
 .label {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
+}
+/* In a highlighted menu item the label follows the item's own colour. */
+.menu [data-relay-item]:is(:hover, :focus-visible) .label {
+	color: inherit;
+	opacity: 0.78;
 }
 .name {
 	min-width: 0;

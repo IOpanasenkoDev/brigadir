@@ -113,6 +113,7 @@ export function SmokeStrip({
 							<IconButton
 								size="s"
 								label={t(locale, shown ? 'Collapse' : 'Expand')}
+								disclosure
 								aria-expanded={shown}
 								onClick={() => setShown(!shown)}>
 								<Glyph name="chevron-down" size={12} />

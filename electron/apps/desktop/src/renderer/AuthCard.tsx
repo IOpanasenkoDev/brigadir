@@ -143,8 +143,8 @@ export function AuthCard({
 			className={s.link}
 			aria-expanded={open}
 			onClick={() => setOpen((value) => !value)}>
-			<Glyph name="chevron-down" size={9} />
 			{t(locale, 'Details')}
+			<Glyph name="chevron-down" size={9} />
 		</Button>
 	);
 	return (
@@ -221,8 +221,8 @@ export function AuthCard({
 									{t(locale, 'Enter the code')}
 								</Button>
 							)}
-							<span className={s.space} />
 							<Button
+								variant="ghost"
 								onClick={() => {
 									void window.brigadir.cancelAgentLogin(provider).catch(() => {});
 								}}>

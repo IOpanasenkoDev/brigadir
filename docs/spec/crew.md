@@ -542,7 +542,7 @@ The move into a worktree is one service row at the place of its first `workspace
 Visual specifics of the crew surfaces:
 - the plan card is a chat card (no border, `--lift` shadow, radius 12, `--hair` lines between header, crew, parts and footer); the foreman's brief inside it is chat Markdown one step smaller (12.5/19);
 - the part's agent chip is a shared `Popup chip`: `--tint` pill, size S 24, width from the value, no chevron; list marks the agent with ✓ (`PopupMarks`); an amber ring marks a difference;
-- small text (files, `assigned to`, `edited`, zone, `N parts`) is 10.5, scope tags 9.5; crew service plates 11.5 with 10.5 tails, stacked 6 px apart;
+- small text (files, `assigned to`, `edited`, zone, `N parts`) is 10.5, scope tags 9.5; crew service plates are the log's service rows (28 px, `3px 10px`, radius 9, `--tint`, 12/17 in `--fg` with 11.5 quiet words in `--fg3`), stacked 6 px apart;
 - the worker question plate: `Submit answer` is word-wide under the field.
 
 <a id="files"></a>

@@ -46,6 +46,7 @@ import {
 	type QuickTurn,
 } from './quick-ask-store';
 import styles from './QuickAsk.module.css';
+import service from './Crew.module.css';
 /** What the surface under the popover can do with a suggestion; absent in the diff (spec/composer-steering-queue-and-ghost#quick-question). */
 export type QuickApply = {
 	lines(start: number, end: number): string | null;
@@ -829,7 +830,7 @@ export function QuickAskLogRow({
 	return (
 		<button
 			type="button"
-			className={styles.logRow}
+			className={`${service.service} ${styles.logRow}`}
 			data-quick-ask-row
 			title={event.question}
 			onClick={onOpen}>

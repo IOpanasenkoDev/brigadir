@@ -650,9 +650,9 @@ A Small task, or a task with no class, that grows past the limit gets a mid-task
 
 - **The class** is a service row (`list-bullets` glyph): `class`, the class pill, the agent's reason, then what the
   class adds: `review before PR`; `plan · plan review`; `plan · reviews`, in an Auto task `plan · reviews · workers`.
-- **The pill** (`ui/DotPill`): a 7-px dot in the class's colour from the project-icon palette — Small `--icon-green`,
-  Medium `--icon-blue`, Large `--icon-yellow` — on that colour at 16 %, the name in `--fg` (11.5/500), 18 px high,
-  fully rounded. Not the state tokens: Large never reads as a warning.
+- **The pill** (`ui/DotPill`): a 6-px dot and the name (11.5/500) in the class's colour from the project-icon palette —
+  Small `--icon-green`, Medium `--icon-blue`, Large `--icon-yellow`, the name mixed 62 % toward `--fg` to read — on that
+  colour at 16 %, 18 px high, fully rounded. Not the state tokens: Large never reads as a warning.
 - **A changed class** shows both pills, `Small → Large` with the arrow in `--fg3`, then the new reason and what the new
   class adds. A raise by a hire reads `hires workers` in place of the reason.
 - **The tripwire** draws no class row of its own: its review's row says it — `review · mid-task · <reviewer> · N files ·
