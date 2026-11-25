@@ -20,12 +20,12 @@ Brigadir lets you do the everyday git work of a task without leaving the app: co
 <a id="commit-strip"></a>
 ## Commit strip
 
-The bottom row of the `Diff` tab of the Changes panel (`CommitStrip`, row size `s`, 32 px). It is one row that combines the snapshot picker and the commit entry; it is not shown in `History` or `Turns`.
+The bottom row of the `Diff` tab of the Changes panel (`CommitStrip`, row size `m`, 52 px, 8 px in on the left and 12 on the right, a half-pixel `--hair` over it). It is one row that combines the snapshot picker and the commit entry; it is not shown in `History` or `Turns`.
 
 | Part | Behavior |
 | --- | --- |
-| Left | Snapshot picker `Current snapshot · N ▾` (`Saved snapshots · N` when the agent is not connected). Opens the same `Compare snapshots` popover as the filter in the Changes header (`ui/DiffOptions`, prop `snapshot`); the snapshot name truncates with "…" in a narrow panel. |
-| Right | `+N −M` — sum over all files in the commit preview of all repos (one row per task in a monorepo) — then `Review…` with the state of the task's review ([Reviews](reviews.md#surfaces); not in the main tree) and the soft primary button `Commit` (key `Commit changes`) with tooltip `Commit… · ⌥⌘K`. It opens the [commit dialog](#commit-dialog). Counts and button never shrink. |
+| Left | Snapshot picker `Current snapshot · N ▾` (`Saved snapshots · N` when the agent is not connected): a ghost pill of the row's height, the `history` glyph and the chevron `--fg3`, the text 11.5 `--fg2`, `--tint2` while open. Opens the same `Compare snapshots` popover as the filter in the Changes header (`ui/DiffOptions`, prop `snapshot`); the snapshot name truncates with "…" in a narrow panel. |
+| Right | `+N −M` — sum over all files in the commit preview of all repos (one row per task in a monorepo) — then `Review…` with the state of the task's review ([Reviews](reviews.md#surfaces); not in the main tree) and the solid primary button `Commit` (key `Commit changes`) with tooltip `Commit… · ⌥⌘K`. It opens the [commit dialog](#commit-dialog). Counts and button never shrink. |
 
 States:
 
@@ -35,8 +35,8 @@ States:
 | Task preparing, or a merge/rebase stopped in a task repo | Only the picker. Entry to conflicts is the [conflicts banner](#conflicts-entry); the preview is not read during a merge (no `Could not load the changes to commit.` toast). The strip returns after `Continue`/`Abort` (event `mergeEnded`) or the next checkpoint. |
 | Agent turn running | Button enabled; the dialog itself refuses to commit during a turn. |
 | Dialog commits running (dialog may be hidden with Esc) | Spinner in place of the label, same width, `aria-disabled`, accessible name `Committing…`; counts stay until the run ends, then the strip re-reads. |
-| Just committed, nothing left | `✓ <sha>` (or `✓ N commits`, summed over repos; all SHAs in the tooltip) in place of counts and button, plus soft `Push` / `Push all` with tooltip `Push commits · <SHAs>` while a committed repo has unpushed commits. |
-| Committed part, changes left | A SHA line above the row: `Committed a41c9e2 9b1e07d`, in a monorepo `Committed business a41c9e2 · mobile 5d…` (truncated with "…"), then `·` and `Push` / `Push all`. A git error shows in red below it. |
+| Just committed, nothing left | `✓ <sha>` (or `✓ N commits`, summed over repos; all SHAs in the tooltip) in place of counts and button, plus solid `Push` / `Push all` with tooltip `Push commits · <SHAs>` while a committed repo has unpushed commits. |
+| Committed part, changes left | A 30 px SHA line above the row (12 `--fg2`, the SHAs mono 11 `--fg`): `Committed a41c9e2 9b1e07d`, in a monorepo `Committed business a41c9e2 · mobile 5d…` (truncated with "…"), then `·` and `Push` / `Push all`. A git error shows below it in mono 11 / 15 `--red`, 31 px in. |
 
 - The strip re-reads its preview on `turn.completed`, `checkpoint.created`, `file.saved`, `scopes.changed` (debounced 2 s), on window focus and when a dialog run ends. A read failure shows the warning toast `Could not load the changes to commit.` with `Retry`.
 - `Push` is offered while the repo's forge snapshot reports `pushAhead > 0`; without a forge snapshot it is always offered.
@@ -47,6 +47,8 @@ States:
 ## Commit dialog
 
 A modal (`CommitDialog`, width 640, shared `ui/ModalDialog` with Esc) that splits the task's uncommitted changes into one or more commits ("baskets").
+
+Look: the files in a 222 px `ui/FileListBox` on the left (a 30 px head, 26 px rows 12.5 edge to edge, the basket mark a 17 px `--tint` tag, mono 10); the commits 12 px to its right as `--card` cards of radius 12 with `--card-shadow` (6 / 8 / 10 / 10 px, parts 8 px apart; the active one ringed 1.5 px accent, an empty one amber), the message a `--tint` field 12.5 / 18, files as 24 px `--tint` chips of radius 7, `New commit` and `drop files here` 34 px targets with a dashed 1 px `--line2`.
 
 <a id="commit-dialog-entry"></a>
 ### Entry points
@@ -134,7 +136,8 @@ The Changes panel header is one row: `Diff / History` tabs (`tablist`, not radio
 `History` shows the history of one branch of one repo:
 
 - Selectors `Repo` and `Branch`. Only git scopes (`root`, `sub`, `external`) are listed; a non-git `folder` scope is absent. Any git scope of the project can be read, selected in the task or not (reading is not writing). A scope with `available: false` stays listed but disabled, labelled by its source of truth: an external folder says the folder is unavailable, a repo under the root says `A selected repo is unavailable`.
-- Commits with their files; up to 100 per page (`100+` when more), `Show 100 more` up to 1000.
+- Commits with their files; up to 100 per page (`100+` when more), `Show 100 more` up to 1000 (on the window under a half-pixel `--hair`).
+- Look: the selectors a row of size S, 8 / 10 / 6 px; the count a 26 px caption 11 / 600 `--fg3`. A commit runs across the panel, 6 / 12 / 7 / 10 px: a 14 px rail (a 1 px `--line` through 8 px rings of 1.5 px `--fg3`; the open commit's dot solid accent and the row `--sel`), the subject 13 / 17 and its SHA mono 11 `--fg3`, the byline 11 / 14 `--fg3`. An open commit's files are 24 px rows across the panel on its `--sel`, the path mono 11 under the subject, a step darker on hover.
 - File filter: a chip under the selectors narrows the list to commits touching one file (`Remove the file filter`); a file git does not track shows `No commits with this file yet: Git does not track it.`
 - Clicking a file opens an ordinary diff tab labelled with the commit (`total.ts @6ee8632`). That tab is read-only: no comments, no revert, no `Open in editor`; the right side is labelled by the commit.
 - Branch comparison does not live in History.
@@ -159,7 +162,7 @@ The header search (`⌘F`, magnifier) in `History` searches git across the whole
 <a id="merge"></a>
 ## Merge a branch
 
-`Merge…` sits to the right of the `Diff / History` tabs and opens the dialog `Merge a branch` (Esc in the header).
+`Merge…` sits to the right of the `Diff / History` tabs and opens the dialog `Merge a branch` (Esc in the header) on the shared dialog card (`ui/ModalDialog` styles), 500 wide: captions 11 / 600 `--fg3`, `Into` and the search 30 px `--tint` fields of radius 8 (the branch mono 12), the branches a `--card` list of radius 10 under the field with menu rows of 28 px.
 
 - `Into` is the current branch of the repo, marked `current`, and cannot be changed (another target would need a checkout of the task's tree).
 - `What to merge` opens immediately with focus in `Search branches`; the list is split into `Recent` and `Remote branches`, each row says when the branch was updated. After a choice a summary appears: commits, files and expected conflicts (predicted with `git merge-tree --write-tree`, the tree is not touched). `Merge` is disabled until a source is chosen; `Already up to date` when nothing would come.
@@ -192,7 +195,7 @@ The header search (`⌘F`, magnifier) in `History` searches git across the whole
 <a id="conflicts-dialog"></a>
 ### Conflicts dialog
 
-`ConflictsDialog` (`ui/ModalDialog` 640, Esc; open state `conflictsDialog` in task state). Rows are `ui/FileListBox` (shared with the commit dialog), hover covers the whole row.
+`ConflictsDialog` (`ui/ModalDialog` 640, Esc; open state `conflictsDialog` in task state). Rows are `ui/FileListBox` (shared with the commit dialog), hover covers the whole row: a 36 px `--hunk` head, then rows of at least 38 px edge to edge with a half-pixel `--hair` between them, the name 13 and its folder 11.5 `--fg3`, the state 12 (a 7 px amber dot for a conflict) and S actions.
 
 | Row kind | Actions |
 | --- | --- |

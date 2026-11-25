@@ -19,6 +19,8 @@ import { Button, IconButton } from './ui/Controls';
 import { Glyph } from './ui/Glyph';
 import { ClearField } from './ui/ClearField';
 import { useCommandShortcut } from './ui/use-command-shortcut';
+import { StatusLetter } from './ui/StatusLetter';
+import { PanelEmpty } from './ui/PanelEmpty';
 import { FileIcon } from './ui/FileIcon';
 import { listStep } from './ui/list-keys';
 import { resolveToast, toastError, toastWarning } from './ui/Toast';
@@ -35,10 +37,10 @@ const isFile = (row: TreeRow): row is FileRow => row.kind !== 'repo' && row.kind
 /** The id a repo's children are read under: the project's root keeps `root`, any other repo is `scope:<id>`. */
 export const repoFolder = (scope: { id: string; kind: string }) =>
 	scope.kind === 'root' ? 'root' : `scope:${scope.id}`;
-// spec/task-window#files-look: row geometry: 8 px from the edge, 18 px a level, a 14 px disclosure column.
+// spec/task-window#files-look: row geometry: 14 px from the edge, 16 px a level, a 12 px disclosure column.
 const indent = 16,
-	inset = 8,
-	disclosure = 14;
+	inset = 14,
+	disclosure = 12;
 const statusLabels: Record<NonNullable<FileEntry['status']>, MessageKey> = {
 	modified: 'Modified',
 	added: 'Added',
@@ -361,16 +363,14 @@ export function FileTree({
 	if (released)
 		return (
 			<div ref={root} data-menu-tree className={styles.tree}>
-				<p role="status">
-					<strong>{t(locale, 'Worktree removed')}</strong>
-					<br />
+				<PanelEmpty glyph="folder-plus" title={t(locale, 'Worktree removed')}>
 					{t(locale, 'The files return when the task continues and its worktree is created again.')}
-				</p>
+				</PanelEmpty>
 			</div>
 		);
 	return (
 		<div ref={root} data-menu-tree className={styles.tree}>
-			<header data-size="m">
+			<header data-size="s">
 				<div className={styles.search}>
 					<Glyph name="tree-search" size={12} />
 					<TextInput
@@ -406,7 +406,12 @@ export function FileTree({
 					<Glyph name="tree-eye" size={14} />
 				</IconButton>
 			</header>
-			{truncated && <p role="status">{t(locale, 'Not all files are shown.')}</p>}
+			{truncated && (
+				<p role="status" className={styles.truncated}>
+					<Glyph name="toast-warning" size={13} />
+					{t(locale, 'Not all files are shown.')}
+				</p>
+			)}
 			{fileFilter.trim() && !rows.length && !truncated && !searchFailed && searching && (
 				<div role="status" aria-label={t(locale, 'Searching…')}>
 					<SkeletonRows count={6} height={24} single />
@@ -595,13 +600,12 @@ export function FileTree({
 								// spec/appearance#evolution-redesign: a changed file ends with its git letter, its state name on hover.
 								const letter = fileStatusLetter(row);
 								return letter && row.status ? (
-									<span
+									<StatusLetter
 										className={styles.letter}
-										data-status={row.status}
+										status={row.status}
+										letter={letter}
 										title={t(locale, statusLabels[row.status])}
-										aria-hidden>
-										{letter}
-									</span>
+									/>
 								) : null;
 							})()}
 						</div>

@@ -77,8 +77,9 @@ export function DiffOptions({
 					aria-controls={id}
 					title={snapshot}
 					onClick={() => setOpen(!open)}>
+					<Glyph name="history" size={12} />
 					<span>{snapshot}</span>
-					<Glyph name="chevron-down" size={8} />
+					<Glyph name="chevron-down" size={9} />
 				</Button>
 			)}
 			<Popover

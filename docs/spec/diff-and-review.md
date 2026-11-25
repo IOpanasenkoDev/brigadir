@@ -139,7 +139,8 @@ The panel tab is named `Changes` (`Show changes`, `⌘⇧D`); its view switch is
 ### Header
 
 One row: view switch, base chip, flexible space, `Find file` search toggle, refresh, `Diff options`. All controls share the
-row height.
+row height: 44 px, 8 px in on the left and 6 on the right, controls of size S 2 px apart (the chip 6 px after the switch), a
+half-pixel `--hair` under it.
 
 - **Base chip.** Glyph `base-task` (flag) or `base-head` (commit node) and the option name on `--tint`. Tooltip:
   `Diff base: <value>. <description>` and `Change in Settings ▸ Editor`; a click opens Settings on the Editor tab — the
@@ -158,6 +159,16 @@ row height.
 
 Grouped by repo in the order the panel shows repos; each row has file name and directory on two lines and `+N −M` (or
 `Binary file`). The panel's initial width is 400 px; a saved width wins.
+
+A row runs across the panel, 6 / 12 / 6 / 14 px, 10 px between its parts: the git letter (`ui/StatusLetter`, mono 10 / 700 —
+`M` `--amber`, `A` `--green`, `D` `--red`, `R` `--accent`), the name 13 over its folder 11 / 14 `--fg3`, `+N −M` mono 11.
+The open file is `--sel`. With no changes the list shows `ui/PanelEmpty` (the `diff` glyph and `No changes` /
+`No Git snapshots`).
+
+The Turns view lists the turns newest first, each across the panel (7 / 12 / 8 / 14 px): its state glyph in a 14 px column
+(running accent, failed red, else `--fg3`), `Turn N` 13 / 500, `+N −M` mono 11, the time 11 `--fg3`, the prompt's first
+line 11 / 14 `--fg3` under it; the chosen turn is `--sel`. Its changes follow under a half-pixel `--hair`: a 40 px caption
+`Changes of turn N` 11 / 600 `--fg3` with `Why did this change?`, then 28 px file rows (file icon, name 12.5, counts).
 
 Selection and scrolling: click, double click and context menu change the selection without scrolling the list; keyboard
 navigation scrolls only to the nearest viewport edge when the next row is outside it; returning to a task restores its

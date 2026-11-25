@@ -83,8 +83,8 @@
 	min-width: 200px;
 	display: flex;
 	flex-direction: column;
-	border-left: 1px solid var(--sep);
-	/* spec/task-window#panel: the panel is the window's colour. */
+	/* spec/task-window#panel: the panel is the window's colour behind a half-pixel --line, drawn over it (no layout pixels). */
+	box-shadow: inset 0.5px 0 0 var(--line);
 	background: var(--content);
 }
 /* spec/task-window#panel: the Files · Changes · PR capsule, 8 px from the panel's edges, no line under it. */
@@ -111,7 +111,7 @@
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 0 6px;
+	padding-bottom: 6px;
 }
 .files > p {
 	position: absolute;
@@ -122,7 +122,7 @@
 	font-size: var(--text-11);
 	display: flex;
 	gap: 8px;
-	padding: 12px 6px 6px;
+	padding: 12px 14px 6px;
 }
 .files small {
 	color: var(--fg2);
@@ -151,11 +151,6 @@
 	margin: auto;
 	padding: 24px;
 	color: var(--fg2);
-}
-.hint {
-	padding: 20px 6px;
-	color: var(--fg2);
-	font-size: var(--text-11);
 }
 .error {
 	padding: 8px 12px;
@@ -204,10 +199,9 @@
 	color: var(--fg2);
 }
 .changes > header {
-	padding: 8px 10px;
 	align-items: center;
-	/* spec/task-window#panel: a hairline under the mode's header. */
-	border-bottom: 1px solid var(--hair);
+	/* spec/task-window#panel: a half-pixel --hair under the mode's header. */
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 
 .body[data-columns='3'] {
@@ -262,12 +256,16 @@
 }
 .diffModes {
 	flex: none;
+	margin-right: 4px;
 }
+/* spec/diff-and-review#changes-header: 44 px, 8 px in on the left and 6 on the right, controls of size S 2 px apart; the base chip
+   stands 6 px after the switch. */
 .changes > .diffToolbar {
-	gap: 6px;
-	padding: 8px;
+	gap: 2px;
+	height: 44px;
+	box-sizing: border-box;
+	padding: 0 6px 0 8px;
 	flex-wrap: nowrap;
-	min-height: calc(var(--control-h-m) + 16px);
 	/* spec/diff-and-review#changes-header: a header wider than the panel scrolls sideways, without a visible bar (as ui/TabStrip, spec/task-window#tab-strips). */
 	overflow-x: auto;
 	overflow-y: hidden;
@@ -287,17 +285,18 @@
 	min-width: 0;
 }
 
-/* spec/appearance#evolution-redesign: a changed file sits under its repo root, its text in line with the root's name.
-   spec/task-window#panel: one line of 26 px — icon, name 12.5, its folder 11 --fg3, +N −M mono 10.5;
-   hover --hover over the whole row, the open file --sel. */
+/* spec/appearance#evolution-redesign: a changed file sits under its repo root.
+   spec/task-window#panel: a row across the panel, 6 px 12 px 6 px 14 px, 10 px apart — the git letter (ui/StatusLetter), the name
+   13 over its folder 11 / 14 --fg3, +N −M mono 11; hover --hover over the whole row, the open file --sel, the keyboard ring inside. */
 .file {
-	height: 26px;
-	padding: 0 8px 0 31px;
-	gap: 6px;
+	padding: 6px 12px 6px 14px;
+	gap: 10px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0;
 	white-space: nowrap;
 	color: var(--fg);
+	font-size: var(--text-13);
+	line-height: 16px;
 }
 .file:hover {
 	background-color: var(--hover);
@@ -306,23 +305,33 @@
 .file[aria-pressed='true'] {
 	background-color: var(--sel);
 }
+.file:focus-visible {
+	outline: none;
+	box-shadow: var(--ring-soft-in);
+}
+.fileText {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
 .fileName {
-	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: var(--text-12-5);
 }
 .fileDir {
-	flex: 1 1 0;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-size: var(--text-11);
+	line-height: 14px;
+	letter-spacing: 0.06px;
 	color: var(--fg3);
 }
 .file > .counts {
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 }
 .fileBinary {
 	flex: none;
@@ -416,8 +425,7 @@
 }
 @container changes (max-width: 260px) {
 	.changes > .diffToolbar {
-		gap: 4px;
-		padding: 8px 6px;
+		padding: 0 4px 0 6px;
 	}
 	.changes > .diffToolbar input {
 		padding-inline: 6px;
@@ -476,9 +484,4 @@
 .toolbar [data-toolbar-item] > button,
 .toolbar [data-tools-button] {
 	font-weight: 500;
-}
-
-/* spec/appearance#evolution-redesign: the list's own 6 px is the root's margin here. */
-.changesRoot.changesRoot {
-	margin: 0;
 }

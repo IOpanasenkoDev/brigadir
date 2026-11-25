@@ -65,7 +65,7 @@ Other tokens:
   Soft warning and danger text is `color-mix(in srgb, var(--amber|--red) 72%, var(--fg))`.
 - Shadows: `--pop-shadow` (a half-pixel rim, `0 18px 48px -12px`) lifts every surface over the window, and `--shadow-menu` (menus and popovers), `--shadow-modal` (modals and sheets) and `--shadow-float` (toasts and floating panels) all point to it. `--card-shadow` (also `--lift`) is a card in the log or a floating card; `--comp-shadow` the composer island and the find bar; `--glass-shadow` a glass strip; `--cap-shadow` the toolbar capsule.
 - `--modal-scrim` is `rgba(0,0,0,.42)` in both themes.
-- `--ring-soft` is a 2 px ring of `--accent` at 55 %. It is the keyboard focus of a pill, or of a row that lights up whole.
+- `--ring-soft` is a 2 px ring of `--accent` at 55 %. It is the keyboard focus of a pill, or of a row that lights up whole. `--ring-soft-in` draws it inside a row that runs edge to edge (the panel's lists), so neighbours never cover it.
 - `--strip-h: 48px` is the window's top strip (sidebar header, task toolbar, project header, caption-button overlay). There is no other literal for it.
 - Project dots (`--project-0…8`), project icon colours (`--icon-*`), avatars, file-type colours and diff colours are fixed palettes. They never follow the accent and never use the status red, amber or the selection blue.
 

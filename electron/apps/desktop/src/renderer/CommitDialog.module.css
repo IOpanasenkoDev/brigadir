@@ -42,8 +42,8 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -60,12 +60,13 @@
 .empty {
 	margin: 0;
 	padding: 12px 4px;
-	color: var(--fg2);
-	font-size: var(--text-12);
+	color: var(--fg3);
+	font-size: var(--text-12-5);
 }
+/* spec/git#commit-dialog: the files in a 222 px box on the left, the commits 12 px to their right. */
 .two {
 	display: grid;
-	grid-template-columns: 250px minmax(0, 1fr);
+	grid-template-columns: 222px minmax(0, 1fr);
 	gap: 12px;
 	align-items: start;
 }
@@ -73,14 +74,19 @@
 .list {
 	min-width: 0;
 }
+/* The box's head: 30 px, the select-all box, «Changes» 12 / 600 and the count 11.5 --fg3. */
 .listHead {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 24px;
-	padding: 0 2px 0 6px;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	height: 30px;
+	padding: 0 8px 0 10px;
+	font-size: var(--text-12);
+	color: var(--fg3);
+}
+.listHead > span:not(.grow) {
+	font-size: var(--text-11-5);
+	font-variant-numeric: tabular-nums;
 }
 .listHead b,
 .listRepo b,
@@ -93,7 +99,7 @@
 	align-items: center;
 	gap: 6px;
 	height: 24px;
-	padding: 2px 6px 0;
+	padding: 4px 10px 0;
 	font-size: var(--text-11);
 	min-width: 0;
 }
@@ -106,16 +112,15 @@
 	font-size: var(--text-10-5);
 	color: var(--fg3);
 }
-/* A row hovers whole (rule 15): its open button covers the row, the checkbox stays above it. */
+/* A row across the box, 26 px, 12.5 (rule 15: it hovers whole — its open button covers the row, the checkbox stays above it). */
 .file {
 	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	height: 26px;
-	padding: 0 6px;
-	border-radius: 6px;
-	font-size: var(--text-12);
+	padding: 0 8px 0 10px;
+	font-size: var(--text-12-5);
 	color: var(--fg);
 	min-width: 0;
 }
@@ -135,17 +140,16 @@
 	min-width: 0;
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	cursor: default;
 }
 .fileOpen::after {
 	content: '';
 	position: absolute;
 	inset: 0;
-	border-radius: 6px;
 }
 .fileOpen:focus-visible::after {
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow: var(--ring-soft-in);
 }
 .name {
 	flex: none;
@@ -172,15 +176,15 @@
 	align-items: center;
 	justify-content: center;
 	flex: none;
-	height: 18px;
+	height: 17px;
 	min-width: 22px;
-	padding: 0 5px;
+	padding: 0 4px;
 	box-sizing: border-box;
 	border-radius: 5px;
 	background: var(--tint);
 	font-family: var(--mono-family);
-	font-size: var(--text-10-5);
-	font-weight: 500;
+	font-size: var(--text-10);
+	letter-spacing: 0;
 	color: var(--fg2);
 }
 .tag[data-on] {
@@ -215,33 +219,44 @@
 	justify-content: space-between;
 	gap: 6px;
 	height: 20px;
+	margin-top: 2px;
 	padding: 0 2px;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	color: var(--fg3);
 }
+/* A commit is a card: --card, radius 12, --card-shadow, 6 px 8 px 10 px 10 px, its parts 8 px apart; the active one, a warning and a
+   refused drop ring it 1.5 px in accent, amber or red. */
 .basket {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 6px 6px 8px 8px;
-	border-radius: 9px;
-	background: var(--win);
-	box-shadow: inset 0 0 0 1px var(--sep);
+	gap: 8px;
+	padding: 6px 8px 10px 10px;
+	border-radius: 12px;
+	background: var(--card);
+	box-shadow: var(--card-shadow);
 	transition: box-shadow var(--motion-fast);
 }
 .basket[data-active] {
-	box-shadow: inset 0 0 0 1.5px var(--accent);
+	box-shadow:
+		0 0 0 1.5px var(--accent),
+		var(--card-shadow);
 }
 .basket[data-tone='warning'] {
-	box-shadow: inset 0 0 0 1.5px var(--amber);
+	box-shadow:
+		0 0 0 1.5px var(--amber),
+		var(--card-shadow);
 }
 .basket[data-drop='on'] {
-	box-shadow: inset 0 0 0 1.5px var(--accent);
-	background: var(--accent-soft);
+	box-shadow:
+		0 0 0 1.5px var(--accent),
+		var(--card-shadow);
+	background: color-mix(in srgb, var(--accent) 6%, var(--card));
 }
 .basket[data-drop='no'] {
-	box-shadow: inset 0 0 0 1.5px var(--red);
+	box-shadow:
+		0 0 0 1.5px var(--red),
+		var(--card-shadow);
 }
 .tip {
 	position: absolute;
@@ -260,10 +275,10 @@
 .basketHead {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 7px;
 	height: 24px;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	min-width: 0;
 }
 .message {
@@ -271,15 +286,15 @@
 	resize: none;
 	field-sizing: content;
 	max-height: 160px;
-	font-size: var(--text-12);
-	line-height: 17px;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .message[data-invalid] {
 	box-shadow: inset 0 0 0 1.5px var(--red);
 }
 .skeleton {
-	padding: 5px 8px;
-	border-radius: 6px;
+	padding: 5px 10px;
+	border-radius: 8px;
 	background: var(--tint);
 }
 .skeleton span {
@@ -297,9 +312,9 @@
 	display: flex;
 	align-items: flex-start;
 	gap: 6px;
-	margin: 0;
-	font-size: var(--text-11);
-	line-height: 15px;
+	margin: -2px 0 0;
+	font-size: var(--text-11-5);
+	line-height: 16px;
 	color: var(--fg2);
 }
 .line > svg {
@@ -317,20 +332,22 @@
 	margin: -4px 0 -4px auto;
 	flex: none;
 }
+/* The commit's files: 24 px --tint chips, radius 7, 12 px, 5 px apart. */
 .chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 5px;
 }
 .chip {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
+	max-width: 100%;
 	height: 24px;
 	box-sizing: border-box;
-	border-radius: 6px;
+	border-radius: 7px;
 	background: var(--tint);
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
 	color: var(--fg);
 	white-space: nowrap;
 }
@@ -341,14 +358,15 @@
 	all: unset;
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
+	gap: 6px;
+	min-width: 0;
 	height: 24px;
-	padding: 0 7px 0 5px;
-	border-radius: 6px;
+	padding: 0 8px 0 6px;
+	border-radius: 7px;
 	cursor: default;
 }
 .chipOpen:focus-visible {
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow: var(--ring-soft-in);
 }
 /* × appears with the chip's hover and sits over its right padding, so the chip keeps its width. */
 .chipOut {
@@ -368,14 +386,16 @@
 .chipOut:hover {
 	color: var(--fg);
 }
+/* Dashed 1 px --line2 targets: «drop files here» inside a commit (34 px, radius 8, --fg3) and «+ New commit» under them (34 px,
+   radius 10, --fg2, its plus --fg3). */
 .dropHere {
 	display: grid;
 	place-items: center;
-	height: 32px;
+	height: 34px;
 	border-radius: 8px;
-	border: 1px dashed var(--sep);
-	color: var(--fg2);
-	font-size: var(--text-11-5);
+	border: 1px dashed var(--line2);
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
 .newCommit {
 	all: unset;
@@ -383,13 +403,16 @@
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	height: 32px;
+	height: 34px;
 	box-sizing: border-box;
-	border-radius: 8px;
-	border: 1px dashed var(--sep);
+	border-radius: 10px;
+	border: 1px dashed var(--line2);
 	color: var(--fg2);
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
 	cursor: default;
+}
+.newCommit > svg {
+	color: var(--fg3);
 }
 .newCommit small {
 	color: var(--fg3);
@@ -400,7 +423,7 @@
 	color: var(--fg);
 }
 .newCommit:focus-visible {
-	box-shadow: 0 0 0 2px var(--accent);
+	box-shadow: var(--ring-soft);
 }
 .newCommit[data-drop='on'] {
 	border-color: var(--accent);

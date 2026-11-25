@@ -1,0 +1,21 @@
+/* spec/task-window#files-look: the git letter — mono 10 / 700, 14 px wide and centred; modified --amber, added and untracked --green,
+   deleted and conflict --red, renamed --accent. */
+.letter {
+	flex: none;
+	width: 14px;
+	text-align: center;
+	font: 700 var(--text-10) / 16px var(--mono-family);
+	letter-spacing: 0;
+	color: var(--amber);
+}
+.letter[data-status='added'],
+.letter[data-status='untracked'] {
+	color: var(--green);
+}
+.letter[data-status='deleted'],
+.letter[data-status='conflict'] {
+	color: var(--red);
+}
+.letter[data-status='renamed'] {
+	color: var(--accent);
+}

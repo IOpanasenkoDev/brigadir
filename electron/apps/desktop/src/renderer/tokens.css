@@ -331,6 +331,8 @@
 	--strip-bg: var(--win);
 	/* spec/appearance#evolution-redesign: keyboard focus of a pill or a row that lights whole — a soft accent ring at its edge. */
 	--ring-soft: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+	/* The same ring inside a full-width row (the panel's tree and lists), so neighbours never cover it. */
+	--ring-soft-in: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
 	--control-h-s: 24px;
 	--control-h-m: 28px;
 	--control-h-l: 32px;

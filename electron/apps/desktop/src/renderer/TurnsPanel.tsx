@@ -17,6 +17,7 @@ import { Glyph } from './ui/Glyph';
 import { ChangeCounts } from './ui/ChangeCounts';
 import { Highlight } from './ui/PanelSearch';
 import styles from './TurnsPanel.module.css';
+import { FileIcon } from './ui/FileIcon';
 type Totals = { additions: number; deletions: number };
 /** A finished turn's totals never change: cached per task and seq. */
 const totals = new Map<string, Totals>();
@@ -103,7 +104,7 @@ export function TurnsPanel({
 						label={t(locale, 'Turns')}
 						// spec/task-window#panel: the newest turn is on top — the list does not follow its end, no «To latest».
 						followOutput={false}
-						estimatedHeight={46}
+						estimatedHeight={47}
 						render={(turn) => (
 							<TurnRow
 								turn={turn}
@@ -160,7 +161,7 @@ export function TurnsPanel({
 							onClick={() =>
 								setTask({ selected: `${file.scopeId}/${file.path}`, surface: 'diff' })
 							}>
-							<Glyph name="file" size={12} />
+							<FileIcon name={file.path.split('/').at(-1) ?? file.path} />
 							<span className={styles.name}>{file.path.split('/').at(-1)}</span>
 							<ChangeCounts
 								additions={file.additions}

@@ -108,6 +108,7 @@ The accent comes from `settings.accent` ([Accent](spec/appearance.md#accent)). N
 | `--sel` | `--accent` mixed at `--sel-opacity` | a selected row or card in a list, under `--fg` |
 | `--accent-text` | `--accent` light; `--accent` 78 % with white in dark | small accent text on `--card` |
 | `--ring-soft` | `0 0 0 2px` `--accent` at 55 % | keyboard focus of a pill or a whole row |
+| `--ring-soft-in` | `inset 0 0 0 2px` `--accent` at 55 % | the same ring inside a full-width panel row |
 
 | `data-accent` | Light `--accent` | Light `--accent-fill` | Dark `--accent` / fill | `--selfg` |
 | --- | --- | --- | --- | --- |

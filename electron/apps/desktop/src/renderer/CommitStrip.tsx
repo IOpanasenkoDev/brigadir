@@ -177,7 +177,6 @@ export function CommitStrip({
 				inline ? (
 					<Button
 						appearance="primary"
-						variant="soft"
 						title={t(locale, 'Push commits · {commits}').replace('{commits}', shas)}
 						onClick={() => pushRepos(forge, unpushed)}>
 						{t(locale, unpushed.length > 1 ? 'Push all' : 'Push')}
@@ -218,7 +217,7 @@ export function CommitStrip({
 					{result.error && <p className={styles.error}>{result.error}</p>}
 				</>
 			)}
-			<div className={styles.row} data-size="s">
+			<div className={styles.row} data-size="m">
 				<DiffOptions
 					locale={locale}
 					range={range}
@@ -241,7 +240,6 @@ export function CommitStrip({
 						{/* While the dialog's commits run (it may be hidden), the button keeps its width, a spinner in place of the name. */}
 						<Button
 							appearance="primary"
-							variant="soft"
 							className={styles.open}
 							data-busy={running || undefined}
 							aria-disabled={running || undefined}

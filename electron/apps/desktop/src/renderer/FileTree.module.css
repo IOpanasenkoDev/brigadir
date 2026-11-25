@@ -4,15 +4,20 @@
 	display: flex;
 	flex-direction: column;
 }
-/* spec/task-window#panel: the filter row sits under the panel's tabs without a line, 8 px in. */
+/* spec/task-window#panel: the filter row is the panel's 44 px header — 8 px in on the left, 6 px on the right, a half-pixel
+   --hair under it; controls of size S. */
 .tree.tree > header {
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	padding: 8px 8px 6px;
+	height: 44px;
+	box-sizing: border-box;
+	padding: 0 6px 0 8px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	flex: none;
 }
-/* spec/appearance#control-scale: the filter is a system field of the header's size (M): --tint, no border, an inset ring on focus (frame). */
+/* spec/appearance#control-scale: the filter is a system field of the header's size (S): --tint, no border, 8 px in, 2 px before
+   the buttons, an inset ring on focus (frame). */
 .search {
 	composes: frame from './ui/Input.module.css';
 	display: flex;
@@ -21,7 +26,8 @@
 	flex: 1;
 	min-width: 0;
 	height: var(--c-h);
-	padding: 0 var(--c-px);
+	margin-right: 2px;
+	padding: 0 8px;
 	border: 0;
 	border-radius: var(--c-r);
 	background: var(--tint);
@@ -37,59 +43,83 @@
 	flex: none;
 }
 .search kbd {
-	font: var(--text-10) var(--mono-family);
-}
-.tree > p {
-	padding: 8px;
-	color: var(--fg2);
 	font-size: var(--text-11);
+	letter-spacing: 0.3px;
 }
-/* spec/task-window#files-look: scope header 34 px out of the scroll, rows 24 px at 13/500. */
+/* spec/task-window#panel: «No results» is a 40 px line, 12.5 --fg3, 14 px in. */
+.tree > p {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	min-height: 40px;
+	margin: 0;
+	padding: 0 14px;
+	color: var(--fg3);
+	font-size: var(--text-12-5);
+}
+/* «Not all files are shown.» — an --amber-soft band, radius 9, 12 px --fg, its triangle --amber. */
+.tree > p.truncated {
+	min-height: 0;
+	margin: 6px 10px 4px;
+	padding: 7px 10px;
+	border-radius: 9px;
+	background: var(--amber-soft);
+	color: var(--fg);
+	font-size: var(--text-12);
+}
+.truncated > svg {
+	flex: none;
+	color: var(--amber);
+}
 /* spec/appearance#evolution-redesign: the repo roots are rows of the tree (ui/RepoRoot); a selected root keeps the tree's selection look. */
 .root[aria-selected='true'] {
 	background: var(--sel);
+}
+.tree [role='tree'] {
+	padding-bottom: 6px;
 }
 /* «Add folder…» closes the list, 4 px under the last row and 6 px above the list's end. */
 .add {
 	padding-bottom: 6px;
 }
-/* spec/task-window#panel: rows of 26 px at Geist 12.5/400, radius 6; hover --hover over the whole row. */
+/* spec/task-window#files-look: rows of 26 px across the panel at 13 / 400, no radius; hover --hover over the whole row, the
+   selection --sel under --fg, the keyboard focus a 2 px accent ring inside. */
 .item {
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	height: calc(var(--control-h-s) + 2px);
-	margin: 0 6px;
-	border-radius: 6px;
-	padding-right: 8px;
+	padding-right: 12px;
 	cursor: default;
 	color: var(--fg);
-	font: 400 var(--text-12-5)/18px var(--ui-family);
+	font: 400 var(--text-13)/16px var(--ui-family);
+	outline: none;
 }
 .item:hover {
 	background: var(--hover);
 }
 .item[aria-selected='true'] {
-	background: var(--accent-fill);
-	color: var(--selfg);
+	background: var(--sel);
+}
+.item:focus-visible {
+	box-shadow: var(--ring-soft-in);
 }
 .item[aria-disabled='true'] {
 	opacity: 0.5;
 }
+/* Indent guides: a half-pixel --line under every open folder, 1 px --fg3 for the folder holding the selection. */
 .guide {
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	width: 1px;
-	background: var(--tree-guide);
+	width: 0.5px;
+	background: var(--line);
 	pointer-events: none;
 }
 .guide[data-active='true'] {
-	background: var(--tree-guide-on);
-}
-.item[aria-selected='true'] > .guide {
-	background: color-mix(in srgb, var(--selfg) 35%, transparent);
+	width: 1px;
+	background: var(--fg3);
 }
 .item button,
 .disclosure {
@@ -97,18 +127,25 @@
 	align-items: center;
 	justify-content: center;
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
+/* The 12 px disclosure column stands 2 px closer to the icon. */
 .disclosure {
-	width: 14px;
+	width: 12px;
 	height: var(--control-h-s);
+	margin-right: -2px;
 }
-/* spec/appearance#control-scale: the row's chevron is a 24 × 24 target inside the 28 px row; the margins keep the 14 px disclosure column. */
+/* spec/appearance#control-scale: the row's chevron is a 24 × 24 target inside the 26 px row; the margins keep the 12 px disclosure column. */
 .item button {
 	width: var(--control-h-s);
 	height: var(--control-h-s);
-	margin: 0 -5px;
+	margin: 0 -8px 0 -6px;
 	border-radius: var(--control-r-s);
+	border: 0;
+	background: none;
+}
+.item button:hover {
+	color: var(--fg);
 }
 .name {
 	min-width: 0;
@@ -116,53 +153,55 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* spec/task-window#files-look: the git status colours the name, a folder with such descendants too; spec/appearance#evolution-redesign: and the letter. */
-.item[data-status='modified'] .name,
-.item[data-status='renamed'] .name,
-.letter[data-status='modified'],
-.letter[data-status='renamed'] {
+/* spec/task-window#files-look: the git status colours the name, a folder with such descendants too (the letter is ui/StatusLetter):
+   modified --amber, renamed --accent, added and untracked --green, deleted --red struck through, conflict --red. */
+.item[data-status='modified'] .name {
+	color: var(--amber);
+}
+.item[data-status='renamed'] .name {
 	color: var(--accent);
 }
 .item[data-status='added'] .name,
-.item[data-status='untracked'] .name,
-.letter[data-status='added'],
-.letter[data-status='untracked'] {
+.item[data-status='untracked'] .name {
 	color: var(--green);
 }
 .item[data-status='deleted'] .name,
-.letter[data-status='deleted'] {
+.item[data-status='conflict'] .name {
 	color: var(--red);
 }
-.item[data-status='conflict'] .name,
-.letter[data-status='conflict'] {
-	color: var(--amber);
+.item[data-status='deleted'] .name {
+	text-decoration: line-through;
+	text-decoration-thickness: 1px;
 }
 .item[data-ignored='true'] .name {
 	color: var(--tree-ignored);
 }
-.item[aria-selected='true'] .name {
-	color: var(--selfg);
-}
 .spacer {
 	flex: 1;
 }
-.item .badge {
-	flex: none;
-	padding: 0 4px;
-	border: 1px solid var(--sep);
-	border-radius: 3px;
-	font: var(--text-9) var(--mono-family);
-	color: var(--fg2);
-}
+/* spec/task-window#files-look: a nested repo's kind and branch are 16 px --tint tags, mono 10 --fg2, radius 5. */
+.item .badge,
 .item .branch {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
 	gap: 3px;
+	flex: none;
+	height: 16px;
+	padding: 0 5px;
+	border-radius: 5px;
+	background: var(--tint);
+	font: 400 var(--text-10) var(--mono-family);
+	letter-spacing: 0;
+	color: var(--fg2);
+	white-space: nowrap;
+}
+.item .badge {
+	margin-left: auto;
+}
+.item .branch {
 	flex: 0 1 auto;
 	min-width: 0;
 	max-width: 150px;
-	font: 400 var(--text-12)/18px var(--ui-family);
-	color: var(--fg2);
 }
 .item .branch > svg {
 	flex: none;
@@ -172,29 +211,25 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* spec/appearance#evolution-redesign: the letter closes the row after the badge and branch, as wide as itself, Geist 12/500. */
+/* spec/appearance#evolution-redesign: the letter (ui/StatusLetter) closes the row after the badge and branch. */
 .letter {
-	flex: none;
 	margin-left: auto;
-	font-size: var(--text-12);
-	font-weight: 500;
 }
-.item[aria-selected='true'] button,
-.item[aria-selected='true'] small,
-.item[aria-selected='true'] .branch,
-.item[aria-selected='true'] .letter {
-	color: var(--selfg);
+.badge ~ .letter,
+.branch ~ .letter {
+	margin-left: 0;
 }
-/* spec/task-window#panel: a quiet 28 px foot over a hairline, 11 px --fg3. */
+/* spec/task-window#panel: a quiet 36 px foot over a half-pixel --hair, 11.5 --fg3, 14 px in. */
 .tree.tree > footer {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	height: 29px;
-	padding: 0 4px 0 12px;
-	border-top: 1px solid var(--hair);
+	height: 36px;
+	box-sizing: border-box;
+	padding: 0 10px 0 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	flex: none;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	color: var(--fg3);
 }
 .tree > footer > span {

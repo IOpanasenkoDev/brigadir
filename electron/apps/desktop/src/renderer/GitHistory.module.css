@@ -8,24 +8,20 @@
 .spacer {
 	flex: 1;
 }
+/* spec/task-window#panel: the repo and branch selectors are a row of size S under the header, 8 px 10 px 6 px, no line under it. */
 .selectors {
 	display: flex;
 	gap: 6px;
-	padding: 8px;
-	border-bottom: 1px solid var(--hair);
+	padding: 8px 10px 6px;
 }
 .selectors > div {
 	flex: 1;
 	min-width: 0;
 }
-/* spec/editor#line-author: one file's history — the chip under the selectors takes their bottom border. */
-.selectors[data-filtered='true'] {
-	border-bottom: 0;
-}
+/* spec/editor#line-author: one file's history — «File» 11 / 600 --fg3 and the file as a 24 px accent-soft capsule. */
 .filter {
 	display: flex;
-	padding: 0 8px 8px;
-	border-bottom: 1px solid var(--hair);
+	padding: 2px 10px 4px 14px;
 }
 .chip {
 	flex: 1;
@@ -35,10 +31,11 @@
 	gap: 6px;
 	box-sizing: border-box;
 	height: var(--c-h);
-	padding: 0 0 0 8px;
-	border-radius: var(--c-r);
+	padding: 0 4px 0 7px;
+	border-radius: calc(var(--c-h) / 2);
 	background: var(--accent-soft);
 	color: var(--fg);
+	font-size: var(--text-12);
 }
 .chip > svg {
 	flex: none;
@@ -46,12 +43,13 @@
 }
 .chipLabel {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	font-weight: 600;
+	color: var(--fg3);
 }
 .chipName {
 	flex: none;
-	font: 600 var(--text-11) var(--mono-family);
+	font-weight: 500;
 }
 .chipDir {
 	flex: 1;
@@ -59,40 +57,53 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: var(--text-10) var(--mono-family);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
+/* «Show 100 more» on the window under a half-pixel --hair. */
 .more {
 	flex: none;
 	display: flex;
 	justify-content: flex-end;
-	padding: 8px 12px;
-	border-top: 1px solid var(--hair);
+	padding: 10px 12px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	background: var(--content);
 }
 .hint {
 	margin: 0;
-	padding: 20px 12px;
-	color: var(--fg2);
-	font-size: var(--text-11);
+	padding: 20px 14px;
+	color: var(--fg3);
+	font-size: var(--text-12-5);
 }
 /* spec/notifications-slack-notes-and-schedules#message-classes class B: the history did not read — the reason in place of the list, Retry under it. */
 .failure {
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
-	gap: 8px;
-	padding: 20px 12px;
-	font-size: var(--text-11);
+	align-items: center;
+	gap: 6px;
+	padding: 30px 20px;
+	text-align: center;
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .failure p {
 	margin: 0;
 }
+.failure button {
+	margin-top: 6px;
+}
+/* «100 commits+»: a 26 px caption, 11 / 600 --fg3, 14 px in. */
 .meta {
+	display: flex;
+	align-items: center;
+	height: 26px;
+	box-sizing: border-box;
 	margin: 0;
-	padding: 6px 12px 2px;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	padding: 4px 14px 0;
+	color: var(--fg3);
+	font-size: var(--text-11);
+	font-weight: 600;
+	letter-spacing: 0.06px;
 }
 .commits {
 	flex: 1;
@@ -100,11 +111,13 @@
 	overflow: auto;
 	padding-bottom: 8px;
 }
+/* spec/task-window#panel: a commit across the panel, 6 px 12 px 7 px 10 px — the rail, the subject 13 / 17 and its SHA mono 11 --fg3,
+   the byline 11 / 14 --fg3. */
 .commit {
 	position: relative;
 	display: flex;
-	gap: 9px;
-	padding: 6px 12px 6px 10px;
+	gap: 8px;
+	padding: 6px 12px 7px 10px;
 }
 /* spec/task-window#panel, rule 15: the hover covers the whole commit, an open one is --sel. */
 .commit:has(> .body > .head:hover):not([data-open='true']) {
@@ -113,59 +126,66 @@
 .commit[data-open='true'] {
 	background: var(--sel);
 }
+.commit:has(> .body > .head:focus-visible) {
+	box-shadow: var(--ring-soft-in);
+}
+/* The rail: a 1 px --line through 8 px rings (1.5 px --fg3 on the window); the open commit's dot is solid accent. */
 .rail {
 	position: relative;
-	width: 10px;
+	width: 14px;
 	flex: none;
-	display: flex;
-	justify-content: center;
+	align-self: stretch;
 }
 .rail::before {
 	content: '';
 	position: absolute;
-	top: 0;
-	bottom: -12px;
+	left: 6.5px;
+	top: -7px;
+	bottom: -8px;
 	width: 1px;
-	background: var(--sep);
+	background: var(--line);
 }
 .rail[data-first='true']::before {
-	top: 8px;
+	top: 9px;
 }
 .rail[data-last='true']::before {
 	bottom: auto;
-	height: 8px;
+	height: 16px;
 }
 .rail > span {
-	position: relative;
-	margin-top: 5px;
-	width: 7px;
-	height: 7px;
+	position: absolute;
+	left: 3px;
+	top: 5px;
+	width: 8px;
+	height: 8px;
 	border-radius: 50%;
-	border: 1.5px solid var(--fg3);
 	background: var(--content);
-	box-sizing: border-box;
+	box-shadow: inset 0 0 0 1.5px var(--fg3);
 }
 .commit[data-open='true'] .rail > span {
-	border-color: var(--accent);
 	background: var(--accent);
+	box-shadow: none;
 }
 .body {
 	flex: 1;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: 1px;
 }
 .head {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
 	gap: 8px;
 	width: 100%;
-	height: var(--c-h);
 	padding: 0;
+	border: 0;
+	background: none;
 	color: var(--fg);
 	text-align: left;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
+	line-height: 17px;
+	outline: none;
 }
 /* The subject's button stretches over the commit row; the files of an open commit lie above it with their own hover. */
 .head::after {
@@ -186,35 +206,56 @@
 }
 .head code {
 	flex: none;
-	font: var(--text-10) var(--mono-family);
-	color: var(--fg2);
+	font: var(--text-11) var(--mono-family);
+	letter-spacing: 0;
+	color: var(--fg3);
 }
 .byline {
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-11);
+	line-height: 14px;
+	letter-spacing: 0.06px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* An open commit's files: 24 px rows across the panel on its --sel, the path mono 11 under the subject, 8 px further in; hover a
+   step darker. */
 .files {
+	position: relative;
+	z-index: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	margin-top: 4px;
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	margin: 4px -12px -7px -32px;
 }
-/* A file row is a button across the whole card: small text is hard to hit with the mouse. */
 .file {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	width: calc(100% + 8px);
-	height: var(--c-h);
-	margin-left: -8px;
-	padding: 0 8px;
-	border-radius: 5px;
+	width: 100%;
+	height: 24px;
+	flex: none;
+	padding: 0 12px 0 40px;
+	border: 0;
+	border-radius: 0;
+	background: none;
 	color: var(--fg);
 	text-align: left;
+	font-size: var(--text-11-5);
+}
+.file:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--sel), var(--fg) 5%);
+}
+.file:disabled .path {
+	color: var(--fg3);
+}
+.file small {
+	flex: none;
 	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .path {
 	flex: 1;
@@ -224,16 +265,8 @@
 	white-space: nowrap;
 	font-family: var(--mono-family);
 	font-size: var(--text-11);
+	letter-spacing: 0;
 }
 .counts {
-	font: var(--text-10) var(--mono-family);
-}
-
-/* The commit's files scroll inside their card. */
-.files {
-	position: relative;
-	z-index: 1;
-	flex: 1;
-	min-height: 0;
-	overflow: auto;
+	font: var(--text-11) var(--mono-family);
 }

@@ -109,7 +109,7 @@ Order, left to right:
 - One panel, three tabs, exactly one visible; task state `panel: 'files' | 'changes' | 'prs'`, default `changes`. `PR` exists only with the Pull requests module; a stored `prs` with the module off shows Changes and returns with the module.
 - **Tabs:** a `Segments` tablist capsule (row M 28) stretched over the panel width, 8 px from its top and sides, no line under it; each segment has a 12 px glyph and its name, `Changes` has the changed file count as a `--fg3` tail; every segment carries `data-panel-tab`. Keys `← → Home End` as in any `Segments`.
 - **Open / hide:** `Show files` `⇧⌘E`, `Show changes` `⇧⌘D`, `Pull requests` `⇧⌘P` open the panel on that tab; the same key while the panel shows that tab hides it (`panelShortcut`). `Panel ⌘3` in `Layout` toggles it. `Esc` inside the panel hides it unless a nested control (search, popup, field) consumed it; focus then goes to the Panel switch.
-- Background is the window color `--content`; the panel has a 1 px `--sep` left border.
+- Background is the window color `--content`; a half-pixel `--line` is drawn over its left edge (no layout pixels). Every list of the panel (tree, changed files, commits, turns) runs its rows edge to edge: hover `--hover` over the whole row, the chosen row `--sel` under `--fg`, the keyboard ring `--ring-soft-in` inside the row.
 - **Width:** `changesWidth`, 200–500, default 400; handle `Resize files panel`. On `Changes` the panel never goes narrower than its header on one line (`useHeaderMinimum`, measured while the panel is ≤ 360 px; past it the header scrolls sideways). On a narrow panel (< 300 px) the PR header uses short captions; accessible names stay full.
 - **Refresh:** `Create snapshot and refresh changes` (refresh glyph) stands in the filter rows of Files and Changes and sends the `checkpoint` command; it is not in the toolbar.
 - The Changes tab (Diff / History / Turns modes, base chip, roots, commit strip) is specified in [Diff and review](diff-and-review.md) and [Git](git.md); the PR tab in [Pull requests and CI](pull-requests-and-ci.md).
@@ -127,7 +127,8 @@ The project tree is not a plain folder tree: a project is several git roots (roo
 - A task whose folder is no repo gets a plain root first: the project name and `—` for the branch, no actions.
 - Roots collapse with their chevron, a click or `← / →`; the collapsed state is remembered in the task state, separately for Files and Changes.
 - `Add folder…` is the last row (tasks only, not the main tree).
-- A row that is a scope boundary shows a framed kind badge (`sub` submodule, `⑂` worktree, `⧉` separate repo) and its branch in grey with the branch glyph.
+- A root row (`ui/RepoRoot`) runs across the panel, 7 / 12 / 7 / 10 px, 4 px under the row above: a 16 px `--fg3` chevron (pointing right when folded), the name 13 / 600 and `+N −M` mono 11 at the end; `…` stands after the counts on hover, focus or while open and takes no room at rest. The second line, 16 px and 22 px in, is the branch 11 `--fg3` and its marks at the end. A repo outside the task has its name 500 `--fg2` and `+`.
+- A row that is a scope boundary shows its kind (`sub` submodule, `⑂` worktree, `⧉` separate repo) and its branch with the branch glyph as 16 px `--tint` tags, mono 10 `--fg2`, radius 5, the branch at most 150 px.
 
 <a id="files-visibility"></a>
 ### Listing and visibility
@@ -135,18 +136,19 @@ The project tree is not a plain folder tree: a project is several git roots (roo
 - Lazy: children are read on expand and cached; expanded folders are re-listed every 3 s; an unchanged listing keeps the old rows. Heavy folders are never scanned until opened.
 - `.gitignore` of the nearest repository is honoured (`check-ignore` once per repository per level), but **known scopes and their ancestors are always visible**, even when the parent repo ignores them.
 - `Show ignored files` / `Hide ignored files` (eye button, `aria-pressed`) and the footer `Ignored files are hidden · Show` (`Ignored files are shown · Hide`) list the rest of ignored entries; `.git` and `.brigadir` are never listed.
-- A folder lists at most 5000 children; past it the tree says `Not all files are shown.`
+- A folder lists at most 5000 children; past it the tree says `Not all files are shown.` on an `--amber-soft` band (radius 9, 12 `--fg`, a warning triangle in `--amber`). `No results` of the filter is a 40 px line, 12.5 `--fg3`.
+- The foot is 36 px under a half-pixel `--hair`, 11.5 `--fg3`, 14 px in, `Show` / `Hide` an S accent ghost button.
 - Git status is read with `GIT_OPTIONAL_LOCKS=0` and never touches the index. Domain row type `FileEntry` (`id`, `name`, `path`, `kind: 'directory' | 'file' | 'unavailable'`, `ignored`, `status`, `scopeName`, `scopeKind`); all tree IPC arguments are typed and checked in main.
-- A task whose worktree was removed shows `Worktree removed` with a note that the files return when the task continues.
+- A task whose worktree was removed shows `Worktree removed` with a note that the files return when the task continues (`ui/PanelEmpty`: a 16 px `--fg3` glyph, the title 13 / 600 `--fg2`, the note 12 / 17 `--fg3`, centred).
 
 <a id="files-look"></a>
 ### Row look
 
-- Row 26 px (`--control-h-s` + 2), text Geist 12.5/400, radius 6, 16 px per level, 8 px inset, 14 px disclosure column with a 10 px chevron, 16 px icon. Hover `--hover` over the whole row; selection `--sel` with `--selfg` text.
-- Indent guides: 1 px `--tree-guide` under every open folder, `--tree-guide-on` for the folder holding the selection, translucent white on the selected row; drawn over the rows, no layout space.
+- Row 26 px (`--control-h-s` + 2) across the panel, text 13 / 400, no radius, 16 px per level, 14 px inset, a 12 px disclosure column with a 10 px `--fg3` chevron, 16 px icon, 12 px from the right edge. Hover `--hover` over the whole row; selection `--sel` under `--fg` (the icon keeps its colours); keyboard focus a 2 px soft accent ring inside the row.
+- Indent guides: a half-pixel `--line` under every open folder, 1 px `--fg3` for the folder holding the selection; drawn over the rows, no layout space.
 - **Icons by name** (`core/file-kinds.ts`, names win over extensions): `ts mts cts` TS badge; `js mjs cjs` JS badge; `tsx jsx` React; `json jsonc json5` `{}`; `md mdx` `M↓`; `Dockerfile*`, `.dockerignore` whale; `.git*`; `.env*`; `*rc`, `.editorconfig`, `.buckconfig`; `yml yaml toml`; images (`png jpg jpeg gif webp svg ico icns`); `sh bash zsh` `>_`; `*.lock`, `pnpm-lock.yaml`, `package-lock.json`, `bun.lockb` lock; everything else grey lines. Folders: outline in `--fg2`, the same open or closed; `node_modules` in `--ft-lib`. Colors are semantic `--ft-*` tokens with light and dark values, independent of the accent; a selected row inverts the badge.
-- **Git status colors the name:** modified and renamed `--accent`, added and untracked `--green`, deleted `--red`, conflict `--amber`; a folder takes the color of changed descendants; ignored names `--tree-ignored`. A changed file also ends with its letter `M A D R U C` (`fileStatusLetters`), the state name in its tooltip; the state is in the row's `aria-description`.
-- The filter row: magnifier inside the field, the Find key hint inside on the right, then refresh and the eye; 8 / 8 / 6 px padding, 2 px between field and buttons.
+- **Git status colors the name:** modified `--amber`, renamed `--accent`, added and untracked `--green`, deleted `--red` and struck through, conflict `--red`; a folder takes the color of changed descendants; ignored names `--tree-ignored`. A changed file also ends with its letter `M A D R U C` (`fileStatusLetters`, `ui/StatusLetter`: mono 10 / 700 in the same colour, a 14 px column), the state name in its tooltip; the state is in the row's `aria-description`.
+- The filter row is the panel's 44 px header (8 px in on the left, 6 on the right, a half-pixel `--hair` under it, controls of size S): magnifier inside the `--tint` field (8 px in), the Find key hint 11 `--fg3` inside on the right, then refresh and the eye 2 px after the field.
 
 <a id="files-interaction"></a>
 ### Interaction

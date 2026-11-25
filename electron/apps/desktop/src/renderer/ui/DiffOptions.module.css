@@ -2,8 +2,8 @@
 	position: relative;
 	flex: none;
 }
-/* spec/git#commit-dialog, the snapshot picker: quiet text at rest (fg3, 10.5), tint on hover, tint2 while the
-   popover is open — not the accent of a selected toggle; the name shrinks with «…», the chevron stays. */
+/* spec/git#commit-dialog, the snapshot picker: a quiet pill of the row's height — the clock and the chevron --fg3, the text 11.5
+   --fg2; --hover on hover, --tint2 while the popover is open. The name shrinks with «…», the chevron stays. */
 .pickerRoot {
 	display: flex;
 	flex: 0 1 auto;
@@ -11,12 +11,17 @@
 }
 button.picker.picker[data-variant='ghost'] {
 	flex: 0 1 auto;
-	gap: 4px;
+	gap: 5px;
 	min-width: 0;
-	padding: 0 6px;
-	color: var(--fg3);
-	font-size: var(--text-10-5);
+	padding: 0 8px;
+	border-radius: calc(var(--c-h) / 2);
+	color: var(--fg2);
+	font-size: var(--text-11-5);
 	font-weight: inherit;
+}
+button.picker.picker[data-variant='ghost'] > svg {
+	flex: none;
+	color: var(--fg3);
 }
 button.picker.picker[data-variant='ghost']:hover:not(:disabled) {
 	color: var(--fg);
