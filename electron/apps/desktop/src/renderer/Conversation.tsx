@@ -2256,11 +2256,53 @@ export function Conversation({
 					})}
 					data-drop-over={dropOver || undefined}
 					className={styles.composer}
+					footer={
+						<ComposerEnvironment
+							task={task}
+							locale={locale}
+							contended={contended}
+							moving={moveUnderWay(records)}
+							onMove={() => window.brigadir.dispatchWorkspaceAction('move-worktree')}
+							usage={
+								<TaskUsageCounterView
+									view={tokens}
+									locale={locale}
+									// spec/agents-and-providers#task-budget: without a host the budget is changed in task.json by main.
+									disabled={sending}
+									send={send}
+								/>
+							}
+							notices={
+								<>
+									{authFailure && task.provider && (
+										<AuthChip
+											provider={task.provider}
+											locale={locale}
+											card={{
+												...authFailure,
+												retryDisabled: busy || sending,
+												onRetry: () => retryAuth.current(),
+											}}
+										/>
+									)}
+									{rateLimit && (
+										<RateLimitChip
+											task={task}
+											locale={locale}
+											limit={rateLimit}
+											queued={queue.prompts.length > 0 && !queue.paused}
+										/>
+									)}
+									{notices}
+								</>
+							}
+						/>
+					}
 					onPaste={pasteImage}
 					onSubmit={(e) => {
 						void submit(e);
 					}}>
-					{/* spec/composer#paste: the drop overlay lies over the island (absolute, z-index 3); first, so the environment footer stays the last row. */}
+					{/* spec/composer#paste: the drop overlay lies over the island's card (absolute, z-index 3), first in it. */}
 					<ComposerDropZone
 						title={t(locale, 'Release to attach')}
 						note={t(locale, 'Up to 10 files, 8 MB together; images up to 4 MB')}
@@ -2297,8 +2339,23 @@ export function Conversation({
 								title={t(locale, 'Up to 10 files, 8 MB total; images up to 4 MB.')}
 								disabled={pickingFiles}
 								onClick={attachFiles}>
-								<Glyph name="plus" size={15} />
+								<Glyph name="paperclip" size={15} />
 							</IconButton>
+						}
+						options={
+							<ComposerOptions
+								options={options}
+								modes={session?.kind === 'session.started' ? session.modes : []}
+								modeId={modeEvent && 'modeId' in modeEvent ? modeEvent.modeId : null}
+								provider={task.provider}
+								locale={locale}
+								modeShortcut={modeShortcut}
+								disabled={!connected || busy || sending}
+								locked={!connected || busy}
+								onCommand={(command) => {
+									void send(command);
+								}}
+							/>
 						}>
 						{usage?.kind === 'usage.changed' && (
 							<ContextMeter
@@ -2315,19 +2372,6 @@ export function Conversation({
 								locale={locale}
 							/>
 						)}
-						<ComposerOptions
-							options={options}
-							modes={session?.kind === 'session.started' ? session.modes : []}
-							modeId={modeEvent && 'modeId' in modeEvent ? modeEvent.modeId : null}
-							provider={task.provider}
-							locale={locale}
-							modeShortcut={modeShortcut}
-							disabled={!connected || busy || sending}
-							locked={!connected || busy}
-							onCommand={(command) => {
-								void send(command);
-							}}
-						/>
 						<ComposerSend
 							locale={locale}
 							busy={busy}
@@ -2353,46 +2397,6 @@ export function Conversation({
 							onQueue={queuePrompt}
 						/>
 					</ComposerBar>
-					<ComposerEnvironment
-						task={task}
-						locale={locale}
-						contended={contended}
-						moving={moveUnderWay(records)}
-						onMove={() => window.brigadir.dispatchWorkspaceAction('move-worktree')}
-						usage={
-							<TaskUsageCounterView
-								view={tokens}
-								locale={locale}
-								// spec/agents-and-providers#task-budget: without a host the budget is changed in task.json by main.
-								disabled={sending}
-								send={send}
-							/>
-						}
-						notices={
-							<>
-								{authFailure && task.provider && (
-									<AuthChip
-										provider={task.provider}
-										locale={locale}
-										card={{
-											...authFailure,
-											retryDisabled: busy || sending,
-											onRetry: () => retryAuth.current(),
-										}}
-									/>
-								)}
-								{rateLimit && (
-									<RateLimitChip
-										task={task}
-										locale={locale}
-										limit={rateLimit}
-										queued={queue.prompts.length > 0 && !queue.paused}
-									/>
-								)}
-								{notices}
-							</>
-						}
-					/>
 				</ComposerIsland>
 			</div>
 		</div>

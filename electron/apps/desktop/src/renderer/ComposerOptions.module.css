@@ -107,6 +107,53 @@
 	text-overflow: ellipsis;
 }
 
+/* spec/composer#capsule-segments, in the composer's agent row (canvas 3.4): no pill — each segment is a chip of its own at the row's
+   height (M 28, radius 14, 9 px sides), 12 px --fg2 with the model in --fg, no `·` between them; hover --hover under --fg, the open
+   one --tint2. ▾ is a narrow chip in --fg3 after the last segment. The capsule elsewhere (the Helper agent, a quick question) stays one pill. */
+:global([data-composer-bar]) .capsule {
+	gap: 2px;
+	padding: 0;
+	background: none;
+	font-size: var(--text-12);
+}
+:global([data-composer-bar]) .dot {
+	display: none;
+}
+:global([data-composer-bar]) .capsule button {
+	gap: 6px;
+	height: var(--c-h);
+	min-width: var(--c-h);
+	padding: 0 9px;
+	border-radius: calc(var(--c-h) / 2);
+}
+:global([data-composer-bar]) .entry[data-option-kind='model'] button {
+	color: var(--fg);
+}
+:global([data-composer-bar]) .entry[data-option-kind='model'] .provider svg {
+	width: 13px;
+	height: 13px;
+}
+:global([data-composer-bar]) .capsule button:not(:disabled):hover {
+	background-color: var(--hover);
+}
+:global([data-composer-bar]) .capsule button[aria-expanded='true'],
+:global([data-composer-bar]) .compact.compact[aria-expanded='true'] {
+	background-color: var(--tint2);
+	color: var(--fg);
+}
+:global([data-composer-bar]) .capsule button[data-on] {
+	background-color: var(--accent-soft);
+	color: var(--accent);
+}
+:global([data-composer-bar]) .more.more {
+	min-width: 20px;
+	width: 20px;
+	color: var(--fg3);
+}
+:global([data-composer-bar]) .compact.compact {
+	font-size: var(--text-12);
+}
+
 /* spec/composer#capsule-squeeze: labels go from the end — Fast and the rest, then mode, then effort; the icon stays, the name is the tooltip. */
 [data-squeeze='1'] .entry:is([data-option-kind='fast'], [data-option-kind='other']) .label,
 [data-squeeze='2']

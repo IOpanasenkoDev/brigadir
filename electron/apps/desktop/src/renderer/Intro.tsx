@@ -2199,17 +2199,19 @@ function SampleComposer({
 			<ComposerBar
 				attach={
 					<IconButton label={tr('Attach files')}>
-						<Glyph name="plus" size={15} />
+						<Glyph name="paperclip" size={15} />
 					</IconButton>
+				}
+				options={
+					<span key={provider} className={s.capsule}>
+						<ComposerOptions
+							options={sampleOptions(provider, tr)}
+							provider={provider}
+							locale={locale}
+							disabled={false}
+						/>
+					</span>
 				}>
-				<span key={provider} className={s.capsule}>
-					<ComposerOptions
-						options={sampleOptions(provider, tr)}
-						provider={provider}
-						locale={locale}
-						disabled={false}
-					/>
-				</span>
 				<ComposerSend
 					locale={locale}
 					busy={false}

@@ -1,18 +1,23 @@
-/* Canvas v3 3.12: 44 tall with S (24) buttons, padding 16, text 12 --fg2 after a 14 px --fg2 glyph; actions wrap under the
-   text when the column is narrow. spec/composer#glass-overlay: a card in the island's column, opaque so the log does not
-   show through. */
+/* spec/composer#glass-overlay (canvas 3.12): a band across the whole chat column between the log and the island — --hunk over the
+   solid surface (the log does not show through), a --hair line above and below, at least 48 tall; its glyph in --fg2 and the text 13 in --fg,
+   M (28) actions on the right that wrap under the text when the column is narrow. Its content keeps to the conversation column. */
 .strip {
+	--strip-pad: max(24px, calc((100% - var(--conversation-column-width)) / 2 + 24px));
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
 	row-gap: 8px;
-	min-height: 44px;
-	padding: 6px 16px;
-	border: 1px solid var(--hair);
-	border-radius: 12px;
-	background: linear-gradient(var(--tint), var(--tint)), var(--content);
-	font-size: var(--text-12);
+	min-height: 48px;
+	box-sizing: border-box;
+	margin: 0 0 10px;
+	padding: 10px var(--strip-pad);
+	background: linear-gradient(var(--hunk), var(--hunk)), var(--content);
+	box-shadow:
+		inset 0 0.5px 0 var(--hair),
+		inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-13);
+	line-height: 18px;
 	color: var(--fg);
 }
 .icon {
@@ -24,7 +29,7 @@
 	flex: 1 1 auto;
 	min-width: 0;
 	overflow-wrap: anywhere;
-	color: var(--fg2);
+	color: var(--fg);
 }
 .actions {
 	display: flex;

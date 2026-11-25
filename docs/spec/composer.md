@@ -1,6 +1,6 @@
 # Composer
 
-The composer is the glass "island" at the bottom of a task's chat column: a Markdown text editor with inline mention pills and image thumbnails, an agent row (attach, context ring, agent capsule, Send/Stop) and a full-width environment footer that says where the agent writes. Everything the person adds (files, folders, images, editor selections, task summaries, agent templates, model references) stands in the text where it was placed and reaches the agent as ACP content blocks in the same order. Steering, the prompt queue, ghost suggestions and the quick question are described in [Steering, queue and ghost](composer-steering-queue-and-ghost.md).
+The composer is the glass "island" at the bottom of a task's chat column: a floating glass card with a Markdown text editor (inline mention pills and image thumbnails) and an agent row (attach, agent capsule, context ring, Send/Stop), and under the card an environment line that says where the agent writes. Everything the person adds (files, folders, images, editor selections, task summaries, agent templates, model references) stands in the text where it was placed and reaches the agent as ACP content blocks in the same order. Steering, the prompt queue, ghost suggestions and the quick question are described in [Steering, queue and ghost](composer-steering-queue-and-ghost.md).
 
 <a id="island"></a>
 ## Island layout
@@ -8,21 +8,21 @@ The composer is the glass "island" at the bottom of a task's chat column: a Mark
 | Part | Content |
 | --- | --- |
 | Text | CodeMirror editor shared with the New task sheet (`useMentionEditor`, `renderer/mention-editor.tsx`) |
-| Agent row (`ComposerBar`) | `+` (Attach files) on the left; stretch; context ring, agent capsule, Send/Stop on the right |
-| Environment footer (`ComposerEnvironment`) | Worktree or branch, `+N −M`, base, repo count, class S notice chips |
-| Drop zone (`ComposerDropZone`) | Overlay shown only while a file is dragged over the island |
+| Agent row (`ComposerBar`) | paperclip (Attach files) and the agent capsule on the left; stretch; context ring and Send/Stop on the right |
+| Environment line (`ComposerEnvironment`, the island's `footer`, under the card) | Worktree or branch, `+N −M`, base, repo count, class S notice chips, token counter |
+| Drop zone (`ComposerDropZone`) | Overlay over the card, shown only while a file is dragged over the island |
 
 - One look, one component: `ui/ComposerIsland` (`ComposerIsland`, `ComposerText`, `ComposerBar`, `ComposerDropZone`) is used by the task chat, the [chat composer](#chat-composer) and the intro's sample window. The feature places it (margins, width); the look lives in `ui/`.
-- Column: `--conversation-column-width` is 880 px. The island is `calc(100% - 24px)` wide, capped at the column width minus 24, centred, margins `8px 12px 12px`. Transcript and composer share the column width.
+- Column: `--conversation-column-width` is 880 px. The island is `calc(100% - 40px)` wide (20 px from the column's sides), capped at the column width minus 24, centred, 8 px over the bottom (under the environment line). Transcript and composer share the column width.
 - An archived task's island is `inert` at 50 % opacity until restored.
 - Attachments of a queued prompt and of a terminal (CLI) task do not use the island; see [queue deck](#queue-deck) and the [CLI context shelf](terminal-and-cli-agents.md).
 
 <a id="chat-composer"></a>
 ### Chat composer
 
-The [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat-entry) and the [note chat](notifications-slack-notes-and-schedules.md#note-chat) use the task composer simplified (`renderer/ChatComposer.tsx`): the same island, the same editor (Markdown keys, `↩` sends, `⇧↩` breaks the line, up to 8 lines), the same Send and Stop circles (`ComposerSend`, M 28), `+`, the `@` and `/` menus and attachments. There is no context ring, no environment footer and no steering or queue: while the agent answers, only Stop shows. A chat adds its own row over the text (the note chat's «changed» chip) and its own controls before Send (the note chat's model capsule).
+The [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat-entry) and the [note chat](notifications-slack-notes-and-schedules.md#note-chat) use the task composer simplified (`renderer/ChatComposer.tsx`): the same island, the same editor (Markdown keys, `↩` sends, `⇧↩` breaks the line, up to 8 lines), the same Send and Stop circles (`ComposerSend`, M 28), the paperclip, the `@` and `/` menus and attachments. There is no context ring, no environment line and no steering or queue: while the agent answers, only Stop shows. A chat adds its own row over the text (the note chat's «changed» chip) and its own controls after the paperclip, where the task composer's capsule stands (the note chat's model capsule).
 
-- **Attachments** as in the task composer: `+` (Attach files), `⌘V` of an image or Finder files, Finder files dropped on the island (`ComposerDropZone`; there is no Files tree to drag from), the same [sources and limits](#attachments), [paste](#paste) and [drop](#drop) rules, and the same pills and thumbnails in the text. Main keeps them in the chat's own folder, read by the renderer only by holder and id (`ChatOwner`: `{chat: 'brigadir' | 'note', id}`): a Brigadir chat's in `~/.brigadir/assistant/chats/<id>/attachments/`, a note chat's in `notes/<id>/attachments/` (a device's upload in `uploads/` beside them). A new Brigadir chat that has no folder yet is made by its first attachment. Deleting the chat or the note deletes them.
+- **Attachments** as in the task composer: the paperclip (Attach files), `⌘V` of an image or Finder files, Finder files dropped on the island (`ComposerDropZone`; there is no Files tree to drag from), the same [sources and limits](#attachments), [paste](#paste) and [drop](#drop) rules, and the same pills and thumbnails in the text. Main keeps them in the chat's own folder, read by the renderer only by holder and id (`ChatOwner`: `{chat: 'brigadir' | 'note', id}`): a Brigadir chat's in `~/.brigadir/assistant/chats/<id>/attachments/`, a note chat's in `notes/<id>/attachments/` (a device's upload in `uploads/` beside them). A new Brigadir chat that has no folder yet is made by its first attachment. Deleting the chat or the note deletes them.
 - **What the agent receives**: the message goes with the ids of the attachments its text places (`brigadir:send`, `notes:chat-send`); main checks them first (gone, changed or over the limits refuses the message and the draft stays) and keeps them in the message's row (`attachments`), so the log shows the person's message with its pills and thumbnails (`ui/PromptText`) as the task chat does. The agent gets the [same blocks](#agent-blocks) in text order: the chat's wrapper prompt with the person's text, each attachment where its pill stands (`promptSequence`): text attachments and file references as `<attached_context>`, images as `image` blocks.
 - **`@` menu** (opens above the island, as in the task composer):
 
@@ -38,25 +38,25 @@ The [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat-entry) and 
 ### Glass, overlay and focus
 
 - The conversation log fills the whole column height. The island, the queue deck and the notices above them form an absolutely positioned dock pinned to the column bottom; the log scrolls under it.
-- Island: background `--card` at 68 % (`color-mix`), `backdrop-filter: blur(22px) saturate(1.8)`, 1 px `--sep` border, radius 14, no shadow. Under `prefers-reduced-transparency: reduce` it is solid `--card` without blur.
-- A 32 px strip under the island fades into `--content` (`linear-gradient(transparent, var(--content) 70%)`) so bare text never peeks out below.
-- Notices (`ui/StateStrip`: agent not running, host disconnected, starting, waiting, archived) stand in the island's column — `calc(100% - 24px)` wide, capped at the column width minus 24, centred — as a card: `--tint` over solid `--content`, 1 px `--hair` border, radius 12. The log shows beside them, not through them.
+- Card: `--glass-c` with `backdrop-filter: blur(24px) saturate(1.8)`, radius 20, a 0.5 px `--glass-edge` highlight on top and `--comp-shadow`; no border. The glass is a layer under the card's content (`::before`), so the `@` and `/` menus inside the card blur the log behind them, not only the card. Under `prefers-reduced-transparency: reduce` it is solid `--glass-c-solid` without blur.
+- A 52 px strip under the island fades into `--content` (`linear-gradient(transparent, var(--content) 45%)`) so bare text never peeks out below the card or behind the environment line.
+- Notices (`ui/StateStrip`: agent not running, host disconnected, starting, waiting, archived) are a band across the whole column between the log and the island, 10 px over it: `--hunk` over solid `--content`, a 0.5 px `--hair` line above and below, at least 48 tall, padding 10 px, the content kept to the conversation column (24 px in from it); 13 px `--fg` text after a `--fg2` glyph and M (28) actions on the right that wrap under the text in a narrow column. The log does not show through.
 - The log knows the dock's height (`Rows.bottomInset`, measured with `ResizeObserver`): the last row scrolls clear above the island; follow-to-end, To latest, in-view search and turn navigation count only the visible height; the turn rail ends above the dock.
 - The gaps around the island belong to the log: the dock has `pointer-events: none`; only the island, deck and notices take clicks and wheel events.
-- Focus: one outer frame — `--accent` border plus a 4 px `--accent-soft` ring on `:focus-within`. The inner editor draws no outline. All app textareas have `resize: none`.
+- Focus: one frame around the card while its text or row has focus — a 1 px `--accent` line (70 %) plus a 4 px `--accent-soft` ring over its shadow. The inner editor draws no outline; the environment line's buttons keep their own focus ring. All app textareas have `resize: none`.
 
 Why the overlay: a fixed strip under the log cut the conversation with a hard line and took height; `padding-bottom` on the scroller is not used because `Rows` virtualisation measures `clientHeight` including padding.
 
 <a id="agent-row"></a>
 ### Agent row
 
-- All controls are size M (28): `+`, context ring, capsule, Send/Stop. The row has `flex-wrap: nowrap` and never wraps; the capsule [squeezes](#capsule-squeeze) instead.
-- `+` is an `IconButton` labelled **Attach files**, title **Up to 10 files, 8 MB total. Images up to 4 MB.**
+- All controls are size M (28) pills: attach, the capsule's chips, context ring, Send/Stop. Padding `6px 10px 8px 8px`, 2 px apart; Stop and Send 6 px apart. The row has `flex-wrap: nowrap` and never wraps; the capsule [squeezes](#capsule-squeeze) instead.
+- Attach is an `IconButton` with the 15 px `paperclip` glyph, labelled **Attach files**, title **Up to 10 files, 8 MB total. Images up to 4 MB.**
 - Send and Stop are M 28 circles (Send glyph 13, Stop 11). Idle: Send only. While the agent works: Stop is primary while the field is empty; with text, Stop turns neutral (`--tint2`) and Send stands beside it (with steering, Send offers **Send now** / **To the queue**; see [steering](composer-steering-queue-and-ghost.md)).
 - Send is disabled while a rate limit is active, the draft is not loaded yet, the agent is not connected and not idle, the text and attachments are empty, a command is being sent, or the session is resuming.
 
 <a id="environment-footer"></a>
-### Environment footer
+### Environment line
 
 Shows where the agent writes, from task data only (no extra git calls). A task without a git tree has no footer (only its notice chips, if any).
 
@@ -67,11 +67,11 @@ Shows where the agent writes, from task data only (no extra git calls). A task w
 | Detached HEAD | amber, weight 600 **Detached HEAD** |
 | Several repos selected | `N repos`, with an amber dot if any repo stays in place in a worktree task (`external` scope) |
 
-- Geometry: 26 px tall (27 with the line), `--hair` top border, bottom corners follow the island, 11 px `--fg2`, no fill. Branch uses `ui/BranchName` (full name with prefix, shrinks in the middle, full name in the tooltip); `+N −M` via `ui/ChangeCounts` (mono 10.5).
-- The whole footer is one button (`aria-label`/`title`: `Worktree · <branch>` or `No isolation · <branch>`). Hover and open state: `--accent` at 10 % over the whole bar.
-- Click opens the **Task repos** popover (340 px) above the island from its left edge: one row per selected repo (glyph, name — the project name for the root `.` — branch or Detached HEAD, `+N −M` or **No isolation**), footer note `Worktree · from <base>`. Data comes from `readScopePanel`, the same source as the sidebar's repo section. A task without a worktree ends the popover with a `Move to a worktree` row ([Tasks](tasks.md#move-to-worktree)); where the task cannot move the row is disabled with the reason, and a move already waiting shows no row (its chat row has `Cancel`). Esc closes and returns focus.
-- The [token counter](#task-usage) stands at the right end of the footer as its own target; class S chips (repo contention, auth, rate limit and others; see [notice chips](notifications-slack-notes-and-schedules.md)) stand to the right of the footer button, before it. The branch shrinks first.
-- The footer never folds. A legacy `composerEnvironmentCollapsed` field in `surface-layout.json` is read and dropped; the next save omits it.
+- Geometry: a row under the card, 6 px below it and 6 px in from the island's sides, 24 px tall, mono 11 in `--fg3`, no fill. Branch uses `ui/BranchName` (full name with prefix, shrinks in the middle, full name in the tooltip); `+N −M` via `ui/ChangeCounts` in the line's mono 11.
+- The whole line is one button (`aria-label`/`title`: `Worktree · <branch>` or `No isolation · <branch>`; padding 0 8 0 10). Hover: a `--hover` pill (radius 12) over the whole line; open: `--tint2`.
+- Click opens the **Task repos** popover (340 px) above the island from its left edge: one 30 px row per selected repo, 13 px (glyph, name — the project name for the root `.` — branch or Detached HEAD, `+N −M` or **No isolation**), footer note `Worktree · from <base>`. Data comes from `readScopePanel`, the same source as the sidebar's repo section. A task without a worktree ends the popover with a `Move to a worktree` row ([Tasks](tasks.md#move-to-worktree)); where the task cannot move the row is disabled with the reason, and a move already waiting shows no row (its chat row has `Cancel`). Esc closes and returns focus.
+- The [token counter](#task-usage) stands at the right end of the line as its own target; class S chips (repo contention, auth, rate limit and others; see [notice chips](notifications-slack-notes-and-schedules.md)) stand to the right of the line's button, before it, 6 px apart. The branch shrinks first.
+- The line never folds. A legacy `composerEnvironmentCollapsed` field in `surface-layout.json` is read and dropped; the next save omits it.
 
 <a id="agent-capsule"></a>
 ## Agent capsule
@@ -83,8 +83,8 @@ The capsule shows and changes the agent's session options (`ComposerOptions`). T
 
 - Order (`orderAgentOptions`): model · effort · mode · fast · other options in the agent's order. Kind detection (`agentOptionKind`) uses the option's category, else its id: effort is `thought_level`, `effort`, `reasoning_effort`, `thinking_level`; fast is `fast`, `fast-mode`, `fast_mode`.
 - Legacy ACP modes (`session/set_mode`) are added as a mode option only when `configOptions` has no mode option.
-- Shape: one `--tint` pill at row height (M 28), segments of 24 inside, separated by a `--fg3` `·`, a ▾ button at the end (opens the menu on the first section; its title lists all values). Text 11.5 px `--fg2`. Segment hover `--tint2` under `--fg`; the segment that opened the menu is accent. Segment tooltip: `<option name>: <value>`.
-- Glyphs: provider glyph 11 (Claude, OpenAI for Codex, a person otherwise) before the model; effort disk 14 (`ui/OptionIcon`); mode and other options 12; Fast arrows in `--amber`. Unknown effort values get a neutral glyph, not an invented strength.
+- Shape in the composer's agent row: each segment is a chip of its own at the row's height (M 28, radius 14, 9 px sides, 6 px between glyph and label, 2 px apart), 12 px `--fg2` with the model in `--fg`; hover `--hover` under `--fg`; the segment that opened the menu is `--tint2` under `--fg`. A ▾ chip (20 wide, `--fg3`) ends the capsule (opens the menu on the first section; its title lists all values). Elsewhere (the Helper agent, a quick question) the capsule is one `--tint` pill at row height with segments of 24 inside, separated by a `--fg3` `·`, text 11.5 px; segment hover `--tint2`, the open segment accent. Segment tooltip: `<option name>: <value>`.
+- Glyphs: provider glyph 11 (13 in the composer's row; Claude, OpenAI for Codex, a person otherwise) before the model; effort disk 14 (`ui/OptionIcon`); mode and other options 12; Fast arrows in `--amber`. Unknown effort values get a neutral glyph, not an invented strength.
 
 What is shown as a segment (`capsuleShows`); every option always stays in the menu:
 
@@ -121,7 +121,7 @@ The squeeze level is measured on the row itself (`ResizeObserver` on `[data-comp
 <a id="capsule-menu"></a>
 ### Agent menu
 
-- One menu for the whole capsule (`ui/Popover`, label **Agent options**, 300 px): opens above the capsule at its right edge. Clicking any segment, ▾ or the compact capsule opens it focused on the selected value of that segment's section; clicking another segment while open moves focus to its section.
+- One menu for the whole capsule (`ui/Popover`, label **Agent options**, 300 px): opens above the capsule — from its left edge in the composer's row, where the capsule stands on the left, else at its right edge. Clicking any segment, ▾ or the compact capsule opens it focused on the selected value of that segment's section; clicking another segment while open moves focus to its section.
 - Header: **Compact | Full** and the shared `ui/PopupClose` (Esc).
 - Sections in capsule order, titled with the agent's option names, no rules between them; title 11/600 `--fg2`.
   - Model and long selects: a radio list; the chosen row is `--sel` with an accent `check-pass` ✓; rows read `group · name` when the agent groups choices; arrow keys, Home and End move.
@@ -140,7 +140,7 @@ The squeeze level is measured on the row itself (`ResizeObserver` on `[data-comp
 <a id="task-usage"></a>
 ### Token counter and `Task usage`
 
-The task's [token count](agents-and-providers.md#task-tokens) at the right end of the environment footer, mono 10.5, `--fg2`; a button of its own (hover `--tint`, open state underlined). A task whose agents reported no usage yet has no counter,
+The task's [token count](agents-and-providers.md#task-tokens) at the right end of the environment line, mono 11, `--fg2`; a button of its own, 22 tall, radius 11, 8 px sides (hover a `--hover` pill under `--fg`, underlined; open state underlined). A task whose agents reported no usage yet has no counter,
 unless it has a budget: then it reads `0 tokens`, so the budget popup is within reach before the first turn.
 
 | State | Shows |
@@ -160,16 +160,16 @@ unless it has a budget: then it reads `0 tokens`, so the budget popup is within 
 <a id="context-ring"></a>
 ## Context ring
 
-- `ContextMeter`, shown when the agent reports `usage.changed`: a 13 px ring (track `--tint2`) with an 11 px `--fg2` percentage; tone amber above 70 %, red above 90 %. Accessible name `Context: <percent>`. Invalid usage is not shown; the value is clamped to 0–100 %.
+- `ContextMeter`, shown when the agent reports `usage.changed`: a chip of the agent row (8 px sides) with a 14 px ring (track `--tint2`) and a 12 px percentage, `--fg2` up to 70 %; tone amber above 70 %, red above 90 % — the ring and the percentage both. Accessible name `Context: <percent>`. Invalid usage is not shown; the value is clamped to 0–100 %.
 - Hover or keyboard focus opens a popover; click pins it; second click, Esc or click outside closes. The popover shows `Context` and `<used> / <capacity> tokens` with short counts (`formatTokenCount`: 1, 10, 100, 1k, 10k, 100k, 1m, 10m), a progress bar and the percentage in its tone.
 - Actions under the bar: **Compact** (sends `/compact`) only when the agent announced a `compact` command and is not working; **Continue in a new task** (the relay). The note **No breakdown.** explains that ACP usage carries only totals: no split into prompts, tools or system context is invented.
 
 <a id="text-editor"></a>
 ## Text editor
 
-- CodeMirror, the same editor as the New task sheet prompt (`useMentionEditor`). Font 13.5 / 21, padding `12px 16px 2px`, one line high when empty (min 35 px), grows to 240 px, then scrolls inside.
+- CodeMirror, the same editor as the New task sheet prompt (`useMentionEditor`). Font 13 / 20, padding `12px 10px 0 16px`, two lines high when empty (min 52 px), grows to 240 px, then scrolls inside.
 - Placeholder teaches the keys: `{send} send · {newline} new line · @ files · / commands`, keys from the keymap helper (`formatAccelerator`): `↩` / `⇧↩` on macOS, `Enter` / `Shift+Enter` on other platforms. While the agent works the placeholder describes steering (see [steering](composer-steering-queue-and-ghost.md)). While a plan waits for approval it reads `Ask about the plan or say what to change` (see [Chat while the plan waits](chat-turns-plans-and-questions.md#plan-chat)).
-- A ghost suggestion is the placeholder text with a framed `Tab` key after it; `Tab` takes it only when the menu is closed and the text is empty.
+- A ghost suggestion is the placeholder text with a `Tab` key cap after it (17 px, radius 5, `--tint` with a 0.5 px `--line2` frame, 500 10.5 `--fg3`); `Tab` takes it only when the menu is closed and the text is empty.
 
 | Key | Action |
 | --- | --- |
@@ -239,11 +239,11 @@ The draft and the journal keep each mention as a self-delimited token without sp
 | `@[agent:<id>]` | an agent template, until the message is sent | person glyph, the template's name |
 | `@[model:<provider>:<id>]` | a model reference | provider glyph, model id |
 
-- Pills: `--accent-soft` background, `--accent` text, 10 px glyph; file, folder and model in mono, task and agent template in the normal font. Images: inline thumbnail at line height, 39 × 26 in the composer, 30 × 20 in the sheet, radius 4, centre crop.
+- Pills: `--accent-soft` background, `--accent` text, 10 px glyph; file, folder and model in mono, task and agent template in the normal font. In the composer a pill is 20 px, radius 6, 12.5 px (mono 11.5). Images: inline thumbnail at line height, 38 × 24 in the composer (radius 5), 30 × 20 in the sheet (radius 4), centre crop.
 - A pill is atomic: the caret walks around it; the first `⌫` right after it selects it, the second removes it. Removing a pill removes its attachment; `⌘Z` restores both. A pill's `title` says what it is and how it goes to the agent: its full name on the first line, then the way — the text of these lines (an editor or diff selection), a path the agent reads itself (file, folder), text, a task summary, a role for a subagent, the model id. An image thumbnail's title is its name.
 - Click on a pill or thumbnail opens the attachment preview (file pills open the document).
 - Display text (`promptDisplayText`) replaces tokens with names (`@Button.tsx`) for the turn rail, queue deck, chat search and Copy message. The sent message in the log shows the same pills and thumbnails.
-- Where attachments land: a pick in the `@` menu replaces the `@query` word; `⌘V` and Finder drops insert at the caret; `+`, Attach from the file tree, editor selections and browser/simulator screenshots insert at the caret, or at the end of the text when the editor has no focus (`composerInserts`). An attachment that has no place (an older draft or queued prompt) gets a token at the end.
+- Where attachments land: a pick in the `@` menu replaces the `@query` word; `⌘V` and Finder drops insert at the caret; the paperclip, Attach from the file tree, editor selections and browser/simulator screenshots insert at the caret, or at the end of the text when the editor has no focus (`composerInserts`). An attachment that has no place (an older draft or queued prompt) gets a token at the end.
 
 <a id="agent-blocks"></a>
 ### What the agent receives
@@ -264,9 +264,9 @@ Why text and not `_meta`: an adapter may ignore `_meta` and, in practice, non-te
 
 | Source | Result |
 | --- | --- |
-| `+` / `/` ▸ Attach files (`attachment:pick`) | native multi-select dialog in main; `.png .jpg .jpeg .webp` → PNG image (≤ 4 MiB, not downscaled); others → File reference with absolute path |
+| paperclip / `/` ▸ Attach files (`attachment:pick`) | native multi-select dialog in main; `.png .jpg .jpeg .webp` → PNG image (≤ 4 MiB, not downscaled); others → File reference with absolute path |
 | `⌘V` image (`attachment:paste`) | main reads the clipboard; see [paste](#paste) |
-| `⌘V` / drop of Finder files (`attachment:paths`) | same as `+` |
+| `⌘V` / drop of Finder files (`attachment:paths`) | same as the paperclip |
 | `@` file or folder, file tree Attach (`files:attach`) | File / Directory reference |
 | Editor or diff selection | text attachment `path:start-end` ([below](#selection-to-chat)) |
 | Command output, browser node/log, browser or simulator screenshot | text or PNG attachment |
@@ -283,14 +283,14 @@ Why text and not `_meta`: an adapter may ignore `_meta` and, in practice, non-te
 - The composer listens to `paste` but takes no image bytes from the event: `pasteAttachment(task, name)` asks main, which reads the system clipboard (`clipboard.read()`): `image/png` (a macOS screenshot's TIFF also arrives as `image/png`); `jpeg`, `webp`, `gif` are re-encoded to PNG. The image header is checked first (`imageSizeRefusal`). An empty clipboard returns `null` without an error.
 - Text wins over an image (`pasteKind`): spreadsheets put a picture beside copied cells. Exception: text that is only one `http(s)`, `file`, `data` or `blob` URL without spaces next to an image (a browser's Copy image) attaches the image.
 - A pasted image over 4 MiB is scaled down proportionally until the PNG fits (`fittedPng`, up to 6 steps), not rejected.
-- Finder copies show `Files` and empty text in the paste event: preload resolves paths (`webUtils.getPathForFile`) and main attaches them like `+`.
+- Finder copies show `Files` and empty text in the paste event: preload resolves paths (`webUtils.getPathForFile`) and main attaches them like the paperclip.
 - The pasted image is named **Pasted image** (localised by kind). Text and caret stay put; focus does not jump.
 - CodeMirror's own paste is bypassed for these cases (`ownPaste`); in a CLI terminal `⌘V` pastes text and the CLI's own `⌃V` pastes images.
 
 <a id="drop"></a>
 ### Drag and drop
 
-- Dropping Finder files on the island attaches them like `+` and focuses the text. Internal drags from the Files tree (`fileDragType`, same task only) attach a file reference. CodeMirror's own file drop (reading the file as text) is disabled. An image dragged from a browser page has no path and is not attached.
+- Dropping Finder files on the island attaches them like the paperclip and focuses the text. Internal drags from the Files tree (`fileDragType`, same task only) attach a file reference. CodeMirror's own file drop (reading the file as text) is disabled. An image dragged from a browser page has no path and is not attached.
 - While a file is over the island (`data-drop-over`): border `1.5px dashed --accent`; the drop zone covers the card (`--card` under `--accent-soft`) with a 14 px `--accent` drop glyph, **Release to attach** (13 px, 600) and **Up to 10 files, 8 MB total. Images up to 4 MB.** (10 px `--fg2`). It fades in and out over `--motion-fast` and never takes events; leaving the island clears the state.
 
 <a id="attachment-chips"></a>
@@ -316,7 +316,7 @@ Queued prompts, attachments without a place under a reply, and the CLI context s
 - Folders: from the same walk as files (no `node_modules` and similar, no gitignored entries, no repos outside the task). A folder pick attaches a Directory reference named `<name>/` with a folder pill; its contents are never read or attached. ⌘⇧O and Search Everywhere stay file-only.
 - No match: the menu stays open with **No matches**; Esc closes it.
 - Keys while open: `Tab` / `⇧Tab` next/previous tab (cyclic), `↑` / `↓` row (scrolled into view), `↩` pick (does not send), Esc closes for this `@` only (a new `@` reopens). Typing goes into the text and filters all tabs. DOM focus stays in the text (`aria-autocomplete="list"`, `aria-controls`, `aria-activedescendant`). Row hover moves the active row across the full width; tab hover `--tint`.
-- Look: shared `ui/MentionMenu` (padding 4, radius 7, 12 px rows, active row on `--accent`, 10 px `--fg2` tail). In the composer it opens above the island from the text's left edge (left 10 px), width `min(360px, island − 20)`, with tabs `min(400px, island − 20)`; appears with `--motion-fade`.
+- Look: shared `ui/MentionMenu` — group captions 24 tall, 11/600 `--fg3`; rows 28 tall, radius 7, 13 px (file names mono 12), the glyph in a 16 px `--fg2` column, active row on `--accent`, 11.5 px `--fg3` tail. In the composer it opens above the island from the text's left edge (left 10 px), width `min(360px, island − 20)`, with tabs `min(400px, island − 20)`; appears with `--motion-fade`.
 - Height: the list scrolls under fixed tabs, `max-height` = the smaller of 280 px and the room the window leaves on the growing side (above the island: up to 56 px from the window top; below the caret in the sheet: to the window bottom minus 12), never below 96 px; re-measured on list and window changes. Long names truncate only after the description tail has shrunk.
 - The New task sheet uses the same menu below the caret with tabs **All · Files · Crew · Agents**, no tasks or models; a folder mention there is the text `@<path>/` with a folder pill. See [Tasks](tasks.md).
 
@@ -389,7 +389,7 @@ The selection panel and its actions (Comment, Attach comment, Attach comment and
 <a id="queue-deck"></a>
 ## Queue deck placement
 
-The queue deck (and the background commands deck) share `ui/Deck`, which stands on the island's top edge: the island overlaps the deck's last pixel, so the island's own top border is the line between them, and nothing of the deck hides under the glass. Deck rows, editing and pausing are specified in [Steering, queue and ghost](composer-steering-queue-and-ghost.md). While the [budget question](chat-turns-plans-and-questions.md#budget-strip) waits, its strip is the deck's first list. While the task is [held at its budget](chat-turns-plans-and-questions.md#budget-held) after the answer, its row takes that place.
+The queue deck (and the background commands deck) share `ui/Deck`, a glass sheet that stands on the island's top edge, 14 px narrower than the card on each side: its foot runs 10 px under the card, so the card lies on it like a layer in front. Deck rows, editing and pausing are specified in [Steering, queue and ghost](composer-steering-queue-and-ghost.md). While the [budget question](chat-turns-plans-and-questions.md#budget-strip) waits, its strip is the deck's first list. While the task is [held at its budget](chat-turns-plans-and-questions.md#budget-held) after the answer, its row takes that place.
 
 <a id="later"></a>
 ## Later

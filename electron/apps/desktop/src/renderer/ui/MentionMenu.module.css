@@ -40,19 +40,34 @@
 .menu.menu .item {
 	display: contents;
 }
+/* spec/composer#mention-menu (canvas 3.2): a group caption 24 tall, 11/600 --fg3; rows of the menu's 28 px, radius 7, 13 px (file names
+   mono 12), the glyph in a 16 px column, the tail 11.5 --fg3. */
 .group {
-	padding: 6px 8px 3px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	display: flex;
+	align-items: center;
+	min-height: 24px;
+	padding: 0 8px;
+	font-size: var(--text-11);
+	font-weight: 600;
+	color: var(--fg3);
 }
 .option {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 4px 8px;
-	border-radius: 4px;
-	font-size: var(--text-12);
+	gap: 9px;
+	min-height: var(--control-h-m);
+	box-sizing: border-box;
+	padding: 0 8px;
+	border-radius: 7px;
+	font-size: var(--text-13);
 	white-space: nowrap;
+}
+.option > svg {
+	width: 16px;
+	color: var(--fg2);
+}
+.option[data-active='true'] > svg {
+	color: inherit;
 }
 .option[data-active='true'] {
 	background: var(--accent-fill);
@@ -70,15 +85,15 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-family: var(--mono-family);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 }
 .tail {
 	flex: 0 100 auto;
 	min-width: 0;
 	margin-left: auto;
 	padding-left: 12px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -98,9 +113,9 @@
 	color: inherit;
 }
 .status {
-	padding: 4px 8px;
+	padding: 6px 8px;
 	font-size: var(--text-12);
-	color: var(--fg2);
+	color: var(--fg3);
 	white-space: normal;
 	line-height: 1.4;
 }

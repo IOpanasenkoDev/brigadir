@@ -181,10 +181,11 @@
 	place-items: center;
 	color: var(--fg2);
 }
-/* The composer island is ui/ComposerIsland (spec/composer#agent-capsule, rule 17); the chat places it: over the log, centred in the column. */
+/* The composer island is ui/ComposerIsland (spec/composer#island, rule 17); the chat places it: over the log, centred in the column,
+   20 px from the column's sides, its environment line 8 px over the bottom. */
 .composer {
 	z-index: 1;
-	margin: 8px 12px 12px;
+	margin: 8px 20px 8px;
 	flex: none;
 }
 .options {
@@ -493,7 +494,7 @@
 /* Disclosures open through the shared <details> rule in tokens.css (spec/appearance#motion). */
 
 .composer {
-	width: calc(100% - 24px);
+	width: calc(100% - 40px);
 	max-width: calc(var(--conversation-column-width) - 24px);
 	margin-inline: auto;
 }
@@ -721,23 +722,21 @@
 .dock > * {
 	pointer-events: auto;
 }
-/* The strip under the island fades into the surface, so bare text never peeks out below the frosted pane. */
+/* The strip under the island fades into the surface, so bare text never peeks out below the card or behind the environment line. */
 .dock::before {
 	content: '';
 	position: absolute;
 	left: 0;
 	right: 0;
 	bottom: 0;
-	height: 32px;
+	height: 52px;
 	z-index: -1;
-	background: linear-gradient(transparent, var(--content) 70%);
+	background: linear-gradient(transparent, var(--content) 45%);
 	pointer-events: none;
 }
-/* spec/composer#glass-overlay: notices stand in the island's column. */
+/* spec/composer#glass-overlay: notices are a band across the whole column, between the log and the island. */
 .notices {
-	width: calc(100% - 24px);
-	max-width: calc(var(--conversation-column-width) - 24px);
-	margin-inline: auto;
+	width: 100%;
 }
 .notices:empty {
 	display: none;

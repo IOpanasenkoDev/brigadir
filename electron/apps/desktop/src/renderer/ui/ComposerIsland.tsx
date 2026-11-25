@@ -3,12 +3,22 @@ import { Glyph } from './Glyph';
 import styles from './ComposerIsland.module.css';
 
 /**
- * spec/composer#island, spec/composer#glass-overlay, spec/composer#agent-capsule: the composer island — glass card, the text, the agent row and the environment footer. The task
- * chat fills it with the live editor and controls; the intro's sample window shows the same island at rest (spec/settings-modules-and-onboarding#intro-steps,
- * rule 17). The caller places it (`className`: margins, width); the look is here.
+ * spec/composer#island, spec/composer#glass-overlay, spec/composer#agent-capsule: the composer island — the glass card with the text and the agent
+ * row, and under it the environment line (`footer`). The task chat fills it with the live editor and controls; the intro's sample window shows the
+ * same island at rest (spec/settings-modules-and-onboarding#intro-steps, rule 17). The caller places it (`className`: margins, width); the look is here.
  */
-export function ComposerIsland({ className, ...form }: ComponentProps<'form'>) {
-	return <form className={className ? `${styles.island} ${className}` : styles.island} {...form} />;
+export function ComposerIsland({
+	className,
+	footer,
+	children,
+	...form
+}: ComponentProps<'form'> & { footer?: ReactNode }) {
+	return (
+		<form className={className ? `${styles.island} ${className}` : styles.island} {...form}>
+			<div className={styles.card}>{children}</div>
+			{footer}
+		</form>
+	);
 }
 /**
  * The text area of the island. The chat mounts its editor into it; a shown island passes `placeholder` and gets the empty
@@ -27,17 +37,26 @@ export function ComposerText({
 		</div>
 	);
 }
-/** spec/composer#agent-capsule: the agent row, all M 28 — `attach` on the left, then the context, the capsule and Send together on the right. */
-export function ComposerBar({ attach, children }: { attach: ReactNode; children: ReactNode }) {
+/** spec/composer#agent-row: the agent row, all M 28 — `attach` and the agent's options on the left, the context and Send/Stop together on the right. */
+export function ComposerBar({
+	attach,
+	options,
+	children,
+}: {
+	attach: ReactNode;
+	options?: ReactNode;
+	children: ReactNode;
+}) {
 	return (
 		<div className={styles.bar} data-composer-bar>
 			{attach}
+			{options}
 			<span className={styles.space} />
 			<span className={styles.controls}>{children}</span>
 		</div>
 	);
 }
-/** spec/composer#paste: the drop overlay over the island; first in the island, so the environment footer stays its last row. */
+/** spec/composer#paste: the drop overlay over the island's card; first in the card, under nothing else. */
 export function ComposerDropZone({ title, note }: { title: string; note: string }) {
 	return (
 		<div className={styles.dropZone} aria-hidden="true">

@@ -11,7 +11,6 @@
 	background: none;
 	color: var(--fg2);
 	font: inherit;
-	font-size: var(--text-12);
 	text-align: left;
 	cursor: default;
 }
@@ -40,7 +39,7 @@
 	flex: none;
 	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
-	color: var(--fg2);
+	color: var(--fg3);
 	white-space: nowrap;
 }
 /* Output: the tail in a terminal box, the newest line at the bottom. */

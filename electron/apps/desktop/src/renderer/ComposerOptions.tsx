@@ -431,7 +431,8 @@ export function ComposerOptions({
 				anchor={root}
 				returnFocus={opener}
 				side={models?.side ?? 'top'}
-				align={models ? 'start' : 'end'}
+				// spec/composer#capsule-menu: in the composer's row the capsule stands on the left, so the menu opens from its left edge.
+				align={models || root.current?.closest('[data-composer-bar]') ? 'start' : 'end'}
 				width={models ? (models.effort || models.inherit ? 260 : 240) : 300}
 				label={models?.title ?? t(locale, models ? 'Model' : 'Agent options')}
 				locale={locale}

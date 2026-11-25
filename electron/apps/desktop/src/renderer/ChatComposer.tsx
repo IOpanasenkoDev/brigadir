@@ -179,7 +179,7 @@ export const ChatComposer = forwardRef<
 		mentions?: ChatMentions | undefined;
 		slash?: ChatSlash | undefined;
 		/** A row over the text (the note chat's «changed» chip). */ context?: ReactNode;
-		/** Controls left of Send (the note chat's model capsule). */ controls?: ReactNode;
+		/** The agent's controls after `attach` (the note chat's model capsule), as the task composer's capsule. */ controls?: ReactNode;
 		className?: string;
 	}
 >(function ChatComposer(
@@ -726,11 +726,11 @@ export const ChatComposer = forwardRef<
 							title={t(locale, 'Up to 10 files, 8 MB total; images up to 4 MB.')}
 							disabled={picking}
 							onClick={pickFiles}>
-							<Glyph name="plus" size={15} />
+							<Glyph name="paperclip" size={15} />
 						</IconButton>
 					) : null
-				}>
-				{controls}
+				}
+				options={controls}>
 				<ComposerSend
 					locale={locale}
 					busy={busy}

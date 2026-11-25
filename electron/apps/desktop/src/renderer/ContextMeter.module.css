@@ -1,16 +1,20 @@
-/* spec/composer#agent-capsule (canvas 3.9): the ring and its percent, 11 px --fg2; the ring's colour is the tone — accent, amber over 70 %,
-   red over 90 %. */
+/* spec/composer#context-ring (canvas 3.9): a chip of the agent row — a 14 px ring and its percent, 12 px, 8 px sides. The ring's colour is
+   the tone — accent, amber over 70 %, red over 90 % — and the percent turns amber and red with it; up to 70 % it stays --fg2. */
 .chip.chip {
 	--context-color: var(--accent);
 	flex: none;
-	gap: 4px;
-	padding-inline: 6px;
-	font-size: var(--text-11);
+	gap: 5px;
+	padding-inline: 8px;
+	font-size: var(--text-12);
+	font-variant-numeric: tabular-nums;
 	color: var(--fg2);
 }
 .chip svg {
 	color: var(--context-color);
 	flex: none;
+}
+.chip.chip:is([data-tone='warning'], [data-tone='danger']) {
+	color: var(--context-color);
 }
 .track {
 	stroke: var(--tint2);
