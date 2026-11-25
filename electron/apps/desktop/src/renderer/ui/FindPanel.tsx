@@ -152,7 +152,7 @@ export function FindPanel({
 				aria-label={t(locale, 'Find in file')}
 				onKeyDown={keyDown}>
 				{replace && (
-					<div className={styles.row} data-size="m">
+					<div className={styles.row} data-size="s">
 						<IconButton
 							label={t(locale, replace.open ? 'Hide replace' : 'Show replace')}
 							hint={hint(
@@ -166,7 +166,7 @@ export function FindPanel({
 					</div>
 				)}
 				<div className={styles.rows}>
-					<div className={styles.row} data-size="m">
+					<div className={styles.row} data-size="s">
 						<label className={styles.field} data-bad={bad || undefined}>
 							<input
 								ref={(node) => {
@@ -232,7 +232,7 @@ export function FindPanel({
 						<PopupClose locale={locale} close={onClose} />
 					</div>
 					{replace?.open && (
-						<div className={styles.row} data-size="m">
+						<div className={styles.row} data-size="s">
 							<label className={styles.field}>
 								<input
 									ref={replaceRef}

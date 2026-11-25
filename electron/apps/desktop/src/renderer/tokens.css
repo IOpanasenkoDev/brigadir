@@ -96,6 +96,8 @@
 	/* The person's message bubble and a diff block's ground. */
 	--bubble: rgba(0, 0, 0, 0.05);
 	--hunk: rgba(0, 0, 0, 0.03);
+	/* spec/editor#editor-chrome: the code editor's caret row, a little quieter than --hover. */
+	--line-current: rgba(0, 0, 0, 0.035);
 	/* A solid fill's hover: a light layer over the accent, amber or red. */
 	--solid-hover: rgba(255, 255, 255, 0.12);
 	color-scheme: light;
@@ -181,6 +183,7 @@
 	--win-a: rgba(30, 30, 30, 0.84);
 	--bubble: rgba(255, 255, 255, 0.08);
 	--hunk: rgba(255, 255, 255, 0.035);
+	--line-current: rgba(255, 255, 255, 0.04);
 	--solid-hover: rgba(255, 255, 255, 0.12);
 	color-scheme: dark;
 }
@@ -547,6 +550,8 @@
 	/* spec/appearance#evolution-redesign: the chat's text, 13.5 / 22. */
 	--text-chat: calc(13.5px * var(--ui-scale));
 	--text-14: calc(14px * var(--ui-scale));
+	/* A Markdown preview's second heading. */
+	--text-14-5: calc(14.5px * var(--ui-scale));
 	--text-15: calc(15px * var(--ui-scale));
 	--text-19: calc(19px * var(--ui-scale));
 	--text-20: calc(20px * var(--ui-scale));
@@ -1064,6 +1069,7 @@ dialog[open]::backdrop {
 		--line: rgba(0, 0, 0, 0.28);
 		--line2: rgba(0, 0, 0, 0.5);
 		--pop: #ffffff;
+		--line-current: rgba(0, 0, 0, 0.07);
 		--card-wait-ring: var(--amber);
 		--amber-fill: #8a4600;
 		--red-fill: #b3000f;
@@ -1075,6 +1081,7 @@ dialog[open]::backdrop {
 		--line: rgba(255, 255, 255, 0.28);
 		--line2: rgba(255, 255, 255, 0.55);
 		--pop: #303032;
+		--line-current: rgba(255, 255, 255, 0.08);
 		--card-wait-ring: var(--amber);
 		--amber-fill: #ffb340;
 		--red-fill: #b52a22;

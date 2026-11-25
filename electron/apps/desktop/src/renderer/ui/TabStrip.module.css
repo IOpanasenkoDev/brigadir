@@ -46,23 +46,24 @@
 	flex: none;
 }
 
-/* ——— The editor groups' strip, pills (spec/appearance#evolution-redesign). ———
-   A row of 40 with a hairline under it, no fill and no frames; the tabs are M pills 2 px apart, the active one `--tint`,
-   the hover `--hover` over the whole pill (rule 15). */
+/* ——— The editor groups' strip, pills (spec/editor#document-tabs). ———
+   A row of 38 with a half-pixel hairline under it, no fill and no frames; the tabs are 26 px pills of radius 7, 2 px
+   apart, the active one `--tint2` at 500, the hover `--hover` over the whole pill (rule 15). «+ ▾» is the row's S. */
 .documents {
-	height: calc(var(--control-h-m) + 12px);
+	--tab-h: 26px;
+	height: 38px;
 	box-sizing: border-box;
 	align-items: center;
 	gap: 2px;
-	padding: 0 8px;
-	border-bottom: 1px solid var(--hair);
+	padding: 0 6px 0 7px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .documents .tab {
 	flex: none;
 	gap: 6px;
-	height: var(--control-h-m);
-	padding-right: 6px;
-	border-radius: var(--control-r-m);
+	height: var(--tab-h);
+	padding-right: 4px;
+	border-radius: var(--control-r-s);
 	color: var(--fg2);
 	transition:
 		background-color var(--motion-fast) ease,
@@ -74,8 +75,9 @@
 	color: var(--fg);
 }
 .documents .tab[data-active='true'] {
-	background: var(--tint);
+	background: var(--tint2);
 	color: var(--fg);
+	font-weight: 500;
 }
 /* The tab's own button spans the whole pill (its ::after), so a press anywhere on it — the padding too — picks the tab. */
 .documents .tab > button[role='tab'] {
@@ -87,7 +89,8 @@
 	border-radius: inherit;
 	background: none;
 	color: inherit;
-	font: var(--text-12-5) var(--ui-family);
+	font: inherit;
+	font-size: var(--text-12);
 	outline: none;
 	transition: none;
 }
@@ -105,11 +108,11 @@
 .documents .tab:has(> button[role='tab']:focus-visible) {
 	box-shadow: var(--ring-soft);
 }
-/* A group without the focus keeps its active tab as an outline; the fill belongs to the focused group. */
+/* A group without the focus keeps its active tab as a --line2 outline at 400; the fill belongs to the focused group. */
 .documents[data-group-focused='false'] .tab[data-active='true'] {
 	background: transparent;
-	box-shadow: inset 0 0 0 1px var(--sep);
-	color: var(--fg2);
+	box-shadow: inset 0 0 0 1px var(--line2);
+	font-weight: 400;
 }
 /* The name never yields: a namesake's folder tail (fg3, 11) gives way from its head first; the label stops at 200 px. */
 .label {
@@ -135,13 +138,15 @@
 	font-size: var(--text-11);
 	color: var(--fg3);
 }
-/* A PR's number or a commit after the name. */
+/* A PR's number or a commit after the name: 11 --fg3 at 400. */
 .mark {
 	flex: none;
-	font-size: var(--text-10-5);
+	margin-left: -2px;
+	font-size: var(--text-11);
+	font-weight: 400;
 	color: var(--fg3);
 }
-/* The × (16 px drawn, a 24 px target over the pill's edge): on the active tab and under the pointer, transparent elsewhere
+/* The × (18 px drawn at radius 5, a 24 px target over the pill's edge): on the active tab and under the pointer, transparent elsewhere
    with its place kept (it is still where the pointer goes, so it shows on the way). While the file is being written it
    stays, dimmed and off. */
 /* spec/browser-and-simulator#tab-sound: the speaker of a browser tab that plays sound or was muted — the ×'s look, always shown. */
@@ -152,10 +157,10 @@
 	flex: none;
 	width: var(--control-min-target);
 	height: var(--control-min-target);
-	margin: 0 -4px;
+	margin: 0 -3px;
 	display: grid;
 	place-items: center;
-	border-radius: 4px;
+	border-radius: 5px;
 	background: none;
 	color: var(--fg3);
 	opacity: 0;
@@ -165,8 +170,8 @@
 .sound::before {
 	content: '';
 	position: absolute;
-	inset: 4px;
-	border-radius: 4px;
+	inset: 3px;
+	border-radius: 5px;
 	transition: background-color var(--motion-fast) ease;
 }
 .close > svg,
@@ -204,20 +209,21 @@
 }
 .tab > .sound {
 	opacity: 1;
-	margin-right: -8px;
+	margin-right: -7px;
+	color: var(--fg2);
 }
 .tab > .sound[data-muted='true'] {
 	color: var(--fg2);
 }
-/* Unsaved: a dot in the ×'s place; under the pointer the × comes back. The × keeps lying over the dot, transparent, so a
+/* Unsaved: a 7 px dot in the ×'s place; under the pointer the × comes back. The × keeps lying over the dot, transparent, so a
    press on the dot closes the tab (and asks), as in VS Code. */
 .dirty {
 	display: none;
 	flex: none;
-	width: 6px;
-	height: 6px;
-	margin: 0 5px;
-	border-radius: 3px;
+	width: 7px;
+	height: 7px;
+	margin: 0 5.5px;
+	border-radius: 50%;
 	background: var(--fg2);
 }
 .tab[data-dirty='true']:not(:hover):not(:focus-within) > button[role='tab'] > .dirty {
@@ -225,8 +231,8 @@
 }
 .tab[data-dirty='true']:not(:hover):not(:focus-within) > .close {
 	position: absolute;
-	top: calc((var(--control-h-m) - var(--control-min-target)) / 2);
-	right: 2px;
+	top: calc((var(--tab-h) - var(--control-min-target)) / 2);
+	right: 1px;
 	margin: 0;
 	opacity: 0;
 }
@@ -260,6 +266,7 @@
 	flex: none;
 	width: 6px;
 	height: 6px;
+	margin: 0 2px;
 	border-radius: 3px;
 	background: var(--amber);
 }
@@ -287,6 +294,7 @@
 	flex: none;
 	width: 2px;
 	height: 20px;
+	margin: 0 1px;
 	border-radius: 1px;
 	background: var(--accent);
 }
@@ -295,25 +303,24 @@
 }
 /* The dragged tab dims in its strip; the pointer carries its ghost (startTabDrag). */
 .tab[data-dragging='true'] {
-	opacity: 0.4;
+	opacity: 0.38;
 }
+/* The ghost: a 28 px card of the popover glass, radius 8, the tab's icon and name at 12. */
 .ghost {
 	position: fixed;
 	top: -100px;
 	left: 0;
 	display: flex;
 	align-items: center;
-	gap: 5px;
+	gap: 6px;
 	height: 28px;
-	padding: 0 10px;
+	padding: 0 10px 0 8px;
 	box-sizing: border-box;
-	border-radius: 6px;
-	background: var(--card);
-	border: 1px solid var(--sep);
-	box-shadow: var(--shadow-float);
-	opacity: 0.94;
+	border-radius: var(--control-r-m);
+	background: var(--pop);
+	box-shadow: var(--pop-shadow);
 	color: var(--fg);
-	font: var(--text-11) var(--ui-family);
+	font: var(--text-12) var(--ui-family);
 	white-space: nowrap;
 	pointer-events: none;
 }
@@ -326,14 +333,15 @@
 	display: none;
 }
 
-/* spec/task-window-workspace#work-area: «+ ▾» right after the tabs opens Tools for that group; the row's M. */
+/* spec/task-window-workspace#work-area: «+ ▾» right after the tabs opens Tools for that group; the row's S, 2 px after the last tab. */
 .add {
 	align-self: center;
 	flex: none;
 }
 .documents .add[data-strip-tools] {
 	gap: 2px;
-	padding: 0 6px;
+	margin-left: 2px;
+	padding: 0 4px 0 5px;
 }
 .addGlyph {
 	display: inline-flex;
@@ -341,11 +349,11 @@
 /* spec/task-window-workspace#work-area: a browser tab the agent acts on — «agent» after the name; the dot of a tab it just acted on. */
 .agentTag {
 	flex: none;
-	font-size: var(--text-10);
-	font-weight: 500;
+	font-size: var(--text-10-5);
+	font-weight: 600;
 	line-height: 16px;
 	padding: 0 5px;
-	border-radius: 4px;
+	border-radius: 5px;
 	background: var(--accent-soft);
 	color: var(--accent);
 	font-family: var(--ui-family);
@@ -354,12 +362,13 @@
 	flex: none;
 	width: 6px;
 	height: 6px;
+	margin: 0 2px;
 	border-radius: 50%;
 	background: var(--accent);
 }
 
 /* ——— spec/task-window-workspace#two-columns: two columns' first group. ———
-   The pinned Chat tab stands first, a 1 × 18 divider after it; the group's own tabs scroll in a run of their own that fades
+   The pinned Chat tab stands first, a 1 × 16 --line divider 5 px off its neighbours after it; the group's own tabs scroll in a run of their own that fades
    at the edges it hides (use-tab-strip `fade`), so the Chat tab and the divider never move. */
 .documents.pinned {
 	overflow: hidden;
@@ -391,14 +400,14 @@
 	padding-right: 0;
 }
 .documents .pin > button[role='tab'] {
-	padding: 0 8px;
+	padding: 0 9px 0 8px;
 }
 .pinSep {
 	flex: none;
 	width: 1px;
-	height: 18px;
-	margin: 0 4px;
-	background: var(--sep);
+	height: 16px;
+	margin: 0 5px;
+	background: var(--line);
 }
 /* The Chat tab's state while a file is shown: the bubble in the tab's colour, the spinner in the accent, amber while the
    agent waits for the person. */

@@ -19,7 +19,7 @@ Column geometry, the title strip and narrow-window rules are in [Task window](ta
   height work like those of any other group. A tool tab can be dragged into another group, next to a file.
 - A tab shows the same tool content that a dedicated column used to show: the browser's address and action bars, the
   terminal grid, the simulator device.
-- Group tab strips are 32 px high (the shared tab strip component).
+- Group tab strips are 38 px high (the shared tab strip component, see [Editor](editor.md#document-tabs)).
 
 <a id="tools-menu"></a>
 ### Tools button and menu
@@ -250,9 +250,10 @@ One component (`renderer/EmptyPlace.tsx`, rows `ui/ActionRow`) is used in two pl
 tabs (`main-tree`), and a task with both the chat and the work area off (`task`, which also applies when everything is
 off). Its layout:
 
-- the helmet glyph, 44 px, `--fg3` at 0.6 opacity;
-- 18 px below it, a 248 px column of M rows (28 px, radius 6, 1 px apart). Each row has a 14 px `--fg2` glyph, a 12 px
-  `--fg` name and an 11 px `--fg2` shortcut on the right. Hover fills the whole row with `--tint`.
+- the helmet glyph, 44 px, `--fg3`, on `--win`;
+- 16 px below it, a 248 px column of M rows (28 px, radius 8). Each row has a 14 px `--fg2` glyph, 9 px before a 13 px
+  `--fg` name, and a 12 px `--fg3` shortcut on the right. Hover fills the whole row with `--tint`; a press is `--tint2` at
+  0.98.
 
 | Variant | Rows |
 |---|---|
@@ -374,7 +375,7 @@ The main tree has no chat and ignores the setting.
 ### Pinned Chat tab
 
 - The chat is the first tab of the work area's first group (`chatGroup`): labelled `Chat`, with no `×`, not draggable
-  and never scrolled away. A thin divider separates it from the file tabs. The file tabs scroll under it, with edges
+  and never scrolled away. A 1 × 16 `--line` divider, 5 px off its neighbours, separates it from the file tabs. The file tabs scroll under it, with edges
   fading into a gradient. Without file tabs the strip shows only `Chat` and `+ ▾`, with no divider, and a group with no
   tabs also shows the chat.
 - When open, the Chat tab fills its group, with the transcript and composer centered at up to 760 px. Splits beside it

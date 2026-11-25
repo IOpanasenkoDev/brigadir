@@ -335,7 +335,7 @@ export function TurnFooter({
 								panelShown: true,
 							})
 						}>
-						<FilePath path={file.path} />
+						<FilePath path={file.path} size="row" />
 						{!file.binary && (
 							<ChangeCounts
 								additions={file.additions}

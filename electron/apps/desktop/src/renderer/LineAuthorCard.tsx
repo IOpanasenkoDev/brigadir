@@ -36,7 +36,7 @@ export function LineAuthorCard({
 	const [left, setLeft] = useState(anchor.left);
 	// The card starts at the tail and stays inside the editor.
 	useLayoutEffect(() => {
-		const width = ref.current?.offsetWidth ?? 348;
+		const width = ref.current?.offsetWidth ?? 330;
 		setLeft(Math.max(bounds.left + 4, Math.min(anchor.left, bounds.right - width - 8)));
 	}, [anchor.left, bounds.left, bounds.right]);
 	const style = { left, top: anchor.top };
@@ -68,7 +68,7 @@ export function LineAuthorCard({
 					<span className={styles.subject}>{commit.summary}</span>
 					{body && <span className={styles.message}>{body}</span>}
 				</div>
-				<div className={styles.foot}>
+				<div className={styles.foot} data-size="s">
 					<button
 						type="button"
 						className={styles.hash}

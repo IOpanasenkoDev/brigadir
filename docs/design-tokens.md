@@ -45,6 +45,7 @@ its size from the [control scale](#control-scale), never from a local `height`, 
 | `--win-a` | `rgba(255,255,255,.84)` | `rgba(30,30,30,.84)` | the window colour under a fade |
 | `--bubble` | `rgba(0,0,0,.05)` | `rgba(255,255,255,.08)` | the person's message bubble |
 | `--hunk` | `rgba(0,0,0,.03)` | `rgba(255,255,255,.035)` | a diff block's ground |
+| `--line-current` | `rgba(0,0,0,.035)` | `rgba(255,255,255,.04)` | the code editor's caret row (high contrast .07 / .08) |
 | `--field` | `#ffffff` | `#1e1e1e` | a focused or open field |
 | `--strip-bg` | `var(--win)` | `var(--win)` | the window's top strip; the OS caption buttons follow it |
 | `--sep` | `#dcdcde` | `#3a3a3c` | separators, default borders |
@@ -212,7 +213,7 @@ divided by 13 ([Interface font](spec/appearance.md#interface-font)).
 | `--text-12-5` | 12.5 px |
 | `--text-13` | 13 px, the body size |
 | `--text-chat` | 13.5 px, the chat's body |
-| `--text-14`, `--text-15`, `--text-19`, `--text-20` | 14, 15, 19, 20 px |
+| `--text-14`, `--text-14-5`, `--text-15`, `--text-19`, `--text-20` | 14, 14.5, 15, 19, 20 px |
 
 - `--chat-scale` is the chat size divided by 13.5 ([Chat text size](spec/appearance.md#chat-text-size)). Under
   `[data-chat-text]`, `--ui-scale` becomes `--chat-scale`; a popover inside it goes back to `--interface-scale`.

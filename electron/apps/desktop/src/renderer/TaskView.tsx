@@ -265,7 +265,7 @@ function StripTools({
 				aria-haspopup="menu"
 				aria-expanded={open}
 				onClick={() => setOpen((value) => !value)}>
-				{/* «+ ▾»: a 13 px plus in the row's M (the strip's data-size). */}
+				{/* «+ ▾»: a 13 px plus in the row's S (the strip's data-size). */}
 				<span className={tabStripStyles.addGlyph}>
 					<Glyph name="plus" size={13} />
 				</span>
@@ -2888,7 +2888,7 @@ export function TaskView({
 						? `${tabStripStyles.tabs} ${tabStripStyles.run} ${tabStripStyles.fade}`
 						: `${tabStripStyles.tabs} ${tabStripStyles.documents}`
 				}
-				data-size="m"
+				data-size="s"
 				data-group-focused={focused}
 				onDragOver={(event) => stripDragOver(event, group)}
 				onDragLeave={(event) => {
@@ -3109,7 +3109,7 @@ export function TaskView({
 		return pinned ? (
 			<div
 				className={`${tabStripStyles.tabs} ${tabStripStyles.documents} ${tabStripStyles.pinned}`}
-				data-size="m"
+				data-size="s"
 				data-group-focused={focused}
 				role="tablist"
 				aria-label={t(locale, 'Documents')}
