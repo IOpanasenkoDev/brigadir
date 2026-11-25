@@ -223,7 +223,7 @@ A question about selected code is answered in a popover by a separate, lightweig
 <a id="quick-popover"></a>
 ### Popover
 
-- It floats over the code just under the selection's last line, without shifting lines, and scrolls with the text. Its width is `min(536px, visible code width)`.
+- It floats over the code just under the selection's last line, without shifting lines, and scrolls with the text. Its width is `min(536px, visible code width)`. It is the popover glass (radius 12): a 40 px header under a hair (the accent spark, `Ask the agent` 12.5 / 600, the place mono 11 `--fg2`, the `outside the task chat` chip, Esc), the quote, the shared text field 12 px in; the thread 12 px in with messages 12 px apart (18 px avatars on accent-soft, names 12.5 / 600, text 13 / 18); suggestions, changed files, errors and permissions are radius-10 cards (`--tint`, red 9 %, `--amber-soft`); after an answer the footer is a 44 px `--tint` band with the 11.5 `--fg3` note and a ghost `Hand to the agent`.
 - Header: a spark glyph, `Ask the agent`, `file · lines`, the chip `outside the task chat`, and Esc (`ui/PopupClose`).
 - The question field (`What do you want to know about these lines?`) has focus. `⌘↩` or `Ask` sends. `Esc` closes and returns focus to the code. The selection panel is hidden while the popover is open, and the selection stays.
 - The answer streams as Markdown (`MarkdownBlock`, code blocks with Copy). The status row reads `Starting` or `Writing · 4 s`, plus the current tool, with `Stop`, which cancels the quick session's turn. When done, it shows `Claude · 6 s`, adding `· The answer was stopped` if stopped. Below the answer, `Ask more…` sends a follow-up into the same quick session.

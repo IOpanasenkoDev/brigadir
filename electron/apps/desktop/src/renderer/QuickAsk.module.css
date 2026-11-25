@@ -4,41 +4,42 @@
 	height: 0;
 	z-index: 30;
 }
+/* The popover glass (ui/Popover), radius 12, no padding of its own: a 40 px header under a hair — the accent spark, «Ask the agent»
+   12.5 / 600, the place mono 11 --fg2, the «outside the task chat» tag and Esc; the quote 10 / 12 px in; the field 8 / 12 px in. */
 .popover {
+	composes: popover from './ui/Popover.module.css';
 	position: absolute;
+	inset: auto;
 	top: 2px;
 	left: var(--review-inset, 44px);
+	z-index: auto;
 	width: min(536px, calc(var(--review-available, 100cqi) - var(--review-inset, 44px) - 10px));
+	min-width: 0;
 	max-height: min(520px, 70vh);
-	display: flex;
-	flex-direction: column;
-	box-sizing: border-box;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
-	color: var(--fg);
-	box-shadow: 0 14px 34px var(--shadow);
+	padding: 0;
 	overflow: hidden;
-	font: var(--text-12) var(--ui-family);
-	line-height: 1.45;
-	white-space: normal;
+	font: var(--text-13) var(--ui-family);
+	line-height: 18px;
 	cursor: auto;
+	transition: none;
 	animation: var(--motion-fade);
 }
 .header {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 7px;
 	flex: none;
-	min-height: 20px;
-	padding: 6px 9px;
-	border-bottom: 1px solid var(--sep);
-	font-size: var(--text-11);
+	height: 40px;
+	box-sizing: border-box;
+	padding: 0 8px 0 12px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-12);
 	color: var(--fg2);
+	white-space: nowrap;
 }
 .header strong {
 	color: var(--fg);
-	font-size: var(--text-11);
+	font-size: var(--text-12-5);
 	font-weight: 600;
 	white-space: nowrap;
 }
@@ -57,108 +58,131 @@
 	flex: 1;
 }
 .chip {
-	font-size: var(--text-10);
-	padding: 1px 5px;
-	border-radius: 3px;
-	background: var(--tint);
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 5px;
+	background: var(--tint2);
 	color: var(--fg2);
+	font-size: var(--text-10-5);
+	font-weight: 500;
 	white-space: nowrap;
 	cursor: default;
 }
+.popover > blockquote {
+	margin: 10px 12px 2px;
+}
+/* The question: the shared field (focus ring and all), 8 / 12 px in, at least 48. */
 .field {
 	display: block;
-	width: 100%;
+	width: calc(100% - 24px);
 	box-sizing: border-box;
-	min-height: var(--control-h-l);
-	padding: 7px 9px;
-	border: 0;
-	border-radius: 0;
-	background: var(--card);
-	color: var(--fg);
-	font: var(--text-12) var(--ui-family);
-	line-height: 1.45;
+	margin: 8px 12px 0;
+	min-height: 48px;
+	font: var(--text-13) var(--ui-family);
+	line-height: 18px;
 	resize: none;
 }
-.field::placeholder {
-	color: var(--fg3);
-}
-/* spec/composer-steering-queue-and-ghost#quick-question: the composer capsule at the left of the «Ask more…» row, one S row (rule 16). */
+/* spec/composer-steering-queue-and-ghost#quick-question: the composer capsule at the left of the «Ask more…» row, one S row (rule 16):
+   10 / 12 px in, the field bare at 13 --fg3. */
 .more {
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
 	flex: none;
-	min-height: 38px;
-	padding: 0 9px 0 6px;
-	border-top: 1px solid var(--sep);
+	min-height: 48px;
+	box-sizing: border-box;
+	padding: 0 12px 0 10px;
 }
 .more > :first-child {
-	margin-top: 7px;
+	margin-top: 10px;
 }
 .more > .field {
 	flex: 1;
+	width: auto;
+	margin: 0;
 	min-width: 0;
 	min-height: 0;
-	padding: 10px 0 9px;
+	padding: 15px 0 13px;
 	background: transparent;
 }
 .footer > :first-child[role='group'] {
-	margin-left: -3px;
+	margin-left: -2px;
 }
 .hint,
 .locked {
-	margin: 0;
-	padding: 0 9px 7px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	margin: -4px 12px 8px;
+	padding: 0;
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .locked {
+	margin-top: 8px;
 	color: var(--amber);
 }
+/* The row under the question: 10 / 10 / 10 / 12, the capsule, ⌘↩ and Ask. */
 .footer {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	flex: none;
-	padding: 6px 9px;
-	border-top: 1px solid var(--sep);
+	padding: 10px 10px 10px 12px;
+}
+/* After an answer the footer is a 44 px --tint band under a hair: the note 11.5 --fg3 and «Hand to the agent». */
+.thread ~ .footer {
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 0 8px 0 12px;
+	background: var(--tint);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .note {
 	margin-right: auto;
 	min-width: 0;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .kbd {
-	font: var(--text-10) var(--mono-family);
-	color: var(--fg2);
-	padding: 1px 4px;
-	border-radius: 3px;
+	display: inline-grid;
+	place-items: center;
+	min-width: 20px;
+	height: 20px;
+	box-sizing: border-box;
+	padding: 0 5px;
+	border-radius: 5px;
 	background: var(--tint);
+	color: var(--fg3);
+	font: 500 var(--text-11) var(--ui-family);
 	white-space: nowrap;
 }
+/* The thread: 12 / 12 / 10 px in, messages 12 px apart, a hair under it. */
 .thread {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
 	min-height: 0;
 	overflow: auto;
+	padding: 12px 12px 10px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .message {
 	display: flex;
-	gap: 7px;
-	padding: 7px 9px;
-	font-size: var(--text-12);
-	line-height: 1.45;
-}
-.message + .message {
-	border-top: 1px solid var(--sep);
+	gap: 8px;
+	padding: 0;
+	font-size: var(--text-13);
+	line-height: 18px;
 }
 .message > div {
 	flex: 1;
 	min-width: 0;
 }
 .message strong {
+	font-size: var(--text-12-5);
 	font-weight: 600;
 }
 .avatar {
@@ -169,16 +193,16 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	font-size: var(--text-9);
-	font-weight: 700;
+	font-size: 10px;
+	font-weight: 600;
 	background: var(--accent-soft);
-	color: var(--fg);
+	color: var(--accent);
 }
 .agent {
 	color: var(--accent);
 }
 .question {
-	margin: 1px 0 0;
+	margin: 4px 0 0;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
@@ -186,13 +210,13 @@
 	overflow-wrap: anywhere;
 }
 .popover .markdown {
-	margin-top: 1px;
+	margin-top: 4px;
 	padding: 0;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	font-size: var(--text-13);
+	line-height: 18px;
 }
 .popover .markdown code {
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 }
 .markdown > :first-child {
 	margin-top: 0;
@@ -205,8 +229,8 @@
 	align-items: center;
 	gap: 6px;
 	margin: 6px 0 0;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .dot {
 	width: 6px;
@@ -215,39 +239,41 @@
 	background: var(--accent);
 	flex: none;
 }
+/* A suggested replacement: a --tint card of radius 10 with a hair; a 28 px mono 11 head, the lines mono 11.5 / 18 with an 18 px
+   sign, the footer 6 / 8 px in. */
 .code {
-	margin-top: 6px;
-	border: 1px solid var(--sep);
-	border-radius: 6px;
+	margin: 6px 0 2px;
+	border: 0;
+	border-radius: 10px;
 	overflow: hidden;
-	background: var(--content);
+	background: var(--tint);
+	box-shadow: inset 0 0 0 0.5px var(--hair);
 }
 .code > header {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 2px 4px 2px 8px;
-	border-bottom: 1px solid var(--sep);
-	font: var(--text-10) var(--mono-family);
+	height: 28px;
+	box-sizing: border-box;
+	padding: 0 6px 0 10px;
+	font: var(--text-11) var(--mono-family);
 	color: var(--fg2);
-	background: var(--tint);
 }
 .code > footer {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 5px 6px;
-	border-top: 1px solid var(--sep);
-	background: var(--card);
+	gap: 8px;
+	padding: 6px 8px;
 }
 .line {
 	display: flex;
-	font: var(--text-11)/18px var(--code-family, var(--mono-family));
+	padding-right: 8px;
+	font: var(--text-11-5)/18px var(--code-family, var(--mono-family));
 	white-space: pre;
 	overflow: hidden;
 }
 .line > i {
-	width: 16px;
+	width: 18px;
 	flex: none;
 	text-align: center;
 	font-style: normal;
@@ -256,22 +282,22 @@
 	background: var(--diffRemovedBg);
 }
 .line[data-kind='removed'] > i {
-	color: var(--diffRemovedFg);
+	color: var(--red);
 }
 .line[data-kind='added'] {
 	background: var(--diffAddedBg);
 }
 .line[data-kind='added'] > i {
-	color: var(--diffAddedFg);
+	color: var(--green);
 }
 .applyHint {
 	margin-left: auto;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
 .stale {
 	margin: 4px 0 0;
-	font-size: var(--text-10);
+	font-size: var(--text-12);
 	color: var(--amber);
 }
 .code > footer > .stale {
@@ -280,19 +306,22 @@
 .applied {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	font-size: var(--text-11);
-	color: var(--diffAddedFg);
+	gap: 5px;
+	font-size: var(--text-12);
+	color: var(--green);
 }
+/* Files the question changed: a 36 px --tint row of radius 10, 12.5; the path mono 12 / 500. */
 .change {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin-top: 6px;
-	padding: 2px 2px 2px 8px;
-	border-radius: 6px;
+	gap: 7px;
+	min-height: 36px;
+	box-sizing: border-box;
+	margin-top: 4px;
+	padding: 0 6px 0 10px;
+	border-radius: 10px;
 	background: var(--tint);
-	font-size: var(--text-11);
+	font-size: var(--text-12-5);
 	color: var(--fg);
 	white-space: nowrap;
 }
@@ -301,46 +330,48 @@
 	flex: none;
 }
 .change b {
-	font-weight: 600;
+	font: 500 var(--text-12) var(--mono-family);
 }
 .added {
-	font: var(--text-10) var(--mono-family);
-	color: var(--diffAddedFg);
+	font: var(--text-11) var(--mono-family);
+	color: var(--green);
 }
 .removed {
-	font: var(--text-10) var(--mono-family);
-	color: var(--diffRemovedFg);
+	font: var(--text-11) var(--mono-family);
+	color: var(--red);
 }
+/* The agent did not answer: a red 9 % card of radius 10, 8 / 10 px in, the text 12.5 red. */
 .error {
 	margin-top: 6px;
-	padding: 7px 8px;
-	border-radius: 6px;
-	background: var(--red-soft);
-	font-size: var(--text-11);
+	padding: 8px 10px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--red) 9%, transparent);
+	font-size: var(--text-12);
 }
 .error p {
 	margin: 0;
+	font-size: var(--text-12-5);
 	color: var(--red);
 }
 .retry {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin-top: 6px;
+	gap: 8px;
+	margin-top: 8px;
 }
 .pick {
 	display: block;
 	margin-top: 4px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
 /* The divider of a new session in the same thread: «New session · Codex · GPT-6 Codex». */
 .divider {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 6px 9px 0;
-	font-size: var(--text-10);
+	gap: 8px;
+	padding: 0;
+	font-size: var(--text-11);
 	color: var(--fg3);
 	white-space: nowrap;
 }
@@ -348,25 +379,34 @@
 .divider::after {
 	content: '';
 	flex: 1;
-	height: 1px;
-	background: var(--sep);
+	height: 0.5px;
+	background: var(--line);
 }
+/* A permission inside the popover: an --amber-soft card of radius 10, 8 / 10 px in; the tool mono 11.5 --fg2. */
 .permission {
-	margin: 0 9px 7px;
-	border: 1px solid color-mix(in srgb, var(--amber) 50%, var(--sep));
-	border-radius: 7px;
-	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 6px 12px 8px;
+	padding: 8px 10px;
+	border: 0;
+	border-radius: 10px;
+	background: var(--amber-soft);
 }
 .permission > header {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 5px 8px;
-	background: var(--amber-soft);
-	font-size: var(--text-11);
+	gap: 7px;
+	padding: 0;
+	background: none;
+	font-size: var(--text-12-5);
+}
+.permission > header > strong {
+	font-weight: 600;
 }
 .permission > header > span {
-	font: var(--text-11) var(--mono-family);
+	font: var(--text-11-5) var(--mono-family);
+	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -374,7 +414,7 @@
 .permission > footer {
 	display: flex;
 	gap: 6px;
-	padding: 6px 8px;
+	padding: 0;
 	flex-wrap: wrap;
 }
 @media (prefers-reduced-motion: reduce) {

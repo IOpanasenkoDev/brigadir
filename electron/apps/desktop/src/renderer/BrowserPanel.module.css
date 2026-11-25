@@ -15,7 +15,7 @@
 	align-items: center;
 	gap: 5px;
 	padding: 8px;
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	flex: none;
 }
 .panel input {
@@ -53,19 +53,19 @@
 	object-position: left top;
 	pointer-events: none;
 }
-/* spec/task-window-workspace#work-area: «Agent in the browser · clicks «Save»», the count and «In chat». */
+/* spec/task-window-workspace#work-area: «Agent in the browser · clicks «Save»», the count and «In chat» — a 30 px accent-soft
+   band, 12 px --fg2, the name 600 in the accent, the count 11.5 tabular. */
 .panel > .agentBar {
 	flex: none;
-	height: 26px;
+	min-height: 30px;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 0 6px 0 10px;
+	gap: 8px;
+	padding: 0 6px 0 12px;
 	box-sizing: border-box;
 	background: var(--accent-soft);
-	border-bottom: 1px solid var(--sep);
-	font-size: var(--text-11);
-	color: var(--fg);
+	font-size: var(--text-12);
+	color: var(--fg2);
 	white-space: nowrap;
 	overflow: hidden;
 }
@@ -73,60 +73,79 @@
 	color: var(--accent);
 	flex: none;
 }
-/* spec/browser-and-simulator#notifications: the page's question about notifications — the same strip, neutral. */
+/* spec/browser-and-simulator#notifications: the page's question about notifications — a 32 px --tint strip under a hair. */
 .panel > .agentBar[data-page-ask] {
+	min-height: 32px;
+	gap: 6px;
 	background: var(--tint);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	--c-ghost-r: 50%;
 }
 .agentBar[data-page-ask] > svg {
 	color: var(--fg2);
 }
 .agentBar b {
 	font-weight: 600;
+	color: var(--accent);
+}
+.agentBar[data-page-ask] > span {
+	color: var(--fg2);
 }
 .agentStep {
-	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	min-width: 0;
 }
 .agentCount {
-	color: var(--fg2);
+	font-size: var(--text-11-5);
 	font-variant-numeric: tabular-nums;
-}
-.agentBar > button {
-	font-size: var(--text-11);
 }
 .panel p {
 	margin: 0;
-	padding: 6px 10px;
-	font-size: var(--text-11);
+	padding: 6px 12px;
+	font-size: var(--text-12);
 	overflow-wrap: anywhere;
 }
-/* A page error is a line under the strips. */
+/* A page error is a 28 px line under the strips, mono 11.5 red. */
 .panel > p[role='alert'] {
 	flex: none;
-	border-bottom: 1px solid var(--hair);
+	display: flex;
+	align-items: center;
+	min-height: 28px;
+	box-sizing: border-box;
+	padding: 4px 12px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font: var(--text-11-5) var(--mono-family);
+	color: var(--red);
 }
 .panel p[data-error='true'] {
 	color: var(--red);
+	background: color-mix(in srgb, var(--red) 6%, transparent);
 }
+/* spec/browser-and-simulator#browser: the console and network drawers — on the window under a half-pixel --line, 28 px mono 11
+   rows under hairs; an error row red on red 6 %. */
 .drawer {
 	height: 190px;
 	flex: none;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
-	border-top: 1px solid var(--sep);
+	background: var(--content);
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
-/* Drawer: an entry is a line with a hairline under it; «Show the agent» is an S button at the start. */
 .drawer p {
+	display: flex;
+	align-items: center;
+	min-height: 28px;
+	box-sizing: border-box;
 	line-height: 15px;
-	padding: 5px 10px;
-	border-bottom: 1px solid var(--hair);
+	padding: 4px 12px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font: var(--text-11) var(--mono-family);
 }
 .drawer > button {
 	align-self: flex-start;
-	margin: 6px 8px;
+	margin: 8px 12px;
 }
 .capture {
 	position: absolute;
@@ -144,37 +163,49 @@
 
 .request {
 	display: grid;
-	grid-template-columns: 38px 30px minmax(40px, 1fr) 40px 46px 44px auto;
+	grid-template-columns: 36px 28px minmax(40px, 1fr) 34px 46px 46px auto;
 	align-items: center;
-	gap: 4px;
+	gap: 8px;
 	height: 28px;
-	padding: 0 8px;
+	padding: 0 12px;
 	box-sizing: border-box;
-	border-bottom: 1px solid var(--hair);
-	font-size: var(--text-10);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font: var(--text-11) var(--mono-family);
+}
+.request > span:nth-child(n + 4) {
+	color: var(--fg2);
+}
+.request > span:nth-child(n + 5) {
+	text-align: right;
 }
 .request > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.request[data-error='true'] {
+.request[data-error='true'],
+.request[data-error='true'] > span {
 	color: var(--red);
+	background: color-mix(in srgb, var(--red) 6%, transparent);
+}
+.request[data-error='true'] > span {
+	background: none;
 }
 .path {
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
-/* Page errors: the last failure in a 32 px strip of S controls, as the console's (TerminalPanel). */
+/* Page errors: the last failure in a 36 px amber strip of S controls under a hair, 12 px. */
 .failure {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	height: calc(var(--control-h-s) + 8px);
+	gap: 6px;
+	min-height: 36px;
 	padding: 0 6px 0 12px;
 	box-sizing: border-box;
 	background: var(--amber-soft);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	flex: none;
 }
 .failure > span {
@@ -186,26 +217,34 @@
 	font-size: var(--text-12);
 }
 
+/* spec/task-window-workspace#tool-tab-look: the address strip is 38 px on the panel's own colour under a hair, 6 px in; Back,
+   Forward, Reload and «Open in default browser» are ghost circles, only the field (12.5) is tinted. */
 .panel form {
-	height: 36px;
+	height: 38px;
 	padding: 0 6px;
 	gap: 2px;
-	/* The address strip is on the panel's own colour; only the field is tinted. */
+	border-bottom: 0;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	background: none;
+	--c-ghost-r: 50%;
 }
-.panel input {
-	font-family: var(--mono-family);
+.panel form input {
+	font-size: var(--text-12-5);
 }
 /* The address takes the strip's free width; with the machine's tag (spec/remote-access-and-mobile#browser-from-device) the field is a wrapper round the input. */
 .address {
 	flex: 1;
 	min-width: 0;
+	margin: 0 4px;
 }
+/* The actions strip: 34 px on the window under a hair, 0 6 0 8, pill S buttons 4 px apart. */
 .panel > header {
-	height: 32px;
-	padding: 0 7px;
+	height: 34px;
+	padding: 0 6px 0 8px;
 	gap: 4px;
-	background: var(--tint);
+	border-bottom: 0;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	background: var(--content);
 }
 .spacer {
 	flex: 1;

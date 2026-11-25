@@ -1375,6 +1375,15 @@ label:hover > .choice:not(:checked):not(:disabled) {
 	font: var(--text-9) var(--mono-family);
 	color: var(--fg2);
 }
+.tag[data-tag-size='m'] {
+	flex: none;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 5px;
+	background: var(--tint2);
+	font-size: var(--text-10-5);
+	white-space: nowrap;
+}
 /* spec/settings-modules-and-onboarding#row-hover: a settings row whose control is a switch is one target (rule 15). The switch's ::after spans the row, so a click
    on the label column, the text, the explanation or empty space toggles it; the row hovers --tint and presses
    --segment-press, the switch has no hover of its own. Nested buttons and the install command lie above it with their own

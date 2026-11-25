@@ -187,15 +187,21 @@
 	margin: 0;
 }
 
+/* spec/diff-and-review#send-review: a review queued for a CLI prompt — a 40 px --tint band under a half-pixel --line, 12.5 --fg2,
+   14 px in; its button the row's S. */
 .queuedReview {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 6px 12px;
+	min-height: 40px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
 	background: var(--tint);
+	box-shadow: inset 0 0.5px 0 var(--line);
 	flex: none;
-	font-size: var(--text-11);
+	font-size: var(--text-12-5);
+	color: var(--fg2);
 }
 .changes > header {
 	padding: 8px 10px;
@@ -324,21 +330,21 @@
 	color: var(--fg3);
 }
 
+/* spec/diff-and-review#review-popup: «Review comments» on the popover glass (ui/Popover), radius 12: a 42 px header under a hair
+   (the glyph --fg2, the name 13 / 600, the summary 12 --fg3, Esc on the right), a 44 px footer 11.5 --fg3. */
 .reviewDialog {
+	composes: popover from './ui/Popover.module.css';
 	width: min(620px, calc(100vw - 48px));
+	min-width: 0;
 	height: auto;
 	max-height: calc(100vh - 76px);
 	inset: var(--strip-h) auto auto 50%;
 	transform: translateX(-50%);
 	margin: 0;
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-top: 0;
-	border-radius: 0 0 11px 11px;
-	color: var(--fg);
-	background: var(--card);
-	box-shadow: 0 22px 60px var(--shadow);
+	z-index: auto;
 	overflow: hidden;
+	transition: none;
 }
 .reviewDialog[open] {
 	display: flex;
@@ -351,12 +357,14 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 12px 14px;
-	border-bottom: 1px solid var(--sep);
+	height: 42px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	flex: none;
 }
 .reviewDialog > header > svg {
-	color: var(--accent);
+	color: var(--fg2);
 	flex: none;
 }
 .reviewDialog h2 {
@@ -364,22 +372,26 @@
 	font-weight: 600;
 }
 .reviewDialog > header small {
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-12);
+}
+.reviewDialog > header > :last-child {
+	margin-left: auto;
 }
 .reviewActions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	justify-content: space-between;
-	padding: 9px 14px;
-	border-top: 1px solid var(--sep);
-	background: var(--tint);
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	flex: none;
 }
 .reviewActions span {
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-11-5);
 }
 .reviewActions button {
 	display: flex;

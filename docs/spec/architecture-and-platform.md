@@ -285,7 +285,7 @@ A renderer error never leaves a blank window; agents and commands keep running i
 
 | Level | Wraps | On error |
 | --- | --- | --- |
-| Window | `App` in `main.tsx` | full-window screen on `--win` with a draggable strip under the window controls; centered 440 px column: `review-warning` glyph, title "Window error", text "Agents and commands keep running.", buttons **Reload the window** (primary) and **Copy details**, expandable **Error details** (mono, up to 220 px, scrolls) |
+| Window | `App` in `main.tsx` | full-window screen on `--win` with a draggable strip under the window controls; centered 440 px column: `review-warning` glyph, title "Window error", text "Agents and commands keep running.", buttons **Reload the window** (primary) and **Copy details**, expandable **Error details** (a 24 px pill; the text mono 11 / 16 on a `--tint` block of radius 10, up to 200 px, scrolls); title 14 / 19 600, text 12 / 17 `--fg2`, M buttons |
 | Task window / project screen | `TaskView` / `ProjectScreen`, keyed by task | sidebar stays usable; resets when another task is selected |
 | Columns and panels | chat, document surface, right panel, console, browser, simulator, board | only that area fails |
 

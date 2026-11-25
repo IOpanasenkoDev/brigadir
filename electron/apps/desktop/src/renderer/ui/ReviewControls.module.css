@@ -1,18 +1,35 @@
+/* spec/diff-and-review#selection-panel: the selection bar — the popover glass, 32 px, radius 12, its shadow with a 1 px accent ring
+   at 28 %; pill buttons S 2 px apart (Ask the agent solid, the rest ghost) and the place in 11 --fg3 on the right. */
 .actions {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 2px;
 	width: calc(var(--review-available, 100cqi) - var(--review-inset, 44px) - 10px);
 	max-width: calc(100% - var(--review-inset, 44px) - 10px);
+	min-height: 32px;
+	box-sizing: border-box;
 	margin: 6px 10px 4px var(--review-inset, 44px);
-	padding: 6px 8px;
-	border: 1px solid var(--accent);
-	border-radius: 7px;
-	background: var(--card);
+	padding: 4px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow:
+		var(--pop-shadow),
+		0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
 	font: var(--text-12) var(--ui-family);
+	white-space: nowrap;
 	flex-wrap: wrap;
 	position: sticky;
 	left: var(--review-inset, 44px);
+}
+@media (prefers-reduced-transparency: reduce) {
+	.actions {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 .floatAnchor {
 	position: relative;
@@ -39,37 +56,44 @@
 	margin: 0;
 	position: static;
 	flex-wrap: nowrap;
-	box-shadow: var(--shadow-float);
 }
-.float .actions > span {
-	margin-left: 6px;
-	max-width: none;
-}
+/* Why a button is off (over 100 lines, one column): a 24 px glass chip under the bar, 11.5 --fg2. */
 .float > p {
 	width: max-content;
 	max-width: 100%;
-	margin: 4px 0 0;
+	box-sizing: border-box;
+	margin: 6px 0 0 4px;
 	position: static;
-	padding: 4px 8px;
-	border-radius: 6px;
-	background: var(--card);
+	display: flex;
+	align-items: center;
+	min-height: 24px;
+	padding: 0 9px;
+	border-radius: 7px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg2);
-	font: var(--text-11) var(--ui-family);
-	box-shadow: var(--shadow-float);
+	font: var(--text-11-5) var(--ui-family);
+	box-shadow: var(--pop-shadow);
 }
 .actions > span {
 	margin-left: auto;
 	min-width: 0;
 	max-width: 240px;
+	padding: 0 8px 0 10px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 }
 .actions > button:not([data-appearance='primary']) svg {
 	color: var(--fg2);
 }
+/* spec/diff-and-review#comment-cards: a draft and a comment are cards — --card, radius 12, --card-shadow, 13 / 18. A 36 px
+   header (avatar 18, name 12 / 600, the lines mono 11 --fg2, 18 px tags) under a hair; the quote 8 / 10 px in on a 2 px
+   --line2 rule, mono 11.5 / 17. */
 .draft,
 .comment {
 	width: calc(var(--review-available, 100cqi) - var(--review-inset, 44px) - 10px);
@@ -78,10 +102,11 @@
 	left: var(--review-inset, 44px);
 	margin: 0 10px 6px var(--review-inset, 44px);
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-radius: 7px;
+	border: 0;
+	border-radius: 12px;
 	background: var(--card);
-	font: var(--text-12) var(--ui-family);
+	box-shadow: var(--card-shadow);
+	font: var(--text-13) / 18px var(--ui-family);
 	overflow: hidden;
 }
 
@@ -89,26 +114,35 @@
 .comment > header {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 6px 9px;
-	border-bottom: 1px solid var(--sep);
-	font-size: var(--text-11);
+	gap: 7px;
+	height: 36px;
+	box-sizing: border-box;
+	padding: 0 8px 0 10px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .draft header strong,
 .comment header strong {
 	color: var(--fg);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
+	font-weight: 600;
 }
 .draft header small {
 	margin-left: auto;
 }
 .draft header small,
 .comment header small {
-	font-size: var(--text-10);
-	padding: 1px 5px;
-	border-radius: 3px;
-	background: var(--tint);
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 5px;
+	background: var(--tint2);
+	color: var(--fg2);
+	font-size: var(--text-10-5);
+	font-weight: 500;
 	white-space: nowrap;
 }
 .draft .avatar,
@@ -119,11 +153,16 @@
 	place-items: center;
 	border-radius: 50%;
 	background: var(--accent-soft);
-	color: var(--fg);
-	font-size: var(--text-9);
-	font-weight: 700;
+	color: var(--accent);
+	font-size: 10px;
+	font-weight: 600;
 	flex: none;
 	margin: 0;
+}
+/* A saved comment's author: the accent circle with the person glyph. */
+.comment .avatar {
+	background: var(--accent);
+	color: var(--selfg);
 }
 /* spec/appearance#evolution-redesign: the lines a draft or a comment anchors to, `109–111`. */
 .lineCount {
@@ -133,15 +172,13 @@
 }
 /* The selected code a draft or a comment quotes. */
 .quote {
-	margin: 8px 9px 0;
-	padding: 2px 0 2px 8px;
-	border-left: 2px solid color-mix(in srgb, var(--accent) 45%, var(--sep));
-	font: var(--text-11) / 16px var(--mono-family);
-	color: var(--fg2);
+	margin: 8px 10px 0;
+	padding: 2px 0 2px 10px;
+	border-left: 0;
+	box-shadow: inset 2px 0 0 var(--line2);
+	font: var(--text-11-5) / 17px var(--mono-family);
+	color: var(--fg);
 	min-width: 0;
-}
-.draft .quote {
-	margin-top: 7px;
 }
 .quote > div {
 	white-space: pre;
@@ -153,18 +190,22 @@
 	font: var(--text-10-5) var(--ui-family);
 	color: var(--fg3);
 }
+/* The field: the shared text field, 8 / 10 px in, at least 40. */
 .draft textarea {
 	display: block;
-	width: 100%;
-	min-height: 50px;
-	height: 50px;
+	box-sizing: border-box;
+	width: calc(100% - 20px);
+	margin: 8px 10px 0;
+	min-height: 40px;
+	height: 56px;
+	font-size: var(--text-13);
+	line-height: 18px;
 }
 .draft footer {
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	padding: 6px 9px;
-	border-top: 1px solid var(--sep);
+	padding: 10px;
 	gap: 6px;
 	flex-wrap: wrap;
 }
@@ -182,71 +223,91 @@
 }
 .comment p {
 	margin: 0;
-	padding: 8px 9px;
+	padding: 8px 12px 10px;
 	min-height: 34px;
 	max-height: 160px;
 	overflow: auto;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	line-height: 1.45;
+	line-height: 18px;
 }
-.comment [data-outdated='true'] {
+/* A general note's header names it as a comment's author is named. */
+.comment > header > span:first-child:not(.avatar) {
+	color: var(--fg);
+	font-weight: 600;
+}
+.comment header small[data-outdated='true'] {
+	background: var(--amber-soft);
 	color: var(--amber);
 }
+.comment header > button svg {
+	color: var(--fg2);
+}
+/* spec/diff-and-review#footer: the review footer — 8 / 10 px in under a half-pixel --line on the window; rows M, 6 px apart. The ˄
+   and the summary are pills (the summary 12.5 with the window glyph --fg3), the trash a ghost circle, Send review solid. */
 .footer {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 8px 12px;
-	border-top: 1px solid var(--sep);
-	background: var(--sb);
-	font-size: var(--text-11);
+	flex-wrap: wrap;
+	flex: none;
+	gap: 6px;
+	padding: 8px 10px;
+	border-top: 0;
+	box-shadow: inset 0 0.5px 0 var(--line);
+	background: var(--content);
+	font-size: var(--text-12-5);
 }
 .footerActions {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 6px;
 	margin-left: auto;
 	flex: none;
 }
+.footerActions {
+	--c-ghost-r: 50%;
+}
 .warning {
 	color: var(--amber);
+	font-size: var(--text-12);
 	flex: 1;
 	min-width: 0;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
-
-.footer {
-	flex-wrap: wrap;
-	flex: none;
-}
+/* The general note: the shared field, 28 high, under the summary 34 px in; Add note after it. */
 .generalNote {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
 	flex-basis: 100%;
+	order: 2;
+	padding-left: 34px;
+	box-sizing: border-box;
 }
 .generalNote textarea {
 	flex: 1;
-	min-height: 30px;
+	min-height: 28px;
 	max-height: 96px;
-}
-.footer {
-	padding: 8px 10px;
-	gap: 7px;
-	background: var(--card);
-}
-.generalNote {
-	order: 2;
+	padding-block: 5px;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .summary {
 	display: flex;
 	align-items: center;
-	gap: 0;
+	gap: 6px;
 }
-
+.summary > span {
+	padding: 0 10px;
+}
+.summary svg {
+	color: var(--fg3);
+}
+.summary > .collapse svg {
+	color: var(--fg2);
+}
 .generalNote[hidden] {
 	display: none;
 }
@@ -292,39 +353,46 @@
 }
 /* spec/reviews#surfaces: the thread of a reviewer's comment — the agent's answer or a reviewer insisting, then where it went. */
 .reply {
-	border-top: 1px solid var(--sep);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .reply > header {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 6px 9px 0;
-	font-size: var(--text-11);
+	gap: 7px;
+	padding: 8px 12px 0;
+	font-size: var(--text-12);
 }
 .reply > header strong {
 	color: var(--fg);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
+	font-weight: 600;
 }
 .reply > header small {
 	margin-left: auto;
-	font-size: var(--text-10);
-	padding: 1px 5px;
-	border-radius: 3px;
-	background: var(--tint);
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 5px;
+	background: var(--tint2);
 	color: var(--fg2);
+	font-size: var(--text-10-5);
+	font-weight: 500;
 }
 .reviewFoot {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 4px 6px 4px 9px;
-	border-top: 1px solid var(--sep);
-	font-size: var(--text-11);
+	min-height: 36px;
+	box-sizing: border-box;
+	padding: 4px 8px 4px 12px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 .reviewFoot > small {
 	flex: 1;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 }
 .reviewFoot[data-tag='fixed'] > small {
 	color: var(--green);

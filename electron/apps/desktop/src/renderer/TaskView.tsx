@@ -3974,7 +3974,7 @@ export function TaskView({
 					/>
 				)}
 				{queuedReview && (
-					<p className={styles.queuedReview} role="status">
+					<p className={styles.queuedReview} role="status" data-size="s">
 						{t(locale, 'Review attached to your next CLI prompt.')}{' '}
 						<Button
 							onClick={() => {
@@ -4007,7 +4007,7 @@ export function TaskView({
 						event.preventDefault();
 						setTask({ reviewOpen: false });
 					}}>
-					<header>
+					<header data-size="s">
 						<Glyph name="comment" size={15} />
 						<h2>{t(locale, 'Review comments')}</h2>
 						<small>
@@ -4053,7 +4053,7 @@ export function TaskView({
 						}}
 					/>
 					{(reviewSummary.count > 0 || Boolean(generalDraft.trim())) && (
-						<div className={styles.reviewActions}>
+						<div className={styles.reviewActions} data-size="s">
 							<span>
 								↑↓ {t(locale, 'Select result')} · {formatAccelerator('Enter')}{' '}
 								{t(locale, 'Open result')}

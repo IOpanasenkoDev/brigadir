@@ -336,7 +336,6 @@ export function QuickAskPopover({
 				<>
 					<TextArea
 						ref={field}
-						embedded
 						rows={2}
 						className={styles.field}
 						aria-label={t(locale, 'Question to the agent')}
@@ -441,7 +440,7 @@ export function QuickAskPopover({
 								<span className={styles.note}>
 									{t(locale, 'The answer stays until the window closes.')}
 								</span>
-								<Button disabled={!current?.answer.trim() || busy} onClick={hand}>
+								<Button variant="ghost" disabled={!current?.answer.trim() || busy} onClick={hand}>
 									<Glyph name="send-chat" size={12} />
 									{t(locale, 'Hand to the agent')}
 								</Button>
@@ -795,7 +794,7 @@ function Permission({ thread, locale }: { thread: QuickThread; locale: Locale })
 		void window.brigadir.answerQuickPermission(thread.id, request.id, option).catch(() => {});
 	};
 	return (
-		<div className={styles.permission} data-quick-permission>
+		<div className={styles.permission} data-quick-permission data-size="s">
 			<header>
 				<strong>{t(locale, 'Permission')}</strong>
 				<span>{request.tool.title ?? request.tool.name ?? ''}</span>

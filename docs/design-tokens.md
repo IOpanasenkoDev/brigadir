@@ -60,7 +60,7 @@ its size from the [control scale](#control-scale), never from a local `height`, 
 | `--hover` | `rgba(0,0,0,.045)` | `rgba(255,255,255,.055)` | neutral row hover |
 | `--tray` | `--win` at 70 % | `rgba(0,0,0,.22)` | lighter tray inside a card |
 | `--code` | `rgba(0,0,0,.04)` | `rgba(255,255,255,.05)` | code block surface |
-| `--term` | `#f6f6f7` | `#141414` | terminal and image viewer surface |
+| `--term` | `#ffffff` | `#1e1e1e` | terminal and image viewer surface — the window's own tone |
 | `--knob` | `#ffffff` | `#ffffff` | switch knob on any fill |
 | `--knob-shadow` | `0 1px 2px rgba(0,0,0,.25)` | the same | the knob's lift |
 | `--modal-scrim` | `rgba(0,0,0,.42)` | `rgba(0,0,0,.42)` | modal backdrop |

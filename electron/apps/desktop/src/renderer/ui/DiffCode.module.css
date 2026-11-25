@@ -1,7 +1,7 @@
 .code {
 	display: flex;
-	min-height: var(--diff-line, 18px);
-	font: var(--diff-size, 11px)/var(--diff-line, 18px) var(--diff-family, ui-monospace);
+	min-height: var(--diff-line, 19px);
+	font: var(--diff-size, 12px)/var(--diff-line, 19px) var(--diff-family, ui-monospace);
 	font-variant-ligatures: var(--diff-ligatures, none);
 	/* spec/appearance#evolution-redesign: Geist Mono's ligatures are Stylistic Set 11. */
 	font-feature-settings: var(--diff-features, normal);
@@ -13,28 +13,49 @@
 .code[data-kind='removed'] {
 	background: var(--diffRemovedBg);
 }
+/* Side by side: the side a line does not exist on is hatched in --tint. */
 .code[data-kind='gap'] {
-	background: var(--tint);
+	background: repeating-linear-gradient(135deg, transparent 0 5px, var(--tint) 5px 6px);
 }
 .numbers {
+	/* spec/diff-and-review#diff-look: each number is a 36 px column, right-aligned 8 px off its edge, a size under the code,
+	   --fg3, tabular; the gutter takes a fill only on an added or removed line. The sign is 16 px, in the line's colour. */
 	display: flex;
-	gap: 8px;
-	min-width: 48px;
-	padding: 0 8px;
+	min-width: 36px;
+	padding: 0 8px 0 0;
 	color: var(--fg3);
-	background: var(--diffGutter);
+	font-size: calc(var(--diff-size, 12px) - 1px);
+	font-variant-numeric: tabular-nums;
 	text-align: right;
 	flex: none;
 	user-select: none;
 }
+.numbers:has(> span) {
+	padding: 0;
+}
 .numbers span {
-	width: 34px;
+	width: 36px;
+	padding-right: 8px;
+	box-sizing: border-box;
+}
+.code[data-kind='added'] .numbers {
+	background: var(--diffAddedGutter);
+}
+.code[data-kind='removed'] .numbers {
+	background: var(--diffRemovedGutter);
 }
 .sign {
 	width: 16px;
 	flex: none;
-	color: var(--fg2);
+	text-align: center;
+	color: var(--fg3);
 	user-select: none;
+}
+.code[data-kind='added'] .sign {
+	color: var(--green);
+}
+.code[data-kind='removed'] .sign {
+	color: var(--red);
 }
 .text {
 	white-space: pre;
@@ -44,9 +65,11 @@
 }
 .code[data-kind='added'] [data-changed='true'] {
 	background: var(--diffAddedWord);
+	border-radius: 3px;
 }
 .code[data-kind='removed'] [data-changed='true'] {
 	background: var(--diffRemovedWord);
+	border-radius: 3px;
 }
 .ending {
 	color: var(--fg2);
@@ -54,9 +77,9 @@
 button.numbers {
 	border: none;
 	border-radius: 0;
-	font: inherit;
-	min-height: var(--diff-line, 18px);
-	line-height: var(--diff-line, 18px);
+	font-family: inherit;
+	min-height: var(--diff-line, 19px);
+	line-height: var(--diff-line, 19px);
 	justify-content: flex-end;
 }
 .code[data-selected='true'] {
@@ -95,9 +118,9 @@ button.numbers {
 	overflow-wrap: anywhere;
 }
 .code[data-compact='true'] {
-	min-height: var(--diff-line, 18px);
-	font-size: var(--diff-size, 11px);
-	line-height: var(--diff-line, 18px);
+	min-height: var(--diff-line, 19px);
+	font-size: var(--diff-size, 12px);
+	line-height: var(--diff-line, 19px);
 }
 .code[data-compact='true'] .numbers {
 	min-width: 38px;
@@ -150,17 +173,17 @@ button.numbers {
 .code[data-wrap][data-kind='removed'] :is(.numbers, .sign) {
 	color: var(--red);
 }
-/* The folded-lines band: 26 px, tint, chevron 10 and 11.5 px fg2; hover — tint2 and fg. */
+/* spec/diff-and-review#diff-look: the folded-lines band — 26 px on --hunk, 14 px in, chevron 10 and 11.5 px --fg2; hover --tint and --fg. */
 .fold {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	width: 100%;
 	height: 26px;
-	padding: 0 12px;
+	padding: 0 14px;
 	border: 0;
 	border-radius: 0;
-	background: var(--tint);
+	background: var(--hunk);
 	color: var(--fg2);
 	font: var(--text-11-5) var(--ui-family);
 	text-align: left;
@@ -170,6 +193,6 @@ button.numbers {
 }
 .fold:hover,
 .fold:focus-visible {
-	background: var(--tint2);
+	background: var(--tint);
 	color: var(--fg);
 }

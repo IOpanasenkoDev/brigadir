@@ -135,21 +135,27 @@ under `ssh`, `sudo -s`, nested shells or `exec`.
 <a id="tool-tab-look"></a>
 ### Tool tab details
 
-- **Console.** The command row (line, port, Restart, Stop) uses the panel color. The output below it uses `--term`. Strips
-  above and below the output (`Exit N · name`, `Stopped manually…`, `Session ended`, `Stop this terminal process?`) are
-  S rows, 32 px high: 12 px left inset, last button 6 px from the right edge, 12 px text. Their `×` is a square soft S
-  `IconButton`, and `Stop` in the question is solid red. The `Exit N` row of an exited shell is amber and 30 px high.
-- **CLI-task terminal** (`TerminalPanel`, role `agent`) uses the same `--term` tone as the console (light `#F6F6F7`,
-  dark `#141414`) in the xterm theme and behind it. The host answers the CLI's `OSC 11` with the same color
+- **Console.** The command row (line mono 11 `--fg3`, port a mono 11 / 500 accent-soft button, Restart, Stop, a 1 × 16
+  `--line` rule) is 34 px on the window, `0 8 0 14`, a half-pixel hair under it. The output below it uses `--term`, 10 / 14 /
+  12 px in. Strips above and below the output (`Exit N · name`, `Stopped manually…`, `Session ended`, `Stop this terminal
+  process?`) are S rows of at least 36 px: 14 px left inset, last button 8 px from the right edge, 12.5 px text; amber, a
+  failed command red 10 % with red text, a stopped one quiet under a half-pixel `--line`. Their `×` is a square soft S
+  `IconButton`, and `Stop` in the question is solid red. The `Exit N` row of an exited shell is the same amber band.
+- **CLI-task terminal** (`TerminalPanel`, role `agent`) uses the same `--term` tone as the console (light `#ffffff`,
+  dark `#1e1e1e` — the window's own tone) in the xterm theme and behind it. The host answers the CLI's `OSC 11` with the same color
   (`terminal-colors.ts`).
 - **Browser.**
-  - The address bar uses the panel color, and only the field is tinted. A tab with no page is `New page`, with an empty
-    address (not `about:blank`).
+  - The address bar (38 px, under a hair) uses the panel color, and only the field (12.5) is tinted; Back, Forward,
+    Reload and `Open in default browser` are ghost circles. The actions strip under it is 34 px on the window under a hair,
+    pill S buttons 4 px apart. The agent's bar is a 30 px accent-soft band, 12 px `--fg2`, its name 600 in the accent; the
+    page's notification question a 32 px `--tint` strip. A tab with no page is `New page`, with an empty address (not
+    `about:blank`).
   - `Mobile` is a 390 px viewport centered in the tab with `--tint` margins. A narrower tab shows it full width. The
     touch cursor is Chromium's own, so the app draws none.
-  - The last-failure strip matches the console's (32 px, `×`). A page error is a row under the strips with a `--hair`
-    line.
-  - In the drawer, entries and request rows are 28 px on hairlines. `Show the agent` is an S button at the start of the
+  - The last-failure strip is a 36 px amber strip (`×`). A page error is a 28 px mono 11.5 red row under the strips with a
+    `--hair` line.
+  - The drawer is on the window under a half-pixel `--line`; entries and request rows are 28 px mono 11 on hairlines, an
+    error row red on red 6 %. `Show the agent` is an S button at the start of the
     row. An open console or network button with errors stays red. An empty `…` is not shown.
   - **Address without scheme.** At rest the field shows the address without `http://` / `https://`
     (`localhost:5173/loyalty`). A bare host has no trailing `/`, and `?` and `#` are kept. Other schemes (`file://`,
@@ -162,9 +168,12 @@ under `ssh`, `sudo -s`, nested shells or `exec`.
     that device without changing the project's selection (`shutdown` carries `device`).
   - Keyboard: `→` or `Tab` moves to the row's button; `Enter` / `Space` shuts the device down; `←`, `⇧Tab`, `↑` / `↓`
     return to the list; `Esc` closes.
-  - The `Metro is not running` strip is 32 px high, with `Commands…` 6 px from the edge.
-- **PR file tab.** The `From the summary…` / `Definition of…` breadcrumb is a 32 px S row. `The file could not be read.`
-  is 36 px high, with `Retry` 6 px from the edge.
+  - Two strips on the window under hairs, pill S controls: the picker and the Metro chip (22 px `--tint` pill, 11.5
+    `--fg2`, a green dot; missing — amber) in 38 px; Home, Rotate, Reload app, DevTools and `Screenshot to chat` in 34 px,
+    as the browser's actions.
+  - The `Metro is not running` strip is a 36 px amber S row, with `Commands…` 8 px from the edge.
+- **PR file tab.** The `From the summary…` / `Definition of…` breadcrumb is a 34 px accent-soft S row, 14 px in.
+  `The file could not be read.` is a red 10 % card of radius 10, 12.5, with `Retry` 6 px from the edge.
 - **Surface crash screen.** Actions on a surface are S (24). Actions on the window are M (28).
 
 <a id="layout-switch"></a>

@@ -1464,6 +1464,11 @@ export function Badge({ children, warning = false }: { children: ReactNode; warn
 		</span>
 	);
 }
-export function Tag({ children }: { children: ReactNode }) {
-	return <span className={s.tag}>{children}</span>;
+/** A mono tag; `m` is the 18 px one of a file header (a mode change, «Generated file», spec/diff-and-review#diff-look). */
+export function Tag({ children, size }: { children: ReactNode; size?: 'm' }) {
+	return (
+		<span className={s.tag} data-tag-size={size}>
+			{children}
+		</span>
+	);
 }

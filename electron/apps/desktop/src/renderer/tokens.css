@@ -34,7 +34,7 @@
 	--line: rgba(0, 0, 0, 0.1);
 	--line2: rgba(0, 0, 0, 0.24);
 	--tray: color-mix(in srgb, var(--win) 70%, transparent);
-	--term: #f6f6f7;
+	--term: #ffffff;
 	/* spec/chat#layout: a code block's surface and a floating card's lift. */
 	--code: rgba(0, 0, 0, 0.04);
 	--lift: 0 0 0 0.5px rgba(0, 0, 0, 0.1), 0 6px 18px -6px rgba(0, 0, 0, 0.14);
@@ -133,7 +133,7 @@
 	--line: rgba(255, 255, 255, 0.1);
 	--line2: rgba(255, 255, 255, 0.3);
 	--tray: rgba(0, 0, 0, 0.22);
-	--term: #141414;
+	--term: #1e1e1e;
 	--code: rgba(255, 255, 255, 0.05);
 	--lift: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 22px -8px rgba(0, 0, 0, 0.7);
 	--segment-hover: rgba(255, 255, 255, 0.055);

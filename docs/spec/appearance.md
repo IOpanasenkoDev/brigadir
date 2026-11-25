@@ -46,7 +46,7 @@ Colours exist only as semantic tokens in `renderer/tokens.css` (reference values
 | `--bubble` / `--hunk` | black .05 / .03 | white .08 / .035 | the person's message bubble / a diff block's ground |
 | `--amber` / `--red` / `--green` | `#a35200` / `#d70015` / `#1a7f37` | `#ff9f0a` / `#ff453a` / `#32d74b` | status colours |
 | `--code` | black .04 | white .05 | code block surface |
-| `--term` | `#f6f6f7` | `#141414` | terminal and image-viewer surface |
+| `--term` | `#ffffff` | `#1e1e1e` | terminal and image-viewer surface — the window's own tone |
 | `--tray` | `--win` 70 % | black .22 | lighter tray inside a card |
 | `--knob` / `--knob-shadow` | `#ffffff`, `0 1px 2px` black .25 | the same | switch knob, on or off |
 | `--shadow` | black .18 | black .45 | base of all shadows |
@@ -134,7 +134,7 @@ Accent tokens:
 | Surface | Size | Line height | Ligatures |
 | --- | --- | --- | --- |
 | terminal | 13 | 1.0 (fixed) | none, no switch |
-| diff | 11 | 1.6 (18 px) | on |
+| diff | 12 | 1.6 (19 px) | on |
 | editor | 12 | 1.6 (19 px) | on |
 
 - Range: size 8–24 px (integers), line height 1.0–2.0 in steps of 0.1. Line height in px is `round(size × lineHeight)`. The terminal is validated to stay 1.0 without ligatures, because xterm draws cell by cell and its WebGL renderer cannot draw ligatures.
