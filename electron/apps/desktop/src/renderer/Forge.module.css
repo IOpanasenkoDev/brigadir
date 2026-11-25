@@ -18,39 +18,44 @@
 	color: var(--amber);
 }
 .badge span {
-	font-size: var(--text-10);
+	font-size: var(--text-10-5);
 }
+/* spec/pull-requests-and-ci#from-into: New pull request and Push are sheets under the window's strip — the --card of radius 14 at the
+   bottom, --shadow-modal, 16 px in; the header line 13 / 600 with Esc, the footer a row of M under a half-pixel --hair. */
 .dialog {
 	position: fixed;
 	inset: var(--strip-h) 0 auto;
 	margin: 0 auto;
 	box-sizing: border-box;
-	width: min(580px, calc(100vw - 32px));
+	width: min(560px, calc(100vw - 32px));
 	max-height: calc(100vh - 68px);
-	padding: 16px;
-	border: 1px solid var(--sep);
-	border-top: 0;
-	border-radius: 0 0 11px 11px;
+	padding: 14px 16px 12px;
+	border: 0;
+	border-radius: 0 0 14px 14px;
 	background: var(--card);
 	color: var(--fg);
-	box-shadow: 0 22px 60px var(--shadow);
+	box-shadow: var(--shadow-modal);
 	overflow: auto;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .dialog[open] {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 12px;
 }
 .dialog[data-kind='push'] {
 	width: min(420px, calc(100vw - 32px));
 }
+/* Checks is a popover by its badge: the glass of radius 12 with --pop-shadow, 8 px in. */
 .dialog[data-kind='checks'] {
 	width: min(400px, calc(100vw - 32px));
-	padding: 10px;
-	border-top: 1px solid var(--sep);
-	border-radius: 9px;
+	padding: 10px 8px 8px;
+	border-radius: 12px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(20px) saturate(1.8);
+	backdrop-filter: blur(20px) saturate(1.8);
+	box-shadow: var(--pop-shadow);
 	gap: 8px;
 }
 .dialog::backdrop {
@@ -60,9 +65,10 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	min-height: 24px;
 }
 .dialog h2 {
-	font-size: var(--text-14);
+	font-size: var(--text-13);
 	font-weight: 600;
 	flex: 1;
 	margin: 0;
@@ -74,9 +80,14 @@
 	display: flex;
 	align-items: center;
 	justify-content: flex-end;
-	gap: 8px;
-	border-top: 1px solid var(--sep);
-	padding-top: 12px;
+	gap: 6px;
+	margin: 2px -16px 0;
+	padding: 12px 16px 0;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.dialog[data-kind='checks'] footer {
+	margin: 2px -8px 0;
+	padding: 8px 8px 0;
 }
 .dialog footer > span {
 	flex: 1;
@@ -88,13 +99,14 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	font-weight: 600;
 	color: var(--fg2);
 }
 .field small {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	font-weight: 400;
+	color: var(--fg3);
 }
 .descriptionHeading {
 	display: flex;
@@ -114,50 +126,58 @@
 	align-items: center;
 	gap: 6px;
 	color: var(--fg2);
-	font: var(--text-11)/1.45 var(--mono-family);
+	font: var(--text-11-5) / 16px var(--mono-family);
 	overflow-wrap: anywhere;
 }
+/* gh's own words, in red mono 12.5 / 18. */
 .error {
 	color: var(--red);
+	font: var(--text-12-5) / 18px var(--mono-family);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
 .warning {
 	background: var(--amber-soft);
-	padding: 8px 10px;
-	border-radius: 7px;
-	font-size: var(--text-11);
+	padding: 7px 10px;
+	border-radius: 8px;
+	font-size: var(--text-12);
+	line-height: 16px;
 }
 .commits {
 	max-height: 220px;
 	overflow: auto;
 	min-width: 0;
 }
+.commits section {
+	padding: 8px 0;
+}
 .commits section + section {
-	border-top: 1px solid var(--sep);
-	padding-top: 8px;
-	margin-top: 6px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .pushHeading {
 	display: flex;
 	align-items: baseline;
 	gap: 8px;
 	justify-content: space-between;
+	font-size: var(--text-13);
 }
 .pushHeading > span {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .commit {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
 	gap: 10px;
-	min-height: 24px;
+	min-height: 20px;
+	font-size: var(--text-12-5);
+	line-height: 20px;
 }
 .commit code {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-family: var(--mono-family);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .commit > span {
 	min-width: 0;
@@ -166,7 +186,7 @@
 	white-space: nowrap;
 }
 .dialog summary {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 	cursor: pointer;
 }
@@ -181,8 +201,11 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
+.prSummary {
+	font-size: var(--text-12-5);
+}
 .prSummary > span {
-	color: var(--fg2);
+	color: var(--fg3);
 	font-size: var(--text-11);
 }
 .prSummary > p {
@@ -192,21 +215,22 @@
 	display: flex;
 	gap: 8px;
 	flex-wrap: wrap;
-	font-size: var(--text-11);
+	padding-bottom: 8px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 .checks {
 	max-height: 280px;
 	overflow: auto;
-	border-top: 1px solid var(--sep);
-	padding-top: 8px;
+	padding: 0 0 2px;
 }
 .check {
 	display: flex;
-	gap: 6px;
+	gap: 8px;
 	align-items: center;
 	min-height: 24px;
-	padding: 0 4px;
+	font-size: var(--text-12-5);
 }
 /* The name takes the row; CIGlyph's own span keeps its width, so the name does not sit mid-row. */
 .check > .checkName {
@@ -217,8 +241,8 @@
 	white-space: nowrap;
 }
 .check small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 /* The glyph and its colour are CIGlyph's (ui/RunSteps): skipped and cancelled as everywhere else (spec/pull-requests-and-ci#ci). */
 
@@ -226,7 +250,7 @@
 	align-self: flex-start;
 }
 .dialog .disclosure.disclosure[data-variant] {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 /* spec/pull-requests-and-ci#ci-segment: a disclosure, not a toggle — open, it keeps the ghost look; only the chevron turns. */
@@ -277,7 +301,7 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	align-items: end;
-	gap: 8px;
+	gap: 6px;
 }
 .end {
 	display: flex;
@@ -286,7 +310,7 @@
 	min-width: 0;
 }
 .endLabel {
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	font-weight: 600;
 	color: var(--fg2);
 }
@@ -296,7 +320,7 @@
 	min-width: 0;
 }
 .end button[aria-haspopup] > span {
-	font: var(--text-11-5) var(--mono-family);
+	font: var(--text-12) var(--mono-family);
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
@@ -307,6 +331,6 @@
 	color: var(--fg3);
 }
 .ahead {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }

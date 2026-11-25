@@ -30,8 +30,9 @@ import { useFitRow } from './ui/fit-row';
 import { Glyph } from './ui/Glyph';
 import { Button, Choice, IconButton, Segments, SplitButton } from './ui/Controls';
 import { MenuItem, MenuPopover } from './ui/Popover';
-import { TextArea, TextInput } from './ui/Input';
-import { PopupClose } from './ui/PopupClose';
+import { TextArea } from './ui/Input';
+import { ModalDialog } from './ui/ModalDialog';
+import { ComposerBar, ComposerIsland, ComposerText } from './ui/ComposerIsland';
 import { showToast, toastError } from './ui/Toast';
 import { mergedState, useCIRuns } from './CIRuns';
 import { CIGlyph, currentStep, ciDuration } from './ui/RunSteps';
@@ -210,7 +211,13 @@ export function PROverview({
 						{/* A narrow tab (about 400 px): when the words do not fit the title keeps 120 px and ends in «…»,
 						    «Start review», the capsule and «Merge PR…» are glyphs with their names in the tooltips. */}
 						{isOpenPR(pr) && (
-							<StartReviewButton locale={locale} task={task} target={target} iconOnly={narrow} />
+							<StartReviewButton
+								locale={locale}
+								task={task}
+								target={target}
+								appearance="neutral"
+								iconOnly={narrow}
+							/>
 						)}
 						{/* spec/appearance#evolution-redesign: the summary button shrinks to ✦; the same cache as the review. */}
 						<IconButton
@@ -1143,9 +1150,12 @@ function ThreadEntry({
 						</div>
 					</div>
 				) : (
-					<div className={styles.row}>
-						<Button onClick={() => setComposing(true)}>{t(locale, 'Reply')}</Button>
-						<Button data-selected={answer !== undefined || undefined} onClick={ask}>
+					<div className={styles.row} data-entry-actions>
+						<Button variant="ghost" onClick={() => setComposing(true)}>
+							<Glyph name="bubble" size={11} />
+							{t(locale, 'Reply')}
+						</Button>
+						<Button variant="ghost" data-selected={answer !== undefined || undefined} onClick={ask}>
 							<Glyph name="generate" size={11} />
 							{t(locale, 'Ask the agent')}
 						</Button>
@@ -1155,6 +1165,7 @@ function ThreadEntry({
 							onClick={() => {
 								void actions.resolve(thread.id, !thread.resolved);
 							}}>
+							<Glyph name="tick" size={10} />
 							{t(locale, thread.resolved ? 'Reopen' : 'Resolve')}
 						</Button>
 					</div>
@@ -1225,8 +1236,8 @@ function CommentEntry({
 				<div className={styles.text}>
 					<CommentText text={body} />
 				</div>
-				<div className={styles.row}>
-					<Button data-selected={answer !== undefined || undefined} onClick={ask}>
+				<div className={styles.row} data-entry-actions>
+					<Button variant="ghost" data-selected={answer !== undefined || undefined} onClick={ask}>
 						<Glyph name="generate" size={11} />
 						{t(locale, 'Ask the agent')}
 					</Button>
@@ -1504,56 +1515,71 @@ function Composer({
 			setText('');
 		} else if (await post(text)) setText('');
 	};
+	// spec/pull-requests-and-ci#pr-overview: the field is the composer's glass island (ui/ComposerIsland, rule 17) floating over the
+	// page's foot — the text on top, the addressee and Send in the row under it.
 	return (
-		<div className={styles.composer} data-size="m">
-			<Segments
-				label={t(locale, 'Addressee')}
-				value={to}
-				onChange={(value) => {
-					setTo(value as 'pr' | 'agent');
-					input.current?.focus();
-				}}
-				options={[
-					{ value: 'pr', label: t(locale, 'To the PR'), icon: <Glyph name="github" size={11} /> },
-					{
-						value: 'agent',
-						label: t(locale, 'To the agent'),
-						icon: <Glyph name="generate" size={11} />,
-					},
-				]}
-			/>
-			<TextInput
-				ref={input}
-				className={styles.field}
-				aria-label={t(
-					locale,
-					to === 'agent' ? 'Ask the agent about this PR…' : 'Comment on this PR…'
-				)}
-				placeholder={t(
-					locale,
-					to === 'agent' ? 'Ask the agent about this PR…' : 'Comment on this PR…'
-				)}
-				value={text}
-				disabled={busy}
-				onChange={(event) => setText(event.target.value)}
-				onKeyDown={(event) => {
-					if (event.key === 'Enter' && !event.shiftKey) {
-						event.preventDefault();
+		<ComposerIsland
+			className={styles.composer}
+			data-pr-overview-composer
+			onSubmit={(event) => event.preventDefault()}>
+			<ComposerText>
+				<input
+					ref={input}
+					className={styles.field}
+					aria-label={t(
+						locale,
+						to === 'agent' ? 'Ask the agent about this PR…' : 'Comment on this PR…'
+					)}
+					placeholder={t(
+						locale,
+						to === 'agent' ? 'Ask the agent about this PR…' : 'Comment on this PR…'
+					)}
+					value={text}
+					disabled={busy}
+					onChange={(event) => setText(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter' && !event.shiftKey) {
+							event.preventDefault();
+							void send();
+						}
+					}}
+				/>
+			</ComposerText>
+			<ComposerBar
+				attach={
+					<Segments
+						label={t(locale, 'Addressee')}
+						value={to}
+						onChange={(value) => {
+							setTo(value as 'pr' | 'agent');
+							input.current?.focus();
+						}}
+						options={[
+							{
+								value: 'pr',
+								label: t(locale, 'To the PR'),
+								icon: <Glyph name="github" size={11} />,
+							},
+							{
+								value: 'agent',
+								label: t(locale, 'To the agent'),
+								icon: <Glyph name="generate" size={11} />,
+							},
+						]}
+					/>
+				}>
+				<IconButton
+					appearance="primary"
+					variant="solid"
+					label={t(locale, 'Send')}
+					disabled={busy || !text.trim()}
+					onClick={() => {
 						void send();
-					}
-				}}
-			/>
-			<IconButton
-				appearance="primary"
-				variant="solid"
-				label={t(locale, 'Send')}
-				disabled={busy || !text.trim()}
-				onClick={() => {
-					void send();
-				}}>
-				<Glyph name="send-plane" size={13} />
-			</IconButton>
-		</div>
+					}}>
+					<Glyph name="send-plane" size={13} />
+				</IconButton>
+			</ComposerBar>
+		</ComposerIsland>
 	);
 }
 /** spec/pull-requests-and-ci#merge: the merge confirmation — the allowed methods, the commits, «Видалити гілку», the outcome in words; an error keeps the dialog. */
@@ -1571,21 +1597,10 @@ function MergeDialog({
 	// A fork's branch is not this repository's to delete (spec/remote-access-and-mobile#phone-task-tools); main, master, stage and
 	// staging are never deleted by a merge.
 	const deletable = !detail.crossRepository && !keepsBranch(detail.summary.head);
-	const dialog = useRef<HTMLDialogElement>(null),
-		[method, setMethod] = useState<PRMergeMethod>(detail.defaultMergeMethod),
+	const [method, setMethod] = useState<PRMergeMethod>(detail.defaultMergeMethod),
 		[remove, setRemove] = useState(deletable),
 		[busy, setBusy] = useState(false),
 		[failed, setFailed] = useState('');
-	useEffect(() => {
-		const previous = document.activeElement,
-			element = dialog.current!;
-		element.showModal();
-		return () => {
-			element.close();
-			if (previous instanceof HTMLElement && previous.isConnected)
-				previous.focus({ preventScroll: true });
-		};
-	}, []);
 	const pr = detail.summary,
 		labels: Record<PRMergeMethod, 'Squash' | 'Merge commit method' | 'Rebase'> = {
 			squash: 'Squash',
@@ -1600,30 +1615,43 @@ function MergeDialog({
 				? 'Rebase puts the commits on top of {base} one by one.'
 				: 'A merge commit joins the branch into {base}.'
 	).replace('{base}', pr.base);
+	// spec/pull-requests-and-ci#merge: the shared dialog card (ui/ModalDialog, rule 17), 440 wide; Esc and Cancel wait while it merges.
 	return (
-		<dialog
-			ref={dialog}
-			className={styles.merge}
-			data-size="m"
-			aria-labelledby="pr-merge-title"
-			onCancel={(event) => {
-				event.preventDefault();
+		<ModalDialog
+			title={t(locale, 'Merge PR #{n} into {base}?')
+				.replace('{n}', String(pr.number))
+				.replace('{base}', pr.base)}
+			icon={
+				<span className={styles.mergeIcon}>
+					<Glyph name="pr-merged" size={13} />
+				</span>
+			}
+			locale={locale}
+			width={440}
+			close={() => {
 				if (!busy) close();
-			}}>
-			<div className={styles.mergeHead}>
-				<Glyph name="pr-merged" size={13} />
-				<h2 id="pr-merge-title">
-					{t(locale, 'Merge PR #{n} into {base}?')
-						.replace('{n}', String(pr.number))
-						.replace('{base}', pr.base)}
-				</h2>
-				<PopupClose
-					locale={locale}
-					close={() => {
-						if (!busy) close();
-					}}
-				/>
-			</div>
+			}}
+			footer={
+				<>
+					<Button disabled={busy} onClick={close}>
+						{t(locale, 'Cancel')}
+					</Button>
+					<Button
+						appearance="primary"
+						disabled={busy}
+						onClick={() => {
+							setBusy(true);
+							setFailed('');
+							void merge(method, remove && deletable).then((done) => {
+								setBusy(false);
+								if (!done)
+									setFailed(t(locale, 'GitHub did not merge the PR. The dialog stays open.'));
+							});
+						}}>
+						{t(locale, busy ? 'Working…' : 'Merge')}
+					</Button>
+				</>
+			}>
 			<div className={styles.methods} role="radiogroup" aria-label={t(locale, 'Merge method')}>
 				{detail.mergeMethods.map((value) => (
 					<label key={value} className={styles.method}>
@@ -1672,26 +1700,6 @@ function MergeDialog({
 					{failed}
 				</p>
 			)}
-			<div className={styles.row}>
-				<span className={styles.space} />
-				<Button disabled={busy} onClick={close}>
-					{t(locale, 'Cancel')}
-				</Button>
-				<Button
-					appearance="primary"
-					disabled={busy}
-					onClick={() => {
-						setBusy(true);
-						setFailed('');
-						void merge(method, remove && deletable).then((done) => {
-							setBusy(false);
-							if (!done)
-								setFailed(t(locale, 'GitHub did not merge the PR. The dialog stays open.'));
-						});
-					}}>
-					{t(locale, busy ? 'Working…' : 'Merge')}
-				</Button>
-			</div>
-		</dialog>
+		</ModalDialog>
 	);
 }

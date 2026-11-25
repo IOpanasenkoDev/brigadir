@@ -1,14 +1,16 @@
 /* spec/appearance#evolution-redesign: the PR review modal and the PR panel footer. */
 
-/* ── The PR panel footer ── */
+/* ── The PR panel footer: a 56 px M row on the window's colour under a half-pixel --hair, 14 px in, 12 on the right ── */
 .footer {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 8px 10px;
-	border-top: 1px solid var(--sep);
-	background: var(--card);
+	min-height: 56px;
+	box-sizing: border-box;
+	padding: 0 12px 0 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	background: var(--content);
 	font-size: var(--text-12);
 }
 .caption {
@@ -17,7 +19,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -66,9 +68,9 @@
 }
 .number {
 	flex: none;
-	font-family: var(--mono-family);
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 }
 .who {
 	display: inline-flex;
@@ -156,10 +158,11 @@
 .checkRow {
 	display: flex;
 	align-items: flex-start;
-	gap: 7px;
-	min-height: 22px;
-	padding: 0 6px;
-	font-size: var(--text-12);
+	gap: 8px;
+	min-height: 26px;
+	padding: 4px 0 0;
+	box-sizing: border-box;
+	font-size: var(--text-12-5);
 	line-height: 17px;
 	color: var(--fg);
 }
@@ -168,7 +171,7 @@
 	margin: 1px 0 0;
 }
 .checkRow[data-done] > span {
-	color: var(--fg2);
+	color: var(--fg3);
 	text-decoration: line-through;
 }
 .headingTail {
@@ -242,9 +245,8 @@
 }
 .unviewed {
 	margin: -4px 0 0;
-	padding: 0 6px;
-	font-size: var(--text-11-5);
-	line-height: 16px;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 	color: var(--fg2);
 }
 .fileLink {
@@ -274,28 +276,29 @@
 	flex: 1;
 }
 
-/* Steps. */
+/* Steps: a 44 px track over a half-pixel --hair, 12 px in; a step is a 28 px pill, its 18 px number disc ringed in --line2,
+   the steps joined by half-pixel --line. */
 .steps {
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 2px;
+	gap: 6px;
 	height: 44px;
-	padding: 0 10px;
-	border-bottom: 1px solid var(--hair);
+	padding: 0 10px 0 12px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .step {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: 7px;
 	height: 28px;
-	padding: 0 8px 0 5px;
+	padding: 0 10px 0 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 14px;
 	background: transparent;
 	font: inherit;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	color: var(--fg2);
 	white-space: nowrap;
 	transition:
@@ -303,7 +306,7 @@
 		box-shadow var(--motion-fast) ease-out;
 }
 .step:hover:not(:disabled) {
-	background: var(--segment-hover);
+	background: var(--hover);
 	color: var(--fg);
 }
 .step:focus-visible {
@@ -321,7 +324,8 @@
 	font-style: normal;
 	font-size: var(--text-10-5);
 	font-weight: 600;
-	box-shadow: inset 0 0 0 1.3px var(--fg3);
+	font-variant-numeric: tabular-nums;
+	box-shadow: inset 0 0 0 1.2px var(--line2);
 	color: var(--fg2);
 }
 .step[data-state='on'] {
@@ -336,25 +340,27 @@
 .step[data-state='done'] > i {
 	background: var(--tint2);
 	box-shadow: none;
-	color: var(--fg);
+	color: var(--fg2);
 }
 .step[data-suggested] {
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+	color: var(--fg);
 }
 .step:disabled {
 	opacity: 0.45;
 }
 .step small {
 	margin-left: 2px;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	font-weight: 400;
-	color: var(--fg2);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 }
 .stepLine {
 	flex: 1;
-	min-width: 6px;
-	height: 1px;
-	background: var(--sep);
+	min-width: 12px;
+	height: 0.5px;
+	background: var(--line);
 }
 .fileDrop {
 	flex: none;
@@ -376,15 +382,15 @@
 	min-height: 0;
 	display: flex;
 }
+/* The files: 232 px, rows across the column (as in the PR panel) over a half-pixel --hair at its right. */
 .files {
 	flex: none;
-	width: var(--review-files, 220px);
+	width: var(--review-files, 232px);
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	padding: 6px;
-	border-right: 1px solid var(--hair);
+	padding: 6px 0;
+	box-shadow: inset -0.5px 0 0 var(--hair);
 	overflow: auto;
 }
 .diff {
@@ -401,23 +407,24 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	height: 32px;
-	padding: 0 10px 0 12px;
-	border-bottom: 1px solid var(--hair);
-	font-size: var(--text-12);
+	height: 38px;
+	padding: 0 8px 0 12px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-12-5);
 	white-space: nowrap;
 }
 .diffName {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	font-weight: 500;
 }
 .diffDir {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-family: var(--mono-family);
-	font-size: var(--text-10-5);
+	font-size: var(--text-11);
 	color: var(--fg3);
 }
 .viewed {
@@ -428,11 +435,11 @@
 	height: 24px;
 	padding: 0 6px;
 	border-radius: 6px;
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .viewed:hover {
-	background: var(--segment-hover);
+	background: var(--hover);
 	color: var(--fg);
 }
 /* Centred in the diff: the dialog's own `.body p { margin: 0 }` would pin it to the corner. */
@@ -474,13 +481,14 @@
 }
 
 /* The column of the step. */
+/* The step's column over a half-pixel --hair at its left, 14 px in. */
 .column {
 	flex: none;
 	width: var(--review-column, 340px);
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	border-left: 1px solid var(--hair);
+	box-shadow: inset 0.5px 0 0 var(--hair);
 	background: var(--win);
 }
 .columnBody {
@@ -490,7 +498,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 9px;
-	padding: 12px;
+	padding: 12px 14px;
 	transition: opacity var(--motion-fast) ease-out;
 }
 .columnBody[data-dim] {
@@ -512,22 +520,24 @@
 	font-weight: 400;
 	color: var(--fg2);
 }
+/* The column's foot: a 56 px row under a half-pixel --hair, the hint 11.5 --fg3. */
 .foot {
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 8px 10px;
-	border-top: 1px solid var(--sep);
-	background: var(--card);
+	gap: 6px;
+	min-height: 56px;
+	box-sizing: border-box;
+	padding: 0 12px 0 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .foot small {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .heading {
 	margin: 0;
@@ -603,15 +613,17 @@
 	position: relative;
 	display: flex;
 	align-items: flex-start;
-	gap: 7px;
+	gap: 8px;
+	margin-left: -6px;
 	padding: 5px 6px;
-	border-radius: 6px;
+	border-radius: 8px;
 	min-width: 0;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .row:hover,
 .row:focus-within {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .row[data-bad] {
 	background: color-mix(in srgb, var(--red) 9%, transparent);
@@ -650,7 +662,8 @@
 .rowFirst {
 	font-family: var(--mono-family);
 	font-size: var(--text-10-5);
-	color: var(--fg2);
+	line-height: 14px;
+	color: var(--fg3);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -659,7 +672,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	line-height: 16px;
+	line-height: 17px;
 	color: var(--fg);
 }
 .rowActions {
@@ -687,14 +700,15 @@
 	background: var(--amber);
 }
 
-/* A suggestion of the agent or a draft being edited. */
+/* A suggestion of the agent or a draft being edited: a --card of radius 12 with --card-shadow, 10 px 12 px. */
 .card {
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
-	padding: 8px 8px 9px 10px;
-	border-radius: 8px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	gap: 6px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: var(--card);
+	box-shadow: var(--card-shadow);
 	min-width: 0;
 	animation: var(--motion-fade);
 }
@@ -704,7 +718,7 @@
 	gap: 6px;
 	min-height: 20px;
 	min-width: 0;
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
 }
 .cardHead b {
 	min-width: 0;
@@ -712,14 +726,14 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-family: var(--mono-family);
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	font-weight: 600;
 }
 .cardLine {
 	flex: none;
-	font-family: var(--mono-family);
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 }
 .agentTag {
 	flex: none;
@@ -727,17 +741,17 @@
 	align-items: center;
 	gap: 3px;
 	height: 18px;
-	padding: 0 6px;
+	padding: 0 7px;
 	border-radius: 9px;
-	font-size: var(--text-10-5);
-	background: var(--sel);
+	font-size: var(--text-11);
+	background: var(--accent-soft);
 	color: var(--accent);
 	white-space: nowrap;
 }
 .cardText {
 	margin: 0;
-	font-size: var(--text-12);
-	line-height: 17px;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
@@ -745,7 +759,7 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	margin-top: 2px;
+	margin-top: 4px;
 }
 textarea.cardEdit {
 	min-height: 52px;
@@ -767,22 +781,21 @@ textarea.reviewBody[data-generated] {
 	box-shadow: inset 0 0 0 1px var(--sep);
 }
 
-/* «What GitHub gets». */
+/* «What GitHub gets»: a half-pixel --line of radius 12, its 36 px head on --tint. */
 .preview {
-	border-radius: 8px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 	overflow: hidden;
 	flex: none;
 }
 .previewHead {
 	display: flex;
 	align-items: center;
-	gap: 7px;
-	min-height: 32px;
+	gap: 6px;
+	min-height: 36px;
 	padding: 0 10px;
-	border-bottom: 1px solid var(--sep);
 	background: var(--tint);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 }
 .previewHead b {
 	font-weight: 600;
@@ -799,8 +812,8 @@ textarea.reviewBody[data-generated] {
 }
 .previewBody {
 	padding: 8px 10px;
-	font-size: var(--text-12);
-	line-height: 17px;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
@@ -813,9 +826,9 @@ textarea.reviewBody[data-generated] {
 	gap: 8px;
 	min-width: 0;
 	padding: 7px 10px;
-	border-top: 1px solid var(--hair);
-	font-size: var(--text-12);
-	line-height: 16px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	font-size: var(--text-12-5);
+	line-height: 17px;
 }
 .previewComment > div {
 	flex: 1;
@@ -830,7 +843,7 @@ textarea.reviewBody[data-generated] {
 }
 .previewPlace {
 	font-family: var(--mono-family);
-	font-size: var(--text-10-5);
+	font-size: var(--text-11);
 	color: var(--accent);
 }
 .previewError {
@@ -845,9 +858,8 @@ textarea.reviewBody[data-generated] {
 	flex-direction: column;
 	align-items: stretch;
 	gap: 8px;
-	padding: 8px 10px 10px;
-	border-top: 1px solid var(--sep);
-	background: var(--card);
+	padding: 10px 12px 12px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .checkFoot .sendButton {
 	flex: 1;
@@ -870,8 +882,8 @@ textarea.reviewBody[data-generated] {
 .or::after {
 	content: '';
 	flex: 1;
-	height: 1px;
-	background: var(--sep);
+	height: 0.5px;
+	background: var(--line);
 }
 .fixWrap {
 	display: flex;
