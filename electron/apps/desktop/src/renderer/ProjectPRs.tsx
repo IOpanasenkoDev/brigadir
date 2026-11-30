@@ -361,7 +361,7 @@ export function PRBoard({
 					<header className={s.columnHeading}>
 						<h2>
 							{t(locale, prColumnLabels[column])}
-							<span>· {cards.length}</span>
+							<span>{cards.length}</span>
 						</h2>
 						{column === 'review' && (
 							<span

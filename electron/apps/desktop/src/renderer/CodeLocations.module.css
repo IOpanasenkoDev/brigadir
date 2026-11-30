@@ -1,3 +1,5 @@
+/* spec/editor-code-intelligence#references-and-problems: the Search Everywhere modal (Search.module.css) with a title in place of the field; the
+   fallback note is the modal's tint notice, an empty or shortened list its 36 px line. */
 .dialog header h2 {
 	margin: 0;
 	font-size: var(--text-13);
@@ -7,12 +9,6 @@
 	flex: 1;
 	color: var(--fg2);
 	font-size: var(--text-11);
-}
-.note {
-	padding: 8px 12px !important;
-	background: var(--amber-soft);
-	color: var(--fg) !important;
-	font-size: var(--text-11) !important;
 }
 .results section + section {
 	margin-top: 6px;

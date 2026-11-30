@@ -125,7 +125,7 @@ export function CodeLocations({
 				</small>
 				<PopupClose locale={locale} close={close} />
 			</header>
-			{note && <p className={styles.note}>{note}</p>}
+			{note && <p className={search.notice}>{note}</p>}
 			{result.locations.length ? (
 				<div
 					ref={list}
@@ -162,11 +162,11 @@ export function CodeLocations({
 					))}
 				</div>
 			) : (
-				<p role="status">
+				<p role="status" className={search.empty}>
 					{t(locale, title === 'References' ? 'No references found.' : 'No definition found.')}
 				</p>
 			)}
-			{result.truncated && <p>{t(locale, 'The list is shortened.')}</p>}
+			{result.truncated && <p className={search.empty}>{t(locale, 'The list is shortened.')}</p>}
 			<footer>
 				<span>↑↓ {t(locale, 'Select result')}</span>
 				<span>

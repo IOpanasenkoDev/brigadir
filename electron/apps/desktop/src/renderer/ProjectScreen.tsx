@@ -546,6 +546,7 @@ export function ProjectScreen({
 				{/* spec/pull-requests-and-ci#project-pr-section: in Pull requests the board's action is a new PR (spec/pull-requests-and-ci#from-into), on every board and «All projects». */}
 				{tab === 'prs' ? (
 					<NewPRButton
+						iconOnly={narrow}
 						locale={locale}
 						repos={prs.repos.filter((repo) => repo.repository)}
 						projects={workspace.projects}

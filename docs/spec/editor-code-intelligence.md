@@ -170,7 +170,7 @@ Serves languages without a server, failed starts, exhausted restarts and `Langua
 
 **`References` modal** (⌥F7, or ⌘+click on a declaration):
 
-- Header with the shared `PopupClose` (Esc); see [Appearance](appearance.md).
+- The Search Everywhere modal's look ([Search](search-menus-and-commands.md)): a header with the title, the count and the shared `PopupClose` (Esc); see [Appearance](appearance.md). The fallback note is the modal's 30 px `--tint` notice, no results and `The list is shortened.` its 36 px line 12.5 `--fg2`.
 - Rows grouped by file: path, line number and the line text. Over 500 results: `The list is shortened.`
 - Arrows and Enter open the location, record a history step and return focus to the editor.
 - In fallback the modal shows whole-word text matches and says so: `Text matches: no language server for {language}.` / `Text matches: language servers are off.`

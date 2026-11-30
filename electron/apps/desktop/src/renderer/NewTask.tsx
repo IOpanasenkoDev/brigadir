@@ -1069,16 +1069,18 @@ export function NewTask({
 													side="right"
 													width={340}
 													overflow="visible">
-													<ScheduleEditor
-														locale={locale}
-														value={timing}
-														allowOnce
-														onChange={(next, valid) => {
-															setTiming(next);
-															setTimingValid(valid);
-															setWhen(next.rule.kind === 'once' ? 'later' : 'repeat');
-														}}
-													/>
+													<div className={styles.timing}>
+														<ScheduleEditor
+															locale={locale}
+															value={timing}
+															allowOnce
+															onChange={(next, valid) => {
+																setTiming(next);
+																setTimingValid(valid);
+																setWhen(next.rule.kind === 'once' ? 'later' : 'repeat');
+															}}
+														/>
+													</div>
 												</Popover>
 											</>
 										)}

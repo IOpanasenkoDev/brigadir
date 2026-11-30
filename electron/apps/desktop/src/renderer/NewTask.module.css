@@ -590,3 +590,7 @@
 .whenField[data-invalid] {
 	box-shadow: inset 0 0 0 1px var(--red);
 }
+/* spec/notifications-slack-notes-and-schedules#schedules: in the sheet's popover the editor stands 12 px from its edges (6 + 6). */
+.timing {
+	padding: 0 6px 6px;
+}

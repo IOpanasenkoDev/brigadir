@@ -92,12 +92,13 @@ type Place = {
 	top: number;
 	left: number;
 	maxHeight: number;
-	side: 'top' | 'bottom' | 'right';
+	side: 'top' | 'bottom' | 'right' | 'left';
 	arrow: number;
 };
 const EDGE = 8;
 /** Below or above the anchor, whichever has room, aligned to its start or end edge and kept 8 px inside the window.
- *  spec/sidebar#section-rail: `right` — beside the anchor (the sections rail): its top (`start`) or bottom (`end`) on the anchor's. */
+ *  spec/sidebar#section-rail: `right` — beside the anchor (the sections rail): its top (`start`) or bottom (`end`) on the anchor's;
+ *  without room on the right it flips to the anchor's left (spec/appearance#popover-shell). */
 function place(
 	anchor: DOMRect,
 	size: { width: number; height: number },
@@ -115,9 +116,13 @@ function place(
 				)
 			);
 		const arrow = Math.max(12, Math.min(height - 22, anchor.top + anchor.height / 2 - top - 5));
+		const flip =
+			anchor.right + GAP + size.width > innerWidth - EDGE && anchor.left - GAP - size.width >= EDGE;
 		return {
-			side,
-			left: Math.min(anchor.right + GAP, innerWidth - size.width - EDGE),
+			side: flip ? 'left' : side,
+			left: flip
+				? anchor.left - GAP - size.width
+				: Math.min(anchor.right + GAP, innerWidth - size.width - EDGE),
 			top,
 			maxHeight: innerHeight - 2 * EDGE,
 			arrow,

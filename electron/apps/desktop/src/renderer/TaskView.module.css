@@ -224,9 +224,16 @@
 .chatColumn[data-sized='true'] {
 	flex: 0 1 auto;
 }
-/* spec/task-window#resize-handles: the handle takes no room, so the documents carry the border between them and the chat, as every other column does. */
-.chatColumn[data-sized='true'] ~ .surface {
-	border-left: 1px solid var(--sep);
+/* spec/task-window#resize-handles: the handle takes no room, so the documents carry the line between them and the chat, as the
+   panel does: a half-pixel --line drawn over the column's edge (no layout pixels), like the line between editor groups. */
+.chatColumn[data-sized='true'] ~ .surface::before {
+	content: '';
+	position: absolute;
+	inset: 0 auto 0 0;
+	z-index: 5;
+	width: 1px;
+	box-shadow: inset 0.5px 0 0 var(--line);
+	pointer-events: none;
 }
 /* spec/task-window-workspace#two-columns: the Chat tab takes its group; the transcript and the composer
    stand in a column of 760 px at most, centred. */
@@ -469,7 +476,17 @@
 	max-height: 70%;
 	overflow: hidden;
 	contain: inline-size;
-	border-top: 1px solid var(--sep);
+	position: relative;
+}
+/* The same half-pixel --line over its top edge as between editor groups. */
+.underChat::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto 0;
+	z-index: 5;
+	height: 1px;
+	box-shadow: inset 0 0.5px 0 var(--line);
+	pointer-events: none;
 }
 .underChat > * {
 	flex: 1;

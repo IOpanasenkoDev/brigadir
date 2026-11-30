@@ -155,7 +155,7 @@ The detail area shows the project screen when a project or `All projects` is sel
 
 - `Open main tree` opens the project's main tree in the task window, the same as the project menu item ([Sidebar](sidebar.md#project-menu)): the Files tree, the editor and Git without a task. `All projects` has no such button, because a main tree belongs to one project.
 - The sections rail picks Tasks or Pull requests (see [Sidebar](sidebar.md)). With the Pull requests module off, the screen always shows Tasks.
-- In a window up to 1050 px wide, `Board / List` and the PR filter show glyphs with tooltips. The knowledge strip keeps the board's 16 px inset.
+- In a window up to 1050 px wide, `Board / List` and the PR filter show glyphs with tooltips, and `New pull request` is its `+` alone (a solid primary icon button, the name as its accessible name and tooltip). The knowledge strip keeps the board's 16 px inset.
 - The `Tasks` count is the number of cards shown.
 - While `project-views.json` is being read, `Board / List` is disabled and skeleton columns appear after 150 ms. The section can still change. A failed read leaves the current view and shows the toast `Could not read the project view.` with `Retry`. A failed save rolls back and shows `Could not save the project view.`.
 

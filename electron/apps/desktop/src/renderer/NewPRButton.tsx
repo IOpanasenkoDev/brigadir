@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { MAIN_TREE_ID, t, type Locale, type Project } from '@brigadir/core';
-import { Button } from './ui/Controls';
+import { Button, IconButton } from './ui/Controls';
 import { Glyph } from './ui/Glyph';
 import { MenuItem, MenuPopover } from './ui/Popover';
 import { ProjectIcon } from './ui/ProjectIcon';
@@ -17,10 +17,12 @@ export function NewPRButton({
 	locale,
 	repos,
 	projects,
+	iconOnly = false,
 }: {
 	locale: Locale;
 	/** The board's repos on GitHub. */ repos: readonly BoardRepo[];
 	projects: readonly Project[];
+	/** A narrow window (the toolbar's segments are glyphs too): the `+` alone, the name as its accessible name and tooltip. */ iconOnly?: boolean;
 }) {
 	const [open, setOpen] = useState(false),
 		anchor = useRef<HTMLButtonElement>(null);
@@ -35,20 +37,31 @@ export function NewPRButton({
 		const own = repoName(repo, project);
 		return own === project ? project : `${project} · ${own}`;
 	};
+	const props = {
+		ref: anchor,
+		appearance: 'primary' as const,
+		'data-new-pr-board': true,
+		disabled: !repos.length,
+		'aria-haspopup': repos.length > 1 ? ('menu' as const) : undefined,
+		'aria-expanded': repos.length > 1 ? open : undefined,
+		onClick: () => (repos.length === 1 ? start(repos[0]!) : setOpen((value) => !value)),
+	};
 	return (
 		<>
-			<Button
-				ref={anchor}
-				appearance="primary"
-				data-new-pr-board
-				disabled={!repos.length}
-				title={repos.length ? undefined : t(locale, 'GitHub is unavailable')}
-				aria-haspopup={repos.length > 1 ? 'menu' : undefined}
-				aria-expanded={repos.length > 1 ? open : undefined}
-				onClick={() => (repos.length === 1 ? start(repos[0]!) : setOpen((value) => !value))}>
-				<Glyph name="plus" size={13} />
-				{t(locale, 'New pull request')}
-			</Button>
+			{iconOnly ? (
+				<IconButton
+					{...props}
+					variant="solid"
+					label={t(locale, 'New pull request')}
+					{...(repos.length ? {} : { hint: t(locale, 'GitHub is unavailable') })}>
+					<Glyph name="plus" size={13} />
+				</IconButton>
+			) : (
+				<Button {...props} title={repos.length ? undefined : t(locale, 'GitHub is unavailable')}>
+					<Glyph name="plus" size={13} />
+					{t(locale, 'New pull request')}
+				</Button>
+			)}
 			<MenuPopover
 				open={open}
 				onClose={() => setOpen(false)}

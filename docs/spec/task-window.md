@@ -211,7 +211,7 @@ The project tree is not a plain folder tree: a project is several git roots (roo
 ### Resize handles and column borders
 
 - `ui/ResizeHandle` is the one accessible separator for every column and the bottom group: pointer drag plus arrows, `Home` (minimum) and `End` (maximum). The width is saved when the drag or key change ends (`onCommit`), not on every pointer move; main writes only the bounded numbers to `surface-layout.json`.
-- The handle has **zero width in the layout**. Between columns only the column's own 1 px `--sep` left border shows; every column to the right of a neighbour carries it (in three columns the work area beside the chat too).
+- The handle has **zero width in the layout**. Between columns only the column's own line shows — a half-pixel `--line` drawn over its left edge, taking no layout pixels; every column to the right of a neighbour carries it (in three columns the work area beside the chat too), and the bottom group under the chat carries the same line over its top edge.
 - Its grab zone lies over both neighbours, 4 px each side, cursor `col-resize` / `row-resize`. Over the native browser view only the DOM side catches events.
 - A 2 px `--accent` line shows exactly on the border on hover and keyboard focus only.
 - **Rule for new chrome:** a service element (handle, divider, drop zone, scrollbar) takes no layout pixels and has no background; if it must be visible, it is drawn over the content and only while interacting.

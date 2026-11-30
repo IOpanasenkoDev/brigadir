@@ -69,15 +69,15 @@ export function LineAuthorCard({
 					{body && <span className={styles.message}>{body}</span>}
 				</div>
 				<div className={styles.foot} data-size="s">
-					<button
-						type="button"
+					<Button
+						variant="ghost"
 						className={styles.hash}
 						title={t(locale, 'Copy hash')}
 						aria-label={`${t(locale, 'Copy hash')} ${commit.sha.slice(0, 7)}`}
 						onClick={() => onCopy(commit.sha)}>
 						{commit.sha.slice(0, 7)}
 						<Glyph name="copy" size={11} />
-					</button>
+					</Button>
 					<span className={styles.spacer} />
 					<Button onClick={onHistory}>{t(locale, 'File history')}</Button>
 					<Button appearance="primary" onClick={onOpenCommit}>

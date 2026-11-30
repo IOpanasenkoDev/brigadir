@@ -224,11 +224,11 @@ The setting is `settings.editor.lineAuthor` (default on). The toggle is Settings
   - It is hidden while you type and returns with main's next answer.
   - It is a CodeMirror decoration after the line end: it takes no layout space, and a long line pushes it out of view.
 - **Lines with no commit have no tail.** This covers lines changed on disk after `HEAD`, lines changed only in the buffer, and every line of an untracked file. `authorAt` returns `null`. The buffer state is already shown by the change marks and the tab's unsaved dot.
-- **Commit card** (`LineAuthorCard`) appears when the pointer moves onto the tail and rests for 300 ms. A tail that appears under a still pointer does not open it. It closes when the pointer leaves both the tail and the card (200 ms grace), on `Esc`, or when the caret moves. It is a tooltip-like surface, so it has no `Esc` button. It is the popover glass (`--pop`, radius 12, `--pop-shadow`), 330 px wide, 12 px in, its parts 10 px apart. It shows:
+- **Commit card** (`LineAuthorCard`) appears when the pointer moves onto the tail and rests for 300 ms. A tail that appears under a still pointer does not open it. It closes when the pointer leaves both the tail and the card (200 ms grace), on `Esc`, or when the caret moves. It is a tooltip-like surface, so it has no `Esc` button. It is the shared popover shell (`ui/Popover`: glass `--pop`, radius 12, `--pop-shadow`), 330 px wide, 12 px in, its parts 10 px apart. It shows:
   - initials in a 26 px accent circle and the author, 12.5 / 600;
   - `<age> · <date time>`, 11 `--fg3`;
   - the commit subject (12.5 / 600) and body (12 `--fg2`, up to three lines, read on first show);
-  - under a half-pixel hairline, the short hash (mono 11.5 `--fg2`) with `Copy hash`;
+  - under a half-pixel hairline, the short hash as a ghost button of size S (mono 11.5 `--fg2`, the copy glyph after it) with `Copy hash`;
   - `File history` and `Open commit`, size S. `Open commit` opens that file's diff in that commit as a read-only commit tab, scrolled to the line the commit left.
 - **States without a tail:** file outside Git (footer ` · outside Git`, Git menu items disabled), untracked file, blame still loading, file over 1 MB or 20 000 lines, binary file.
 

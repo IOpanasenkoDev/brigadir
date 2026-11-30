@@ -366,7 +366,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 
 `Popover` is the shell of every popover that hangs on a button:
 
-- It sits in the top layer (`popover`), placed from the anchor and flipping to the side with room, 8 px from the window edge. It animates in and out (`usePresence`). In the DOM it sits where its button is, so it resets inherited text (`white-space`, weight, size).
+- It sits in the top layer (`popover`), placed from the anchor and flipping to the side with room, 8 px from the window edge. A popover beside its anchor (`side="right"`, 12 px away) flips to the anchor's left when the window has no room on the right. It animates in and out (`usePresence`). In the DOM it sits where its button is, so it resets inherited text (`white-space`, weight, size).
 - Look: glass `--pop` (blur 30, saturate 180 %; `--card` without blur under «Reduce transparency»), radius 12, padding 6 (0 6 6 under a header), `--pop-shadow` with its half-pixel rim, no border. Content sits 14 px from the edge (6 + 8), like the title and menu rows. Sizes `s`, `m`, `l`.
 - Header (`PopupHeader`): 36 high, title 12/600 `--fg`, a 12 `--fg3` note, and `Esc`. Props: `title`, `note` (grey caption after the title, for example `Worktree · from main`), `heading` + `headerSize` (controls instead of the title, at the row size), `headerExtra`.
 - Body: scrolls under a fixed header. `overflow="visible"` is for a body that holds its own dropdown (a `Popup`), where Esc closes only that list.
