@@ -379,7 +379,7 @@
 .divider::after {
 	content: '';
 	flex: 1;
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 }
 /* A permission inside the popover: an --amber-soft card of radius 10, 8 / 10 px in; the tool mono 11.5 --fg2. */

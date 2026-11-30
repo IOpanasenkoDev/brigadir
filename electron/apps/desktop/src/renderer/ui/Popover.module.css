@@ -313,7 +313,7 @@
 	color: var(--fg3);
 }
 .separator {
-	height: 0.5px;
+	height: var(--hairline);
 	flex: none;
 	margin: 5px 8px;
 	background: var(--line);

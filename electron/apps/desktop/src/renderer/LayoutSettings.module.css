@@ -197,7 +197,7 @@
 	top: 0;
 	left: 12px;
 	right: 12px;
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 	pointer-events: none;
 }

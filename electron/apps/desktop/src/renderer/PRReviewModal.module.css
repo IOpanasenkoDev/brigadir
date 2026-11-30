@@ -359,7 +359,7 @@
 .stepLine {
 	flex: 1;
 	min-width: 12px;
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 }
 .fileDrop {
@@ -882,7 +882,7 @@ textarea.reviewBody[data-generated] {
 .or::after {
 	content: '';
 	flex: 1;
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 }
 .fixWrap {

@@ -36,9 +36,9 @@ requests, Notes, Schedules) and carries the global tools (notifications, Remote,
   centred in it (`trafficLightPosition`), on one line with the toggle and the main area's title.
 - Background is the flat opaque `--sb` token, not a translucent material, so the frame never changes tone with what is
   behind the window. Colours are semantic tokens with light/dark variants, never hardcoded.
-- Lines are half a pixel, drawn inside the box so they take no layout pixels: `--line` on the sidebar's right edge,
-  `--hair` under the strip (rail and list), between the rail and the list and over every project group. The list starts
-  10 px under the strip.
+- Lines are drawn inside the box so they take no layout pixels: half a pixel of `--line` on the sidebar's right edge and
+  of `--hair` under the strip (rail and list) and over every project group; 1 px of `--hair` between the rail and the
+  list, so it stays visible on any screen. The list starts 10 px under the strip.
 - There is no footer: the limits, Remote, notifications and Settings live at the foot of the rail.
 - There is no tree indentation for tasks. Grouping is done by the project header with the hairline over it, and by the
   crew card. Project groups have no frame.

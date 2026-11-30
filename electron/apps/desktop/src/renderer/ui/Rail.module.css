@@ -1,5 +1,5 @@
 /* spec/sidebar#section-rail: the sections rail. 48 px, the sidebar's ground; the window strip runs over it with
-   a half-pixel --hair under it, the same line between the rail and the sidebar starts under that strip. */
+   a half-pixel --hair under it; a 1 px --hair line between the rail and the sidebar starts under that strip. */
 .rail {
 	position: relative;
 	flex: none;
@@ -12,7 +12,6 @@
 	background: var(--sb);
 	/* The dots of the XL tiles: 7 px, 8 px in from the tile's corner, ringed 2 px in the rail's ground. */
 	--dot-inset: 8px;
-	--dot-inset-bottom: 8px;
 	--dot-size: 7px;
 	--dot-ring-w: 2px;
 	--dot-ring: var(--sb);
@@ -23,7 +22,7 @@
 	top: var(--strip-h);
 	bottom: 0;
 	right: 0;
-	width: 0.5px;
+	width: 1px;
 	background: var(--hair);
 	pointer-events: none;
 }

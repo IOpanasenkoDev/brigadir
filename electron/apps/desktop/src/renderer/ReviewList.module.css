@@ -19,7 +19,7 @@
 }
 .scope::after {
 	content: '';
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 	flex: 1;
 }

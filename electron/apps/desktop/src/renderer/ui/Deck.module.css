@@ -109,7 +109,7 @@
 	top: 0;
 	left: calc(4px - var(--deck-pad-x));
 	right: calc(4px - var(--deck-pad-x));
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--hair);
 	pointer-events: none;
 }

@@ -492,6 +492,8 @@ Tooltips are the OS tooltip (`title`). There is no custom tooltip component. `Ic
 <a id="component-details"></a>
 ## Shared details
 
+<a id="hairline"></a>
+- Hairline: a separator drawn as its own element (a list rule, a menu separator, a tree guide) is `--hairline` thick: half a pixel on a Retina screen, 1 px on a 1× screen, where a half-pixel box rounds to nothing.
 - `Switch`: the track `--tint2` with a half-pixel `--line` rim when off, `--accent-fill` when on; the knob `--knob` with `--knob-shadow` in both states.
 - `Choice` (checkbox and radio): `--card` with a 1 px `--line2` ring (radius 4 for a box), `--accent-fill` when checked; a hovered label row darkens the ring to `--fg3`.
 - `Chip`: S 24, a pill (radius 12), padding 0 10 0 8, 11 px on `--tint` under `--fg2`; hover `--tint2` under `--fg`; selected `--accent-soft` under `--accent`; a `fresh` one carries `--ring-soft`.

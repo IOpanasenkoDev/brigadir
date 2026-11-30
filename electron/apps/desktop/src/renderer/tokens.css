@@ -336,6 +336,16 @@
 	--swatch-yellow: #f8c500;
 	--swatch-graphite: #8a8a8f;
 }
+/* spec/appearance#hairline: a separator drawn as its own element is half a pixel on a Retina screen and one pixel on a
+   1× screen, where a half-pixel box rounds to nothing. */
+:root {
+	--hairline: 0.5px;
+}
+@media (max-resolution: 1.5dppx) {
+	:root {
+		--hairline: 1px;
+	}
+}
 /* Controls system (spec/appearance#control-scale): one size sets height, padding, radius, font, icon and gap for every control.
    `data-size` (s|m|l|xl) on a control or on a group of them publishes the --c-* set below; a control with no size is M. */
 :root {

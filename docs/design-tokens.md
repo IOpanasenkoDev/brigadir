@@ -50,6 +50,7 @@ its size from the [control scale](#control-scale), never from a local `height`, 
 | `--strip-bg` | `var(--win)` | `var(--win)` | the window's top strip; the OS caption buttons follow it |
 | `--sep` | `#dcdcde` | `#3a3a3c` | separators, default borders |
 | `--hair` | `rgba(0,0,0,.08)` | `rgba(255,255,255,.08)` | hairline inside a surface |
+| `--hairline` | `0.5px` (1× screen: `1px`) | same | thickness of a separator drawn as its own element |
 | `--line` | `rgba(0,0,0,.1)` | `rgba(255,255,255,.1)` | half-pixel edge, menu separator (HC `.28`) |
 | `--line2` | `rgba(0,0,0,.24)` | `rgba(255,255,255,.3)` | radio and checkbox ring, neutral outline (HC `.5` / `.55`) |
 | `--fg` | `rgba(0,0,0,.86)` | `rgba(255,255,255,.9)` | primary text |

@@ -181,11 +181,6 @@
 		opacity var(--motion-fast) var(--motion-ease),
 		background-color var(--motion-fast) var(--motion-ease);
 }
-.iconButton[data-dot-at='bottom'] > .dot {
-	top: auto;
-	bottom: var(--dot-inset-bottom, 4px);
-	right: var(--dot-inset-bottom, 4px);
-}
 .iconButton[data-dot='true'] > .dot {
 	transform: scale(1);
 	opacity: 1;
@@ -1007,7 +1002,7 @@
 .menu > .menuSep,
 .menu > [role='listbox'] > .menuSep {
 	flex: none;
-	height: 0.5px;
+	height: var(--hairline);
 	min-height: 0;
 	margin: 5px 8px;
 	padding: 0;

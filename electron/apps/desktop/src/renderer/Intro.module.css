@@ -1466,7 +1466,7 @@ del {
 	left: 12px;
 	right: 12px;
 	top: 0;
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 }
 .option:is(:hover, :active) {
@@ -2366,7 +2366,7 @@ del {
 	left: 12px;
 	right: 12px;
 	top: 0;
-	height: 0.5px;
+	height: var(--hairline);
 	background: var(--line);
 }
 .remoteFields {

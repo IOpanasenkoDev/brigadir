@@ -152,7 +152,7 @@
 	opacity: 0.8;
 }
 .separator {
-	height: 0.5px;
+	height: var(--hairline);
 	margin: 4px 8px;
 	background: var(--line);
 }
