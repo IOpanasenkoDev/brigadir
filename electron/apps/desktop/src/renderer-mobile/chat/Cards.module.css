@@ -1,8 +1,9 @@
 /* The phone's chat cards: the plan card, the proposed task, the question's footer. */
+/* The chat's cards are raised like the question card: --card of radius 18 with --card-shadow, no frame. */
 .plan {
-	border: 1px solid var(--sep);
-	border-radius: 12px;
+	border-radius: 18px;
 	background: var(--card);
+	box-shadow: var(--card-shadow);
 	overflow: hidden;
 }
 .planHead {
@@ -18,7 +19,7 @@
 }
 .lead {
 	padding: 0 14px 12px;
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--line);
 	font-size: 14px;
 	line-height: 1.45;
 }
@@ -36,7 +37,7 @@
 	display: flex;
 	gap: 10px;
 	padding: 12px 14px;
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 calc(-1 * var(--hairline)) 0 var(--line);
 }
 .number {
 	flex: none;
@@ -45,10 +46,11 @@
 	justify-content: center;
 	width: 22px;
 	height: 22px;
-	border: 1px solid var(--sep);
 	border-radius: 11px;
+	background: var(--tint);
 	font-size: 12px;
-	color: var(--fg2);
+	font-weight: 600;
+	color: var(--fg);
 }
 .partBody {
 	flex: 1 1 auto;
@@ -70,11 +72,11 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	height: 36px;
-	padding: 0 12px;
-	border-radius: 10px;
+	height: 34px;
+	padding: 0 10px;
+	border-radius: 17px;
 	background: var(--tint);
-	font-size: 14px;
+	font-size: 13px;
 }
 .who:active:not(:disabled) {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));

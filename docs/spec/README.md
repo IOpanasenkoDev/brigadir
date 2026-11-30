@@ -30,7 +30,7 @@ today, one file per area. Start with [Overview](overview.md).
 - [Turns, plans and questions](chat-turns-plans-and-questions.md): turn rail and scrollbar band, turn status row, turn
   footer chips, agent-started turns, background tasks deck, plan approval, Codex `update_plan`, plan checklist and
   agent questions.
-- [Composer](composer.md): the composer island: options and chips, environment footer and agent capsule, attachments
+- [Composer](composer.md): the composer island: options and chips, environment line and agent capsule, attachments
   shelf, paste and drag, `@` mentions and folders, `/` commands anywhere and their highlighting, rich formatted input,
   editor selection to chat, drafts and focus.
 - [Steering, queue and ghost](composer-steering-queue-and-ghost.md): sending mid-turn (steering, the host holding a

@@ -1,5 +1,5 @@
 import { t, type AgentTask, type Locale } from '@brigadir/core';
-import { Button } from './Controls';
+import { Button, StatusIcon } from './Controls';
 import { Glyph } from './Glyph';
 import styles from './AgentLaunchState.module.css';
 export function AgentLaunchState({
@@ -38,7 +38,7 @@ export function AgentLaunchState({
 	return (
 		<div className={styles.stage} data-agent-launch data-busy={busy}>
 			<div className={styles.content}>
-				<div className={styles.emblem}>
+				<div className={styles.emblem} data-provider={task.provider}>
 					<Glyph
 						name={
 							task.provider === 'claude'
@@ -47,11 +47,18 @@ export function AgentLaunchState({
 									? 'openai'
 									: 'console'
 						}
-						size={32}
+						size={22}
 					/>
 				</div>
 				<div className={styles.copy} role="status" aria-live="polite">
-					<h2>{heading}</h2>
+					<h2>
+						{busy && (
+							<span className={styles.spin} aria-hidden="true">
+								<StatusIcon status="working" label={heading} />
+							</span>
+						)}
+						{heading}
+					</h2>
 					<p>
 						{starting
 							? t(locale, 'The agent is starting in this task’s terminal.')
@@ -68,21 +75,17 @@ export function AgentLaunchState({
 									)}
 					</p>
 				</div>
-				{busy ? (
-					<div className={styles.wait} aria-hidden="true">
-						<span />
-						<span />
-						<span />
+				{!busy && (
+					<div className={styles.actions} data-size="m">
+						<Button appearance="primary" onClick={loading ? onRetry : onStart}>
+							{loading
+								? t(locale, 'Retry')
+								: `${t(locale, resumable ? 'Resume' : 'Start')} ${provider}`}
+						</Button>
+						{resumable && onRelay && (
+							<Button onClick={onRelay}>{t(locale, 'Continue in a new task')}</Button>
+						)}
 					</div>
-				) : (
-					<Button size="l" appearance="primary" onClick={loading ? onRetry : onStart}>
-						{loading
-							? t(locale, 'Retry')
-							: `${t(locale, resumable ? 'Resume' : 'Start')} ${provider}`}
-					</Button>
-				)}
-				{!busy && resumable && onRelay && (
-					<Button onClick={onRelay}>{t(locale, 'Continue in a new task')}</Button>
 				)}
 				{error && (
 					<div className={styles.error} role="alert">

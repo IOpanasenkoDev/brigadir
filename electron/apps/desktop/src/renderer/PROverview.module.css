@@ -1,32 +1,42 @@
-/* spec/pull-requests-and-ci#pr-overview: Overview. */
+/* spec/pull-requests-and-ci#pr-overview: Overview — one page that scrolls as a whole, its column at most 900 px wide and centred,
+   22 px 32 px in; the field floats over its foot. */
 .page {
 	flex: 1;
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
+	overflow-x: hidden;
+	overflow-y: auto;
 	background: var(--content);
+}
+.header,
+.body {
+	width: 100%;
+	max-width: 900px;
+	margin: 0 auto;
+	box-sizing: border-box;
 }
 .header {
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	padding: 14px 22px 12px;
-	border-bottom: 1px solid var(--sep);
+	padding: 22px 32px 0;
 }
 .titleRow {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	min-width: 0;
 }
-/* The title gives way to the buttons only down to 120 px, then ends in «…» (its full text is the tooltip). */
+/* The title — 20 / 26, 700 — gives way to the buttons only down to 120 px, then ends in «…» (its full text is the tooltip). */
 .titleRow h1 {
 	flex: 0 1 auto;
 	margin: 0;
 	min-width: 120px;
-	font-size: calc(16px * var(--ui-scale));
+	font-size: calc(20px * var(--ui-scale));
+	line-height: 26px;
 	font-weight: 700;
+	letter-spacing: -0.4px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -37,8 +47,10 @@
 }
 .number {
 	flex: none;
-	font-size: calc(16px * var(--ui-scale));
-	color: var(--fg2);
+	margin-left: -2px;
+	font-size: calc(20px * var(--ui-scale));
+	line-height: 26px;
+	color: var(--fg3);
 }
 .space {
 	flex: 1;
@@ -89,12 +101,14 @@
 		display: inline;
 	}
 }
+/* Who wants to merge what: 12.5 --fg2, 8 px under the title; the branches mono 11.5 on --tint, radius 5. */
 .meta {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 7px;
-	font-size: var(--text-12);
+	gap: 4px 7px;
+	margin-top: 8px;
+	font-size: var(--text-12-5);
 	color: var(--fg2);
 }
 .meta b {
@@ -104,42 +118,51 @@
 .meta code,
 .event code,
 .quote code,
-.check code {
+.check code,
+.card code {
 	font-family: var(--mono-family);
-	font-size: var(--text-11);
-	padding: 1px 4px;
-	border-radius: 3px;
+	font-size: var(--text-11-5);
+	padding: 1px 5px;
+	border-radius: 5px;
 	background: var(--tint);
 	color: var(--fg);
 }
+.meta code {
+	padding: 1px 6px;
+}
+/* spec/pull-requests-and-ci#pr-overview: three --card cards, radius 12 with --card-shadow, 18 px under the line, 10 px apart. */
 .cards {
 	display: flex;
 	align-items: stretch;
 	gap: 10px;
+	margin-top: 18px;
 }
 .card {
 	flex: 1;
 	min-width: 0;
+	min-height: 104px;
+	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
-	padding: 9px 11px;
-	border-radius: 8px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	gap: 8px;
+	padding: 12px 14px;
+	border-radius: 12px;
+	background: var(--card);
+	box-shadow: var(--card-shadow);
 }
 .card h2 {
 	margin: 0;
 	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
+	color: var(--fg3);
+	letter-spacing: 0.06px;
 }
 .reviewer,
 .fact {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font-size: var(--text-12);
+	gap: 7px;
+	font-size: var(--text-12-5);
 	min-width: 0;
 }
 .fact > svg {
@@ -158,7 +181,8 @@
 	color: var(--fg2);
 }
 .fact small {
-	font-size: var(--text-10);
+	margin-left: auto;
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 .reviewerState {
@@ -181,61 +205,73 @@
 }
 .cap {
 	margin: 0;
-	font-size: var(--text-10);
-	color: var(--fg2);
-	line-height: 1.45;
+	font-size: var(--text-11-5);
+	color: var(--fg3);
+	line-height: 16px;
 }
+/* The body runs on under the cards — 14 px to the summary, 22 between the description and the timeline — and leaves room under
+   its end for the field. */
 .body {
-	flex: 1;
-	min-height: 0;
-	overflow: auto;
-	padding: 14px 22px;
+	flex: 1 0 auto;
+	padding: 14px 32px 24px;
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: 22px;
 }
+/* The description in a half-pixel --line of radius 12, its author line 12.5. */
 .description {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	padding: 12px 14px;
-	border-radius: 8px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	padding: 12px 14px 6px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 }
 .who {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font-size: var(--text-12);
+	gap: 7px;
+	font-size: var(--text-12-5);
+	color: var(--fg2);
 }
 .who b {
 	font-weight: 600;
+	color: var(--fg);
 }
 .who small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12-5);
+	color: var(--fg3);
 }
 .text {
 	font-size: var(--text-13);
-	line-height: 1.55;
+	line-height: 20px;
 }
 .column .text {
-	font-size: var(--text-12);
-	line-height: 1.5;
+	font-size: var(--text-13);
+	line-height: 20px;
 }
+/* The timeline's filter over a half-pixel --hair, 10 px above it; the first entry 12 px under it. */
 .filterRow {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
+	padding-bottom: 10px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .timeline {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
+	margin-top: -10px;
 }
 .entry {
 	display: flex;
 	gap: 10px;
+}
+/* The entry's actions are 24 px link buttons in --fg2 whose text lines up with the text above. */
+.row[data-entry-actions] {
+	margin: 2px 0 0 -8px;
+	gap: 2px;
 }
 .entry[data-resolved='true'] {
 	opacity: 0.7;
@@ -258,27 +294,33 @@
 .review[data-state='CHANGES_REQUESTED'] {
 	color: var(--amber) !important;
 }
+/* A line thread: its place, code and comments in a half-pixel --line of radius 10. */
 .quote {
-	border: 1px solid var(--sep);
-	border-radius: 6px;
+	margin-top: 2px;
+	border-radius: 10px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 	overflow: hidden;
 }
 .place {
 	display: block;
 	width: 100%;
 	height: var(--c-h);
-	padding: 0 8px;
+	padding: 0 10px;
 	border-radius: 0;
-	background: var(--tint);
+	background: var(--hunk);
 	color: var(--accent);
 	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	text-align: left;
 }
+.place:hover {
+	background: var(--hover);
+}
 .code {
-	padding: 3px 8px;
+	padding: 3px 10px;
 	font-family: var(--mono-family);
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
+	line-height: 18px;
 	white-space: pre;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -290,25 +332,25 @@
 	background: var(--diffRemovedBg);
 }
 .quoteText {
-	padding: 6px 8px;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	padding: 8px 10px;
+	font-size: var(--text-13);
+	line-height: 20px;
 }
 .reply {
 	display: flex;
 	gap: 7px;
-	padding: 6px 8px;
-	border-top: 1px solid var(--sep);
-	font-size: var(--text-12);
-	line-height: 1.45;
+	padding: 8px 10px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	font-size: var(--text-13);
+	line-height: 20px;
 }
 .reply > div {
 	flex: 1;
 	min-width: 0;
 }
 .reply small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12-5);
+	color: var(--fg3);
 }
 .row {
 	display: flex;
@@ -327,44 +369,53 @@ textarea.agentEdit {
 	min-height: 48px;
 	resize: vertical;
 }
+/* spec/pull-requests-and-ci#pr-overview: the agent's answer — --accent-soft, radius 12, 10 px 12 px; its head 12.5 in --accent. */
 .agent {
-	margin-top: 6px;
-	padding: 8px 10px;
-	border-radius: 7px;
-	/* spec/pull-requests-and-ci#pr-detail: the agent's answer and the summary are --sel (12 % / 22 %). */
-	background: var(--sel);
+	margin-top: 8px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: var(--accent-soft);
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 4px;
 }
 .agent[data-error] {
-	background: var(--red-soft);
+	background: color-mix(in srgb, var(--red) 9%, transparent);
 }
 .agentHead {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: var(--text-11);
+	font-size: var(--text-12-5);
 	font-weight: 600;
+	color: var(--accent);
+}
+.agent[data-error] .agentHead {
+	color: var(--fg);
 }
 .agentHead > svg {
 	flex: none;
 	color: var(--accent);
 }
 .agentText {
-	font-size: var(--text-12);
-	line-height: 1.5;
+	font-size: var(--text-13);
+	line-height: 20px;
 }
 .agent .row {
 	margin-top: 0;
 }
+/* A commit or check line of the timeline: 12.5 --fg2, its glyph in the avatar's 22 px column. */
 .event {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding-left: 36px;
-	font-size: var(--text-11);
+	gap: 10px;
+	padding-left: 5px;
+	font-size: var(--text-12-5);
 	color: var(--fg2);
+}
+.event > svg {
+	width: 12px;
+	margin-right: 5px;
 }
 .event > svg {
 	flex: none;
@@ -376,38 +427,47 @@ textarea.agentEdit {
 	color: var(--amber);
 }
 .event small {
-	font-size: var(--text-10);
+	font-size: var(--text-12-5);
+	color: var(--fg3);
+}
+.event b {
+	font-weight: 600;
+	color: var(--fg);
 }
 button.event {
-	width: 100%;
+	width: calc(100% + 16px);
 	height: var(--c-h);
 	box-sizing: border-box;
-	margin: 0;
-	padding: 0 6px 0 36px;
-	border-radius: 6px;
-	font-size: var(--text-11);
+	margin: 0 -8px;
+	padding: 0 8px 0 13px;
+	border-radius: 7px;
+	font-size: var(--text-12-5);
 	color: var(--fg2);
 	text-align: left;
+}
+button.event:hover {
+	background: var(--hover);
 }
 .commits {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	padding-left: 30px;
+	margin: 0 -8px;
 }
 .hint {
 	margin: 0;
 	padding: 12px 0;
-	color: var(--fg2);
-	font-size: var(--text-11);
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
+/* spec/pull-requests-and-ci#pr-overview: the agent's summary — a --card of radius 12 with --card-shadow, 14 px 16 px. */
 .summary {
 	display: flex;
 	flex-direction: column;
-	gap: 9px;
-	padding: 12px 14px;
-	border-radius: 8px;
-	background: var(--sel);
+	gap: 10px;
+	padding: 14px 16px;
+	border-radius: 12px;
+	background: var(--card);
+	box-shadow: var(--card-shadow);
 }
 .summaryHead {
 	display: flex;
@@ -427,6 +487,10 @@ button.event {
 	font-weight: 600;
 	white-space: nowrap;
 }
+.summaryHead {
+	font-size: var(--text-12);
+	color: var(--fg2);
+}
 .summaryHead > :global([data-helper-capsule]) {
 	flex: none;
 }
@@ -436,8 +500,8 @@ button.event {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .summaryHead > button {
 	flex: none;
@@ -451,14 +515,14 @@ button.event {
 	margin: 0;
 	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
+	color: var(--fg3);
+	letter-spacing: 0.06px;
 }
 .item,
 .watch {
 	margin: 0;
-	font-size: var(--text-12);
-	line-height: 1.55;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .watch {
 	display: flex;
@@ -477,110 +541,105 @@ button.event {
 	vertical-align: middle;
 	color: var(--accent);
 	font-family: var(--mono-family);
-	font-size: var(--text-12);
+	font-size: var(--text-11-5);
 	text-decoration: underline;
-	text-decoration-style: dotted;
-	text-underline-offset: 3px;
+	text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+	text-underline-offset: 2px;
 }
 .lines {
 	margin-left: 3px;
 	font-family: var(--mono-family);
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
-.composer {
+/* spec/pull-requests-and-ci#pr-overview: the field — the composer's glass island — floats 16 px over the page's foot, as wide as the
+   column (836 px at most, 20 px clear of the tab's edges). */
+.page > .composer {
 	flex: none;
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 10px 22px;
-	border-top: 1px solid var(--sep);
-	background: var(--card);
+	position: sticky;
+	bottom: 16px;
+	z-index: 2;
+	width: min(836px, calc(100% - 40px));
+	margin: 0 auto 16px;
 }
+/* Under the field the page fades into the window's colour across the tab, so the text does not run on under the glass. */
+.composer::after {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: -40px -100vw -16px;
+	background: linear-gradient(transparent, var(--content) 45%);
+	pointer-events: none;
+}
+/* The field's text: the composer's 13 / 20, 12 px 10 px 0 16 px, one line. */
 .field {
-	flex: 1;
-	min-width: 0;
-}
-.merge {
-	width: 440px;
-	max-width: calc(100vw - 32px);
-	margin: 90px auto auto;
-	padding: 14px;
+	display: block;
+	width: 100%;
 	box-sizing: border-box;
+	height: calc(12px + 20px * var(--ui-scale));
+	margin: 0;
+	padding: 12px 10px 0 16px;
 	border: 0;
-	border-radius: 12px;
-	background: var(--card);
+	outline: none;
+	background: transparent;
+	font: calc(13px * var(--ui-scale)) / calc(20px * var(--ui-scale)) var(--ui-family);
 	color: var(--fg);
-	box-shadow:
-		0 0 0 1px var(--sep),
-		0 24px 60px var(--shadow);
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
 }
-.merge:not([open]) {
-	display: none;
+.field::placeholder {
+	color: var(--fg3);
 }
-.merge::backdrop {
-	background: var(--modal-scrim);
+.field:disabled {
+	color: var(--fg3);
 }
-.goes code {
-	font-family: var(--mono-family);
-	font-size: var(--text-10);
-	color: var(--fg2);
-	flex: none;
-}
-.mergeHead {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-.mergeHead > svg {
-	flex: none;
+/* spec/pull-requests-and-ci#merge: the merge confirmation on the shared dialog card (ui/ModalDialog); its glyph in --purple. */
+.mergeIcon {
+	display: inline-flex;
 	color: var(--purple);
 }
-.mergeHead h2 {
-	flex: 1;
-	margin: 0;
-	font-size: var(--text-13);
-	font-weight: 600;
-}
+/* The methods: 30 px rows of 13, the repo default 11 --fg3, a half-pixel --hair under them. */
 .methods {
 	display: flex;
 	flex-direction: column;
+	padding-bottom: 8px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .method {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: var(--c-h);
-	font-size: var(--text-12);
+	gap: 9px;
+	min-height: 30px;
+	font-size: var(--text-13);
 }
 .method small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
+/* The commits that go: 11.5 / 600 --fg2 over rows of 12.5, the SHA mono 11.5 --fg3; a half-pixel --hair under them. */
 .goes {
 	display: flex;
 	flex-direction: column;
-	padding: 6px 0;
-	border-top: 1px solid var(--sep);
-	border-bottom: 1px solid var(--sep);
+	gap: 5px;
+	margin-top: -10px;
+	padding: 10px 0;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .goes h3 {
 	margin: 0;
-	padding-bottom: 3px;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	font-weight: 600;
 	color: var(--fg2);
-	letter-spacing: 0.02em;
+}
+.goes code {
+	flex: none;
+	font-family: var(--mono-family);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .goesRow {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 3px 0;
-	font-size: var(--text-12);
+	gap: 10px;
+	font-size: var(--text-12-5);
 	min-width: 0;
 }
 .goesRow span {
@@ -589,22 +648,23 @@ button.event {
 	white-space: nowrap;
 }
 .goes small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .check {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: var(--c-h);
-	font-size: var(--text-12);
+	min-height: 30px;
+	font-size: var(--text-12-5);
 }
 .mergeError {
 	margin: 0;
-	padding: 7px 9px;
-	border-radius: 6px;
-	background: var(--red-soft);
-	font-size: var(--text-12);
+	padding: 9px 10px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--red) 9%, transparent);
+	font-size: var(--text-12-5);
+	line-height: 17px;
 }
 /* spec/pull-requests-and-ci#ci: the deploy row in the «Мердж» card of a merged PR — the whole card width hovers and leads to the Checks tab. */
 .deployFact {

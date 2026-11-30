@@ -11,16 +11,23 @@
 	display: flex;
 	flex-direction: column;
 }
+/* spec/task-window#toolbar: 48 high on the window's colour, 4 px between controls, 18 px before the title and 10 after the last control, a
+   half-pixel --hair under it on the line of the sidebar strip's. A pill row (data-pill): pill buttons, round icon buttons. */
 .toolbar {
+	position: relative;
+	z-index: 6;
 	height: var(--strip-h);
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0 14px;
+	gap: 4px;
+	padding: 0 10px 0 18px;
 	background: var(--strip-bg);
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	-webkit-app-region: drag;
+	/* An icon button's dot (the amber one on «…») sits on the glyph's corner, ringed in the strip's colour. */
+	--dot-inset: 5px;
+	--dot-ring: var(--strip-bg);
 }
 .toolbar button {
 	-webkit-app-region: no-drag;
@@ -30,7 +37,8 @@
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
+	padding-right: 12px;
 }
 .title h1 {
 	overflow: hidden;
@@ -39,13 +47,15 @@
 	font-size: var(--text-13);
 	font-weight: 600;
 }
-/* spec/appearance#evolution-redesign: the second line is 11 px — the repo line of a task, «main tree · repo» of the main tree. */
+/* spec/appearance#evolution-redesign: the second line is 11 / 14 px — the repo line of a task, «main tree · repo» of the main tree. */
 .title > span {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--fg2);
 	font-size: var(--text-11);
+	line-height: 14px;
+	letter-spacing: 0.06px;
 }
 .separator {
 	width: 1px;
@@ -73,8 +83,8 @@
 	min-width: 200px;
 	display: flex;
 	flex-direction: column;
-	border-left: 1px solid var(--sep);
-	/* spec/task-window#panel: the panel is the window's colour. */
+	/* spec/task-window#panel: the panel is the window's colour behind a half-pixel --line, drawn over it (no layout pixels). */
+	box-shadow: inset 0.5px 0 0 var(--line);
 	background: var(--content);
 }
 /* spec/task-window#panel: the Files · Changes · PR capsule, 8 px from the panel's edges, no line under it. */
@@ -101,7 +111,7 @@
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 0 6px;
+	padding-bottom: 6px;
 }
 .files > p {
 	position: absolute;
@@ -112,7 +122,7 @@
 	font-size: var(--text-11);
 	display: flex;
 	gap: 8px;
-	padding: 12px 6px 6px;
+	padding: 12px 14px 6px;
 }
 .files small {
 	color: var(--fg2);
@@ -142,11 +152,6 @@
 	padding: 24px;
 	color: var(--fg2);
 }
-.hint {
-	padding: 20px 6px;
-	color: var(--fg2);
-	font-size: var(--text-11);
-}
 .error {
 	padding: 8px 12px;
 	background: var(--amber-soft);
@@ -157,28 +162,46 @@
 	}
 }
 
+/* spec/task-window-workspace#two-columns: the Needs you band under the toolbar — 12 / 18 / 14 padding, cards 12 apart and at most 760 wide,
+   a half-pixel --hair under it. */
 .pending {
 	max-height: 280px;
 	overflow: auto;
 	flex: none;
-	border-bottom: 1px solid var(--sep);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 12px 18px 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+.pending > * {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 760px;
+	margin: 0;
 }
 
+/* spec/diff-and-review#send-review: a review queued for a CLI prompt — a 40 px --tint band under a half-pixel --line, 12.5 --fg2,
+   14 px in; its button the row's S. */
 .queuedReview {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	padding: 6px 12px;
+	min-height: 40px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
 	background: var(--tint);
+	box-shadow: inset 0 0.5px 0 var(--line);
 	flex: none;
-	font-size: var(--text-11);
+	font-size: var(--text-12-5);
+	color: var(--fg2);
 }
 .changes > header {
-	padding: 8px 10px;
 	align-items: center;
-	/* spec/task-window#panel: a hairline under the mode's header. */
-	border-bottom: 1px solid var(--hair);
+	/* spec/task-window#panel: a half-pixel --hair under the mode's header. */
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 
 .body[data-columns='3'] {
@@ -201,9 +224,16 @@
 .chatColumn[data-sized='true'] {
 	flex: 0 1 auto;
 }
-/* spec/task-window#resize-handles: the handle takes no room, so the documents carry the border between them and the chat, as every other column does. */
-.chatColumn[data-sized='true'] ~ .surface {
-	border-left: 1px solid var(--sep);
+/* spec/task-window#resize-handles: the handle takes no room, so the documents carry the line between them and the chat, as the
+   panel does: a half-pixel --line drawn over the column's edge (no layout pixels), like the line between editor groups. */
+.chatColumn[data-sized='true'] ~ .surface::before {
+	content: '';
+	position: absolute;
+	inset: 0 auto 0 0;
+	z-index: 5;
+	width: 1px;
+	box-shadow: inset 0.5px 0 0 var(--line);
+	pointer-events: none;
 }
 /* spec/task-window-workspace#two-columns: the Chat tab takes its group; the transcript and the composer
    stand in a column of 760 px at most, centred. */
@@ -233,12 +263,16 @@
 }
 .diffModes {
 	flex: none;
+	margin-right: 4px;
 }
+/* spec/diff-and-review#changes-header: 44 px, 8 px in on the left and 6 on the right, controls of size S 2 px apart; the base chip
+   stands 6 px after the switch. */
 .changes > .diffToolbar {
-	gap: 6px;
-	padding: 8px;
+	gap: 2px;
+	height: 44px;
+	box-sizing: border-box;
+	padding: 0 6px 0 8px;
 	flex-wrap: nowrap;
-	min-height: calc(var(--control-h-m) + 16px);
 	/* spec/diff-and-review#changes-header: a header wider than the panel scrolls sideways, without a visible bar (as ui/TabStrip, spec/task-window#tab-strips). */
 	overflow-x: auto;
 	overflow-y: hidden;
@@ -258,17 +292,18 @@
 	min-width: 0;
 }
 
-/* spec/appearance#evolution-redesign: a changed file sits under its repo root, its text in line with the root's name.
-   spec/task-window#panel: one line of 26 px — icon, name 12.5, its folder 11 --fg3, +N −M mono 10.5;
-   hover --hover over the whole row, the open file --sel. */
+/* spec/appearance#evolution-redesign: a changed file sits under its repo root.
+   spec/task-window#panel: a row across the panel, 6 px 12 px 6 px 14 px, 10 px apart — the git letter (ui/StatusLetter), the name
+   13 over its folder 11 / 14 --fg3, +N −M mono 11; hover --hover over the whole row, the open file --sel, the keyboard ring inside. */
 .file {
-	height: 26px;
-	padding: 0 8px 0 31px;
-	gap: 6px;
+	padding: 6px 12px 6px 14px;
+	gap: 10px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0;
 	white-space: nowrap;
 	color: var(--fg);
+	font-size: var(--text-13);
+	line-height: 16px;
 }
 .file:hover {
 	background-color: var(--hover);
@@ -277,23 +312,33 @@
 .file[aria-pressed='true'] {
 	background-color: var(--sel);
 }
+.file:focus-visible {
+	outline: none;
+	box-shadow: var(--ring-soft-in);
+}
+.fileText {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+}
 .fileName {
-	flex: 0 1 auto;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: var(--text-12-5);
 }
 .fileDir {
-	flex: 1 1 0;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-size: var(--text-11);
+	line-height: 14px;
+	letter-spacing: 0.06px;
 	color: var(--fg3);
 }
 .file > .counts {
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 }
 .fileBinary {
 	flex: none;
@@ -301,21 +346,21 @@
 	color: var(--fg3);
 }
 
+/* spec/diff-and-review#review-popup: «Review comments» on the popover glass (ui/Popover), radius 12: a 42 px header under a hair
+   (the glyph --fg2, the name 13 / 600, the summary 12 --fg3, Esc on the right), a 44 px footer 11.5 --fg3. */
 .reviewDialog {
+	composes: popover from './ui/Popover.module.css';
 	width: min(620px, calc(100vw - 48px));
+	min-width: 0;
 	height: auto;
 	max-height: calc(100vh - 76px);
 	inset: var(--strip-h) auto auto 50%;
 	transform: translateX(-50%);
 	margin: 0;
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-top: 0;
-	border-radius: 0 0 11px 11px;
-	color: var(--fg);
-	background: var(--card);
-	box-shadow: 0 22px 60px var(--shadow);
+	z-index: auto;
 	overflow: hidden;
+	transition: none;
 }
 .reviewDialog[open] {
 	display: flex;
@@ -328,12 +373,14 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 12px 14px;
-	border-bottom: 1px solid var(--sep);
+	height: 42px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	flex: none;
 }
 .reviewDialog > header > svg {
-	color: var(--accent);
+	color: var(--fg2);
 	flex: none;
 }
 .reviewDialog h2 {
@@ -341,22 +388,26 @@
 	font-weight: 600;
 }
 .reviewDialog > header small {
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-12);
+}
+.reviewDialog > header > :last-child {
+	margin-left: auto;
 }
 .reviewActions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	justify-content: space-between;
-	padding: 9px 14px;
-	border-top: 1px solid var(--sep);
-	background: var(--tint);
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	flex: none;
 }
 .reviewActions span {
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-11-5);
 }
 .reviewActions button {
 	display: flex;
@@ -381,8 +432,7 @@
 }
 @container changes (max-width: 260px) {
 	.changes > .diffToolbar {
-		gap: 4px;
-		padding: 8px 6px;
+		padding: 0 4px 0 6px;
 	}
 	.changes > .diffToolbar input {
 		padding-inline: 6px;
@@ -399,14 +449,23 @@
 .fixed {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 4px;
 	flex: none;
 }
+/* 1 × 16 --line rules, 3 px off their neighbours. */
 .rule {
 	width: 1px;
-	height: 20px;
+	height: 16px;
 	flex: none;
-	background: var(--sep);
+	margin: 0 3px;
+	background: var(--line);
+}
+/* The capsules stand 4 px further from their neighbours: Agents after the command, Layout after Tools (inside the measured boxes). */
+.slot[data-toolbar-item='agents'] {
+	padding-left: 4px;
+}
+.fixed > [data-switches] {
+	margin-left: 4px;
 }
 /* spec/task-window-workspace#work-area: the bottom group under the chat (the work area hidden or beside it). */
 .underChat {
@@ -417,7 +476,17 @@
 	max-height: 70%;
 	overflow: hidden;
 	contain: inline-size;
-	border-top: 1px solid var(--sep);
+	position: relative;
+}
+/* The same half-pixel --line over its top edge as between editor groups. */
+.underChat::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 auto 0;
+	z-index: 5;
+	height: 1px;
+	box-shadow: inset 0 0.5px 0 var(--line);
+	pointer-events: none;
 }
 .underChat > * {
 	flex: 1;
@@ -427,13 +496,9 @@
 :root:is([data-platform='win32'], [data-platform='linux']) .toolbar {
 	padding-right: calc(var(--os-controls-right) + 6px);
 }
-/* spec/task-window#toolbar: the toolbar's captions are 500 — the command's name and the agents' count. */
+/* spec/task-window#toolbar: the toolbar's captions are 500 — the command's name and the agents' and tools' counts. */
 .toolbar [data-quick-commands] > button,
-.toolbar [data-toolbar-item] > button {
+.toolbar [data-toolbar-item] > button,
+.toolbar [data-tools-button] {
 	font-weight: 500;
-}
-
-/* spec/appearance#evolution-redesign: the list's own 6 px is the root's margin here. */
-.changesRoot.changesRoot {
-	margin: 0;
 }

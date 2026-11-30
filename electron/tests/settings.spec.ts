@@ -121,7 +121,7 @@ test('settings persist theme and restart language, retain dirty edits and match 
 			(window as any).settingsMotion = samples;
 			const until = performance.now() + 1200;
 			function sample() {
-				samples.push(new DOMMatrixReadOnly(getComputedStyle(indicator).transform).m41);
+				samples.push(new DOMMatrixReadOnly(getComputedStyle(indicator).transform).m42);
 				if (performance.now() < until) requestAnimationFrame(sample);
 			}
 			requestAnimationFrame(sample);
@@ -155,7 +155,7 @@ test('settings persist theme and restart language, retain dirty edits and match 
 		await expect(dialog.getByRole('tab', { name: 'Language', exact: true })).toBeFocused();
 		await expect
 			.poll(() =>
-				page.evaluate(() => (window as any).settingsMotion.some((x: number) => x > 0 && x < 80))
+				page.evaluate(() => (window as any).settingsMotion.some((y: number) => y > 0 && y < 64))
 			)
 			.toBe(true);
 		await choose('Interface language', 'Українська');

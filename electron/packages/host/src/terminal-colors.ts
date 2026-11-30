@@ -9,8 +9,8 @@ type Role = 'console' | 'agent';
  * so a CLI that picks its theme from the background (Claude Code's `auto`) matches the window, not a guessed dark one.
  */
 const palette: Record<'light' | 'dark', TerminalColors> = {
-	light: { background: '#f6f6f7', foreground: '#252525' },
-	dark: { background: '#141414', foreground: '#e0e0e0' },
+	light: { background: '#ffffff', foreground: '#242424' },
+	dark: { background: '#1e1e1e', foreground: '#e8e8e8' },
 };
 type Read = (file: string, args: string[]) => Promise<string | null>;
 const read: Read = (file, args) =>

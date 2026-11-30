@@ -36,7 +36,7 @@ export function LineAuthorCard({
 	const [left, setLeft] = useState(anchor.left);
 	// The card starts at the tail and stays inside the editor.
 	useLayoutEffect(() => {
-		const width = ref.current?.offsetWidth ?? 348;
+		const width = ref.current?.offsetWidth ?? 330;
 		setLeft(Math.max(bounds.left + 4, Math.min(anchor.left, bounds.right - width - 8)));
 	}, [anchor.left, bounds.left, bounds.right]);
 	const style = { left, top: anchor.top };
@@ -68,16 +68,16 @@ export function LineAuthorCard({
 					<span className={styles.subject}>{commit.summary}</span>
 					{body && <span className={styles.message}>{body}</span>}
 				</div>
-				<div className={styles.foot}>
-					<button
-						type="button"
+				<div className={styles.foot} data-size="s">
+					<Button
+						variant="ghost"
 						className={styles.hash}
 						title={t(locale, 'Copy hash')}
 						aria-label={`${t(locale, 'Copy hash')} ${commit.sha.slice(0, 7)}`}
 						onClick={() => onCopy(commit.sha)}>
 						{commit.sha.slice(0, 7)}
 						<Glyph name="copy" size={11} />
-					</button>
+					</Button>
 					<span className={styles.spacer} />
 					<Button onClick={onHistory}>{t(locale, 'File history')}</Button>
 					<Button appearance="primary" onClick={onOpenCommit}>

@@ -1,30 +1,34 @@
-/* spec/composer#task-usage: the token counter at the right end of the composer's environment footer — mono 10.5, --fg2; its own target with the
-   --tint hover over its whole box (rule 15), underlined while its popover is open. Amber near a budget, red at it. */
+/* spec/composer#task-usage (canvas 3.13): the token counter at the right end of the composer's environment line — mono 11, --fg2, 22 tall,
+   radius 11, 8 px sides; its own target with the --hover pill over its whole box (rule 15), --fg and underlined on hover and while its
+   popover is open. Amber near a budget, red at it. */
 .counter {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
-	height: 26px;
+	height: 22px;
 	margin-left: auto;
-	padding: 0 14px 0 10px;
+	padding: 0 8px;
 	border: 0;
-	border-radius: 0 0 13px 0;
+	border-radius: 11px;
 	background: none;
 	color: var(--fg2);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 	transition: background-color var(--motion-fast) ease;
 }
 .counter:hover {
-	background: var(--tint);
+	background: var(--hover);
+	color: var(--fg);
+	text-decoration: underline;
+	text-underline-offset: 2px;
 }
 .counter:active {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));
 }
 .counter[aria-expanded='true'] {
 	text-decoration: underline;
-	text-underline-offset: 3px;
+	text-underline-offset: 2px;
 }
 .counter:focus-visible {
 	outline: 1.5px solid var(--accent);
@@ -39,7 +43,7 @@
 .total {
 	margin-left: auto;
 	color: var(--fg2);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 }
 /* The popover's body: a group per provider, hairlines between them, the account lines at the foot. */
@@ -77,7 +81,7 @@
 }
 .used,
 .count {
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 	color: var(--fg);
 	white-space: nowrap;
@@ -172,7 +176,7 @@
 .member {
 	flex: none;
 	color: var(--fg3);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }

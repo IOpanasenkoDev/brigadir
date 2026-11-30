@@ -315,7 +315,8 @@ you`; `review · <point> · did not start`; `review · <point> · changed after 
   and no review. It shows the live review's state: `Review` (spinner) while a round runs, `Fixing · N` while the agent
   fixes, `Your call` (`--amber`) when the person decides, `Reviewed` (`--green`) after a pass, and `Review…` with an
   accent dot when the tree changed after a review. A click expands the strip while a review lives or waits for the
-  person, else opens the launch dialog.
+  person, else opens the launch dialog. In a strip too narrow for its label it folds to its glyph
+  ([Git](git.md#commit-strip)).
 - **Threads.** A reviewer's finding card shows the reviewer's provider glyph and name, the line link and its tag. Under
   it: the agent's reply, the reviewer's reason for `open`, and a footer — `Sent to <agent> · fixing` with `Log`,
   `<reviewer> closed it`, or `Your call` with `Open the review` (expands the strip).
@@ -650,9 +651,9 @@ A Small task, or a task with no class, that grows past the limit gets a mid-task
 
 - **The class** is a service row (`list-bullets` glyph): `class`, the class pill, the agent's reason, then what the
   class adds: `review before PR`; `plan · plan review`; `plan · reviews`, in an Auto task `plan · reviews · workers`.
-- **The pill** (`ui/DotPill`): a 7-px dot in the class's colour from the project-icon palette — Small `--icon-green`,
-  Medium `--icon-blue`, Large `--icon-yellow` — on that colour at 16 %, the name in `--fg` (11.5/500), 18 px high,
-  fully rounded. Not the state tokens: Large never reads as a warning.
+- **The pill** (`ui/DotPill`): a 6-px dot and the name (11.5/500) in the class's colour from the project-icon palette —
+  Small `--icon-green`, Medium `--icon-blue`, Large `--icon-yellow`, the name mixed 62 % toward `--fg` to read — on that
+  colour at 16 %, 18 px high, fully rounded. Not the state tokens: Large never reads as a warning.
 - **A changed class** shows both pills, `Small → Large` with the arrow in `--fg3`, then the new reason and what the new
   class adds. A raise by a hire reads `hires workers` in place of the reason.
 - **The tripwire** draws no class row of its own: its review's row says it — `review · mid-task · <reviewer> · N files ·

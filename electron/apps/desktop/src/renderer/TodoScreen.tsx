@@ -27,7 +27,8 @@ import { ChatCardChip } from './ui/ChatCard';
 import { EmptyState } from './ui/EmptyState';
 import { SkeletonRows } from './ui/Loading';
 import { showToast, toastError } from './ui/Toast';
-import { ProjectTitlebar } from './ProjectBoard';
+import { ProjectTitlebar, TitlebarTools } from './ProjectBoard';
+import { ProjectIcon } from './ui/ProjectIcon';
 import { MarkdownStill } from './MarkdownBlock';
 import { markdown } from './markdown';
 import { patchTodoList, takeFreshTodoList, useTodoLists } from './todo-data';
@@ -56,12 +57,14 @@ export function TodoScreen({
 	selected,
 	onSelect,
 	onMakeTask,
+	onSearch,
 }: {
 	locale: Locale;
 	projects: Project[];
 	selected: string | null;
 	onSelect(id: string | null): void;
 	onMakeTask(seed: TodoTaskSeed): void;
+	onSearch(): void;
 }) {
 	const lists = useTodoLists();
 	const list = lists?.find((item) => item.id === selected) ?? null;
@@ -83,6 +86,7 @@ export function TodoScreen({
 					projects={projects}
 					onClose={() => onSelect(null)}
 					onMakeTask={onMakeTask}
+					onSearch={onSearch}
 				/>
 			) : (
 				<>
@@ -92,8 +96,9 @@ export function TodoScreen({
 								<Glyph name="todo" size={16} />
 								<span className={s.name}>{t(locale, 'Todo')}</span>
 							</span>
-						}
-					/>
+						}>
+						<TitlebarTools locale={locale} onSearch={onSearch} />
+					</ProjectTitlebar>
 					{!lists ? (
 						<div className={s.scroll}>
 							<div className={s.column}>
@@ -124,12 +129,14 @@ function TodoListView({
 	projects,
 	onClose,
 	onMakeTask,
+	onSearch,
 }: {
 	locale: Locale;
 	list: TodoList;
 	projects: Project[];
 	onClose(): void;
 	onMakeTask(seed: TodoTaskSeed): void;
+	onSearch(): void;
 }) {
 	const [selectedItem, setSelectedItem] = useState<string | null>(null),
 		[editing, setEditing] = useState<string | null>(null),
@@ -426,7 +433,11 @@ function TodoListView({
 								filled
 								title={t(locale, 'List project')}
 								onClick={(event) => void moveTodoList(locale, list.id, event.currentTarget)}>
-								<Glyph name="folder" size={11} />
+								{project ? (
+									<ProjectIcon project={project} slot={0} size={16} />
+								) : (
+									<Glyph name="folder" size={11} />
+								)}
 								{project?.name ?? t(locale, 'No project')}
 							</HeaderChip>
 						</span>
@@ -443,6 +454,8 @@ function TodoListView({
 					}}>
 					<Glyph name="more" size={15} />
 				</IconButton>
+				<span className={s.rule} aria-hidden="true" />
+				<TitlebarTools locale={locale} onSearch={onSearch} />
 			</ProjectTitlebar>
 			<div className={s.scroll}>
 				<div className={s.column}>

@@ -1,21 +1,21 @@
-/* spec/notifications-slack-notes-and-schedules#repo-contention, spec/appearance#control-scale: a chip for an ongoing state (S, 24 tall: the minimum target) and its popover. Hover covers the whole chip (rule 15). Amber text is
+/* spec/notifications-slack-notes-and-schedules#repo-contention, spec/appearance#control-scale: a chip for an ongoing state (S, 24 tall: the minimum target; canvas 3.11: 500 11.5, sides 7 and 9) and its popover. Hover covers the whole chip (rule 15). Amber text is
    --amber-text, which passes 4.5:1 at 11 px where --amber does not in light. Every class S state is amber (spec/notifications-slack-notes-and-schedules#notice-chips).
    spec/appearance#component-details (rule 17): the one amber pill — `Chip tone="warning"` (ui/Controls) wears this class too. */
 .chip {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: 5px;
 	box-sizing: border-box;
 	justify-content: center;
 	height: 24px;
 	min-height: 24px;
 	min-width: 24px;
-	padding: 0 6px;
+	padding: 0 9px 0 7px;
 	border: 0;
 	border-radius: 12px;
 	font: inherit;
-	font-size: var(--text-12);
+	font-size: var(--text-11-5);
 	font-weight: 500;
 	line-height: 1;
 	white-space: nowrap;
@@ -40,70 +40,81 @@
 }
 .chip[data-placement='composer'] {
 	align-self: center;
-	margin: 0 6px 0 2px;
-}
-.chip[data-placement='composer'] + .chip[data-placement='composer'] {
-	margin-left: -2px;
 }
 .chip[data-placement='shelf'] {
 	align-self: center;
 }
 
-/* spec/notifications-slack-notes-and-schedules#notice-chips: the popover's text is 12/17 (the shell's header and footer keep their own sizes). */
-.popover {
+/* spec/notifications-slack-notes-and-schedules#notice-chips: the popover edge to edge — a 40 header (13/600 --fg, 0 8 0 14) over a hairline, the
+   content 13/19 in --fg 10 14 12, a 40 footer (6 8 6 14) under a hairline with its note 11.5/15 in --fg3. It may stand in a mono line
+   (the environment line), so the text starts from the UI face. */
+.popover.popover {
 	max-height: min(480px, calc(100vh - 140px));
-	font-size: var(--text-12);
-	line-height: calc(17px * var(--ui-scale));
+	padding: 0;
+	font-family: var(--ui-family);
+	font-size: var(--text-13);
+	line-height: calc(19px * var(--ui-scale));
+}
+.popover > header {
+	min-height: 40px;
+	padding: 0 8px 0 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+.popover.popover > header > h2 {
+	font-size: var(--text-13);
+}
+.content {
+	padding: 10px 14px 12px;
 }
 /* The sections every class S popover shares: the lede, a repo's row with its count, a repo's name. */
 .lede {
 	margin: 0;
-	padding: 0 8px 4px;
-	color: var(--fg2);
+	color: var(--fg);
 }
 .lede p {
 	margin: 0;
 }
 .lede p + p {
 	margin-top: 4px;
+	color: var(--fg2);
 }
 .lede strong {
-	color: var(--fg);
 	font-weight: 600;
 }
 .repoRow {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	margin: 0;
-	padding: 10px 8px 4px;
-	font-size: var(--text-11);
+	margin: 10px 0 2px;
+	font-size: var(--text-12-5);
 	font-weight: 400;
-	color: var(--fg2);
+	color: var(--fg);
 }
 .repoRow > svg {
 	flex: none;
-	color: var(--amber);
+	color: var(--fg3);
 }
 .repo {
-	font-family: var(--mono-family);
-	font-size: var(--text-12);
 	font-weight: 600;
 	color: var(--fg);
 }
 .count {
 	margin-left: auto;
-	font-size: var(--text-10);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .popover footer {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	margin: 6px 8px 3px;
-	padding-top: 8px;
-	border-top: 1px solid var(--sep);
-	font-size: var(--text-11);
-	color: var(--fg2);
+	gap: 10px;
+	min-height: 40px;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 6px 8px 6px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	font-size: var(--text-11-5);
+	line-height: 15px;
+	color: var(--fg3);
 }
 .popover footer span {
 	flex: 1;

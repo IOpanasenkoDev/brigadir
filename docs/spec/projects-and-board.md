@@ -148,14 +148,14 @@ The detail area shows the project screen when a project or `All projects` is sel
 
 | Part | Contents |
 | --- | --- |
-| Title strip (`ProjectTitlebar`, 48 px) | The project name (tooltip: the path shortened with `~`) or `All projects`; `Open main tree` (editor glyph, a single project only); the live agents button; `Search Everywhere` |
-| Toolbar (`ProjectToolbar`, row `data-size="m"`) | Left: the section title with glyph and count, `Tasks N` or `Pull requests N`. Tasks: the knowledge counter (when there are proposals), the `Archive` button, the `Board / List` segment, then `New task` with the shortcut hint (primary button, shown when there are tasks or a status filter is active, never on `All projects`). Pull requests: the repo picker, the `All · Yours · Waiting for you` filter, `Board / List`, then the new PR button. |
-| Knowledge strip | Under the toolbar, in the Tasks section of a single project only |
+| Title strip (`ProjectTitlebar`, 48 px, the task toolbar's pill row over a half-pixel `--hair`) | The project's 20 px icon 9 px before its name, 13.5 / 600 (tooltip: the path shortened with `~`), or the board glyph and `All projects`; `Open main tree` (editor glyph, a single project only); the live agents button; a 1 × 16 `--line` rule; `Search Everywhere` |
+| Toolbar (`ProjectToolbar`, row `data-size="m"`, 52 px, 20 / 16 px sides, 8 px gaps, a half-pixel `--hair` under it) | Left: the section title 15 / 600 with its `--fg2` glyph and a 13 `--fg3` count, `Tasks N` or `Pull requests N`. The plain buttons are 500 with `--fg2` glyphs and `--fg3` counts. Tasks: the knowledge counter (when there are proposals), the `Archive` button, the `Board / List` segment, then `New task` with the shortcut hint (primary button, shown when there are tasks or a status filter is active, never on `All projects`). Pull requests: the repo picker, the `All · Yours · Waiting for you` filter, `Board / List`, then the new PR button. |
+| Knowledge strip | Under the toolbar, in the Tasks section of a single project only: cards 10 px apart, 16 / 20 px in |
 | Body | Board or list, the PR board, an empty state, or skeleton columns while loading |
 
 - `Open main tree` opens the project's main tree in the task window, the same as the project menu item ([Sidebar](sidebar.md#project-menu)): the Files tree, the editor and Git without a task. `All projects` has no such button, because a main tree belongs to one project.
 - The sections rail picks Tasks or Pull requests (see [Sidebar](sidebar.md)). With the Pull requests module off, the screen always shows Tasks.
-- In a window up to 1050 px wide, `Board / List` and the PR filter show glyphs with tooltips. The knowledge strip keeps the board's 16 px inset.
+- In a window up to 1050 px wide, `Board / List` and the PR filter show glyphs with tooltips, and `New pull request` is its `+` alone (a solid primary icon button, the name as its accessible name and tooltip). The knowledge strip keeps the board's 16 px inset.
 - The `Tasks` count is the number of cards shown.
 - While `project-views.json` is being read, `Board / List` is disabled and skeleton columns appear after 150 ms. The section can still change. A failed read leaves the current view and shows the toast `Could not read the project view.` with `Retry`. A failed save rolls back and shows `Could not save the project view.`.
 
@@ -191,11 +191,13 @@ The board and the list are two views of one grouping, `boardSections` in `packag
 | `Completed` | `completed` | `Accepted tasks` | `Archive the list` (only when the column has cards) |
 
 - The order follows the flow of work, not attention, and `⌘J` does not change with it. Inside `In progress`, cards sort by attention: `needs-you`, then `working`/`preparing`, `queued`, `rate-limited`/`failed`, `interrupted`, `done`. Ties go to the freshest `updatedAt`, then the title. `Backlog` and `Completed` sort by freshness.
-- Attention lives on the card: `needs-you` gets an amber frame and fill (opaque `color-mix(--amber 9%, --card)`) plus its status line, and unreviewed changes get the trailing unread dot.
-- An empty column or list section stays, drawn as a dashed placeholder with its hint, because it is a drop target. The drop outline takes no layout space.
+- The board stands 16 / 20 / 20 px in, columns 12 px apart on `--board-column` with radius 14 and 8 px inside; a column heading is 38 px over the list's 2 px top (room for the first card's ring), the name 12.5 / 600 and its count `--fg3`. A card is `--card`, radius 12, `--card-shadow`, 10 / 12 px in: an 18 px state line 11.5 `--fg2` (the state 600 in its colour), the title 13.5 / 18 500 in up to two lines 7 px under it, the description 12 / 16 `--fg2`, chips and the meta line (11 `--fg3`, the repo mono 11 `--fg2`) 9 px apart. Under the pointer the card takes `--card-hover-shadow`; dragged it drops to 40 %.
+- Attention lives on the card: `needs-you` gets an amber ring (`--card-wait-line`) and an opaque warm fill (`--card-wait`, `--amber` at 6 %, 11 % dark, over `--card`) plus its status line, and unreviewed changes get the trailing unread dot.
+- The list runs rows of 56 px (9 / 12 px in, radius 10) under 40 px section headings, sections 14 px apart: the state in 150 px, the title and description, the chips, the repo over the branch and age in 118 px; half-pixel `--hair` lines between rows, `--hover` with a `--line` ring under the pointer.
+- An empty column or list section stays, drawn as a 56 px dashed `--line2` placeholder of radius 10 with its hint in 12 `--fg3`, because it is a drop target. The drop target is `--accent-soft` inside a 1.5 px dashed accent outline that takes no layout space.
 - The list has the same three sections and the same drag and drop.
 - The board scrolls horizontally, and columns never collapse.
-- The word "column" never appears in visible text. A column header is the section name with `· N`.
+- The word "column" never appears in visible text. A column header is the section name with its count.
 - `+` and `Archive` are quiet at rest and get a fill on hover. `All projects` has no `+` and no `New task`, because a task is created in a project.
 
 <a id="board-moves"></a>
@@ -332,14 +334,15 @@ Brigadir notices when agents in **different tasks** ask the person the same ques
 ### Proposal card
 
 - The strip sits under the screen's toolbar in both views, for a single project's Tasks section, and not on `All projects`. With proposals present, the toolbar shows a knowledge button with their count. Clicking it expands the first card. Its context menu, and the project context menu's `Project knowledge…`, open `Rejected proposals` (a sheet with `Restore`, S buttons).
+- A card is `--card`, radius 14, `--card-shadow`; its head 12 / 12 / 12 / 14 px in with the `--fg2` glyph, the title 13.5 / 600, the question 12.5 `--fg2`, the note 12 `--fg3`. Expanded, `Show text` turns into an accent-soft `Collapse` and the body stands 42 px in, parts 10 px apart. The rejected-proposals sheet and the file dialog hang under the title strip: 500 wide, the window colour, radius 14 at the bottom, a 46 px head and rows of 44 px between half-pixel hairs.
 - **Collapsed**: `Repeated question · N tasks`, the question, the line `Add the answer to the project instructions so future tasks can use it.`, then `Show text`, `Reject` and `Add`. `Add` on a collapsed card expands it and never writes blind.
 - **Expanded**:
-  - `Destination`: a repo popup (root by default) and an editable `Instruction file` (default `CLAUDE.md`), `At the end of the file` (`· New file` when it does not exist).
+  - `Destination`: a filled repo popup (root by default) and an editable `Instruction file` (default `CLAUDE.md`), `At the end of the file` (`· New file` when it does not exist).
   - `Current file` reveals the file's current text.
-  - An editable `Addition` textarea, mono 12.
+  - An editable `Addition` textarea, mono 12 / 19 on a tint of radius 10; `Current file` in `--fg2` inside a half-pixel `--line`.
   - The note `An agent writes this text using your subscription. You can edit it before adding.` with `Generate again`.
-  - `Sources`, buttons that open each source task at its turn.
-  - A footer with the path, `Refresh preview`, `Reject` and `Add`.
+  - `Sources` under a half-pixel hair: 28 px ghost rows that open each source task at its turn, the task 12.5 / 500, the turn 11.5 `--fg3`.
+  - A footer across the card under a half-pixel hair with the path (mono 11.5 `--fg3`), `Refresh preview`, `Reject` and `Add`.
 - **Text generation**: a one-shot call to the helper agent, made only when the card is expanded or on `Generate again`, never during mining. The prompt is in English and treats the exchanges as untrusted data.
 - **Write**: the addition is appended to the working tree and left uncommitted; the person commits it. The preview is bound to the whole file. `Add` and `Undo` compare the full file content again before changing it. If the file changed after the write, Undo is not offered, so nobody else's work is cut. Prepared receipts let an interrupted write recover.
 - **After Add**: a receipt row shows a green check, `Added to CLAUDE.md`, the added lines inline (`DiffCode bare`), `Undo` and `Show the file`. The receipt is a row because it holds an action; a toast could not. The file dialog names the file, with the full path as the name's tooltip.

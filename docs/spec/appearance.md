@@ -15,7 +15,7 @@ Related: the Settings window and its tabs in [Settings, modules and onboarding](
 - Main sets `nativeTheme.themeSource = settings.appearance`. `system` follows the OS live: `nativeTheme` `updated` republishes the appearance to every window. A published appearance is the newest: a workspace read that began before it does not put its older reading back.
 - The renderer sets `data-theme="light|dark"` on `<html>` (`useApplyAppearance` in `renderer/apply-appearance.ts`). All tokens switch on that attribute. On Windows and Linux the same hook pushes the strip colour and `--fg` to the OS caption buttons after every theme or accent change.
 - `appearance`, `accent` and `editor.codeTheme` are independent fields. A code theme recolours only syntax tokens of the editor and the diff, so adding a code theme never needs a settings migration.
-- High contrast: `@media (prefers-contrast: more)` darkens or lightens the filled warning and danger colours and syntax comments. Components do nothing extra.
+- High contrast: `@media (prefers-contrast: more)` darkens or lightens the filled warning and danger colours and syntax comments, strengthens the half-pixel edges (`--line`, `--line2`) and makes the popover glass `--pop` opaque. Components do nothing extra.
 - Every surface follows the theme: the terminal gets its palette from tokens and repaints on a theme or font change, without restarting the PTY.
 
 <a id="design-tokens"></a>
@@ -28,21 +28,27 @@ Colours exist only as semantic tokens in `renderer/tokens.css` (reference values
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `--win` / `--content` | `#ffffff` | `#1e1e1e` | window and content surface |
-| `--tb` / `--sb` | `#e9e9eb` / `#f2f2f4` | `#2c2c2e` / `#232323` | toolbar, sidebar |
-| `--card` / `--field` | `#ffffff` | `#2a2a2a` / `#1e1e1e` | cards, popovers; focused field |
+| `--win` / `--content` / `--tb` | `#ffffff` | `#1e1e1e` | window, content surface and its toolbar |
+| `--sb` / `--sb-glass` | `#f2f2f5` / `rgba(242,242,245,.96)` | `#262628` / `rgba(38,38,40,.96)` | sidebar, opaque and glass |
+| `--card` / `--field` | `#ffffff` | `#2a2a2c` / `#1e1e1e` | cards, dialogs; focused field |
+| `--pop` | `rgba(255,255,255,.88)` | `rgba(48,48,50,.90)` | glass of popovers, menus, toasts and confirmations |
+| `--glass` / `--glass-c` | `rgba(240,240,243,.76)` / `rgba(255,255,255,.80)` | `rgba(50,50,54,.66)` / `rgba(46,46,48,.82)` | glass strips and the deck / the composer island (`-solid` without blur) |
+| `--cap` | `#ffffff` | white .07 | toolbar capsule |
 | `--sep` | `#dcdcde` | `#3a3a3c` | separators, card edges |
-| `--hair` | `rgba(0,0,0,.07)` | `rgba(255,255,255,.07)` | hairline inside a surface |
-| `--fg` / `--fg2` / `--fg3` | black .85 / .60 / .42 | white .87 / .62 / .40 | text levels |
-| `--tint` / `--tint2` | black .045 / .08 | white .06 / .10 | soft fill / pressed, counters |
-| `--hover` | black .03 | white .035 | neutral hover overlay |
-| `--segment-hover` / `--segment-press` | black .055 / .09 | white .07 / .11 | hover and press layers on controls |
-| `--segment-on` | `--card` | `rgba(255,255,255,.12)` | chosen segment (a layer, so it stays lighter than the track on any surface) |
+| `--hair` | black .08 | white .08 | hairline inside a surface |
+| `--line` / `--line2` | black .10 / .24 | white .10 / .30 | half-pixel edge of a popover, menu separator / outline of a radio, checkbox, neutral outline button |
+| `--fg` / `--fg2` / `--fg3` | black .86 / .58 / .45 | white .90 / .60 / .44 | text levels |
+| `--tint` / `--tint2` | black .05 / .09 | white .07 / .12 | soft fill / pressed, counters |
+| `--hover` | black .045 | white .055 | neutral hover overlay |
+| `--segment-hover` / `--segment-press` | black .045 / .09 | white .055 / .12 | hover and press layers on controls (the `--hover` and `--tint2` steps) |
+| `--solid-hover` | white .12 | white .12 | hover layer on a solid accent, amber or red fill |
+| `--segment-on` | `#ffffff` | `rgba(255,255,255,.17)` | chosen segment and a raised `Popup` (a layer in dark, so it stays lighter than the track on any surface) |
+| `--bubble` / `--hunk` | black .05 / .03 | white .08 / .035 | the person's message bubble / a diff block's ground |
 | `--amber` / `--red` / `--green` | `#a35200` / `#d70015` / `#1a7f37` | `#ff9f0a` / `#ff453a` / `#32d74b` | status colours |
 | `--code` | black .04 | white .05 | code block surface |
-| `--term` | `#f6f6f7` | `#141414` | terminal and image-viewer surface |
+| `--term` | `#ffffff` | `#1e1e1e` | terminal and image-viewer surface — the window's own tone |
 | `--tray` | `--win` 70 % | black .22 | lighter tray inside a card |
-| `--knob` | `#ffffff` | `#ffffff` | switch knob on any fill |
+| `--knob` / `--knob-shadow` | `#ffffff`, `0 1px 2px` black .25 | the same | switch knob, on or off |
 | `--shadow` | black .18 | black .45 | base of all shadows |
 
 Other tokens:
@@ -57,9 +63,9 @@ Other tokens:
   | `--on-red` | `#ffffff` | `#ffffff` | `#ffffff` | `#ffffff` |
 
   Soft warning and danger text is `color-mix(in srgb, var(--amber|--red) 72%, var(--fg))`.
-- Shadows have three levels: `--shadow-menu` (`0 10px 30px`, menus and popovers), `--shadow-modal` (`0 16px 48px`, modals and sheets), `--shadow-float` (`0 8px 24px`, toasts and floating panels). `--lift` is a floating card's hairline and soft shadow.
+- Shadows: `--pop-shadow` (a half-pixel rim, `0 18px 48px -12px`) lifts every surface over the window, and `--shadow-menu` (menus and popovers), `--shadow-modal` (modals and sheets) and `--shadow-float` (toasts and floating panels) all point to it. `--card-shadow` (also `--lift`) is a card in the log or a floating card; `--comp-shadow` the composer island and the find bar; `--glass-shadow` a glass strip; `--cap-shadow` the toolbar capsule.
 - `--modal-scrim` is `rgba(0,0,0,.42)` in both themes.
-- `--ring-soft` is a 2 px ring of `--accent` at 55 %. It is the keyboard focus of a pill, or of a row that lights up whole.
+- `--ring-soft` is a 2 px ring of `--accent` at 55 %. It is the keyboard focus of a pill, or of a row that lights up whole. `--ring-soft-in` draws it inside a row that runs edge to edge (the panel's lists), so neighbours never cover it.
 - `--strip-h: 48px` is the window's top strip (sidebar header, task toolbar, project header, caption-button overlay). There is no other literal for it.
 - Project dots (`--project-0…8`), project icon colours (`--icon-*`), avatars, file-type colours and diff colours are fixed palettes. They never follow the accent and never use the status red, amber or the selection blue.
 
@@ -69,7 +75,7 @@ Other tokens:
 `Settings ▸ Appearance ▸ Appearance ▸ Accent` sits right under `Theme`.
 
 - `settings.accent`: `'system' | 'blue' | 'indigo' | 'purple' | 'pink' | 'teal' | 'yellow' | 'graphite'`. The default is `'system'`. A file without the field reads as `'system'`. Red, orange and green are not offered: they already mean "needs you", `+N` / Approve and failure / delete.
-- Picker (`ui/AccentPicker`): eight swatches in a `radiogroup`, with one Tab stop. Arrows and Home/End change the choice. Each swatch is a 24 × 24 button with a 20 px dot. The chosen swatch has a 2 px ring in its own colour behind a 2 px gap of `--card`. `system` is a conic gradient with an `--fg2` ring. There is no caption: the colour name is the tooltip and the accessible name. A choice applies at once. Fast arrow presses queue behind the current `settings.json` write, and a failed write restores the saved colour and shows the error.
+- Picker (`ui/AccentPicker`): eight swatches in a `radiogroup`, with one Tab stop. Arrows and Home/End change the choice. Each swatch is a 26 × 26 round button with an 18 px dot, 4 px apart. The chosen swatch has a 2 px ring in its own colour behind a 2 px gap of `--win`. `system` is a conic gradient with an `--fg2` ring. There is no caption: the colour name is the tooltip and the accessible name. A choice applies at once. Fast arrow presses queue behind the current `settings.json` write, and a failed write restores the saved colour and shows the error.
 - Main sends `Appearance.accentColor` next to the OS accent `Appearance.accent` (8-hex). The renderer sets `data-accent` on `<html>`. Named accents come from `tokens.css`. Only `system` sets `--accent` inline from the OS colour.
 
 Accent tokens:
@@ -80,7 +86,7 @@ Accent tokens:
 | `--accent-fill` | fills that carry `--selfg`: primary button, switch on, checked radio/checkbox, active menu item, keyboard-chosen row |
 | `--selfg` | text and marks on `--accent-fill` |
 | `--accent-soft` | `--accent-fill` mixed at 14 % light / 20 % dark (18 % / 20 % for yellow); always computed, never a static value |
-| `--sel` | `--accent` at 12 % / 22 %: a selected row or card in a list, under `--fg` |
+| `--sel` | `--accent` at 13 % / 24 %: a selected row or card in a list, under `--fg` |
 | `--accent-text` | small accent text on `--card`, 22 % lighter in dark |
 
 | Accent | Light `--accent` / fill | Dark | `--selfg` |
@@ -128,7 +134,7 @@ Accent tokens:
 | Surface | Size | Line height | Ligatures |
 | --- | --- | --- | --- |
 | terminal | 13 | 1.0 (fixed) | none, no switch |
-| diff | 11 | 1.6 (18 px) | on |
+| diff | 12 | 1.6 (19 px) | on |
 | editor | 12 | 1.6 (19 px) | on |
 
 - Range: size 8–24 px (integers), line height 1.0–2.0 in steps of 0.1. Line height in px is `round(size × lineHeight)`. The terminal is validated to stay 1.0 without ligatures, because xterm draws cell by cell and its WebGL renderer cannot draw ligatures.
@@ -162,12 +168,13 @@ Accent tokens:
 
 Every Settings tab except `Templates` uses the same parts (`SettingsSection`, `SettingsRow` in `renderer/SettingsForm.tsx`):
 
-- a grey section title, then a card of rows split by thin separators, then an optional line under the card;
-- labels in one right-aligned 132 px column, with the control starting at 154 px; radio options (`Task layout`, `Toolbar labels`) are rows of the same card;
-- popups 200 px wide (long ones 240 px); numbers use the one `Stepper` at the row size;
+- a section title (13 / 600 `--fg`, 7 px above the card), then a `--tint` card of radius 10 whose rows are split by half-pixel `--line` separators 12 px from its sides, then an optional line under the card (12 / 16 `--fg3`, 8 px under it; amber for a warning);
+- a row is 40 px or more, 8 / 12 px in, text 13 / 16 at row size S (`data-size="s"`): the label on the left, the control at the right end, a hint under the label in 11.5 / 15 `--fg3`. A row with a line beside its control (`text`: a switch's sentence, a provider's status) puts the label in a 150 px column, the line and its hint after it, the control still at the right end;
+- radio options (`Task layout`, `Toolbar labels`) are rows of the same card: the 16 px radio, an optional 18 px glyph (accent when chosen), the title 13 / 18 (500 when chosen) and its description in 11.5 `--fg3`, 10 / 12 px in;
+- popups are as wide as their value (at most 280), their menu never narrower than 200; numbers use the one `Stepper` at the row size, a unit after it in 12 `--fg2`; controls on the card are raised (`--segment-on` with its shadow), the agent capsule of `Helper agent` and `Customize per action` too;
 - no static explanations. Under a control or a card there are only statuses, errors and warnings, and warnings are amber.
 
-`ui/Controls` `Stepper` is the only number field. Typed digits stay a draft until Enter or blur, so a partial "1" of "16" is never clamped or saved. Arrow keys and the ▲▼ buttons act at once. Esc cancels the draft without closing the dialog.
+`ui/Controls` `Stepper` is the only number field: the value in a raised field (`--segment-on`, 44 px or more, 8 px in), then − and + (26 px each) in one raised capsule split by a half-pixel `--line`, 6 px apart. Typed digits stay a draft until Enter or blur, so a partial "1" of "16" is never clamped or saved. Arrow keys and the ▲▼ buttons act at once. Esc cancels the draft without closing the dialog.
 
 <a id="i18n"></a>
 ## Languages
@@ -226,7 +233,7 @@ Where each part of the direction is specified:
 | PR review modal, New PR, PR row menu | [Pull requests and CI](pull-requests-and-ci.md) |
 | Helper agent, per-action agents | [Agents and providers](agents-and-providers.md) |
 
-Token values of this direction (already in the [palette](#core-palette)): light `--fg2` .60, `--fg3` .42, `--amber` `#a35200`, `--hover` .03; dark `--fg2` .62, `--fg3` .40; `--sel` soft accent; `--tint2` for press and counters.
+Token values of this direction are the canvas v4 palette ([palette](#core-palette)): light `--fg` .86, `--fg2` .58, `--fg3` .45, `--hover` .045; dark `--fg` .90, `--fg2` .60, `--fg3` .44; `--sel` soft accent; `--tint2` for press and counters; glass `--pop` for everything that floats.
 
 <a id="selection-tones"></a>
 ### Selection tones
@@ -253,15 +260,16 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 
 | Size | Height | Pad X | Radius | Font | Icon | Gap | Checkbox/radio | Switch | Segment radius |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S | 24 | 10 | 6 | `--text-12` | 14 | 5 | 14 | 28×16 | 4 |
-| M (default) | 28 | 12 | 7 | `--text-13` | 16 | 6 | 16 | 34×20 | 5 |
-| L | 32 | 14 | 8 | `--text-13` | 16 | 6 | 18 | 40×24 | 6 |
+| S | 24 | 10 | 7 | `--text-12` | 14 | 6 | 14 | 30×18 | 6 |
+| M (default) | 28 | 14 | 8 | `--text-13` | 16 | 6 | 16 | 34×20 | 7 |
+| L | 32 | 16 | 9 | `--text-13` | 16 | 6 | 18 | 40×24 | 7 |
 | XL | 40 | 18 | 10 | `--text-14` | 18 | 8 | 20 | 48×28 | 8 |
 
 - Tokens: `--control-h-*`, `--control-px-*`, `--control-r-*`, `--control-fs-*`, `--control-icon-*`, `--control-gap-*`, `--control-box-*`, `--control-sw-w-*` / `-h-*`, `--control-seg-r-*`. `data-size="s|m|l|xl"` on a control or on a group publishes the working set `--c-h`, `--c-px`, `--c-r`, `--c-fs`, `--c-ic`, `--c-gap`, `--c-box`, `--c-sw-w`, `--c-sw-h`, `--c-seg-r`. No size means M.
 - No control has a local `height`, `min-height`, `padding`, `border-radius` or `font-size` outside these tokens. There is no global `button { min-height }`.
-- Where sizes go: S for actions in list rows (Files tree, tabs, sidebar, terminal, PR rows), counters and clickable chips. M for window, Diff and browser toolbars, the composer footer and its Send, Settings rows, dialogs, panel headers and sheet footers. L for text fields outside a button row (Search Everywhere, task name, commit message). XL for big intro buttons and `ChoiceButton`.
+- Where sizes go: S for actions in list rows (Files tree, tabs, sidebar, terminal, PR rows), Settings rows, counters and clickable chips. M for window, Diff and browser toolbars, the composer footer and its Send, dialogs, panel headers and sheet footers. L for text fields outside a button row (Search Everywhere, task name, commit message). XL for big intro buttons and `ChoiceButton`.
 - API: `Button` `size?: 's'|'m'|'l'|'xl'`, `appearance?`, `variant?`, `disclosure?`, `opensPopover?`. `IconButton` adds `shape?: 'square'|'auto'` (square `h × h` by default; `auto` only for a chevron with caption or a glyph with counter), `hint`, `dot`, `dotAt`, `lost`. There is no `small` prop.
+- A ghost `IconButton` S is a circle (`--c-ghost-r`); from M up it keeps the size radius.
 
 <a id="touch-targets"></a>
 ### Minimum target
@@ -277,10 +285,10 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 
 | Variant | Rest | Hover / press |
 | --- | --- | --- |
-| `solid` | fill `--ap` (neutral: `--fg` on `--win`), text `--ap-fg` (`--selfg`, `--on-amber`, `--on-red`) | `--segment-hover` / `--segment-press` layer |
-| `soft` | soft fill (`--accent-soft`, `--amber-soft`, `--red-soft`, `--tint`), text in the appearance colour | same layers |
+| `solid` | fill `--ap` (neutral: `--fg` on `--win`), text `--ap-fg` (`--selfg`, `--on-amber`, `--on-red`), 500 | a light `--solid-hover` layer / `--segment-press` layer |
+| `soft` | soft fill (`--accent-soft`, `--amber-soft`, `--red-soft` = red 12 %, `--tint`), text in the appearance colour (`--accent`, `--amber`, `--red`, `--fg`); 500 except neutral | `--segment-hover` / `--segment-press` layers |
 | `ghost` | no fill, text in the appearance colour (neutral `--fg2`) | soft fill; press adds `--segment-hover` |
-| `outline` | no fill, 1 px inset edge and text in `--ap-line` at 45 % | becomes solid (`--ap` under `--ap-fg`); press adds `--segment-press` |
+| `outline` | no fill, 1 px inset edge in `--ap-line` at 45 % and text in `--ap-line`, 500; neutral: `--fg` on a `--line2` edge | becomes solid (`--ap` under `--ap-fg`); press adds `--segment-press` |
 
 `outline` is for a destructive action that must not shout at rest (Archive's `Delete`).
 
@@ -294,13 +302,15 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 | Focus-visible | 2 px `--accent` outline, offset 2 (fields: 2 px `--accent` inset) |
 | Disabled | `opacity: .4` (`--control-disabled`) and `pointer-events: none`; no own colours |
 | Selected (`aria-pressed`, `aria-checked`, `aria-selected`, `data-selected`) | `--accent-soft` fill, `--accent` text |
-| Opens a popover (`opensPopover`) | open stays neutral (`--tint`), not selected |
+| Opens a popover (`opensPopover`) | open is pressed and neutral (`--tint2` over the `--tint` hover), not selected |
 | Disclosure (`disclosure`) | open keeps the rest look; only the chevron turns |
 
 <a id="fields"></a>
 ### Fields
 
-- `Popup`, `select`, `TextInput`, `TextArea`, `Stepper` and `Field`: a `--tint` fill without a border, and a `--segment-hover` hover layer. Focus and the open state are a 2 px `--accent` inset ring on `--field`. `data-invalid` / `aria-invalid` is a 1 px `--red` inset ring, and the error text stays text. Focus never changes the field size.
+- `select`, `TextInput`, `TextArea`, `Stepper` and `Field`: a `--tint` fill without a border, and a `--segment-hover` hover layer. Focus is a 2 px `--accent` inset ring on `--field`. `data-invalid` / `aria-invalid` is a 1 px `--red` inset ring, and the error text stays text. Focus never changes the field size.
+- `Popup` is a raised button: `--segment-on` with `--segment-on-shadow`, a `--fg3` chevron, the `--hover` layer under the pointer; open and keyboard focus add `--ring-soft` around it. A `chip` popup (the composer's) has no fill: hover `--hover`, open `--tint2`. A `ghost` popup has no fill: hover `--hover`, open `--accent-soft` under `--accent`.
+- `Stepper`: the value in its own `--tint` field (48 wide, 100 for a text value), then − and + (24 each) in one `--tint` capsule, 6 apart; focus rings the value only.
 - A composite field (composer, comment draft) lights its outer container. The inner input adds no second ring. `textarea` resize is off.
 - The xterm hidden textarea, code text and web page fields in the built-in browser are not styled.
 
@@ -316,7 +326,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 <a id="segments"></a>
 ### Segments
 
-- `Segments`: the container has the size height and an inner padding of 2. The track is `--tint`. The chosen segment, and its sliding indicator, is `--segment-on` with `--segment-on-shadow`. In dark, `--segment-on` is a white 12 % layer with a 0.5 px light rim, so the choice reads on any surface. Hover of an unchosen segment is `--segment-hover`.
+- `Segments`: the container has the size height and an inner padding of 2; its radius is the segment radius + 2 (9 at M). The track is `--tint`. The chosen segment, and its sliding indicator, is `--segment-on` with `--segment-on-shadow`, its text `--fg` 500. In dark, `--segment-on` is a white 17 % layer, so the choice reads on any surface. Hover of an unchosen segment is `--segment-hover`.
 - Tab-style segments (`data-tabs`, accent) and underlined tabs (`data-underline`) keep their own selected look.
 - Labelled panel segments in the toolbar (Files / Changes / PR) use normal segment padding, not `iconOnly`.
 - The whole `Segments`, indicator and SVG children included, is `-webkit-app-region: no-drag`. `pointer-events: none` does not remove an element from Electron's native drag regions.
@@ -328,6 +338,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 - The row declares the size (`data-size` on the header, toolbar or footer). Controls in it set none. When a row grows (text became a field, a button appeared), all its controls follow.
 - `PopupClose` has no size of its own. In a row with `data-size` it takes the row's size (sheet header and Search Everywhere L 32, Archive and crew editor M 28). In a header with only a title it is S 24. The composer options menu header declares M.
 - The composer action row is M with Send M 28. A deliberate mixed row is marked `data-row-mixed` and its reason written in the spec.
+- A pill row (`data-pill`, the task toolbar) keeps its size and takes half the control height as the radius: 28 px pills, round ghost icon buttons. Its capsule (Commands, Layout) is the row's height + 2 round parts of the row's height − 2 ([Task window](task-window.md#toolbar)).
 - Text fields measure by their wrapper, not the inner `input`.
 
 <a id="one-look-one-component"></a>
@@ -337,12 +348,15 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 - Before writing a new control, look for an existing one in `ui/` and extend a similar one with a prop. Feature CSS sets placement only (margins, place in a row), never the control's look.
 - A second copy of the same look is moved into `ui/` in the same change.
 - Examples of shared components: `Controls` (`Button`, `IconButton`, `SplitButton`, `ChoiceButton`, `Popup`, `Segments`, `Switch`, `Stepper`, `Chip`, `Field`), `Input`, `Popover`, `PopupClose`, `ModalDialog`, `ConfirmDialog`, `DocumentDialog`, `ClearField`, `GenerateButton`, `Loading`, `ChangeCounts` (`+N −M` with tooltip, used everywhere), `NoticeChip`, `Banner`, `Toast`, `ListCard`, `OptionCard`, `SpotBadges`, `ReadOnlyDetails` (a collapsed read-only text with a turning chevron and `· read-only`: the rules of a role's rights and a template's instructions).
-- `Popup` menus use `ui/Popover` metrics (padding 5, item 0 8), so all menus look the same. <a id="popup-list-room"></a>A `Popup` list opens towards the side with room, flips to the other edge of its trigger when it is wider than the room, and scrolls itself. A scrolling surface around the trigger never cuts it: the list leaves the scroller and is bounded by the next box that clips without scrolling (a sheet, a dialog, the window). A pinned list does not follow its trigger: it closes when a scroll or a window resize moves the trigger. `Chip` with `warning` uses the `NoticeChip` look, so there is one amber pill.
+- `Popup` menus use `ui/Popover`'s look (glass `--pop`, radius 12, padding 6, `--pop-shadow`, item 0 8 with radius r − 1, a `--tint` search field 36 on top of a long list), so all menus look the same. <a id="popup-list-room"></a>A `Popup` list opens towards the side with room, flips to the other edge of its trigger when it is wider than the room, and scrolls itself. A scrolling surface around the trigger never cuts it: the list leaves the scroller and is bounded by the next box that clips without scrolling (a sheet, a dialog, the window). A pinned list does not follow its trigger: it closes when a scroll or a window resize moves the trigger. `Chip` with `warning` uses the `NoticeChip` look, so there is one amber pill.
+- `ChatCard` is the log's card: `--card`, radius 14, `--card-shadow`, no frame; a 44 px head (glyph, title 13 / 600, hint 12 `--fg2`), the body 14 px in, a 48 px foot under a `--hair` line with its note in 11.5 `--fg3`; chips 24 px pills on `--tint`. A card that waits for the person rings in amber (`--card-wait-shadow`) with an `--amber-soft` head. The plan for approval and the question and permission cards wear the same frame. The crew's plan card and the hire card are `ChatCard` with a flush body (sections edge to edge under hairlines), the helmet in `--fg` and the crew at the head's right end.
+- `FoldStrip` is a decided card folded in the log: a 40 px row in a 12 px `--line` frame, the glyph (green when approved), the title 12.5 / 600, 11.5 `--fg3` notes, the time 11 tabular `--fg3` and a chevron in a 16 px slot; the whole row hovers in `--hover`, its body unfolds under a hairline. The agent's plan, the crew's plan, the hire and the passed design review fold into it.
+- `Popup` with `filled`: a chip on `--tint` (12 px, `--tint2` on hover, the accent's soft fill while open — the crew plan's agent chip), or a field popup on `--tint` instead of the raised fill (radius 8, 12.5, an accent ring while open — the new-task sheet's rail and the crew editor's inspector).
 
 <a id="split-button"></a>
 ### Split button
 
-`ui/SplitButton` (`Controls.tsx`) is one capsule with the size radius. The main action and the second part are split by a 1 px line (`--sep`; on a fill, the text colour at 28 %). The second part is a 24 px chevron with `aria-haspopup="menu"`, or a square glyph for a variant of the same action. Hover and press light the whole capsule, and the focus ring goes round the capsule. An open menu keeps the chevron pressed. Without a second part it is a plain button. The menu comes in the `menu` prop, anchored to the capsule.
+`ui/SplitButton` (`Controls.tsx`) is one capsule with the size radius. The main action and the second part are split by a 1 px line (`--line`; on a fill, the text colour at 30 %). The second part is a chevron 26 wide at M (h − 2, never under 24) with `aria-haspopup="menu"`, or a square glyph for a variant of the same action. Hover and press light the whole capsule, and the focus ring goes round the capsule. An open menu keeps the chevron pressed. Without a second part it is a plain button. The menu comes in the `menu` prop, anchored to the capsule.
 
 <a id="popover"></a>
 ## Popover, menus and Esc
@@ -352,9 +366,9 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 
 `Popover` is the shell of every popover that hangs on a button:
 
-- It sits in the top layer (`popover`), placed from the anchor and flipping to the side with room, 8 px from the window edge. It animates in and out (`usePresence`). In the DOM it sits where its button is, so it resets inherited text (`white-space`, weight, size).
-- Look: `--card`, 1 px `--sep`, radius 9, padding 5, `--shadow-menu`. Content sits 13 px from the edge (5 + 8), like the title and menu rows. Sizes `s`, `m`, `l`.
-- Header (`PopupHeader`): title 12/600 `--fg` and `Esc`. Props: `title`, `note` (grey caption after the title, for example `Worktree · from main`), `heading` + `headerSize` (controls instead of the title, at the row size), `headerExtra`.
+- It sits in the top layer (`popover`), placed from the anchor and flipping to the side with room, 8 px from the window edge. A popover beside its anchor (`side="right"`, 12 px away) flips to the anchor's left when the window has no room on the right. It animates in and out (`usePresence`). In the DOM it sits where its button is, so it resets inherited text (`white-space`, weight, size).
+- Look: glass `--pop` (blur 30, saturate 180 %; `--card` without blur under «Reduce transparency»), radius 12, padding 6 (0 6 6 under a header), `--pop-shadow` with its half-pixel rim, no border. Content sits 14 px from the edge (6 + 8), like the title and menu rows. Sizes `s`, `m`, `l`.
+- Header (`PopupHeader`): 36 high, title 12/600 `--fg`, a 12 `--fg3` note, and `Esc`. Props: `title`, `note` (grey caption after the title, for example `Worktree · from main`), `heading` + `headerSize` (controls instead of the title, at the row size), `headerExtra`.
 - Body: scrolls under a fixed header. `overflow="visible"` is for a body that holds its own dropdown (a `Popup`), where Esc closes only that list.
 - Focus props: `initialFocus`, `focusOnOpen={false}` (a notice that opens by itself), and `returnFocus` (when the popover is placed by a wider block than its trigger).
 - `closeOnScroll`: a scroll under it closes a menu, while a dialog popover follows its anchor.
@@ -373,8 +387,8 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 `MenuPopover`, `MenuList`, `MenuItem`, `MenuSection`, `MenuSeparator`, `MenuInfo` build menus on the shell:
 
 - `role=menu`. ↑/↓ wrap around, Home/End jump, Tab closes. On open, focus goes to the first item, or to the chosen one in a choice menu.
-- Item kinds: action, `menuitemradio` / check (an 11 px tick on the left; the column exists only when the menu has a choice), icon in `--fg2`, second line (row XL 40), shortcut, counter, disabled with its reason under it, danger in `--red`.
-- Rows are M 28. Hover and keyboard focus are one fill, `--accent-fill` under `--selfg`, never two at once. Items have no focus ring.
+- Item kinds: action, `menuitemradio` / check (a 12 px `--fg2` tick on the left; the column exists only when the menu has a choice), icon in a 16 px `--fg2` column, second line 11 `--fg2` (row XL 40), shortcut 12 `--fg3`, counter 11 `--fg3`, disabled with its 11 `--fg3` reason under it, danger in `--red`. A section is a 24 px 11/600 `--fg3` line; a separator a half-pixel `--line` 8 from the sides.
+- Rows are M 28 with radius 7 (r − 1), 9 px between glyph and text. Hover and keyboard focus are one fill, `--accent-fill` under `--selfg`, never two at once. Items have no focus ring.
 - A popup of rows with their own buttons (project commands) uses `Popover`, not a menu.
 - Context menus on list rows stay native (`Menu.popup`); see [Menus](search-menus-and-commands.md).
 
@@ -390,7 +404,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 <a id="popup-close"></a>
 ### Esc in every modal header
 
-- Every modal surface (popover, launch sheet, confirmation dialog, settings, search) has `ui/PopupClose` in its header. It is the text `Esc` on a transparent background, with no border or shadow at rest, the shared hover (`--segment-hover`) and motion, and the keyboard focus ring.
+- Every modal surface (popover, launch sheet, confirmation dialog, settings, search) has `ui/PopupClose` in its header. It is the text `Esc`, 11/500 `--fg3`, on a transparent background, with no border or shadow at rest; hover is a `--tint` fill under `--fg`, the radius one step under the row's (6 at S, 7 at M), padding 0 6 (0 8 from M up), with the shared motion and the keyboard focus ring.
 - Its accessible name is the localised `Close`, with the tooltip `Close (Esc)` and `aria-keyshortcuts="Escape"`. A click and Escape both close the surface and return focus.
 - On the phone (`touch`) it is a × in a 44 px target with a 28 px tint circle.
 - Footer actions with meaning (Cancel, Delete, Save) stay as they are. OS dialogs stay native.
@@ -451,13 +465,13 @@ Motion explains a change: where something came from, that a press was heard, tha
 <a id="dialogs"></a>
 ## Dialogs
 
-- `ui/ModalDialog` is the one modal shell: a header (optional Back, title, `headerExtra`, `Esc`), a body, and a footer of actions on `--tint`. It defaults to 460 wide, 96 from the top, and puts focus on `initialFocus` and back on close. Options: `large`, `note`, `icon`, `radius`, and `divided` (a line under the header, title 13/600, header padding 12/16). `RenameTask` and `ui/DocumentDialog` use the divided form. No feature ships its own `<dialog>` with copied styles.
+- `ui/ModalDialog` is the one modal shell: `--card`, radius 14, `--shadow-modal`, no border. A 48 header (8 10 8 18; optional Back, title 14/600, a 12 `--fg3` note after it on the same line, `headerExtra`, `Esc`) over a `--hair` line, a 13/18 body (16 18 18), and a 56 footer of actions (0 16 0 18) under a `--hair` line, without a fill. It defaults to 460 wide, 96 from the top, and puts focus on `initialFocus` and back on close. Options: `large` (24 from the window's edges on `--win`, a 48 header of M controls), `note`, `icon`, and `divided` (the title wraps in full with `Esc` on its first line, the body scrolls alone). `RenameTask` and `ui/DocumentDialog` use the divided form. No feature ships its own `<dialog>` with copied styles.
 - Footer buttons are `Button` M soft. The scrim is `--modal-scrim`, and the shadow is `--shadow-modal`.
-- `ui/ConfirmDialog` is for confirmations. While a save or action runs, Esc does not close and Cancel is disabled (Rename behaves the same while `Saving…`). A commit hash in its text is a chip (`.body code`: `--tint`, padding 1/4, radius 4). `ConflictsDialog`'s `.sha` uses the same look. File names in confirmation text are `<strong>`.
+- `ui/ConfirmDialog` is for confirmations: the popover glass `--pop`, radius 14, `--pop-shadow`, 320 wide; a 44 header (title 13/600, wraps), a 12.5/18 body (0 16 10), a 12/16 `--red` error line, and an M footer (12 14 14) under a `--hair` line. While a save or action runs, Esc does not close and Cancel is disabled (Rename behaves the same while `Saving…`). A commit hash in its text is a chip (`.body code`: mono 11.5 on `--tint`, padding 1/4, radius 4). `ConflictsDialog`'s `.sha` uses the same look. File names in confirmation text are `<strong>`.
 - Native message boxes all go through `main/client-ui.ts` with `noLink: true`, so on Windows custom buttons (`Delete task`, `Discard changes`, Ukrainian labels) stay buttons and do not become command links.
 - Surfaces without their own design (attachment preview, network request detail) use the shared sheet geometry: header, scrolling body, footer, scrim. Dialogs never show options that do not work yet.
 - A stale answer to an earlier request (for example a range pick) never overwrites a newer choice. Renderer and main both drop completions of superseded requests.
-- Content previews: the image viewer centres its counter, has a 16 px header on the right and pixel sizes at 10 px, uses `--term` for the tile background and reserves 46 px OS buttons on Windows. Tiles that are still loading are a static placeholder, without flicker. `Response body was truncated.` is muted `--fg2` text.
+- Content previews: the image viewer centres its counter (12 `--fg2`), has a 16 px header on the right and pixel sizes at 11 `--fg3`, and reserves 46 px OS buttons on Windows. The picture has radius 5 and `--viewer-image-shadow`; the arrows are 40 circles on the card at 88 % with `--viewer-arrow-shadow`, 22 from the edges. Tiles are 44 px, radius 9, on `--tint` under a `--line2` hairline, with a 1 px accent frame on hover and 2 px on the current one; a missing image is a dashed tile, and one that is still loading a static `--tint2` placeholder, without flicker. The missing picture is a dashed `--line2` box of radius 10 on `--tint`. The document preview's text is 12.5/18 (14 18 16 in), code and the request line mono 12/18, headings 12/600 `--fg2`; `Response body was truncated.` is muted `--fg2` text.
 
 <a id="loading"></a>
 ## Loading states
@@ -478,7 +492,17 @@ Tooltips are the OS tooltip (`title`). There is no custom tooltip component. `Ic
 <a id="component-details"></a>
 ## Shared details
 
-- Quota button in the sidebar footer: the row's size (M 28), with no `size` of its own. It is ghost, and its hover and open state are both `--tint` (`opensPopover`). Its popover has an `arrow` (see [Sidebar](sidebar.md)).
+<a id="hairline"></a>
+- Hairline: a separator drawn as its own element (a list rule, a menu separator, a tree guide) is `--hairline` thick: half a pixel on a Retina screen, 1 px on a 1× screen, where a half-pixel box rounds to nothing.
+- `Switch`: the track `--tint2` with a half-pixel `--line` rim when off, `--accent-fill` when on; the knob `--knob` with `--knob-shadow` in both states.
+- `Choice` (checkbox and radio): `--card` with a 1 px `--line2` ring (radius 4 for a box), `--accent-fill` when checked; a hovered label row darkens the ring to `--fg3`.
+- `Chip`: S 24, a pill (radius 12), padding 0 10 0 8, 11 px on `--tint` under `--fg2`; hover `--tint2` under `--fg`; selected `--accent-soft` under `--accent`; a `fresh` one carries `--ring-soft`.
+- `Badge`: a 20 px pill, 11/600, `--accent` on `--accent-soft` (warning: `--amber` on `--amber-soft`). `Tag`: 16 high, mono 9 on `--tint`, radius 4. The state tag `ui/Tag` (findings, design review rows, Slack items) is an 18-px capsule, radius 9, 10.5/500, its tone on that tone's soft fill (`--tint` and `--fg2` when neutral, `--fg3` when quiet).
+- `ChoiceButton`: at least 44 high, padding 7 14, radius 8, title 13/500, the consequence 11 `--fg2` under it; danger keeps both lines `--red`.
+- `ListCard`: a `--tint` card, radius 10, no border; rows 40 high (8 12), 12 apart inside, split by a half-pixel `--line` 12 from the sides; a row that toggles whole hovers `--hover` and presses `--tint2`; the second line 11.5 `--fg2`.
+- `OptionCard`: `--tint`, radius 10, padding 10 12; hover the `--hover` layer; chosen `--accent-soft`; the title 13/500, the description 11.5 `--fg3`.
+
+- Quota tile in the rail: ghost, hover `--tint`, open `--tint2` (`opensPopover`), like the bell and Remote beside it. Its popover has an `arrow` (see [Sidebar](sidebar.md)).
 - The countdown in a limit card is 11 px `--fg2` with tabular figures and does not shrink.
 - `Details` in the sign-in card is a disclosure: only the chevron changes. `Sign in…` in Settings, in the intro and in the chat card share one handler and one error toast, `The sign-in could not start.`
 - Agent state text is built by one function in core. An install command shows on `--code` with a `--hair` inset edge, mono 11.

@@ -155,6 +155,7 @@ export type GlyphName =
 	| 'agent-failed'
 	| 'agent-stopped'
 	| 'sidebar-needs'
+	| 'sidebar-needs-mark'
 	| 'sidebar-running'
 	| 'sidebar-unreviewed'
 	| 'sidebar-chevron'
@@ -1825,6 +1826,20 @@ export function Glyph({ name, size = 12 }: { name: GlyphName; size?: number }) {
 					<circle cx="8" cy="8" r="7" fill="var(--amber)" opacity=".3" />
 					<path d="M8 4.4v4.2" stroke="var(--amber)" strokeWidth="1.7" strokeLinecap="round" />
 					<circle cx="8" cy="11.4" r="1" fill="var(--amber)" />
+				</svg>
+			);
+		// spec/sidebar#project-groups: the bare mark of the project header's `Needs you` pill, in the pill's own tone.
+		case 'sidebar-needs-mark':
+			return (
+				<svg
+					data-glyph={name}
+					aria-hidden="true"
+					width={size}
+					height={size}
+					viewBox="0 0 16 16"
+					fill="none">
+					<path d="M8 3.4v5.4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+					<circle cx="8" cy="12.2" r="1.2" fill="currentColor" />
 				</svg>
 			);
 		case 'sidebar-running':

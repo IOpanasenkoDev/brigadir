@@ -163,24 +163,22 @@ export function AppUpdateRow({
 	return (
 		<SettingsRow
 			label={t(locale, 'Brigadir')}
+			text={name}
 			{...(label
 				? { hint: <span data-app-update-status>{label.text}</span>, warning: label.warning }
 				: {})}>
 			<span className={`${styles.inline} ${styles.wideGap}`} data-app-updates>
-				<label className={`${styles.inline} ${styles.wideGap}`}>
-					<Switch
-						label={name}
-						checked={settings.updates.autoDownload}
-						disabled={busy || state?.support !== 'install'}
-						onChange={(autoDownload) => {
-							update({ updates: { ...settings.updates, autoDownload } });
-						}}
-					/>
-					<span>{name}</span>
-				</label>
 				<Button disabled={button.disabled} onClick={button.run}>
 					{button.text}
 				</Button>
+				<Switch
+					label={name}
+					checked={settings.updates.autoDownload}
+					disabled={busy || state?.support !== 'install'}
+					onChange={(autoDownload) => {
+						update({ updates: { ...settings.updates, autoDownload } });
+					}}
+				/>
 			</span>
 		</SettingsRow>
 	);

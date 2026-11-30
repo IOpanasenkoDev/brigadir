@@ -21,7 +21,7 @@ export type MoreEntry = {
 	run(anchor: HTMLElement): void;
 };
 /** spec/task-window#narrow-toolbar: «…» stands before the right-side toggle while any toolbar button is out. */
-/** `attention`: Agents are out and an agent needs the person — «…» carries their amber sign (spec/task-window#narrow-toolbar). */
+/** `attention`: Agents are out and an agent needs the person — «…» carries their amber dot (spec/task-window#narrow-toolbar). */
 export function ToolbarMore({
 	locale,
 	count,
@@ -44,8 +44,8 @@ export function ToolbarMore({
 				ref={button}
 				data-toolbar-more
 				data-attention={attention || undefined}
-				appearance={attention ? 'warning' : 'neutral'}
-				variant={attention ? 'soft' : 'ghost'}
+				// spec/task-window#narrow-toolbar: the Agents button's sign — an amber dot on the glyph's corner.
+				dot={attention ? 'var(--amber)' : null}
 				label={label}
 				aria-haspopup="menu"
 				aria-expanded={open}

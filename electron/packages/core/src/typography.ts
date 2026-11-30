@@ -19,7 +19,7 @@ export const systemMonoFamily = 'ui-monospace';
 /** spec/appearance#evolution-redesign: Geist Mono's ligatures (Stylistic Set 11) are on in the editor and the diff; the terminal draws cell by cell. */
 export const defaultTypography: Typography = {
 	terminal: { family: null, size: 13, lineHeight: 1, ligatures: false },
-	diff: { family: null, size: 11, lineHeight: 1.6, ligatures: true },
+	diff: { family: null, size: 12, lineHeight: 1.6, ligatures: true },
 	editor: { family: null, size: 12, lineHeight: 1.6, ligatures: true },
 };
 /** The name a font picker shows for a stored family: the bundled font for null, the OS font for its generic name. */

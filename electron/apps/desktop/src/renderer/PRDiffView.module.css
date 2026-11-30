@@ -4,11 +4,11 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	/* A 32 px row of S controls, «Back to …» 6 px from the right edge. */
-	height: calc(var(--control-h-s) + 8px);
-	padding: 0 6px 0 10px;
+	/* A 34 px accent-soft row of S controls under a hair, 14 px in, «Back to …» 8 px from the right edge. */
+	min-height: 34px;
+	padding: 0 8px 0 14px;
 	box-sizing: border-box;
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	background: var(--accent-soft);
 	font-size: var(--text-12);
 }
@@ -29,23 +29,25 @@
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 10px 12px;
+	gap: 8px;
+	padding: 14px 16px;
+	font-size: var(--text-12-5);
+	color: var(--fg2);
 }
 .openError {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 10px 12px;
-	/* A read failure: 36 px with Retry 6 px from the right edge. */
-	height: 36px;
-	padding: 0 6px 0 10px;
+	margin: 12px 14px;
+	/* A read failure: a red 10 % card of radius 10, 12.5, Retry 6 px from the right edge. */
+	min-height: 36px;
+	padding: 6px 6px 6px 12px;
 	box-sizing: border-box;
-	border-radius: 7px;
-	background: var(--red-soft);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--red) 10%, transparent);
 	color: var(--fg);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 }
 .openError > svg {
 	flex: none;

@@ -38,7 +38,7 @@ The task window is everything right of the sidebar while a task (or a project's 
 
 - One strip per window, `--strip-h` = 48 px; no repeated app or conversation headers below it. The same token sizes the sidebar header, the project screen header, the title without a task, error placeholders, the client window and sheets that sit under the strip.
 - Background `--strip-bg` (= `--win`). On Windows and Linux the OS caption buttons use the same color (`apply-appearance` reads `--strip-bg`; initial `initialChromeColors` `#ffffff` / `#1e1e1e`) and the overlay height `titleStripHeight` 48 in `main/window-chrome.ts`. macOS traffic lights sit at `trafficLightPosition {14, 16}`, centred in the strip.
-- The strip is the window drag region (`-webkit-app-region: drag`); buttons are `no-drag`. Padding 14 px; on Windows/Linux the right padding clears the OS controls (`--os-controls-right`).
+- The strip is the window drag region (`-webkit-app-region: drag`); buttons are `no-drag`. Padding 14 px (the task toolbar 18 / 10, [Toolbar](#toolbar)); on Windows/Linux the right padding clears the OS controls (`--os-controls-right`).
 - The project screen header shortens only the current user's home directory to `~` (`homeDirectory` comes with the workspace snapshot for display only; stored paths are unchanged); the project name is bold, the full path is the hover hint; paths outside home are not shortened.
 
 <a id="toolbar"></a>
@@ -48,14 +48,16 @@ Order, left to right:
 
 | Item | Notes |
 | --- | --- |
-| Title block | `h1` task title, weight 600, `min-width` 70, ellipsis; second line weight 400 ([repo line](#repo-line)). Main tree: project name, then `main tree · <repo>` |
+| Title block | `h1` task title, 13 / 600, `min-width` 70, ellipsis, 12 px clear of the buttons; 2 px under it the second line, 11 / 14 ([repo line](#repo-line)). Main tree: project name, then `main tree · <repo>` |
 | Commands | project commands capsule (`ui/SegmentGroup`), [Search, menus and commands](search-menus-and-commands.md) |
-| `Agents in work` | `activity` glyph and count (`fg`, 500). Someone waiting: a 6 px yellow dot at the glyph's top-right, the button stays neutral; open: `accent-soft` / `accent`. Popup: [Tasks](tasks.md) |
-| rule · `Search Everywhere` (`⇧⌘K`) · rule | 1 px rules; the first only when Commands or Agents show |
+| `Agents in work` | 4 px further from the capsule. `activity` glyph and count, a 28 px pill in `--fg`, 13 / 500. Someone waiting: a 6 px `--amber` dot at the glyph's top-right, ringed 1.5 px in `--strip-bg`; the button stays neutral; open: `accent-soft` / `accent`. Popup: [Tasks](tasks.md) |
+| rule · `Search Everywhere` (`⇧⌘K`) · rule | 1 × 16 `--line` rules, 3 px off their neighbours; the first only when Commands or Agents show. Search is a 28 px circle in `--fg2` |
 | `…` | only when a button left the toolbar ([narrow toolbar](#narrow-toolbar)) |
 | Tools | `Task tools` menu, `⇧⌘I`, [Task window workspace](task-window-workspace.md) |
-| `Layout` | three switches and `▾` |
+| `Layout` | three switches and `▾`, 4 px further from Tools |
 
+- **Look** (canvas v4): 48 high on `--strip-bg`, a half-pixel `--hair` under it (`inset 0 -0.5px`) on the line of the sidebar strip's; 18 px before the title, 10 px after the last control, 4 px between controls. The header is a pill row, `data-pill` (tokens.css): its controls take half their height as the radius, so a button is a 28 px pill (radius 14) and a ghost icon button a circle; a ghost button with a caption (Agents, Tools) is `--fg` with 8 px sides and a `--fg3` chevron, a glyph alone `--fg2`. Hover is the shared ghost hover, pressed adds the press layer and scales to .97, open is `--accent-soft` / `--accent`.
+- **Capsule** (`Controls` `.capsule`; Commands' `ui/SegmentGroup` and Layout's `Switches` are its two uses): the row's height + 2 (30 at M), a pill on `--cap` with `--cap-shadow` and 2 px sides; its parts are pills of the row's height − 2 (26), at least 30 wide, hover `--segment-hover`, pressed `--segment-press` and .96, open `--segment-press`, keyboard focus `--ring-soft`. The capsule is the row's one deliberate step over M: a raised frame round M parts.
 - The toolbar carries no change counts: the task's `+N −M` lives on the sidebar card and in the composer environment; turn changes live in the turn footer and turn rail; "unreviewed" is the eye on the sidebar card.
 - Captions of toolbar controls (command name, counts, segment labels) are weight 500 in every state, so a selected item never changes width. Menus and popovers opened from the toolbar keep their own weights.
 - All controls in the toolbar row share the row size (`data-size`, M 28), see [Appearance](appearance.md).
@@ -63,9 +65,11 @@ Order, left to right:
 <a id="repo-line"></a>
 ### Repo line (second line of the title)
 
-`TaskRepoLine`: one repo chip, `+N ▾` when the task has more than one repo, `· <task state>`, then the task links chip (which shrinks before the repo chip).
+`TaskRepoLine`: one repo chip, `+N ▾` when the task has more than one repo, `· <task state>`, then the task links chip (which shrinks before the repo chip). 18 px high, 5 px gaps, 11 px `--fg2`; the state is `--fg2`, its dot `--fg3`.
 
-- **Repo chip:** project mark (`ui/ProjectMark` monogram in the project color on a 16 % tint, or the project image), main repo name (project root, else the task's first repo), branch (`ui/BranchName`, middle-truncated), `↑N` / `↓N`, lock of a repo held by another task, the task's open PR with its checks state. Hover covers the whole chip.
+- **Chips** (`ui/HeaderChip`): an 18 px pill (radius 9) drawn inside a 24 px target, `--hover` under the pointer over the whole chip, keyboard focus `--ring-soft`; a chip that gives way clips inside its pill. A counter `+N` is 10.5 / 600 on `--tint` (`--tint2` on hover); a counter whose menu stays open (`+N ▾`'s repos, the links' pinned menu) is `--accent-soft` / `--accent`.
+- **Repo chip:** 2 px out to the left of the title, sides 2 / 6. Project mark (`ui/ProjectMark` monogram in the project color on a 16 % tint, or the project image), main repo name (project root, else the task's first repo) 500 `--fg`, branch (`ui/BranchName`, middle-truncated) `--fg2` after a `--fg3` glyph, `↑N` / `↓N` in mono 10.5, lock of a repo held by another task, the task's open PR with its checks state. Hover covers the whole chip.
+- **Links chip:** 3 px out to the left, sides 5 / 7, the task's name 500 `--fg`.
 - **Click:** where the branch is the main tree's branch (main tree, task without isolation) it opens the branch picker ([Git](git.md)); in a worktree task it opens the repo actions (`Push`, `Checks`, `Open on GitHub`, `Create PR…`, `Open first change`), because the picker would switch the project's working tree, not the worktree.
 - **`+N ▾` popover:** header `k/n` (repos in the task / repos of the project); repos outside the task are grey with `+` (`Add to the task`); an external folder without git shows `—` for the branch; an unavailable folder is a pale row with `Remove from the task…` disabled. A repo's PR counter stands in the popover row and in the panel root; a repo with the task's open PR shows that PR instead.
 - Hit targets are at least 24 px high even where the visual pill is smaller (negative margins keep the row height).
@@ -95,7 +99,7 @@ Order, left to right:
 
 - The title shrinks to its minimum (70, or 180 with labels) before any step. Buttons that are absent (module off, no agents) take no step.
 - The step is the first whose measured width fits (`fitToolbar`); every shown button is measured, a button that left keeps its last measure, unmeasured ones use `defaultToolbarWidths`. Only the step depends on the width, so there is no feedback loop.
-- `…` (`more` glyph) appears only when something is out. Label `More · N`; when Agents are out and an agent needs the person it takes the amber soft tone and the label `More · N · Needs you` (no sign while Agents are in the toolbar).
+- `…` (`more` glyph, a 28 px circle) appears only when something is out. Label `More · N`; when Agents are out and an agent needs the person it carries the Agents button's sign, a 6 px `--amber` dot on the glyph's corner, and the label `More · N · Needs you` (no sign while Agents are in the toolbar).
 - Menu: shared `MenuPopover`, title `More`, 250 px, section `Toolbar`, rows in toolbar order with the same glyphs and shortcuts: `Commands`, `Agents in work` with its count (opens the agents popup from `…`).
 - Keyboard: `Enter` / `Space` opens with focus on the first row; `↑ ↓ Home End` move; `Enter` / `Space` runs and closes; `Esc` or a click outside closes and focus returns to `…`, except rows that open their own surface. Hover covers the whole row.
 
@@ -105,7 +109,7 @@ Order, left to right:
 - One panel, three tabs, exactly one visible; task state `panel: 'files' | 'changes' | 'prs'`, default `changes`. `PR` exists only with the Pull requests module; a stored `prs` with the module off shows Changes and returns with the module.
 - **Tabs:** a `Segments` tablist capsule (row M 28) stretched over the panel width, 8 px from its top and sides, no line under it; each segment has a 12 px glyph and its name, `Changes` has the changed file count as a `--fg3` tail; every segment carries `data-panel-tab`. Keys `← → Home End` as in any `Segments`.
 - **Open / hide:** `Show files` `⇧⌘E`, `Show changes` `⇧⌘D`, `Pull requests` `⇧⌘P` open the panel on that tab; the same key while the panel shows that tab hides it (`panelShortcut`). `Panel ⌘3` in `Layout` toggles it. `Esc` inside the panel hides it unless a nested control (search, popup, field) consumed it; focus then goes to the Panel switch.
-- Background is the window color `--content`; the panel has a 1 px `--sep` left border.
+- Background is the window color `--content`; a half-pixel `--line` is drawn over its left edge (no layout pixels). Every list of the panel (tree, changed files, commits, turns) runs its rows edge to edge: hover `--hover` over the whole row, the chosen row `--sel` under `--fg`, the keyboard ring `--ring-soft-in` inside the row.
 - **Width:** `changesWidth`, 200–500, default 400; handle `Resize files panel`. On `Changes` the panel never goes narrower than its header on one line (`useHeaderMinimum`, measured while the panel is ≤ 360 px; past it the header scrolls sideways). On a narrow panel (< 300 px) the PR header uses short captions; accessible names stay full.
 - **Refresh:** `Create snapshot and refresh changes` (refresh glyph) stands in the filter rows of Files and Changes and sends the `checkpoint` command; it is not in the toolbar.
 - The Changes tab (Diff / History / Turns modes, base chip, roots, commit strip) is specified in [Diff and review](diff-and-review.md) and [Git](git.md); the PR tab in [Pull requests and CI](pull-requests-and-ci.md).
@@ -123,7 +127,8 @@ The project tree is not a plain folder tree: a project is several git roots (roo
 - A task whose folder is no repo gets a plain root first: the project name and `—` for the branch, no actions.
 - Roots collapse with their chevron, a click or `← / →`; the collapsed state is remembered in the task state, separately for Files and Changes.
 - `Add folder…` is the last row (tasks only, not the main tree).
-- A row that is a scope boundary shows a framed kind badge (`sub` submodule, `⑂` worktree, `⧉` separate repo) and its branch in grey with the branch glyph.
+- A root row (`ui/RepoRoot`) runs across the panel, 7 / 12 / 7 / 10 px, 4 px under the row above: a 16 px `--fg3` chevron (pointing right when folded), the name 13 / 600 and `+N −M` mono 11 at the end; `…` stands after the counts on hover, focus or while open and takes no room at rest. The second line, 16 px and 22 px in, is the branch 11 `--fg3` and its marks at the end. A repo outside the task has its name 500 `--fg2` and `+`.
+- A row that is a scope boundary shows its kind (`sub` submodule, `⑂` worktree, `⧉` separate repo) and its branch with the branch glyph as 16 px `--tint` tags, mono 10 `--fg2`, radius 5, the branch at most 150 px.
 
 <a id="files-visibility"></a>
 ### Listing and visibility
@@ -131,18 +136,19 @@ The project tree is not a plain folder tree: a project is several git roots (roo
 - Lazy: children are read on expand and cached; expanded folders are re-listed every 3 s; an unchanged listing keeps the old rows. Heavy folders are never scanned until opened.
 - `.gitignore` of the nearest repository is honoured (`check-ignore` once per repository per level), but **known scopes and their ancestors are always visible**, even when the parent repo ignores them.
 - `Show ignored files` / `Hide ignored files` (eye button, `aria-pressed`) and the footer `Ignored files are hidden · Show` (`Ignored files are shown · Hide`) list the rest of ignored entries; `.git` and `.brigadir` are never listed.
-- A folder lists at most 5000 children; past it the tree says `Not all files are shown.`
+- A folder lists at most 5000 children; past it the tree says `Not all files are shown.` on an `--amber-soft` band (radius 9, 12 `--fg`, a warning triangle in `--amber`). `No results` of the filter is a 40 px line, 12.5 `--fg3`.
+- The foot is 36 px under a half-pixel `--hair`, 11.5 `--fg3`, 14 px in, `Show` / `Hide` an S accent ghost button.
 - Git status is read with `GIT_OPTIONAL_LOCKS=0` and never touches the index. Domain row type `FileEntry` (`id`, `name`, `path`, `kind: 'directory' | 'file' | 'unavailable'`, `ignored`, `status`, `scopeName`, `scopeKind`); all tree IPC arguments are typed and checked in main.
-- A task whose worktree was removed shows `Worktree removed` with a note that the files return when the task continues.
+- A task whose worktree was removed shows `Worktree removed` with a note that the files return when the task continues (`ui/PanelEmpty`: a 16 px `--fg3` glyph, the title 13 / 600 `--fg2`, the note 12 / 17 `--fg3`, centred).
 
 <a id="files-look"></a>
 ### Row look
 
-- Row 26 px (`--control-h-s` + 2), text Geist 12.5/400, radius 6, 16 px per level, 8 px inset, 14 px disclosure column with a 10 px chevron, 16 px icon. Hover `--hover` over the whole row; selection `--sel` with `--selfg` text.
-- Indent guides: 1 px `--tree-guide` under every open folder, `--tree-guide-on` for the folder holding the selection, translucent white on the selected row; drawn over the rows, no layout space.
+- Row 26 px (`--control-h-s` + 2) across the panel, text 13 / 400, no radius, 16 px per level, 14 px inset, a 12 px disclosure column with a 10 px `--fg3` chevron, 16 px icon, 12 px from the right edge. Hover `--hover` over the whole row; selection `--sel` under `--fg` (the icon keeps its colours); keyboard focus a 2 px soft accent ring inside the row.
+- Indent guides: a half-pixel `--line` under every open folder, 1 px `--fg3` for the folder holding the selection; drawn over the rows, no layout space.
 - **Icons by name** (`core/file-kinds.ts`, names win over extensions): `ts mts cts` TS badge; `js mjs cjs` JS badge; `tsx jsx` React; `json jsonc json5` `{}`; `md mdx` `M↓`; `Dockerfile*`, `.dockerignore` whale; `.git*`; `.env*`; `*rc`, `.editorconfig`, `.buckconfig`; `yml yaml toml`; images (`png jpg jpeg gif webp svg ico icns`); `sh bash zsh` `>_`; `*.lock`, `pnpm-lock.yaml`, `package-lock.json`, `bun.lockb` lock; everything else grey lines. Folders: outline in `--fg2`, the same open or closed; `node_modules` in `--ft-lib`. Colors are semantic `--ft-*` tokens with light and dark values, independent of the accent; a selected row inverts the badge.
-- **Git status colors the name:** modified and renamed `--accent`, added and untracked `--green`, deleted `--red`, conflict `--amber`; a folder takes the color of changed descendants; ignored names `--tree-ignored`. A changed file also ends with its letter `M A D R U C` (`fileStatusLetters`), the state name in its tooltip; the state is in the row's `aria-description`.
-- The filter row: magnifier inside the field, the Find key hint inside on the right, then refresh and the eye; 8 / 8 / 6 px padding, 2 px between field and buttons.
+- **Git status colors the name:** modified `--amber`, renamed `--accent`, added and untracked `--green`, deleted `--red` and struck through, conflict `--red`; a folder takes the color of changed descendants; ignored names `--tree-ignored`. A changed file also ends with its letter `M A D R U C` (`fileStatusLetters`, `ui/StatusLetter`: mono 10 / 700 in the same colour, a 14 px column), the state name in its tooltip; the state is in the row's `aria-description`.
+- The filter row is the panel's 44 px header (8 px in on the left, 6 on the right, a half-pixel `--hair` under it, controls of size S): magnifier inside the `--tint` field (8 px in), the Find key hint 11 `--fg3` inside on the right, then refresh and the eye 2 px after the field.
 
 <a id="files-interaction"></a>
 ### Interaction
@@ -205,7 +211,7 @@ The project tree is not a plain folder tree: a project is several git roots (roo
 ### Resize handles and column borders
 
 - `ui/ResizeHandle` is the one accessible separator for every column and the bottom group: pointer drag plus arrows, `Home` (minimum) and `End` (maximum). The width is saved when the drag or key change ends (`onCommit`), not on every pointer move; main writes only the bounded numbers to `surface-layout.json`.
-- The handle has **zero width in the layout**. Between columns only the column's own 1 px `--sep` left border shows; every column to the right of a neighbour carries it (in three columns the work area beside the chat too).
+- The handle has **zero width in the layout**. Between columns only the column's own line shows — a half-pixel `--line` drawn over its left edge, taking no layout pixels; every column to the right of a neighbour carries it (in three columns the work area beside the chat too), and the bottom group under the chat carries the same line over its top edge.
 - Its grab zone lies over both neighbours, 4 px each side, cursor `col-resize` / `row-resize`. Over the native browser view only the DOM side catches events.
 - A 2 px `--accent` line shows exactly on the border on hover and keyboard focus only.
 - **Rule for new chrome:** a service element (handle, divider, drop zone, scrollbar) takes no layout pixels and has no background; if it must be visible, it is drawn over the content and only while interacting.

@@ -1,198 +1,297 @@
-/* spec/settings-modules-and-onboarding#settings-window: one size for every tab — switching tabs never moves the window. */
+/* spec/settings-modules-and-onboarding#settings-window: one size for every section — switching sections never moves the window.
+   The section list on the left (188), the page's 52 px header over the page on the right. */
 .dialog {
-	width: min(780px, calc(100vw - 48px));
+	width: min(880px, calc(100vw - 48px));
 	height: min(720px, calc(100vh - 48px));
 	max-height: calc(100vh - 48px);
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-radius: 11px;
+	border: none;
+	border-radius: 14px;
 	color: var(--fg);
 	background: var(--win);
-	box-shadow: 0 18px 44px var(--shadow);
+	box-shadow: var(--pop-shadow);
 	overflow: hidden;
 }
 .dialog[open] {
-	display: flex;
-	flex-direction: column;
+	display: grid;
+	grid-template-columns: 188px minmax(0, 1fr);
+	grid-template-rows: 52px minmax(0, 1fr);
+	grid-template-areas:
+		'nav head'
+		'nav page';
 }
 .dialog::backdrop {
 	background: var(--modal-scrim);
 }
 /* spec/settings-modules-and-onboarding#settings-window, spec/settings-modules-and-onboarding#agents-tab: the shell's own header only — a dialog opened inside Settings (the keymap, a module's
-   popup) or a popover (Helper agent, «+» of Templates) keeps its own header; the shell's sits on --sb, as the sidebar
-   does. */
-.dialog > header {
-	flex: none;
-	border-bottom: 1px solid var(--sep);
-	background: var(--sb);
-}
-.titlebar {
+   popup) or a popover (Helper agent, «+» of Templates) keeps its own header. */
+.head {
+	grid-area: head;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	min-height: 38px;
-	padding: 6px 14px;
-	gap: 12px;
+	gap: 8px;
+	min-width: 0;
+	padding: 0 12px 0 28px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
-.dialog h1 {
-	font-size: var(--text-13);
+.headTitle {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--text-15);
 	font-weight: 600;
+	letter-spacing: -0.24px;
 }
-.tabbar {
+/* spec/settings-modules-and-onboarding#settings-window: the section list — the sidebar's colour, a half-pixel line on its right edge, the title on a 52 px line,
+   30 px rows of radius 8 two apart, «Ask Brigadir» at the foot. */
+.nav {
+	grid-area: nav;
 	display: flex;
-	justify-content: center;
-	padding: 0 10px 7px;
+	flex-direction: column;
+	min-height: 0;
+	padding: 0 10px 14px;
+	background: var(--sb);
+	box-shadow: inset -0.5px 0 0 var(--line);
+}
+.nav h1 {
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: 52px;
+	padding: 0 8px;
+	font-size: var(--text-15);
+	font-weight: 600;
+	letter-spacing: -0.24px;
 }
 .tabs {
 	position: relative;
 	display: flex;
-	gap: 4px;
+	flex-direction: column;
+	gap: 2px;
+	min-height: 0;
+	overflow: auto;
 }
-.tabs button {
+.tabs button,
+.ask {
 	position: relative;
 	z-index: 1;
+	flex: none;
 	display: flex;
-	flex-direction: column;
 	align-items: center;
-	justify-content: center;
-	gap: 2px;
-	width: 76px;
-	height: 43px;
-	padding: 4px 6px;
-	border-radius: 6px;
+	gap: 9px;
+	height: 30px;
+	padding: 0 8px;
+	border-radius: 8px;
 	background-color: transparent;
-	color: var(--fg2);
-	font-size: var(--text-10);
-}
-/* spec/appearance#control-scale: the tab is the whole 76 × 43 target; its hover is the shared layer, only the text darkens. */
-.tabs button:hover {
 	color: var(--fg);
+	font-size: var(--text-13);
+	text-align: left;
+}
+.tabs button > [data-glyph],
+.tabs button > svg,
+.ask > svg {
+	flex: none;
+	width: 18px;
+	color: var(--fg2);
+}
+.tabs button > span,
+.ask > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* spec/settings-modules-and-onboarding#settings-window: hover --hover, pressed --tint2; the chosen section sits on the sliding --sel indicator at 500 with an accent glyph. */
+.tabs button[aria-selected='false']:hover {
+	background-color: var(--hover);
+}
+.tabs button[aria-selected='false']:active {
+	background-color: var(--tint2);
 }
 .tabs button[aria-selected='true'] {
-	color: var(--fg);
+	font-weight: 500;
+}
+.tabs button[aria-selected='true'] > svg {
+	color: var(--accent);
+}
+.tabs button:focus-visible,
+.ask:focus-visible {
+	outline: none;
+	box-shadow: var(--ring-soft);
 }
 .indicator {
 	position: absolute;
-	inset: 0 auto 0 0;
-	width: 76px;
-	border-radius: 6px;
-	background: var(--accent-soft);
+	inset: 0 0 auto 0;
+	height: 30px;
+	border-radius: 8px;
+	background: var(--sel);
 	transition: transform var(--motion-travel) var(--motion-ease);
 	pointer-events: none;
 }
+/* spec/settings-modules-and-onboarding#brigadir-chat-entry: «Ask Brigadir» — a --tint row at the foot of the list, its glyph in the accent. */
+.ask {
+	margin-top: auto;
+	background-color: var(--tint);
+	letter-spacing: -0.08px;
+}
+.ask:hover {
+	background-color: var(--tint2);
+}
+.ask:active {
+	background-color: var(--segment-press);
+}
+.ask > svg {
+	color: var(--accent);
+}
 .page {
-	flex: 1;
+	grid-area: page;
 	min-height: 0;
 	overflow: auto;
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
-	padding: 14px 16px 18px;
+	gap: 22px;
+	padding: 20px 24px 28px;
 	animation: var(--motion-enter);
 }
-/* spec/settings-modules-and-onboarding#settings-window: a form tab is a 588 px column in the middle; Templates and Modules take the whole width. */
-.dialog:not([data-section='templates'], [data-section='modules']) .page > * {
+/* spec/settings-modules-and-onboarding#settings-window: a form section is a 588 px column in the middle of the page; Templates and Modules take the whole width. */
+.dialog:not([data-section='templates'], [data-section='modules']) .page > :not(dialog) {
 	width: 100%;
 	max-width: 588px;
 	margin-inline: auto;
 }
 
-/* spec/appearance#interface-font: one form language on every page — section title, card of rows split by hairlines, a right-aligned label column
-   (12 + 132 + 10 = 154 px to the control), notes under the card. */
+/* spec/appearance#settings-form: one form language on every page — a 13 / 600 section title, a --tint card of radius 10 with half-pixel
+   separators 12 px in, rows of 40 px: the label on the left, the control at the right end, the hint under the label. */
 .section {
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
 	min-width: 0;
 }
 .sectionTitle {
-	padding: 0 12px;
-	font-size: var(--text-11);
+	margin: 0 0 7px 2px;
+	font-size: var(--text-13);
+	line-height: 16px;
 	font-weight: 600;
-	color: var(--fg2);
+	letter-spacing: -0.08px;
+	color: var(--fg);
 }
 .group {
+	display: flex;
+	flex-direction: column;
 	margin: 0;
 	padding: 0;
 	min-width: 0;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
+	border: none;
+	border-radius: 10px;
+	background: var(--tint);
 }
-.group > * + * {
-	border-top: 1px solid var(--sep);
+.group > * {
+	position: relative;
+}
+.group > * + *::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 12px;
+	right: 12px;
+	height: var(--hairline);
+	background: var(--line);
+	pointer-events: none;
 }
 .row {
 	composes: switchRow from './ui/Controls.module.css';
 	/* spec/remote-access-and-mobile#remote-button: the label stands on the control's first line — the switch's, the first step's — not in the middle of a
-	   control of several lines. A grid aligns both on their first baseline; the line itself stays centred in the 40 px. */
+	   control of several lines; the hint runs under the label. */
 	display: grid;
-	grid-template-columns: 132px minmax(0, 1fr);
-	align-items: first baseline;
-	align-content: center;
-	gap: 10px;
+	grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+	grid-template-areas:
+		'label control'
+		'hint control';
+	align-items: start;
+	column-gap: 12px;
+	row-gap: 1px;
 	min-height: 40px;
-	padding: 5px 12px;
+	padding: 8px 12px;
+	font-size: var(--text-13);
+	line-height: 16px;
 }
-/* spec/settings-modules-and-onboarding#row-hover: a row's fill reaches the card's corners (the card is 9 with a 1 px border). */
+/* spec/appearance#settings-form: a row with a line beside its control — the label in a 150 px column, the line and its hint after it. */
+.row[data-text] {
+	grid-template-columns: 150px minmax(0, 1fr) minmax(0, auto);
+	grid-template-areas:
+		'label text control'
+		'. hint control';
+}
+/* spec/settings-modules-and-onboarding#row-hover: a row's fill reaches the card's corners. */
 .group > .row:first-child {
-	border-top-left-radius: 8px;
-	border-top-right-radius: 8px;
+	border-top-left-radius: 10px;
+	border-top-right-radius: 10px;
 }
 .group > .row:last-child {
-	border-bottom-left-radius: 8px;
-	border-bottom-right-radius: 8px;
-}
-.row [role='switch'] {
-	margin: 0 -6px;
+	border-bottom-left-radius: 10px;
+	border-bottom-right-radius: 10px;
 }
 .label {
-	width: 132px;
-	flex: none;
-	text-align: right;
-	font-size: var(--text-12);
-	line-height: 1.35;
+	grid-area: label;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	min-height: 24px;
+}
+.text {
+	grid-area: text;
+	min-width: 0;
+	min-height: 24px;
+	padding: 3.5px 0;
+	line-height: 17px;
 }
 .control {
-	flex: 1;
+	grid-area: control;
 	min-width: 0;
+	min-height: 24px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	justify-content: center;
+	gap: 4px;
+}
+.hint,
+.option small {
+	grid-area: hint;
+	min-width: 0;
+	font-size: var(--text-11-5);
+	line-height: 15px;
+	color: var(--fg3);
+}
+.hint {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: 4px;
+	gap: 2px;
 }
-.control > small,
-.option small {
-	font-size: var(--text-10);
-	line-height: 1.45;
-	color: var(--fg2);
-}
-.control > small[data-warning='true'] {
+.hint[data-warning='true'] {
 	color: var(--amber);
 }
-.control[data-inactive='true'] > div:first-child {
+.control[data-inactive='true'] > :first-child {
 	opacity: 0.45;
 }
-.control > div:first-child:has(> button[aria-haspopup]) {
-	width: 200px;
-}
-.control[data-wide='true'] > div:first-child:has(> button[aria-haspopup]) {
-	width: 240px;
-}
-.control > div:first-child > button[aria-haspopup] {
-	width: 100%;
-	justify-content: space-between;
+/* spec/appearance#settings-form: a popup is as wide as its value, at most 280; its menu is never narrower than 200 (240 on a wide row). */
+.control > div:has(> button[aria-haspopup]) {
+	min-width: 0;
+	max-width: 280px;
 }
 .inline {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	font-size: var(--text-12);
+	gap: 6px;
+	font-size: var(--text-13);
 }
-/* spec/agents-and-providers#cli-updates: the CLI updates row keeps the provider rows' 10 px between switch, label and button. */
+/* spec/agents-and-providers#cli-updates: the CLI updates row keeps its button and switch 6 px apart, as every control pair. */
 .inline.wideGap {
-	gap: 10px;
+	gap: 6px;
 }
 /* spec/architecture-and-platform#keep-awake: «Mac sleep» — while agents work, a line in --fg over the explanation; it comes in with the shared entrance. */
 .hintLines {
@@ -203,63 +302,69 @@
 	color: var(--fg);
 	animation: var(--motion-enter);
 }
+/* spec/appearance#settings-form: a radio option is a row of the card — the 16 px radio, an optional 18 px glyph, the title 13 / 18 (500 when chosen)
+   and its description 11.5 --fg3 under it. */
 .option {
 	display: flex;
 	align-items: flex-start;
-	gap: 9px;
-	padding: 8px 12px 8px 154px;
+	gap: 10px;
+	padding: 10px 12px;
 	cursor: pointer;
+	transition: background-color var(--motion-fast) ease;
 }
-.option > input,
+.option > input {
+	flex: none;
+	margin-top: 1px;
+}
 .option > svg {
 	flex: none;
+	width: 18px;
+	height: 18px;
+	color: var(--fg2);
 }
 .option > span {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: 1px;
+	min-width: 0;
 }
 .option strong {
-	font-size: var(--text-12);
+	font-size: var(--text-13);
+	line-height: 18px;
 	font-weight: 400;
 }
 .option:has(:checked) strong {
-	font-weight: 600;
+	font-weight: 500;
 }
-.option svg {
-	color: var(--fg2);
-}
-.option:has(:checked) svg {
-	color: var(--fg);
+.option:has(:checked) > svg {
+	color: var(--accent);
 }
 /* spec/settings-modules-and-onboarding#row-hover: one form language — a radio option hovers and presses as a switch row does. */
-.option {
-	transition: background-color var(--motion-fast) ease;
-}
 .option:hover,
 .option:has(:focus-visible) {
-	background: var(--tint);
+	background: var(--hover);
 }
 .option:active {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .option:first-child {
-	border-radius: 8px 8px 0 0;
+	border-radius: 10px 10px 0 0;
 }
 .option:last-child {
-	border-radius: 0 0 8px 8px;
+	border-radius: 0 0 10px 10px;
 }
 .option:only-child {
-	border-radius: 8px;
+	border-radius: 10px;
 }
+/* spec/appearance#settings-form: a line under the card — 12 / 16 --fg3, 8 px under it, a glyph 6 px before the text. */
 .footnote {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 0 12px;
-	font-size: var(--text-11);
-	line-height: 1.5;
-	color: var(--fg2);
+	gap: 6px;
+	margin: 8px 2px 0;
+	font-size: var(--text-12);
+	line-height: 16px;
+	color: var(--fg3);
 }
 .footnote[data-warning='true'] {
 	color: var(--amber);
@@ -267,8 +372,19 @@
 .footnote > span {
 	flex: 1;
 }
-.footnote > button {
+.footnote > button,
+.footnote > svg {
 	flex: none;
+}
+/* spec/notifications-slack-notes-and-schedules#macos-permission: «Open System Settings» under the last card, at its right end. */
+.footnote[data-action] {
+	justify-content: flex-end;
+	margin-top: -10px;
+}
+/* spec/settings-modules-and-onboarding#settings-window: the keymap's name before «Customize…» — 12.5 --fg2. */
+[data-keymap-summary] > span {
+	font-size: var(--text-12-5);
+	color: var(--fg2);
 }
 /* spec/notifications-slack-notes-and-schedules#macos-permission: macOS permission — a state in its row, or a warning in place of the row when macOS refuses. */
 .permissionState {
@@ -276,9 +392,10 @@
 	align-items: center;
 	gap: 6px;
 	font-size: var(--text-12);
-	color: var(--fg);
+	color: var(--fg2);
+	white-space: nowrap;
 }
-.permissionState > [data-glyph] {
+.permissionState[data-notification-permission='granted'] {
 	color: var(--green);
 }
 .permissionWarning {
@@ -286,7 +403,7 @@
 	align-items: flex-start;
 	gap: 10px;
 	padding: 10px 12px;
-	border-radius: 8px 8px 0 0;
+	border-radius: 10px 10px 0 0;
 	background: var(--amber-soft);
 	font-size: var(--text-12);
 	color: var(--fg);
@@ -304,17 +421,18 @@
 	align-items: flex-start;
 	gap: 6px;
 }
+/* spec/settings-modules-and-onboarding#settings-text: the restart line is a row of the language card — the sentence on the left, Restart at the right end. */
 .restart {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 7px 12px 7px 154px;
+	gap: 12px;
+	min-height: 40px;
+	padding: 8px 12px;
 	animation: var(--motion-enter);
 }
 .restart span {
 	flex: 1;
-	font-size: var(--text-12);
-	color: var(--fg2);
+	font-size: var(--text-13);
 }
 .restart button {
 	flex: none;
@@ -337,28 +455,31 @@
 .note span {
 	flex: 1;
 }
-.dialog .error,
-.loadError p {
+.dialog .error {
 	font-size: var(--text-12);
+	line-height: 16px;
 	color: var(--red);
 }
+/* spec/settings-modules-and-onboarding#settings-window: the settings could not be read — one line in the middle of the page, Retry after it. */
 .loadError {
+	flex: 1;
 	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
+	align-items: center;
+	justify-content: center;
 	gap: 8px;
+	font-size: var(--text-13);
+	color: var(--fg2);
+}
+.loadError > svg {
+	color: var(--amber);
 }
 .group [role='listbox'] {
 	max-height: 220px;
 	overflow: auto;
 }
 @media (max-width: 560px) {
-	.label {
-		width: 110px;
-	}
-	.option,
-	.restart {
-		padding-left: 12px;
+	.row[data-text] {
+		grid-template-columns: 110px minmax(0, 1fr) minmax(0, auto);
 	}
 }
 
@@ -382,4 +503,10 @@
 }
 .row {
 	transition: background-color var(--motion-travel) var(--motion-ease);
+}
+/* spec/appearance#settings-form: a unit after a stepper — 12 --fg2. */
+.unit {
+	font-size: var(--text-12);
+	color: var(--fg2);
+	white-space: nowrap;
 }

@@ -424,9 +424,11 @@ function usePaint(
 			context.clearRect(0, 0, WIDTH, height);
 			for (let i = 0; i < value.states.length; i++) {
 				const width = value.widths[i]!;
+				// A mark off screen is --fg3 at 55 %; the others are full.
+				context.globalAlpha = value.states[i] === 'rest' ? 0.55 : 1;
 				context.fillStyle = colors[value.states[i]!];
 				context.fillRect(
-					WIDTH - 4 - width,
+					WIDTH - 6 - width,
 					value.laneTop + value.tops[i]! + value.sizes[i]! / 2 - 1,
 					width,
 					2

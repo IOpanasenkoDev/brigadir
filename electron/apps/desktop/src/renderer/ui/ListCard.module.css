@@ -1,16 +1,26 @@
 /* spec/settings-modules-and-onboarding#intro-remote, rule 17: the card of rows the intro started with (agents, Git, editor and notification switches, modules,
-   remote access) and Settings ▸ Modules and ▸ Remote share. A row: lead marks, a name with a second line, a control. */
+   remote access) and Settings ▸ Modules and ▸ Remote share — a --tint card, radius 10, rows apart by a half-pixel --line 12 from its sides.
+   A row: lead marks, a name with a second line, a control. */
 .list {
 	align-self: stretch;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
+	border-radius: 10px;
 	overflow: hidden;
-	background: var(--card);
+	background: var(--tint);
 }
 .row {
-	border-top: 1px solid var(--sep);
-	margin-top: -1px;
+	position: relative;
 	transition: opacity var(--motion-enter-time) ease;
+}
+.row + .row::before {
+	content: '';
+	position: absolute;
+	z-index: 1;
+	top: 0;
+	left: 12px;
+	right: 12px;
+	height: var(--hairline);
+	background: var(--line);
+	pointer-events: none;
 }
 .row[data-off='true'] {
 	opacity: 0.5;
@@ -18,9 +28,9 @@
 .line {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 9px 12px;
-	min-height: 38px;
+	gap: 12px;
+	padding: 8px 12px;
+	min-height: 40px;
 }
 .line[data-tall] {
 	min-height: 56px;
@@ -33,11 +43,21 @@
 	transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .line[data-interactive]:hover {
-	background-color: var(--segment-hover);
+	background-color: var(--hover);
 }
+.line[data-interactive]:active {
+	background-color: var(--tint2);
+}
+/* The lead mark: a 32 px raised tile of radius 8 (--segment-on, its shadow) with the 16 px glyph in --fg2. */
 .lead {
-	display: inline-flex;
+	display: grid;
+	place-items: center;
 	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: var(--segment-on);
+	box-shadow: var(--segment-on-shadow);
 	color: var(--fg2);
 }
 .line[data-dim] .lead,
@@ -52,9 +72,14 @@
 	gap: 1px;
 	font-size: var(--text-13);
 }
+.line[data-tall] .title {
+	font-weight: 500;
+	line-height: 18px;
+}
 .name small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	line-height: 15px;
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

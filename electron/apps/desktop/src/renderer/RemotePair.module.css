@@ -1,22 +1,22 @@
-/* spec/remote-access-and-mobile#module-and-settings: the code 4 + 4 at 34 px, the countdown under it, the device's details to confirm. */
+/* spec/remote-access-and-mobile#module-and-settings: the code 4 + 4 at 32 px, a 30 px column per character, the countdown under it, the device's
+   details to confirm. */
 .code {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 6px;
-	padding: 6px 0;
+	gap: 4px;
+	padding: 6px 0 2px;
 }
 .code span {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	padding: 0 2px;
-	font: 600 34px var(--mono-family);
-	letter-spacing: 6px;
+	width: 30px;
+	font: 600 32px var(--mono-family);
 	color: var(--fg);
 }
 .code span[data-gap] {
-	margin-left: 28px;
+	margin-left: 22px;
 }
 .code[data-dead] span {
 	color: var(--fg3);
@@ -26,8 +26,8 @@
 .timer {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	font-size: var(--text-11);
+	gap: 10px;
+	font-size: var(--text-12);
 	font-variant-numeric: tabular-nums;
 	color: var(--fg2);
 }
@@ -36,10 +36,10 @@
 }
 .bar {
 	flex: 1;
-	height: 3px;
+	height: 4px;
 	overflow: hidden;
 	border-radius: 2px;
-	background: var(--tint);
+	background: var(--tint2);
 }
 .bar > i {
 	display: block;
@@ -51,7 +51,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	color: var(--fg2);
 }
 .spin {
@@ -60,14 +60,12 @@
 }
 .kv {
 	display: grid;
-	grid-template-columns: 96px 1fr;
+	grid-template-columns: auto 1fr;
 	align-items: center;
-	gap: 6px 10px;
-	font-size: var(--text-12);
+	gap: 12px 16px;
+	font-size: var(--text-12-5);
 }
 .kv > span:nth-child(odd) {
-	text-align: right;
-	font-size: var(--text-11);
 	color: var(--fg2);
 }
 .kvField {
@@ -83,11 +81,11 @@
 	font-size: var(--text-11);
 }
 .hint {
-	font-size: var(--text-11);
-	line-height: 1.45;
-	color: var(--fg2);
+	font-size: var(--text-12);
+	line-height: 16px;
+	color: var(--fg3);
 }
 .tries {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--amber-text);
 }

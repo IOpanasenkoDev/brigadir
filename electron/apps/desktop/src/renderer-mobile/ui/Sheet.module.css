@@ -6,7 +6,7 @@
 .scrim {
 	position: absolute;
 	inset: 0;
-	background: var(--scrim);
+	background: var(--modal-scrim);
 	animation: sheet-fade var(--motion-enter-time) var(--motion-ease) both;
 }
 .sheet {
@@ -19,9 +19,12 @@
 	flex-direction: column;
 	max-height: calc(100% - var(--safe-top) - 44px);
 	padding-bottom: var(--safe-bottom);
-	border-radius: 16px 16px 0 0;
-	background: var(--sheet);
-	box-shadow: 0 -8px 40px var(--shadow);
+	border-radius: 22px 22px 0 0;
+	/* The popover's glass (--pop), as every menu of the computer. */
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: var(--pop-shadow);
 	outline: none;
 	animation: sheet-rise var(--motion-travel) var(--motion-ease) backwards;
 	transition: transform var(--motion-travel) var(--motion-ease);
@@ -42,6 +45,7 @@
 	margin: 6px auto 0;
 	border-radius: 3px;
 	background: var(--fg3);
+	opacity: 0.6;
 }
 .head {
 	display: flex;
@@ -88,17 +92,28 @@
 	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 14px;
+	gap: 12px;
 	width: 100%;
 	min-height: 56px;
 	padding: 8px 16px;
 	font-size: 16px;
+	letter-spacing: -0.3px;
 }
 .group > .row {
 	min-height: 52px;
 }
-.row + .row {
-	box-shadow: inset 0 0.5px 0 var(--sep);
+/* The line between rows starts under the text: 58 after a row icon, 16 without. */
+.row + .row::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 16px;
+	right: 0;
+	height: var(--hairline);
+	background: var(--line);
+}
+.row:has(> .rowIcon) + .row::before {
+	left: 58px;
 }
 button.row:active:not(:disabled) {
 	background: var(--segment-press);
@@ -117,13 +132,15 @@ button.row:disabled {
 	width: 30px;
 	height: 30px;
 	border-radius: 8px;
-	/* spec/remote-access-and-mobile#remote-button (canvas `.k14-ri`): the tile stands out from the group's `--tint`. */
-	background: var(--win);
+	/* spec/remote-access-and-mobile#remote-button (canvas `.xp14-p-ri`): a raised tile on the group's `--tint`. */
+	background: var(--card);
+	box-shadow: 0 0 0 0.5px var(--hair);
 	color: var(--fg);
 }
 .rowIcon[data-danger] {
 	color: var(--red);
 	background: var(--red-soft);
+	box-shadow: none;
 }
 .two {
 	flex: 1 1 auto;

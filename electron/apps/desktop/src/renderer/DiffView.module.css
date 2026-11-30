@@ -6,47 +6,81 @@
 	flex-direction: column;
 	background: var(--content);
 }
+/* spec/diff-and-review#diff-look: the file header is the editor's — a row S (rule 16), 36 px, 0 8 0 14, 12.5 px, a
+   half-pixel hair under it. The path, 8 px to the mono counts and the tags; the layout and the actions on the right, 2 px apart. */
 .header {
-	padding: 12px 16px;
 	display: flex;
-	gap: 10px;
 	align-items: center;
+	gap: 2px;
+	height: 36px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
+	flex: none;
+	font-size: var(--text-12-5);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
-.header strong {
+.header > :first-child {
+	flex: 0 1 auto;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	font: var(--text-12) var(--mono-family);
+	margin-right: 6px;
 }
-.header small {
-	color: var(--fg2);
+.header > small {
+	flex: none;
+	margin-left: 6px;
+	white-space: nowrap;
 }
-.tools {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: 8px;
-	padding: 0 12px 10px;
-	flex-wrap: wrap;
+.header .counts {
+	flex: none;
+	font: var(--text-11) var(--mono-family);
+	white-space: nowrap;
 }
-.tools label {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+/* Unified / Side by side / Preview: the shared icon segments, pushed right; the wrap toggle 6 px after them. */
+.header > div[data-icon-only='true'] {
+	flex: none;
+	margin-left: auto;
+	margin-right: 6px;
 }
+/* spec/diff-and-review#diff-look: the sides line — 26 px, 14 px in, mono 10.5 --fg3 under a hair; the old side on the left,
+   the new one on the right edge. */
 .sides {
 	display: flex;
+	align-items: center;
 	gap: 16px;
-	padding: 7px 12px;
-	border-block: 1px solid var(--sep);
-	color: var(--fg2);
-	font-size: var(--text-10);
-	background: var(--sb);
+	height: 26px;
+	box-sizing: border-box;
+	padding: 0 14px;
+	flex: none;
+	font: var(--text-10-5) var(--mono-family);
+	color: var(--fg3);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .sides span {
 	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sides span + span {
+	text-align: right;
+}
+/* A notice under the header (no highlighting, the limit, a draft waiting for a selection): a 36 px --tint band, 12.5 / 17,
+   14 px in, its button the row's S. */
+.notice {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 36px;
+	box-sizing: border-box;
+	padding: 6px 8px 6px 14px;
+	flex: none;
+	background: var(--tint);
+	font-size: var(--text-12-5);
+	line-height: 17px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+.notice > button {
+	margin-left: auto;
 }
 .diff[data-wrap='true'] .text {
 	white-space: pre-wrap;
@@ -56,108 +90,84 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+/* Side by side: a half-pixel --line between the halves, drawn over the old side's edge. */
 .pair > :first-child {
-	border-right: 1px solid var(--sep);
+	box-shadow: inset -0.5px 0 0 var(--line);
 }
 .empty {
 	margin: auto;
 	padding: 24px;
 	color: var(--fg2);
 }
-
-.header {
-	flex-wrap: wrap;
+/* spec/diff-and-review#diff-look: a hovered line lights across (--hover, an added line its green at 18 %, a removed one its red at
+   16 %); «?» is a 14 px accent circle 3 px into the first number column. */
+.diff [data-kind] {
+	position: relative;
 }
-
+.diff [data-kind='context']:hover {
+	background-color: var(--hover);
+}
+.diff [data-kind='added']:hover {
+	background-color: color-mix(in srgb, var(--green) 18%, transparent);
+}
+.diff [data-kind='removed']:hover {
+	background-color: color-mix(in srgb, var(--red) 16%, transparent);
+}
 .why {
-	width: 18px;
-	min-width: 18px;
+	position: absolute;
+	left: 3px;
+	top: calc((var(--diff-line, 20px) - 14px) / 2);
+	width: 14px;
+	height: 14px;
+	min-height: 14px;
 	padding: 0;
 	border: 0;
-	background: transparent;
-	color: var(--fg2);
-	font: inherit;
+	border-radius: 50%;
+	background: var(--accent);
+	color: var(--selfg);
+	font: 600 10px/14px var(--ui-family);
+	text-align: center;
 	opacity: 0;
 	user-select: none;
+	z-index: 1;
+}
+.why:hover {
+	background: var(--accent);
+	background-image: linear-gradient(var(--solid-hover), var(--solid-hover));
 }
 [data-kind]:hover > .why,
 [data-kind]:focus-within > .why {
 	opacity: 1;
 }
 .why:focus-visible {
-	outline: 1px solid var(--accent);
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
 }
-
-.header {
-	padding: 5px 10px;
-	gap: 6px;
-	flex-wrap: nowrap;
-	border-bottom: 1px solid var(--sep);
-	min-height: 32px;
-	box-sizing: border-box;
-	flex: none;
+/* The target line (next hunk, a find match, a comment opened from the list) keeps its own tint inside a 1.5 px accent ring. */
+.diff :global([data-focused-row='true']) {
+	outline: 1.5px solid var(--accent);
+	outline-offset: -1.5px;
+	background: none;
 }
-.header small {
-	font-size: var(--text-10);
-	white-space: nowrap;
-}
-.header .counts {
-	font-size: var(--text-10);
-	white-space: nowrap;
-}
-.tools {
-	padding: 4px 10px;
-	gap: 6px;
-	flex: none;
-}
-.sides {
-	padding: 4px 10px;
-	font: var(--text-10) var(--mono-family);
-	flex: none;
-}
-.sides span {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
+/* spec/diff-and-review#why-changed: the popover glass (ui/Popover), 420 wide, padding 0 6 6 under its header. */
 .attribution {
-	position: fixed;
-	inset: auto;
-	margin: 0;
-	padding: 0;
+	composes: popover from './ui/Popover.module.css';
 	z-index: 50;
 	width: min(420px, calc(100vw - 16px));
+	min-width: 0;
 	max-height: min(320px, calc(100vh - 16px));
+	padding: 0 6px 6px;
 	overflow: auto;
-	box-sizing: border-box;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
-	color: var(--fg);
-	box-shadow: 0 18px 50px var(--shadow);
+	display: block;
 }
 
-/* Unified / Side by side in the diff header. */
-.header > div[data-icon-only='true'] {
-	flex: none;
-	gap: 2px;
-	border-radius: 6px;
-	height: 24px;
-}
-.header > div[data-icon-only='true'] button {
-	padding: 2px 7px;
-	height: 20px;
-	min-height: 20px;
-}
-/* spec/editor#line-wrap: line wrap is a framed button in the file header. */
-/* spec/editor#markdown-views: ⌘F in the changes preview — the panels' search field above the rendered document. */
+/* spec/editor#markdown-views: ⌘F in the changes preview — the panels' search field above the rendered document, 6 / 10 px in
+   under a hair. */
 .previewFind {
 	display: flex;
 	align-items: center;
-	padding: 4px 10px;
-	border-bottom: 1px solid var(--sep);
+	padding: 6px 10px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	flex: none;
 }
 /* spec/appearance#evolution-redesign: the host's own file row (the review modal) stands where the header and the sides line were. */

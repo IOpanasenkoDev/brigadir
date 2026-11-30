@@ -90,7 +90,6 @@ export function RenameDialog({
 	return (
 		<ModalDialog
 			divided
-			radius={10}
 			width={420}
 			top="center"
 			title={heading}

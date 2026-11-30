@@ -205,7 +205,7 @@ function WorkerRow({
 				data-sidebar-task={worker.id}
 				data-depth={row.depth}
 				// Nested crews: 14 px a level; a nested foreman's row opens its level, its helmet first.
-				style={{ paddingLeft: 6 + (row.depth + (row.role === 'foreman' ? 1 : 0)) * 14 }}
+				style={{ paddingLeft: 33 + (row.depth + (row.role === 'foreman' ? 1 : 0)) * 14 }}
 				data-status={worker.status}
 				data-dismissed={look.quiet || undefined}
 				data-over-budget={look.overBudget || undefined}
@@ -233,7 +233,7 @@ function WorkerRow({
 						status={stateTone === 'amber' ? 'needs-you' : worker.status}
 						question={activity?.kind === 'question'}
 						label={t(locale, statusLabels[stateTone === 'amber' ? 'needs-you' : worker.status])}
-						size={13}
+						size={12}
 					/>
 				</span>
 				<span className={styles.workerCopy}>

@@ -1688,8 +1688,8 @@ const uk = {
 	'A glyph for the second part': 'Друга частина — гліф',
 	'No second part': 'Без другої частини',
 	Popup: 'Попап',
-	'A tint fill without a border; open and focused — a 2 px accent ring inside.':
-		'Заливка tint без рамки; відкритий і у фокусі — кільце 2 px accent усередині.',
+	'A raised seg-on button; open and focused — a soft accent ring around it.':
+		'Піднята кнопка seg-on; відкритий і у фокусі — мʼяке кільце accent довкола.',
 	'Popup list': 'Попап · список',
 	'The row under the pointer is accent-fill under selfg.':
 		'Рядок під курсором — accent-fill під selfg.',
@@ -1701,8 +1701,8 @@ const uk = {
 	'The buttons take the full height; typed digits are a draft until Return.':
 		'Кнопки на всю висоту; набрані цифри — чернетка до Enter.',
 	Minimum: 'Мінімум',
-	'A tint track with 2 px inside; the chosen one is the card with a shadow. Arrows, Home and End move it.':
-		'Підкладка tint, відступ 2 px; вибраний — card із тінню. Стрілки, Home і End переносять вибір.',
+	'A tint track with 2 px inside; the chosen one is seg-on with its shadow. Arrows, Home and End move it.':
+		'Підкладка tint, відступ 2 px; вибраний — seg-on зі своєю тінню. Стрілки, Home і End переносять вибір.',
 	'With glyphs': 'З гліфами',
 	'Glyphs only': 'Лише гліфи',
 	'In a Settings row the hover covers the whole row.': 'У рядку налаштувань ховер — на весь рядок.',
@@ -1724,7 +1724,7 @@ const uk = {
 	'The reason under an unavailable row; a dangerous one is red.':
 		'Причина під недоступним пунктом; небезпечний — червоний.',
 	'Checks and shortcuts': 'Галочки й шорткати',
-	'A 14 fg2 glyph, a count, an 11 fg2 shortcut.': 'Гліф 14 fg2, лічильник, шорткат 11 fg2.',
+	'A 16 fg2 glyph, a count, a 12 fg3 shortcut.': 'Гліф 16 fg2, лічильник, шорткат 12 fg3.',
 	'Esc in the header': 'Esc у шапці',
 	'No frame; in the header with the name; S 24; title «Close (Esc)».':
 		'Без рамки; у шапці з назвою; S 24; підказка «Close (Esc)».',
@@ -1746,16 +1746,16 @@ const uk = {
 	'Below the anchor': 'Під якорем',
 	'Above the anchor': 'Над якорем',
 	Confirmation: 'Підтвердження',
-	'The popover shell as a modal, 320 wide; focus on Cancel; an M footer. A failed action shows a red line; a running one turns both buttons off.':
-		'Оболонка поповера як модалка, ширина 320; фокус на Cancel; підвал M. Збій — червоний рядок, поки дія йде — обидві кнопки недоступні.',
+	'The popover glass as a modal, 320 wide, radius 14; focus on Cancel; an M footer. A failed action shows a red line; a running one turns both buttons off.':
+		'Скло поповера як модалка, ширина 320, радіус 14; фокус на Cancel; підвал M. Збій — червоний рядок, поки дія йде — обидві кнопки недоступні.',
 	'Open with an error': 'Відкрити зі збоєм',
 	'Open while it runs': 'Відкрити під час дії',
 	Modal: 'Модалка',
-	'Radius 11, a 14 / 600 header with Esc, a 12 / 1.45 body, a tint footer.':
-		'Радіус 11, шапка 14 / 600 з Esc, тіло 12 / 1,45, підвал tint.',
+	'Radius 14, a 48 header 14 / 600 with Esc, a 13 / 18 body, a footer under a hairline; pop-shadow.':
+		'Радіус 14, шапка 48 — 14 / 600 з Esc, тіло 13 / 18, підвал під лінією; pop-shadow.',
 	'Sheet and container card': 'Аркуш і картка-контейнер',
-	'The real ModalDialog (radius 11, a tint footer) and ListCard (radius 9, rows under a hairline).':
-		'Справжні ModalDialog (радіус 11, підвал tint) і ListCard (радіус 9, рядки під лінією).',
+	'The real ModalDialog (radius 14) and ListCard (a tint card, radius 10, rows apart by a line).':
+		'Справжні ModalDialog (радіус 14) і ListCard (картка tint, радіус 10, рядки через лінію).',
 	'Dark / light palette': 'Палітра — темна / світла',
 	Segments: 'Сегменти',
 	Automatic: 'Автоматично',

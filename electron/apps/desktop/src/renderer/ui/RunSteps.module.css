@@ -1,4 +1,5 @@
-/* spec/pull-requests-and-ci#ci: a GitHub Actions run, its jobs and steps. Sizes: job 28, step 24, deploy band 36. */
+/* spec/pull-requests-and-ci#ci: a GitHub Actions run, its jobs and steps, across the PR panel. Sizes: job 28, step 24, deploy
+   band 44. */
 .glyph {
 	display: inline-flex;
 	flex: none;
@@ -17,20 +18,20 @@
 	color: var(--fg2);
 }
 
+/* A run's header: 8 px 10 px 8 px 14 px; the workflow 13 / 600 on a 22 px line, its number 400 --fg3. */
 .head {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
-	padding: 6px;
-	border-radius: 6px;
+	gap: 3px;
+	padding: 8px 10px 8px 14px;
 }
 .headLine {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 18px;
-	font-size: var(--text-12);
-	font-weight: 500;
+	min-height: 22px;
+	font-size: var(--text-13);
+	font-weight: 600;
 	color: var(--fg);
 }
 .headTitle {
@@ -41,57 +42,62 @@
 	white-space: nowrap;
 }
 .number {
-	color: var(--fg2);
+	color: var(--fg3);
 	font-weight: 400;
 }
 .headLine small,
 .rowLine small {
 	flex: none;
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	font-weight: 400;
-	color: var(--fg2);
+	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }
+/* The second line starts under the title: the 12 px glyph and its 9 px gap. */
 .headMeta,
 .rowMeta {
 	display: flex;
 	align-items: center;
 	gap: 5px;
 	min-width: 0;
-	padding-left: 20px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	padding-left: 21px;
+	font-size: var(--text-11);
+	color: var(--fg3);
 	white-space: nowrap;
 	overflow: hidden;
 }
 .headMeta code {
 	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	font-size: var(--text-10-5);
+	color: var(--fg2);
 }
-/* spec/pull-requests-and-ci#ci-segment: the branch chip stops at 150 px; a longer branch gives way in the middle (ui/BranchName). */
+/* spec/pull-requests-and-ci#ci-segment: the branch chip — 16 px, radius 5, mono 10.5 on --accent-soft — stops at 150 px; a longer
+   branch gives way in the middle (ui/BranchName). */
 .branch {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
 	max-width: 150px;
-	height: 15px;
+	height: 16px;
 	padding: 0 5px;
-	border-radius: 4px;
+	border-radius: 5px;
 	background: var(--accent-soft);
 	color: var(--accent-text);
-	font: var(--text-10) var(--mono-family);
+	font: var(--text-10-5) var(--mono-family);
 }
 
+/* The deploy band: 44 px, radius 10, 10 px in from the panel's edges; the title 12.5 / 600, its line 11 --fg2. */
 .deploy {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: 36px;
+	gap: 10px;
+	min-height: 44px;
 	box-sizing: border-box;
-	margin: 2px 0 4px;
-	padding: 6px 6px 6px 8px;
-	border-radius: 7px;
-	font-size: var(--text-12);
+	margin: 8px 10px 4px;
+	padding: 7px 8px 7px 12px;
+	border-radius: 10px;
+	font-size: var(--text-12-5);
+	line-height: 16px;
 	color: var(--fg);
 }
 .deploy[data-ci-deploy='running'] {
@@ -101,53 +107,53 @@
 	background: var(--green-soft);
 }
 .deploy[data-ci-deploy='fail'] {
-	background: var(--red-soft);
+	background: color-mix(in srgb, var(--red) 10%, transparent);
 }
 .deployText {
 	flex: 1;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
 }
 .deployText b {
 	font-weight: 600;
 }
 .deployText small {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
+	line-height: 14px;
 	color: var(--fg2);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
+/* Jobs run across the panel: a 28 px line (6 px in for the chevron, 12 on the right), an open job on --tint, a failed one a red
+   wash. */
 .jobs {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
 }
 .job {
 	display: flex;
 	flex-direction: column;
-	border-radius: 6px;
 }
 .job[data-state='fail']:not([data-open]) {
-	background: var(--red-soft);
+	background: color-mix(in srgb, var(--red) 10%, transparent);
 }
 .job[data-open] {
 	background: var(--tint);
-	margin-bottom: 2px;
 }
 .jobLine {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 7px;
 	width: 100%;
 	min-height: 28px;
 	box-sizing: border-box;
-	padding: 0 6px;
+	padding: 0 12px 0 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0;
 	background: transparent;
 	color: var(--fg);
 	font: inherit;
@@ -155,11 +161,11 @@
 	text-align: left;
 }
 .jobLine:hover:not(:disabled) {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .jobLine:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
+	outline: none;
+	box-shadow: var(--ring-soft-in);
 }
 .jobLine:disabled {
 	cursor: default;
@@ -191,8 +197,8 @@
 .jobLine small,
 .step small {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }
 .env {
@@ -200,37 +206,43 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 3px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	margin-left: auto;
+	font-size: var(--text-11);
+	color: var(--fg3);
+}
+.env + small {
+	margin-left: 8px;
 }
 
 .steps {
 	display: flex;
 	flex-direction: column;
-	padding: 0 0 4px;
+	padding: 2px 0 6px;
 	animation: var(--motion-reveal);
 }
+/* A step: 24 px, 14 px in, its number 10.5 --fg3 in a 12 px column; the running one --amber-soft at 500, a failed one a red wash. */
 .step {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 7px;
 	min-height: 24px;
 	box-sizing: border-box;
-	padding: 0 6px 0 26px;
+	padding: 0 12px 0 14px;
 	font-size: var(--text-12);
 	color: var(--fg);
 }
 .step:hover {
-	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+	background-image: linear-gradient(var(--hover), var(--hover));
 }
 .step[data-state='running'] {
 	background-color: var(--amber-soft);
 }
-.step[data-state='running'] .stepName {
+.step[data-state='running'] .stepName,
+.step[data-state='fail'] .stepName {
 	font-weight: 500;
 }
 .step[data-state='fail'] {
-	background-color: var(--red-soft);
+	background-color: color-mix(in srgb, var(--red) 10%, transparent);
 }
 .step[data-state='queued'] .stepName,
 .step[data-state='skipped'] .stepName {
@@ -238,9 +250,10 @@
 }
 .stepNo {
 	flex: none;
-	width: 14px;
+	width: 12px;
 	text-align: right;
-	font: var(--text-10) var(--mono-family);
+	font-size: var(--text-10-5);
+	font-variant-numeric: tabular-nums;
 	color: var(--fg3);
 }
 .stepName {
@@ -250,59 +263,62 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* GitHub's annotation under the failed step: a --card of radius 8 with --card-shadow, 33 px in; its caption 10.5 --fg3, the text
+   mono 11.5 / 17. */
 .annotation {
-	margin: 0 6px 4px 48px;
-	padding: 6px 8px;
-	border-radius: 6px;
+	margin: 6px 12px 0 33px;
+	padding: 7px 10px 8px;
+	border-radius: 8px;
 	background: var(--card);
-	box-shadow: inset 0 0 0 1px var(--sep);
-	font: var(--text-11)/1.45 var(--mono-family);
+	box-shadow: var(--card-shadow);
+	font: var(--text-11-5) / 17px var(--mono-family);
 	color: var(--fg);
 	overflow-wrap: anywhere;
 	user-select: text;
 }
 .annotation small {
 	display: block;
-	margin-bottom: 2px;
-	font: var(--text-10) var(--ui-family);
-	color: var(--fg2);
+	margin-bottom: 4px;
+	font: var(--text-10-5) / 14px var(--ui-family);
+	color: var(--fg3);
 }
 .actions {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 6px;
-	padding: 2px 6px 6px 48px;
+	padding: 8px 12px 8px 33px;
 }
 
+/* A run in the CI list: across the panel, 7 px 12 px 8 px 14 px; the title 13 on a 17 px line, the second line 11 --fg3 under it. */
 .row {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 	width: 100%;
-	padding: 6px;
+	padding: 7px 12px 8px 14px;
 	box-sizing: border-box;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0;
 	background: transparent;
 	color: var(--fg);
 	font: inherit;
 	text-align: left;
 }
 .row:hover {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .row:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
+	outline: none;
+	box-shadow: var(--ring-soft-in);
 }
 .rowLine {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: 18px;
-	font-size: var(--text-12);
-	font-weight: 500;
+	gap: 9px;
+	min-height: 17px;
+	font-size: var(--text-13);
+	line-height: 17px;
 }
 .rowTitle {
 	flex: 1;
@@ -314,17 +330,17 @@
 .space {
 	flex: 1;
 }
+/* The running job's steps: 3 px bars 3 px apart, 5 px under the second line. */
 .bar {
 	display: flex;
-	gap: 2px;
+	gap: 3px;
 	height: 3px;
-	margin: 3px 0 1px 20px;
+	margin: 3px 0 0 21px;
 }
 .bar i {
 	flex: 1;
 	border-radius: 2px;
-	background: var(--fg3);
-	opacity: 0.45;
+	background: var(--tint2);
 }
 .bar i[data-state='pass'] {
 	background: var(--green);
@@ -358,21 +374,25 @@
 	color: var(--accent);
 }
 
-/* A PR check (CheckRow): 6 px padding, radius 6; failed — red ground with «Log on GitHub»; hover is a layer over the row. */
+/* A PR check (CheckRow): across the panel, 5 px 12 px 5 px 14 px, an 18 px line; failed — a red wash with «Log on GitHub»; hover is a
+   layer over the row. */
 .check {
-	padding: 6px;
-	border-radius: 6px;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 5px 12px 5px 14px;
 }
 .check:hover {
-	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+	background-image: linear-gradient(var(--hover), var(--hover));
 }
 .check[data-state='fail'] {
-	background-color: var(--red-soft);
+	background-color: color-mix(in srgb, var(--red) 8%, transparent);
 }
 .checkLine {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	min-height: 18px;
 }
 .checkName {
 	flex: 1;
@@ -385,12 +405,12 @@
 }
 .checkLine small {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }
 .checkLog {
 	display: flex;
 	gap: 6px;
-	padding: 4px 0 2px 20px;
+	padding: 0 0 2px 20px;
 }

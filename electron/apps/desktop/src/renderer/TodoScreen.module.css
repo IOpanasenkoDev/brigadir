@@ -15,6 +15,14 @@
 	flex: none;
 	color: var(--fg2);
 }
+/* The 1 × 16 rule between the list's «…» and the live agents, as before search. */
+.rule {
+	width: 1px;
+	height: 16px;
+	flex: none;
+	margin: 0 3px;
+	background: var(--line);
+}
 .name {
 	all: unset;
 	min-width: 0;
@@ -47,12 +55,12 @@ button.name:focus-visible {
 	font-weight: 600;
 	-webkit-app-region: no-drag;
 }
-/* The project chip sits after the name in 11 px regular, as the task header's chips do. */
+/* The project chip sits after the name: the project's icon and name, 12 px regular. */
 .chip {
 	display: inline-flex;
 	flex: none;
-	margin-left: 6px;
-	font-size: var(--text-11);
+	margin-left: 2px;
+	font-size: var(--text-12);
 	font-weight: 400;
 }
 .scroll {
@@ -64,17 +72,17 @@ button.name:focus-visible {
 }
 .column {
 	width: min(720px, calc(100% - 48px));
-	padding: 22px 0 40px;
+	padding: 24px 0 40px;
 }
-/* `Add a to-do`: a field on the tint, the plus before it and ↩ after it. */
+/* `Add a to-do`: a 36 px field on the tint, radius 10, the plus before it and ↩ after it. */
 .add {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	height: 38px;
+	gap: 8px;
+	height: 36px;
 	padding: 0 12px;
 	margin: 0 0 10px;
-	border-radius: 9px;
+	border-radius: 10px;
 	background: var(--tint);
 	color: var(--fg3);
 }
@@ -85,7 +93,7 @@ button.name:focus-visible {
 	all: unset;
 	flex: 1;
 	min-width: 0;
-	font-size: var(--text-13);
+	font-size: var(--text-13-5);
 	color: var(--fg);
 }
 .addInput::placeholder {
@@ -104,6 +112,7 @@ button.name:focus-visible {
 .items {
 	display: flex;
 	flex-direction: column;
+	gap: 2px;
 	outline: none;
 }
 /* A to-do: the whole row hovers and is selected (rule 15); the handle and «…» come with the hover. */
@@ -112,8 +121,8 @@ button.name:focus-visible {
 	display: flex;
 	gap: 10px;
 	align-items: flex-start;
-	padding: 8px 12px 8px 30px;
-	border-radius: 8px;
+	padding: 8px 40px 8px 30px;
+	border-radius: 10px;
 	transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .item:hover {
@@ -123,11 +132,13 @@ button.name:focus-visible {
 	background: var(--sel);
 }
 .item[data-editing] {
-	background: transparent;
-	box-shadow: inset 0 0 0 1.5px var(--accent);
+	background: var(--win);
+	box-shadow:
+		inset 0 0 0 1.5px var(--accent),
+		0 0 0 3px var(--accent-soft);
 }
 .item > input {
-	margin-top: 1px;
+	margin-top: 2px;
 }
 /* The drop line of a drag, above or below the row. */
 .item[data-drop]::before {
@@ -147,8 +158,8 @@ button.name:focus-visible {
 }
 .handle {
 	position: absolute;
-	left: 8px;
-	top: 11px;
+	left: 10px;
+	top: 12px;
 	display: none;
 	color: var(--fg3);
 	cursor: grab;
@@ -168,10 +179,11 @@ button.name:focus-visible {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	min-height: 18px;
+	min-height: 20px;
 	max-width: 100%;
-	font-size: var(--text-13);
-	line-height: 18px;
+	font-size: var(--text-13-5);
+	line-height: 20px;
+	letter-spacing: -0.1px;
 	color: var(--fg);
 	cursor: default;
 }
@@ -223,7 +235,7 @@ button.name:focus-visible {
 	overflow: hidden;
 }
 .description {
-	padding-top: 4px;
+	padding-top: 3px;
 	font-size: var(--text-12-5);
 	line-height: 19px;
 	color: var(--fg2);
@@ -238,11 +250,12 @@ button.name:focus-visible {
 }
 .source {
 	display: flex;
-	padding-top: 6px;
+	padding-top: 8px;
 }
 .more {
-	flex: none;
-	margin: -3px -6px -3px auto;
+	position: absolute;
+	top: 6px;
+	right: 8px;
 	opacity: 0;
 	transition: opacity var(--motion-fast) var(--motion-ease);
 }
@@ -255,12 +268,13 @@ button.name:focus-visible {
 	all: unset;
 	display: flex;
 	align-items: center;
+	align-self: flex-start;
 	gap: 6px;
-	height: 32px;
-	padding: 0 12px;
-	margin-top: 6px;
-	border-radius: 8px;
-	font-size: var(--text-12);
+	height: 28px;
+	padding: 0 10px 0 8px;
+	margin-top: 14px;
+	border-radius: 14px;
+	font-size: var(--text-12-5);
 	font-weight: 600;
 	color: var(--fg2);
 	transition: background-color var(--motion-fast) var(--motion-ease);
@@ -282,8 +296,8 @@ button.name:focus-visible {
 }
 .editTitle {
 	all: unset;
-	font-size: var(--text-13);
-	line-height: 18px;
+	font-size: var(--text-13-5);
+	line-height: 20px;
 	font-weight: 500;
 	color: var(--fg);
 }
@@ -293,12 +307,12 @@ button.name:focus-visible {
 	display: block;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	min-height: 19px;
-	padding: 6px 8px;
-	border-radius: 6px;
+	min-height: 18px;
+	padding: 5px 9px;
+	border-radius: 7px;
 	background: var(--tint);
 	font-size: var(--text-12-5);
-	line-height: 19px;
+	line-height: 18px;
 	color: var(--fg2);
 }
 .editDescription::placeholder {

@@ -565,6 +565,7 @@ export function BudgetStrip({
 							<IconButton
 								size="s"
 								label={t(locale, shown ? 'Collapse' : 'Expand')}
+								disclosure
 								aria-expanded={shown}
 								onClick={() => setShown(!shown)}>
 								<Glyph name="chevron-down" size={12} />
@@ -656,6 +657,7 @@ export function BudgetHeldStrip({
 							<IconButton
 								size="s"
 								label={t(locale, shown ? 'Collapse' : 'Expand')}
+								disclosure
 								aria-expanded={shown}
 								onClick={() => setShown(!shown)}>
 								<Glyph name="chevron-down" size={12} />

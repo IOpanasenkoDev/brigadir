@@ -1,22 +1,25 @@
-/* Canvas `.cmpw`, `.qbar`, `.cmp`, `.in`, `.rw`, `.cb`, `.mdl`, `.ctx`, `.send`, `.thumbs`, `.cbr`, `.lim`, `.menu` (core.py). */
+/* The phone's glass island (the computer's composer at the phone's scale, spec/remote-access-and-mobile#phone-chat): the queue as a deck
+   behind it, the field, the row of 44 targets with 36 px circles, the branch line under it. */
 .wrap {
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	padding: 8px 16px 0;
+	padding: 6px 12px 0;
 }
+/* The first queued message: a --tint deck that the island overlaps by 14. */
 .queue {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 52px;
-	margin: 0 10px;
-	padding: 0 4px 0 14px;
-	border: 1px solid var(--sep);
-	border-bottom: 0;
-	border-radius: 14px 14px 0 0;
-	background: var(--card);
-	font-size: 14px;
+	min-height: 52px;
+	box-sizing: border-box;
+	margin: 0 10px -14px;
+	padding: 9px 4px 22px 14px;
+	border-radius: 18px 18px 0 0;
+	background: var(--tint);
+	box-shadow: inset 0 0 0 0.5px var(--line);
+	font-size: 15px;
+	letter-spacing: -0.2px;
 }
 .queueText {
 	flex: 1 1 auto;
@@ -27,6 +30,7 @@
 }
 .queueText small {
 	font-size: 12px;
+	letter-spacing: 0;
 	color: var(--fg2);
 }
 .now {
@@ -45,14 +49,18 @@
 	background: var(--segment-press);
 }
 .island {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	padding: 8px 6px 6px;
-	border: 1px solid var(--sep);
-	border-radius: 22px;
-	background: var(--card);
-	box-shadow: 0 6px 24px var(--shadow);
+	padding: 10px 8px 6px;
+	border-radius: 24px;
+	background: var(--glass-c);
+	-webkit-backdrop-filter: blur(24px) saturate(180%);
+	backdrop-filter: blur(24px) saturate(180%);
+	box-shadow:
+		inset 0 0.5px 0 var(--glass-edge),
+		var(--comp-shadow);
 }
 .thumbs {
 	display: flex;
@@ -66,9 +74,9 @@
 	width: 56px;
 	height: 56px;
 	overflow: hidden;
-	border: 1px solid var(--sep);
-	border-radius: 10px;
+	border-radius: 12px;
 	background: var(--tint);
+	box-shadow: inset 0 0 0 0.5px var(--line);
 }
 .thumb[data-uploading] {
 	display: flex;
@@ -105,9 +113,9 @@
 	color: #fff;
 }
 .field {
-	min-height: 38px;
+	min-height: 30px;
 	max-height: 160px;
-	padding: 6px 10px 4px;
+	padding: 4px 8px 2px;
 	border: 0;
 	outline: none;
 	resize: none;
@@ -115,8 +123,13 @@
 	color: var(--fg);
 	font: inherit;
 	font-size: 16px;
-	line-height: 1.35;
+	line-height: 22px;
+	letter-spacing: -0.3px;
 	field-sizing: content;
+}
+/* The island is the field: no ring of its own while typing. */
+.island .field:focus-visible {
+	outline: none;
 }
 .field::placeholder {
 	color: var(--fg3);
@@ -131,7 +144,10 @@
 	flex: 1 1 auto;
 	min-width: 0;
 }
+/* «+»: a 36 px --tint circle in its 44 target. */
 .circle {
+	position: relative;
+	isolation: isolate;
 	flex: none;
 	display: inline-flex;
 	align-items: center;
@@ -141,7 +157,17 @@
 	border-radius: 22px;
 	color: var(--fg2);
 }
-.circle:active,
+.circle::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 4px;
+	border-radius: 18px;
+	background: var(--tint);
+}
+.circle:active::before {
+	background: var(--segment-press);
+}
 .model:active {
 	background: var(--segment-press);
 }
@@ -156,18 +182,25 @@
 .model {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: 5px;
 	height: 44px;
-	padding: 0 12px;
+	padding: 0 9px;
 	border-radius: 22px;
 	font-size: 13px;
-	color: var(--fg2);
+	color: var(--fg);
 	white-space: nowrap;
 }
 .model > svg {
 	flex: none;
 }
+.model > svg:last-child {
+	margin-left: 3px;
+	color: var(--fg2);
+}
+/* Send and Stop: a 36 px accent circle in its 44 target. */
 .send {
+	position: relative;
+	isolation: isolate;
 	flex: none;
 	display: inline-flex;
 	align-items: center;
@@ -175,30 +208,39 @@
 	width: 44px;
 	height: 44px;
 	border-radius: 22px;
-	background: var(--accent-fill);
 	color: var(--selfg);
 	transition: transform var(--motion-fast) ease;
 }
+.send::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 4px;
+	border-radius: 18px;
+	background: var(--accent-fill);
+}
 .send[data-idle] {
-	opacity: 0.4;
+	opacity: 0.35;
+}
+.send:active:not(:disabled)::before {
+	background-image: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2));
 }
 .send:active:not(:disabled) {
-	background-image: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2));
 	transform: scale(0.94);
 }
+/* Under the island: the branch line, --fg3, a 44 target. */
 .branch {
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	width: calc(100% + 12px);
+	width: 100%;
 	height: 44px;
-	margin: 2px -6px -6px;
-	padding: 0 12px 0 16px;
-	border-top: 0.5px solid var(--sep);
-	border-radius: 0 0 22px 22px;
-	font-size: 13px;
-	color: var(--fg2);
+	padding: 0 10px 0 14px;
+	border-radius: 12px;
+	font-size: 12.5px;
+	color: var(--fg3);
+	white-space: nowrap;
 }
 .branch:active {
 	background: var(--segment-press);
@@ -207,8 +249,8 @@
 	flex: none;
 }
 .branch :global(.mono) {
-	font-size: 12.5px;
-	color: var(--fg);
+	font-size: 12px;
+	color: var(--fg2);
 }
 .base {
 	flex: none;
@@ -221,12 +263,12 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	height: 28px;
+	height: 26px;
 	padding: 0 10px;
-	border-radius: 14px;
+	border-radius: 13px;
 	background: var(--amber-soft);
 	color: var(--amber-text);
-	font-size: 13px;
+	font-size: 12.5px;
 	font-weight: 500;
 	white-space: nowrap;
 }
@@ -234,7 +276,7 @@
 	position: fixed;
 	inset: 0;
 	z-index: 55;
-	background: rgba(0, 0, 0, 0.25);
+	background: var(--modal-scrim);
 }
 .menu {
 	position: absolute;
@@ -243,11 +285,11 @@
 	right: 16px;
 	width: 260px;
 	overflow: hidden;
-	border-radius: 14px;
-	background: var(--sheet);
-	box-shadow:
-		0 12px 48px var(--shadow),
-		0 0 0 0.5px var(--sep);
+	border-radius: 16px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: var(--pop-shadow);
 	animation: menu-in var(--motion-enter-time) var(--motion-ease) backwards;
 }
 .menu[data-menu='attach'] {
@@ -256,6 +298,7 @@
 	width: 240px;
 }
 .item {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 12px;
@@ -263,15 +306,23 @@
 	min-height: 50px;
 	padding: 8px 16px;
 	font-size: 16px;
+	letter-spacing: -0.3px;
 }
-.item + .item {
-	box-shadow: inset 0 0.5px 0 var(--sep);
+.item + .item::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 48px;
+	right: 0;
+	height: var(--hairline);
+	background: var(--line);
 }
 .item:active {
 	background: var(--segment-press);
 }
 .item > svg {
 	flex: none;
+	color: var(--accent);
 }
 .two {
 	flex: 1 1 auto;
@@ -280,7 +331,8 @@
 	gap: 1px;
 }
 .two small {
-	font-size: 12px;
+	font-size: 13px;
+	letter-spacing: 0;
 	color: var(--fg2);
 }
 @keyframes menu-in {

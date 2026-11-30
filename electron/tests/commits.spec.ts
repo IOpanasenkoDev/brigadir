@@ -181,8 +181,7 @@ test('commit strip is one row that opens the dialog, which generates explicitly,
 		await expect(strip).toContainText(sha);
 		await expect(strip.getByRole('button', { name: 'Commit', exact: true })).toHaveCount(0);
 		await expect(snapshot).toBeVisible();
-		await expect(strip.locator('[data-size="s"]')).toHaveCount(1);
-		await expect(strip.locator('[data-size="s"]')).toContainText(sha);
+		await expect(strip.getByRole('status').filter({ hasText: sha })).toHaveCount(1);
 		await strip.screenshot({ path: info.outputPath('commit-row-committed.png') });
 		await page.reload();
 		await page

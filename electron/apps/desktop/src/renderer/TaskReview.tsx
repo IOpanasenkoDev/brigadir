@@ -525,6 +525,7 @@ export function ReviewEventRow({
 					state={e.open + e.introduced ? 'open' : 'passed'}
 					glyph={e.open + e.introduced ? 'agent-question' : 'check-pass'}>
 					{head(e.point)}
+					<span className={service.label} />
 					{e.open + e.introduced ? (
 						<small className={service.warn}>
 							{t(locale, '{count} open').replace(
@@ -954,6 +955,7 @@ export function ReviewStripView({
 							<IconButton
 								size="s"
 								label={t(locale, shown ? 'Collapse' : 'Expand')}
+								disclosure
 								aria-expanded={shown}
 								onClick={() => onToggle(!shown)}>
 								<Glyph name="chevron-down" size={12} />
@@ -1203,7 +1205,16 @@ export function useReviewStripShown(task: TaskKey): boolean {
 // ── Changes and the PR sheet ──────────────────────────────────────────────────
 
 /** spec/reviews#surfaces: `Review…` beside `Commit`, telling the review's state. */
-export function ReviewButton({ task, locale }: { task: AgentTask; locale: Locale }) {
+export function ReviewButton({
+	task,
+	locale,
+	compact = false,
+}: {
+	task: AgentTask;
+	locale: Locale;
+	/** spec/git#commit-strip: a narrow strip folds the button to its glyph (an icon button of the row's height); the label stays its
+	 *  accessible name and tooltip. */ compact?: boolean;
+}) {
 	const view = useTaskReview(task),
 		review = view.review,
 		counts = taskReviewCounts(view, review?.id);
@@ -1219,14 +1230,28 @@ export function ReviewButton({ task, locale }: { task: AgentTask; locale: Locale
 					: (review?.state === 'passed' || review?.state === 'accepted') && !view.changed
 						? [t(locale, 'Reviewed'), 'green', 'check-pass']
 						: [t(locale, 'Review…'), null, 'review'];
+	const onClick = () => (live ? openReviewStrip(task) : openTaskReviewLaunch(task, view)),
+		changed = Boolean(review && view.changed && !live);
+	if (compact)
+		return (
+			<IconButton
+				label={label}
+				className={styles.button}
+				data-tone={tone ?? undefined}
+				{...(changed ? { dot: 'var(--accent)' } : {})}
+				data-review-button={review?.state ?? 'none'}
+				onClick={onClick}>
+				<Glyph name={glyph as 'review'} size={14} />
+			</IconButton>
+		);
 	return (
 		<Button
 			variant="ghost"
 			className={styles.button}
 			data-tone={tone ?? undefined}
-			data-dot={review && view.changed && !live ? true : undefined}
+			data-dot={changed || undefined}
 			data-review-button={review?.state ?? 'none'}
-			onClick={() => (live ? openReviewStrip(task) : openTaskReviewLaunch(task, view))}>
+			onClick={onClick}>
 			<Glyph name={glyph as 'review'} size={12} />
 			<span>{label}</span>
 		</Button>

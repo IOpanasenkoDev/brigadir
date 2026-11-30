@@ -36,14 +36,12 @@ export function ModalDialog({
 	onKeyDown,
 	large = false,
 	divided = false,
-	radius,
 	...data
 }: {
 	/** spec/appearance#evolution-redesign: almost the whole window (24 px off each edge), a 44 px header of M controls over a hairline, no body
 	 *  padding — the review of a PR. */ large?: boolean;
 	/** spec/appearance#dialogs: a hairline under a 12/16 header with a 13/600 name that wraps, a 16 px body
 	 *  that scrolls, a 12/16 footer; the window's side gutter is 32. Rename and the document viewer. */ divided?: boolean;
-	/** The card's corner, when it differs from 11 (Rename: 10). */ radius?: number;
 	title: string;
 	/** A sign before the name: the file's icon in the merge view (spec/appearance#evolution-redesign). */ icon?: ReactNode;
 	/** A dim second part after the name (spec/git#commit-dialog: the commit dialog's file count and +N −M). */ note?: ReactNode;
@@ -95,7 +93,6 @@ export function ModalDialog({
 								'--modal-w': `${width}px`,
 								...(top === 'center' ? {} : { '--modal-top': `${top}px` }),
 							}),
-					...(radius === undefined ? {} : { '--modal-r': `${radius}px` }),
 				} as CSSProperties
 			}
 			onKeyDown={(event) => {

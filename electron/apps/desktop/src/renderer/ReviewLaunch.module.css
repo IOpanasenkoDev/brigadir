@@ -1,26 +1,40 @@
-/* spec/pull-requests-and-ci#review-launch: the field without a box on top (the New task sheet's prompt), the project notes row, then the S rows. */
+/* spec/pull-requests-and-ci#review-launch: the field on a tint plate on top (the New task sheet's prompt), the project notes row, then the M rows. */
 .form {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
 }
+/* The instructions on a --tint plate, radius 10, at least 84 px with its padding. */
+.field {
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: var(--tint);
+}
+.field > div,
+.field :global(.cm-content) {
+	min-height: 64px;
+}
 .hint {
 	display: flex;
 	align-items: center;
-	gap: 5px;
-	margin: -2px 0 0;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	gap: 4px;
+	margin: 0;
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
+/* The project notes: a 34-px --tint row, radius 9, 12.5 — the name 500 in --fg, its size in --fg3. */
 .project {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 2px 4px 2px 10px;
-	border-radius: var(--c-r);
+	min-height: 34px;
+	box-sizing: border-box;
+	margin-top: 2px;
+	padding: 0 6px 0 10px;
+	border-radius: 9px;
 	background: var(--tint);
-	font-size: var(--text-12);
-	color: var(--fg2);
+	font-size: var(--text-12-5);
+	color: var(--fg3);
 }
 .project b {
 	font-weight: 500;
@@ -29,28 +43,29 @@
 .project > button {
 	margin-left: auto;
 }
+/* The rows: 12 / --fg2 labels in a 44-px column, M controls, under a hairline 12 px above. */
 .grid {
 	display: grid;
-	grid-template-columns: 56px minmax(0, 1fr);
-	gap: 8px 12px;
+	grid-template-columns: 44px minmax(0, 1fr);
+	gap: 10px 12px;
 	align-items: center;
 	margin-top: 4px;
 	padding-top: 12px;
-	border-top: 1px solid var(--sep);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .grid > :nth-child(2) {
 	justify-self: start;
 }
 .label {
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .caption {
 	grid-column: 2;
-	margin: -4px 0 0;
-	font-size: var(--text-11);
+	margin: -5px 0 0;
+	font-size: var(--text-11-5);
 	line-height: 15px;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .who {
 	display: flex;

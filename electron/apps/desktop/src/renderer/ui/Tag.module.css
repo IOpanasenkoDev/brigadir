@@ -1,9 +1,17 @@
 /* spec/appearance#one-look-one-component: the state tag of findings (spec/reviews#findings) and design review rows (spec/design-review#card). */
+/* A capsule: 18 px, radius 9, 10.5 / 500. */
 .tag {
 	flex: none;
-	padding: 1px 6px;
-	border-radius: 4px;
-	font-size: var(--text-10);
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	box-sizing: border-box;
+	padding: 0 7px;
+	border-radius: 9px;
+	font-family: var(--ui-family);
+	font-size: var(--text-10-5);
+	font-weight: 500;
+	line-height: 1;
 	white-space: nowrap;
 	background: var(--tint);
 	color: var(--fg2);
@@ -21,7 +29,7 @@
 	color: var(--amber);
 }
 .tag[data-tag='red'] {
-	background: color-mix(in srgb, var(--red) 12%, transparent);
+	background: var(--red-soft);
 	color: var(--red);
 }
 /* Closed without a fix — answered or accepted — reads quieter than the other tags. */

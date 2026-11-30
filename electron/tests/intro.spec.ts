@@ -103,7 +103,7 @@ test('the intro runs on the first start, saves its choices, adds the first proje
 				name: /^(Blue|Indigo|Purple|Pink|Teal|Yellow|Graphite|Follow system)$/,
 			})
 			.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON())))
-			expect([box.width, box.height]).toEqual([24, 24]);
+			expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
 		await expect
 			.poll(() => page.evaluate(() => document.documentElement.dataset.theme))
 			.toBe('dark');

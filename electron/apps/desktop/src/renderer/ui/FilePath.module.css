@@ -1,24 +1,39 @@
+/* spec/editor#editor-chrome: a document header's path — the interface font 12.5, the folder --fg3, the name 600, the unsaved
+   mark --fg2 at 400. A list row (`row`) keeps 12 with the folder --fg2 and the name 500. */
 .path {
 	display: flex;
 	align-items: center;
 	min-width: 0;
 	flex: 1;
-	/* spec/editor#editor-chrome: the interface font 12, the folder --fg2 and the name 500. */
-	font: var(--text-12) var(--ui-family);
+	font: var(--text-12-5) var(--ui-family);
 }
 .directory {
 	direction: rtl;
 	text-align: left;
 	unicode-bidi: plaintext;
-	color: var(--fg2);
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .path strong {
 	color: var(--fg);
-	font: 500 var(--text-12) var(--ui-family);
+	font: 600 var(--text-12-5) var(--ui-family);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
+}
+.dirty {
+	font-weight: 400;
+	color: var(--fg2);
+}
+.path[data-size-path='row'],
+.path[data-size-path='row'] strong {
+	font-size: var(--text-12);
+}
+.path[data-size-path='row'] .directory {
+	color: var(--fg2);
+}
+.path[data-size-path='row'] strong {
+	font-weight: 500;
 }

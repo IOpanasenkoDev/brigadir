@@ -11,16 +11,18 @@ export function RemoteScheme({
 	locale,
 	machine,
 	on,
+	tiles = false,
 }: {
 	locale: Locale;
 	machine: string;
 	on: boolean;
+	/** spec/settings-modules-and-onboarding#intro-remote: the intro's step card — no card behind, each machine on a 40 px tile, a dashed line. */ tiles?: boolean;
 }) {
 	return (
-		<div className={s.pair} data-remote-scheme>
+		<div className={s.pair} data-remote-scheme data-tiles={tiles || undefined}>
 			<div className={s.node} data-here>
 				<span>
-					<Glyph name="machine" size={22} />
+					<Glyph name="machine" size={18} />
 				</span>
 				<strong title={machine}>{machine}</strong>
 				<small>{t(locale, 'This machine')}</small>
@@ -39,7 +41,7 @@ export function RemoteScheme({
 			</div>
 			<div className={s.node}>
 				<span>
-					<Glyph name="laptop" size={22} />
+					<Glyph name="laptop" size={18} />
 				</span>
 				<strong>{t(locale, 'Another computer')}</strong>
 				<small>macOS, Linux</small>

@@ -190,6 +190,7 @@ export function SelectionActions({
 		<div
 			data-selection-actions
 			data-size="s"
+			data-pill
 			className={styles.actions}
 			// spec/appearance#evolution-redesign: pressing a button keeps the text selection it acts on (the native one in a diff, CodeMirror's).
 			onMouseDown={(event) => {
@@ -204,6 +205,7 @@ export function SelectionActions({
 			{onAsk && (
 				<Button
 					appearance={onTask ? 'neutral' : 'primary'}
+					variant={onTask ? 'ghost' : 'solid'}
 					data-ask-agent
 					title={
 						askShortcut
@@ -218,6 +220,7 @@ export function SelectionActions({
 			{onComment && (
 				<Button
 					appearance={onAsk ? 'neutral' : 'primary'}
+					variant={onAsk ? 'ghost' : 'solid'}
 					aria-pressed={commentOpen}
 					disabled={!canComment && !commentOpen}
 					onClick={onComment}>
@@ -226,7 +229,7 @@ export function SelectionActions({
 				</Button>
 			)}
 			{onCompose && (
-				<Button onClick={onCompose}>
+				<Button variant="ghost" onClick={onCompose}>
 					<Glyph name="paperclip" size={14} />
 					{t(locale, 'To composer')}
 				</Button>
@@ -298,7 +301,6 @@ export function CommentDraft({
 			</header>
 			{quote && <CodeQuote text={quote.text} path={quote.path} locale={locale} />}
 			<TextArea
-				embedded
 				autoFocus
 				placeholder={t(locale, 'What is wrong with these lines?')}
 				aria-label={t(locale, 'Comment')}
@@ -307,8 +309,10 @@ export function CommentDraft({
 				onChange={(e) => onText(e.target.value)}
 			/>
 			<footer>
-				<Button onClick={onCancel}>{t(locale, 'Cancel')}</Button>
-				<Button disabled={busy || !text.trim()} onClick={onSave}>
+				<Button variant="ghost" onClick={onCancel}>
+					{t(locale, 'Cancel')}
+				</Button>
+				<Button variant="ghost" disabled={busy || !text.trim()} onClick={onSave}>
 					<Glyph name="comment-list" size={14} />
 					{t(locale, editing ? 'Save' : 'Add a comment')}
 				</Button>
@@ -359,7 +363,9 @@ export function CommentCard({
 	return (
 		<article className={styles.comment} data-size="s" data-review-tag={tag ?? undefined}>
 			<header>
-				<span className={styles.avatar}>●</span>
+				<span className={styles.avatar}>
+					<Glyph name="person" size={12} />
+				</span>
 				<strong>
 					{round ? round.reviewer : (comment.author?.split(' · ')[0] ?? t(locale, 'You'))}
 				</strong>
@@ -388,7 +394,9 @@ export function CommentCard({
 					)}
 				</small>
 				{sent && (
-					<Button onClick={onResolve}>{t(locale, comment.resolved ? 'Reopen' : 'Resolve')}</Button>
+					<Button variant="ghost" onClick={onResolve}>
+						{t(locale, comment.resolved ? 'Reopen' : 'Resolve')}
+					</Button>
 				)}
 				<IconButton label={t(locale, 'Edit comment')} onClick={onEdit}>
 					<Glyph name="edit" size={14} />
@@ -484,7 +492,7 @@ export function ReviewFooter({
 					{t(locale, 'Add note')}
 				</Button>
 			</div>
-			<div className={styles.summary}>
+			<div className={styles.summary} data-pill>
 				<IconButton
 					className={styles.collapse}
 					label={t(locale, compact ? 'Expand review panel' : 'Collapse review panel')}

@@ -15,12 +15,15 @@ export function DiffOptions({
 	timeline,
 	onRange,
 	snapshot,
+	snapshotShort,
 }: {
 	locale: Locale;
 	range: Range;
 	timeline: TimelineEntry[];
 	onRange(value: Range): void;
 	/** The picker's text in place of the funnel; it shrinks with `…`, the whole text stays in the tooltip. */ snapshot?: string;
+	/** A short text shown in place of `snapshot` in a tight row (`#14`); the tooltip keeps the whole one. */ snapshotShort?:
+		string | undefined;
 }) {
 	const [open, setOpen] = useState(false),
 		button = useRef<HTMLButtonElement>(null),
@@ -77,8 +80,9 @@ export function DiffOptions({
 					aria-controls={id}
 					title={snapshot}
 					onClick={() => setOpen(!open)}>
-					<span>{snapshot}</span>
-					<Glyph name="chevron-down" size={8} />
+					<Glyph name="history" size={12} />
+					{(snapshotShort ?? snapshot) && <span>{snapshotShort ?? snapshot}</span>}
+					<Glyph name="chevron-down" size={9} />
 				</Button>
 			)}
 			<Popover

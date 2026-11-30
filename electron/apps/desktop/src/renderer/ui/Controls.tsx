@@ -1,4 +1,4 @@
-import { Glyph } from './Glyph';
+import { Glyph, type GlyphName } from './Glyph';
 import { ClearField } from './ClearField';
 import { usePresence } from './use-presence';
 import { motionTime } from './motion';
@@ -130,7 +130,6 @@ export function IconButton({
 	variant = 'ghost',
 	className = '',
 	dot,
-	dotAt = 'top',
 	lost = false,
 	children,
 	onClick,
@@ -139,8 +138,6 @@ export function IconButton({
 	label: string;
 	/** spec/remote-access-and-mobile#remote-button: the link is being restored — an amber spinner on an amber plate in place of the glyph, no dot, no
 	 *  action. `aria-disabled`, not `disabled`, so the hint still shows on hover. */ lost?: boolean;
-	/** Where the dot sits: over the glyph's top-right (a filter) or its bottom-right (a state: Remote, spec/appearance#evolution-redesign). */
-	dotAt?: 'top' | 'bottom';
 	/** Tooltip in place of the label, e.g. with its shortcut; the accessible name stays the label. */ hint?: string;
 	/** Square h × h; `auto` only where the design has a chevron or a caption next to the glyph. */ shape?:
 		'square' | 'auto';
@@ -158,7 +155,6 @@ export function IconButton({
 			title={hint ?? label}
 			data-shape={shape}
 			data-dot={dot === undefined ? undefined : !lost && dot !== null}
-			data-dot-at={dot === undefined || dotAt === 'top' ? undefined : dotAt}
 			data-lost={lost || undefined}
 			aria-disabled={lost || props['aria-disabled']}
 			aria-busy={lost || props['aria-busy']}
@@ -562,7 +558,7 @@ export function Switches({
 	return (
 		<div
 			ref={rootRef}
-			className={s.switches}
+			className={`${s.capsule} ${s.switches}`}
 			role="group"
 			aria-label={label}
 			data-size={size}
@@ -699,6 +695,7 @@ export function Popup({
 	value,
 	onChange,
 	chip = false,
+	filled = false,
 	ghost = false,
 	fit = false,
 	chevron = !chip,
@@ -728,6 +725,9 @@ export function Popup({
 	value: string;
 	onChange(value: string): void;
 	chip?: boolean;
+	/** spec/chat-turns-plans-and-questions#plan-row: a chip on the tint — 24 px, 12 px text, --tint2 on hover, the accent's soft fill while
+	 *  its list is open (the plan's and the hire's agent chip). spec/tasks#sheet-rail: a field popup on the tint instead of raised —
+	 *  radius 8, --tint2 on hover, an accent ring while open (the new-task sheet's rail). */ filled?: boolean;
 	/** spec/appearance#evolution-redesign: a trigger without its own fill — the strip's colour at rest, `tint` on hover and
 	 *  while its list is open, no ring; the text keeps `fg` and the chevron stays. */ ghost?: boolean;
 	/** spec/pull-requests-and-ci#ci-segment: the trigger is as wide as its text — a filter in a row of filters, not a field. */
@@ -991,6 +991,7 @@ export function Popup({
 			className={s.popupRoot}
 			data-size={size ?? (chip ? 's' : undefined)}
 			data-chip={chip}
+			data-filled={filled || undefined}
 			data-ghost={ghost || undefined}
 			data-fit={fit || undefined}
 			data-marks={marks || undefined}
@@ -1368,12 +1369,15 @@ export function StatusIcon({
 	question = false,
 	signIn = false,
 	size = 16,
+	glyph,
 }: {
 	question?: boolean;
 	signIn?: boolean;
 	status: AgentTask['status'];
 	label: string;
 	size?: number;
+	/** spec/chat#tool-states: a finished tool call draws its ACP kind instead of the check; the status and label stay. */
+	glyph?: GlyphName;
 }) {
 	return (
 		<span
@@ -1386,7 +1390,8 @@ export function StatusIcon({
 			<Glyph
 				size={size}
 				name={
-					signIn && status === 'failed'
+					glyph ??
+					(signIn && status === 'failed'
 						? 'agent-key'
 						: status === 'rate-limited'
 							? 'agent-hourglass'
@@ -1406,7 +1411,7 @@ export function StatusIcon({
 													? 'agent-queued'
 													: status === 'completed'
 														? 'agent-completed'
-														: 'agent-idle'
+														: 'agent-idle')
 				}
 			/>
 		</span>
@@ -1460,6 +1465,11 @@ export function Badge({ children, warning = false }: { children: ReactNode; warn
 		</span>
 	);
 }
-export function Tag({ children }: { children: ReactNode }) {
-	return <span className={s.tag}>{children}</span>;
+/** A mono tag; `m` is the 18 px one of a file header (a mode change, «Generated file», spec/diff-and-review#diff-look). */
+export function Tag({ children, size }: { children: ReactNode; size?: 'm' }) {
+	return (
+		<span className={s.tag} data-tag-size={size}>
+			{children}
+		</span>
+	);
 }

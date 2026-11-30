@@ -1,28 +1,33 @@
-/* spec/git#commit-dialog: the foot of the Diff tab — the SHA line after a commit while changes are left (with
-   Push), then ONE row: the snapshot picker on the left, `+N −M` and the soft «Commit» on the right (or `✓ sha` and «Push»
-   once nothing is left). Rows of size S (rule 16); the controls keep their own look, this file only places them. */
+/* spec/git#commit-dialog: the foot of the Diff tab under a half-pixel --hair — the SHA line after a commit while changes are left
+   (with Push), then ONE 52 px row of size M (rule 16): the snapshot picker on the left, `+N −M` and the solid «Commit» on the right
+   (or `✓ sha` and «Push» once nothing is left). The controls keep their own look, this file only places them. */
 .root {
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	border-top: 1px solid var(--hair);
-	font-size: var(--text-11);
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .row {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	height: 32px;
-	padding: 0 8px 0 6px;
+	height: 52px;
+	padding: 0 12px 0 8px;
 	min-width: 0;
+}
+/* Until the last fitting step the picker keeps its whole text, so an overflowing row is measured (spec/git#commit-strip). */
+.row:not([data-fit='short']) > :first-child {
+	flex-shrink: 0;
 }
 .row > span:empty {
 	flex: 1;
 	min-width: 0;
 }
 .row > .counts {
-	font: var(--text-10-5) var(--mono-family);
+	margin-right: 4px;
+	font: var(--text-11) var(--mono-family);
 	white-space: nowrap;
 }
 /* Busy: the name stays for the width, hidden; the spinner sits over it. */
@@ -48,7 +53,8 @@
 .ok {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: 5px;
+	margin-right: 6px;
 	min-width: 0;
 	overflow: hidden;
 	white-space: nowrap;
@@ -61,15 +67,17 @@
 .ok code,
 .done code {
 	color: var(--fg);
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
+	letter-spacing: 0;
 	user-select: text;
 }
+/* «✓ Committed a41c9e2 · Push» while changes are left: a 30 px line, 12 --fg2, 12 px in. */
 .done {
 	display: flex;
 	align-items: center;
-	gap: 5px;
-	height: 28px;
-	padding: 0 8px 0 12px;
+	gap: 6px;
+	height: 30px;
+	padding: 0 12px;
 	min-width: 0;
 	white-space: nowrap;
 	animation: var(--motion-reveal);
@@ -80,10 +88,9 @@
 	text-overflow: ellipsis;
 }
 .error {
-	margin: 0;
-	padding: 0 12px 6px;
+	margin: -4px 0 0;
+	padding: 0 12px 6px 31px;
 	color: var(--red);
-	font-size: var(--text-10-5);
-	line-height: 1.45;
+	font: var(--text-11) / 15px var(--mono-family);
 	overflow-wrap: anywhere;
 }

@@ -32,26 +32,28 @@
 	pointer-events: none;
 }
 .focus:focus-visible {
-	outline: 2px solid var(--accent-soft);
+	outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
 	outline-offset: 0;
 }
 
+/* The turn card is the popover glass (spec/appearance#popover-shell): --pop with its blur, radius 12, --pop-shadow; 10 px left of the rail. */
 .card {
 	position: absolute;
-	right: 34px;
+	right: 38px;
 	width: 300px;
 	max-width: calc(100vw - 80px);
 	box-sizing: border-box;
-	padding: 8px 10px 7px;
+	padding: 9px 12px 8px;
 	translate: 0 -50%;
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
-	background: var(--card);
+	gap: 6px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	border: 0;
-	border-radius: 8px;
-	/* The turn card floats on the shared lift, no frame. */
-	box-shadow: var(--lift);
+	border-radius: 12px;
+	box-shadow: var(--pop-shadow);
 	pointer-events: none;
 	animation: var(--motion-fade);
 	/* It follows the pointed turn by transform; `top` stays 0 (spec/appearance#motion). */
@@ -60,7 +62,7 @@
 }
 .card > p {
 	margin: 0;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	line-height: 17px;
 	color: var(--fg);
 	white-space: pre-wrap;
@@ -74,11 +76,12 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .card time {
 	font-family: var(--mono-family);
+	font-size: var(--text-10-5);
 }
 .counts {
 	font-family: var(--mono-family);
@@ -89,22 +92,23 @@
 .running {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+	gap: 5px;
+	font-weight: 500;
 	color: var(--accent);
 }
 .running svg {
-	width: 12px;
-	height: 12px;
+	width: 11px;
+	height: 11px;
 }
 /* spec/chat-turns-plans-and-questions#rail-scrollbar: the rail is the conversation's scrollbar. The band is the
    viewport on the rail (behind the marks). spec/chat-turns-plans-and-questions#rail-scrollbar: hidden until the pointer is on the rail; then the rail's full
    width and at least 20 px tall, darker on the band itself (grab) and while it drags. */
 .band {
 	position: absolute;
-	right: 0;
-	width: 28px;
+	right: 3px;
+	width: 22px;
 	border-radius: 6px;
-	background: color-mix(in srgb, var(--fg) 7%, transparent);
+	background: var(--tint);
 	pointer-events: none;
 	opacity: 0;
 	transition:
@@ -115,7 +119,7 @@
 	opacity: 1;
 }
 .band[data-state='grab'] {
-	background: color-mix(in srgb, var(--fg) 13%, transparent);
+	background: var(--tint2);
 }
 .hit[data-on-band] {
 	cursor: grab;

@@ -49,15 +49,15 @@
 }
 .meta {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }
 .counter {
 	position: absolute;
 	left: 50%;
 	translate: -50% 0;
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 	font-variant-numeric: tabular-nums;
 }
@@ -71,14 +71,14 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	padding: 0 76px 24px;
+	padding: 0 80px 24px;
 }
 .image {
 	display: block;
 	max-width: 100%;
 	max-height: 100%;
-	border-radius: 4px;
-	box-shadow: var(--shadow-modal);
+	border-radius: 5px;
+	box-shadow: var(--viewer-image-shadow);
 	animation: var(--motion-fade);
 }
 .missing {
@@ -86,14 +86,16 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
+	gap: 7px;
 	width: min(560px, 100%);
 	height: 320px;
+	box-sizing: border-box;
 	padding: 24px;
-	border: 1px dashed var(--sep);
-	border-radius: 8px;
-	background: linear-gradient(var(--tint), var(--tint)), var(--card);
-	color: var(--fg2);
+	border-radius: 10px;
+	outline: 1px dashed var(--line2);
+	outline-offset: -1px;
+	background: var(--tint);
+	color: var(--fg3);
 	text-align: center;
 }
 .missing strong {
@@ -104,27 +106,31 @@
 .missing span {
 	max-width: 360px;
 	font-size: var(--text-12);
-	line-height: 1.45;
+	line-height: 17px;
+	color: var(--fg2);
 }
+/* The arrows: a 40 circle on the card at 88 % with a --line2 hairline and a soft drop, 22 from the edges, centred on the picture's
+   room (the stage less its 24 px foot); the button's own hover and press layers. */
 .arrow {
 	position: absolute;
 	top: 50%;
-	translate: 0 -50%;
+	translate: 0 calc(-50% - 12px);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	width: var(--control-h-xl);
 	height: var(--control-h-xl);
-	border: 1px solid var(--sep);
+	border: 0;
 	border-radius: 50%;
 	background: color-mix(in srgb, var(--card) 88%, transparent);
+	box-shadow: var(--viewer-arrow-shadow);
 	color: var(--fg2);
 }
 .arrow[data-side='previous'] {
-	left: 20px;
+	left: 22px;
 }
 .arrow[data-side='next'] {
-	right: 20px;
+	right: 22px;
 }
 .strip {
 	display: flex;
@@ -136,20 +142,30 @@
 	padding: 0 16px;
 	overflow-x: auto;
 }
-/* The strip repeats the shelf's tile: the current one has a 2 px accent frame, another one hovers with 1 px. */
+/* A tile: 44, radius 9, --tint under a --line2 hairline; the frame is drawn over the picture — 1 px accent on hover, 2 px on the
+   current one. A missing image is a dashed tile; one still loading a static --tint2 placeholder. */
 .tile {
 	position: relative;
 	flex: none;
 	width: 44px;
 	height: 44px;
-	border: 1px solid var(--sep);
-	border-radius: 8px;
+	padding: 0;
+	border: 0;
+	border-radius: 9px;
 	overflow: hidden;
-	background: var(--term);
+	background: var(--tint);
+	box-shadow: inset 0 0 0 0.5px var(--line2);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	color: var(--fg3);
+}
+.tile::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
 }
 .tile img {
 	display: block;
@@ -163,23 +179,24 @@
 .tile img[data-crop='start'] {
 	object-position: left center;
 }
-.tile:hover {
-	border-color: var(--accent);
+.tile:hover::after {
+	box-shadow: inset 0 0 0 1px var(--accent);
 }
-.tile[aria-selected='true'] {
-	border: 2px solid var(--accent);
+.tile[aria-selected='true']::after {
+	box-shadow: inset 0 0 0 2px var(--accent);
 }
 .tile[data-state='missing'] {
-	border-style: dashed;
-	background: var(--tint);
+	box-shadow: none;
+}
+.tile[data-state='missing']:not(:focus-visible) {
+	outline: 1px dashed var(--line2);
+	outline-offset: -1px;
+}
+.tile[data-state='missing'][aria-selected='true'] {
+	outline: none;
 }
 .tile[data-state='loading'] {
-	background: linear-gradient(
-		110deg,
-		var(--tint) 30%,
-		color-mix(in srgb, var(--fg) 9%, transparent) 50%,
-		var(--tint) 70%
-	);
+	background: var(--tint2);
 }
 .viewer:focus {
 	outline: none;

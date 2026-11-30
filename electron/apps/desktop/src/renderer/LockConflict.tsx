@@ -65,7 +65,7 @@ export function LockConflict({ conflict, locale }: { conflict: LaunchConflict; l
 			}}>
 			<div className={styles.body}>
 				<header>
-					<Glyph name="review-warning" size={16} />
+					<Glyph name="review-warning" size={14} />
 					<h2 id="lock-conflict-title">{t(locale, 'Repo is busy')}</h2>
 					<PopupClose
 						locale={locale}
@@ -96,11 +96,12 @@ export function LockConflict({ conflict, locale }: { conflict: LaunchConflict; l
 					{options.map((option) => (
 						<button
 							key={option.choice}
+							data-choice={option.choice}
 							disabled={busy || (option.choice === 'worktree' && !conflict.canIsolate)}
 							onClick={() => {
 								void choose(option.choice);
 							}}>
-							<Glyph name={option.icon} size={16} />
+							<Glyph name={option.icon} size={14} />
 							<span>
 								<strong>{t(locale, option.title)}</strong>
 								<span>{t(locale, option.description)}</span>

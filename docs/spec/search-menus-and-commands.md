@@ -174,12 +174,13 @@ A modal for finding things and running actions, modeled on JetBrains' Search Eve
 
 - The modal is `min(640px, 100vw − 32px)` wide and sits 64 px below the top of the window, not centered. Slow text results then add rows at the bottom while the field stays still.
 - The Text tab widens it to 1000 (list 410 on the left, preview on the right), animated with the `--motion` token.
-- The hairline is a ring outside the content. The shadow is `--shadow`. All colors come from semantic tokens.
-- **Header.** The shared `ui/Input` L field and a borderless `PopupClose` Esc button in place of a close icon. Clicking the button or pressing Escape closes the search and returns focus. The button's accessible name is translated.
+- The modal is the popover glass (`--pop` with blur), radius 14, `--pop-shadow`. All colors come from semantic tokens.
+- **Header.** 52 px: the shared `ui/Input` field 36 high with radius 10 and the query at 15, and a borderless `PopupClose` Esc button in place of a close icon. Clicking the button or pressing Escape closes the search and returns focus. The button's accessible name is translated.
 - **Tab strip** under the field: `All · Agents · Files · Text · PR · Commands · Actions`.
   - Each tab has a match counter, and a tab with zero matches is dimmed. On All every tab shows its count; on other tabs only the selected one does.
   - PR and Commands disappear entirely when their modules are off (`visibleSearchTabs`), and `Tab` skips them.
-  - Selected tab: `--sel`. Hovered tab: `--segment-hover` with `--fg` text. Controls use the S scale.
+  - Tabs are 26 px pills, 12.5, counts 11 `--fg3`; the row has a half-pixel `--hair` under it. Selected tab: `--sel` with `--accent` text at 500. Hovered tab: `--tint` with `--fg` text.
+- Rows are 28 px (42 with two lines) of radius 8 with 16 px glyphs; the row's end is 11.5 `--fg3` (paths mono 11), shortcuts 12 `--fg3`. Group captions are 26 px, 11 / 600 `--fg3`. The footer is 34 px over a half-pixel hair, hints 11 `--fg3`. Text: a 40 px options row (24 px toggles of radius 7, accent on `--sel` when on), matches 26 px of radius 7 (line mono 11 `--fg3`, code mono 12), file heads 26 px, the preview on the window colour with a 34 px head and 19 px lines.
 - **Accessibility.** The input is a combobox with a listbox and `aria-activedescendant`. Arrows keep focus in the field. Matches are highlighted in JSX and never inserted as HTML.
 - **Hover equals selection over the whole row** (both lines), filled with `--sel`. More N, text options and fields have their own hover. More N hovers with 12 % accent.
 - **Keys:**
@@ -291,17 +292,18 @@ A modal for finding things and running actions, modeled on JetBrains' Search Eve
   - `+N` when other commands run in the background, and a chevron.
   - Next to it, ▶ Run, or for a live command ↻ Restart and ■ Stop.
   - With no commands, the button is labeled `Commands`.
+- **Look.** The toolbar capsule (`ui/SegmentGroup`, [Task window](task-window.md#toolbar)): the name part 13 / 500 with 9 px sides and a `--fg3` chevron, square glyph parts in `--fg2`, ▶ in `--green`, a 1 × 14 `--line` rule between parts. `+N` is a 16 px `--tint2` pill, 10.5 / 600 `--fg2`. A running command's dot is 7 px `--green` with a 3 px ring of `--green` at 18 %.
 - **Narrow toolbars** ([Task window](task-window.md)). The button shrinks to `compact` (state glyph, chevron and action; the name moves to the tooltip) below 620 px of toolbar width. It shrinks to `minimal` (state glyph and chevron only) near the toolbar-labels threshold (threshold + 160). There Run and Stop live in the menu and on `⌃⌘R` / `⌃⌘.`. Below that it moves into the toolbar's `…` overflow.
 - Run current command and Stop current command act on the current command of the open task. They do nothing while a dialog is open.
 
 <a id="commands-menu"></a>
 ### Commands menu
 
-- A `ui/Popover` with the header `Commands · <project>` and Esc ([Esc rule](appearance.md)).
-- **Rows.** State glyph, name, repo (or the project name), the line in monospace, a `:N` port chip or `exit N`, and a ▶/■ button. Clicking a row shows its console tab, or runs a command that has not been run yet.
-- Rows take `--tint` on hover and under `:has(:focus-visible)`, never `:focus-within`. A menu opened by a click therefore highlights only the hovered row, and a menu opened from the keyboard highlights the first row with its focus ring.
+- A `ui/Popover`, 420 wide, with the header `Commands` and the note `· <project>`, and Esc ([Esc rule](appearance.md)).
+- **Rows.** 44 high, radius 8, 10 px gaps: the state glyph in a 16 px box at the name's line, the name 13 with the repo (or the project name) in mono 10.5 `--fg3`, the line in mono 11 `--fg2`, a `:N` port chip (a 22 px `--accent-soft` pill, mono 11 / 500 `--accent`) or `exit N` (mono 11 `--red`), and a 26 px ▶/■ button (▶ `--green`, ■ `--fg2`). Clicking a row shows its console tab, or runs a command that has not been run yet.
+- Rows take `--hover` on hover and under `:has(:focus-visible)`, never `:focus-within`. A menu opened by a click therefore highlights only the hovered row, and a menu opened from the keyboard highlights the first row with its focus ring.
 - **Right-click** opens a native menu (`commands:menu`). Its set of items is fixed; items that do not apply are disabled: Run/Stop · Restart · Show in console · Open in browser · Edit… · Duplicate · Delete. Glyphs come from `commandMenuIcons`.
-- **Footer.** `New command…`. When the project has no commands: `No commands`, a `pnpm run dev` example and a primary `Add command…` button.
+- **Footer.** Over a half-pixel `--line`: `New command…` as a menu row with its shortcut 12 `--fg3`. When the project has no commands: `No commands`, a `pnpm run dev` example and a primary `Add command…` button.
 
 <a id="commands-search"></a>
 ### Commands in Search Everywhere
@@ -318,12 +320,12 @@ A modal for finding things and running actions, modeled on JetBrains' Search Eve
 <a id="command-editor"></a>
 ### Command editor
 
-- A modal sheet, 600 px wide, with Esc in the header. Focus goes to `Name` on every open.
+- A modal sheet, 600 px wide, in the shared dialog's look (`--card`, radius 14, a 48 px head with the project 12 `--fg3` after the title 13.5 / 600 and Esc, a 56 px foot, both under half-pixel hairs). Fields are 14 px apart, 14 / 20 px in, captions 12 / 500 `--fg2`. Focus goes to `Name` on every open.
 - **Fields:**
   - `Name`.
-  - `Command`: monospace 12/18, two lines, 56 px tall, with a `Scripts ▾` button on its label row (see [package scripts](#package-scripts)).
-  - `Repo`: `Button` M per project root, with the repo name in monospace 12/500.
-  - `Folder inside the repo` (optional). Under it, `In this task` shows the path where the command will start in this task (`worktree/…` when isolated). Without a task, it shows the path from the project.
+  - `Command`: monospace 12.5 / 18, two lines, 54 px tall, with a `Scripts ▾` button on its label row (see [package scripts](#package-scripts)).
+  - `Repo`: `Button` M per project root, with the repo name in monospace 11.5 / 500.
+  - `Folder inside the repo` (optional). Under it, a 26 px line `In this task` (11.5 `--fg3`, the path mono `--fg2`) shows the path where the command will start in this task (`worktree/…` when isolated). Without a task, it shows the path from the project.
   - A checkbox `Agents can run it without confirmation` (`agentRuns`, off by default).
 - **Buttons:** `Delete` (existing commands only, `appearance="danger"`), `Cancel`, `Save`, `Save and run` (only with a task).
 - A folder that leaves the repo (`..`) disables Save.

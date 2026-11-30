@@ -235,6 +235,8 @@ import { SurfaceBoundary } from './ui/ErrorBoundary';
 import { Button, Chevron, IconButton, Segments } from './ui/Controls';
 import styles from './TaskView.module.css';
 import { ChangeCounts } from './ui/ChangeCounts';
+import { StatusLetter, gitFileStatus } from './ui/StatusLetter';
+import { PanelEmpty } from './ui/PanelEmpty';
 import { chatCeiling, chatMinimum } from './chat-width';
 const TerminalPanel = lazy(() => import('./TerminalPanel'));
 /** spec/task-window-workspace#work-area: Tools («+ ▾») at the end of a group's strip; a new tool opens in this group. */
@@ -265,7 +267,7 @@ function StripTools({
 				aria-haspopup="menu"
 				aria-expanded={open}
 				onClick={() => setOpen((value) => !value)}>
-				{/* «+ ▾»: a 13 px plus in the row's M (the strip's data-size). */}
+				{/* «+ ▾»: a 13 px plus in the row's S (the strip's data-size). */}
 				<span className={tabStripStyles.addGlyph}>
 					<Glyph name="plus" size={13} />
 				</span>
@@ -2888,7 +2890,7 @@ export function TaskView({
 						? `${tabStripStyles.tabs} ${tabStripStyles.run} ${tabStripStyles.fade}`
 						: `${tabStripStyles.tabs} ${tabStripStyles.documents}`
 				}
-				data-size="m"
+				data-size="s"
 				data-group-focused={focused}
 				onDragOver={(event) => stripDragOver(event, group)}
 				onDragLeave={(event) => {
@@ -3109,7 +3111,7 @@ export function TaskView({
 		return pinned ? (
 			<div
 				className={`${tabStripStyles.tabs} ${tabStripStyles.documents} ${tabStripStyles.pinned}`}
-				data-size="m"
+				data-size="s"
 				data-group-focused={focused}
 				role="tablist"
 				aria-label={t(locale, 'Documents')}
@@ -3234,6 +3236,7 @@ export function TaskView({
 				<header
 					ref={toolbar}
 					className={styles.toolbar}
+					data-pill
 					data-labels={toolbarLabels === 'labels' && wideToolbar}
 					aria-label={t(locale, 'View')}>
 					<div className={styles.title}>
@@ -3297,7 +3300,7 @@ export function TaskView({
 						</span>
 					)}
 					<span className={styles.fixed} data-toolbar-fixed>
-						{/* 1 × 20 px rules round Search, between the task's buttons and the window's. */}
+						{/* 1 × 16 px rules round Search, between the task's buttons and the window's. */}
 						{((modules.commands && shownInToolbar('commands')) || shownInToolbar('agents')) && (
 							<span className={styles.rule} aria-hidden="true" />
 						)}
@@ -3580,7 +3583,7 @@ export function TaskView({
 								</div>
 								<SurfaceBoundary surface="panel" locale={locale} resetKey={panel}>
 									{panel === 'changes' && (
-										<header ref={changesHeaderRef} className={styles.diffToolbar}>
+										<header ref={changesHeaderRef} className={styles.diffToolbar} data-size="s">
 											{changesSearch ? (
 												<PanelSearch
 													locale={locale}
@@ -3786,7 +3789,7 @@ export function TaskView({
 																		return { changesFolded: next };
 																	})
 																}
-																rowProps={{ role: 'listitem', className: styles.changesRoot }}
+																rowProps={{ role: 'listitem' }}
 																lock={!contended.some((scope) => scope.path === row.scope.path)}
 																notices={
 																	<>
@@ -3882,15 +3885,20 @@ export function TaskView({
 																	setSelected(`${row.file.scopeId}/${row.file.path}`);
 																	setSurface('diff');
 																}}>
-																{/* spec/task-window#panel: one line — icon, name, its folder; the repo is the root above. */}
-																<FileIcon name={row.file.path.split('/').at(-1) ?? row.file.path} />
-																<span className={styles.fileName}>
-																	{row.file.path.split('/').at(-1)}
-																</span>
-																<span className={styles.fileDir}>
-																	{row.file.path.includes('/')
-																		? row.file.path.slice(0, row.file.path.lastIndexOf('/'))
-																		: ''}
+																{/* spec/task-window#panel: the git letter, then the name over its folder; the repo is the root above. */}
+																<StatusLetter
+																	status={gitFileStatus(row.file.status)}
+																	letter={row.file.status.charAt(0) || 'M'}
+																/>
+																<span className={styles.fileText}>
+																	<span className={styles.fileName}>
+																		{row.file.path.split('/').at(-1)}
+																	</span>
+																	{row.file.path.includes('/') && (
+																		<span className={styles.fileDir}>
+																			{row.file.path.slice(0, row.file.path.lastIndexOf('/'))}
+																		</span>
+																	)}
 																</span>
 																{row.file.binary ? (
 																	<span className={styles.fileBinary}>
@@ -3910,12 +3918,13 @@ export function TaskView({
 													}
 												/>
 												{changes && !changes.files.length && (
-													<p className={styles.hint}>
-														{t(
+													<PanelEmpty
+														glyph="diff"
+														title={t(
 															locale,
 															changes.checkpoint === null ? 'No Git snapshots' : 'No changes'
 														)}
-													</p>
+													/>
 												)}
 											</div>
 											{/* spec/git#commit-dialog: the foot of the Diff tab is one row — the snapshot picker and the commit. */}
@@ -3928,6 +3937,11 @@ export function TaskView({
 														? ` · ${changes.checkpoint}`
 														: ''
 												}`}
+												snapshotShort={
+													changes?.checkpoint !== null && changes?.checkpoint !== undefined
+														? `#${changes.checkpoint}`
+														: ''
+												}
 												range={changeRange}
 												timeline={timeline}
 												onRange={(changeRange) => setTask({ changeRange })}
@@ -3973,7 +3987,7 @@ export function TaskView({
 					/>
 				)}
 				{queuedReview && (
-					<p className={styles.queuedReview} role="status">
+					<p className={styles.queuedReview} role="status" data-size="s">
 						{t(locale, 'Review attached to your next CLI prompt.')}{' '}
 						<Button
 							onClick={() => {
@@ -4006,7 +4020,7 @@ export function TaskView({
 						event.preventDefault();
 						setTask({ reviewOpen: false });
 					}}>
-					<header>
+					<header data-size="s">
 						<Glyph name="comment" size={15} />
 						<h2>{t(locale, 'Review comments')}</h2>
 						<small>
@@ -4052,7 +4066,7 @@ export function TaskView({
 						}}
 					/>
 					{(reviewSummary.count > 0 || Boolean(generalDraft.trim())) && (
-						<div className={styles.reviewActions}>
+						<div className={styles.reviewActions} data-size="s">
 							<span>
 								↑↓ {t(locale, 'Select result')} · {formatAccelerator('Enter')}{' '}
 								{t(locale, 'Open result')}

@@ -44,10 +44,10 @@ Rule: a wrapper that lays content out at a width other than the one it occupies 
 | Item | Value |
 | --- | --- |
 | Column | `--conversation-column-width: 880px`, centred in the chat (relative to the chat column, not the window, including with open panels and three columns). The composer, queue deck and status notices align to it; the scrollbar stays at the chat's edge. In a narrow chat the column takes the available width. |
-| Text inset | Text stands 36 px from the chat's left edge and 40 px from the right; when the turn rail is shown it takes 28 px of the right margin. |
-| Between turns | 34 px (`--turn-gap`, footer → next prompt). |
+| Text inset | Text stands 28 px from the chat's edges, 20 px in a column under 500 px; when the turn rail is shown it takes 28 px of the right margin. |
+| Between turns | 20 px (`--turn-gap`, footer → next prompt). |
 | Prompt → answer | 16 px. |
-| Other rows | 12 px; paragraphs and list items are separate log rows. |
+| Other rows | 12 px under a text block, 8 px under a tool row, group, plan row or subagent; paragraphs and list items are separate log rows. |
 | Answer text | `--text-chat`, 13.5 / 22 at design size (scales with the chat text size setting, see [Appearance](appearance.md)). |
 
 <a id="collapse-rules"></a>
@@ -89,7 +89,7 @@ Live permission and question cards are not log rows: they stand above the compos
 <a id="user-message"></a>
 ### The person's message
 
-- A `--tint` bubble, radius 12, as wide as its text (max column − 32 px), 13.5 / 21, padding 10 × 14.
+- A `--bubble` bubble on the right, radius 18 · 18 · 6 · 18, as wide as its text up to 430 px (and the column − 32 px), 13.5 / 20, padding 9 × 14.
 - Rendered by `userMarkdown` (same renderer as answers, but a single line break is a line break). Mention tokens (`@[att:…]`, `@[task:…]`, `@[agent:…]`, `@[model:…]`) become pills or thumbnails; known `/` commands are marked as in the composer (see [Composer](composer.md)).
 - Attachments show as shelf tiles ([Images in messages](#images)); code-line pills open the editor ([Code pills](#code-pills)).
 - A message the host is still holding is drawn full width with its state and buttons on the right (see [Steering and queue](composer-steering-queue-and-ghost.md)).
@@ -120,15 +120,15 @@ The first chunk carries no duration (`nil`, not 0). A thought between tool calls
 <a id="tool-headline"></a>
 ### Header
 
-One quiet line, 24 px (the S click target): chevron · status glyph · **name** · target · `+N lines` · spacer · `exit N` · duration.
+One quiet line, 26 px: chevron · status glyph · **name** · target · `+N lines` · spacer · `exit N` · duration.
 
 - Domain: `ToolPatch` carries `name` (provider tool name; Claude `_meta.claudeCode.toolName`; CLI hooks send it too) and `exitCode` (from `_meta.terminal_exit.exit_code`, Codex `rawOutput.exit_code`, or an `Exit code N` prefix of a string `rawOutput` for Claude). A non-zero exit overrides the status to `failed`. Codex `rawOutput.formatted_output` becomes `output`.
 - Target = first non-empty line of `title`, without the name prefix and without wrapping backticks (`toolHeadline` in core); the full `title` is the tooltip. A multi-line command shows `+N lines`.
 - Without a name (Codex, old journals) only the target shows, in text colour; with a name the target is secondary. No second vocabulary of tool kinds.
 - Paths inside the target are file links ([File links](#file-links)); a folder in a command target is not linked.
-- Typography: 12 px `--fg3`, name 500 `--fg2`, target mono 11.5, `exit`, errors and time mono 10.5. `exit N` (non-zero only) uses the removed-line colour.
+- Typography: the glyph in a 16 px slot (drawing 14), name 13 / 500 `--fg`, target mono 12 `--fg2`, `exit N` 11 / 500 in `--red` (non-zero only), time 11 tabular `--fg3`. `+N lines` is a 20 px `--tint` capsule, 11 / 600 `--fg2`.
 - The chevron sits in the margin left of the row and shows only on hover, focus, or while the row is open. The same `Chevron` is used by group, thought and subagent headers.
-- Hover: `--tint` over the whole row (chevron to time), words one step brighter; press `--segment-press`; keyboard focus — 2 px `--accent` ring. A link in the target underlines over the row hover. Expanded calls inside a group stand on a `--hair` line; bodies (terminal, input, result) are `--code` plates with a hairline, radius 8.
+- Hover: `--hover` over the whole row (chevron to time, radius 7, the row reaches 8 px past the text on each side); press `--tint2`; keyboard focus — 2 px `--accent` ring. A link in the target underlines over the row hover. Expanded calls inside a group stand on a `--hair` line; bodies (terminal, input, result) are `--tint` plates, radius 10, 24 px in under the row.
 
 <a id="tool-states"></a>
 ### States
@@ -136,7 +136,7 @@ One quiet line, 24 px (the S click target): chevron · status glyph · **name** 
 | Status | Glyph / label | Counted as group error |
 | --- | --- | --- |
 | running | working glyph, `Working`; live elapsed | no |
-| completed | green check, `Done` | no |
+| completed | the glyph of its ACP `kind` in `--fg3` (`read` file, `edit` pencil, `execute` console, `search` magnifier, `delete` trash, `fetch` globe, `think` question), a kind without one — green check; label `Done` | no |
 | failed | red, `Error` | yes |
 | interrupted (turn ended without a result, host stop) | grey, `Interrupted` | no |
 
@@ -147,7 +147,7 @@ Steering that cuts off a call still being generated: if `session/prompt` of a tu
 <a id="execute-output"></a>
 ### Command output (`category: execute`)
 
-- Body = output only: a read-only xterm (no PTY, input or kill), mono 11 / 17 `--fg2`, family from the terminal setting, padding 7 / 10, up to 10 visible lines with scroll, no empty line after a trailing newline. A multi-line command is shown above the output; JSON `rawInput` is never shown for commands.
+- Body = output only: a read-only xterm (no PTY, input or kill), mono 11 / 17 `--fg2`, family from the terminal setting, padding 7 / 12 on a `--term` plate of radius 10 with no frame, up to 10 visible lines with scroll, no empty line after a trailing newline. A multi-line command is shown above the output; JSON `rawInput` is never shown for commands.
 - Output is the tail, at most 128 KiB (`toolOutputLimit`), with `Only the last 128 KiB are shown.` when cut. Why: the agent reads output into its context; megabytes of log would burn the window.
 - A string `rawOutput` wins over the duplicate ```` ```console ```` fence in `content`; a non-string `rawOutput` (e.g. `tool_reference` arrays) is never stringified. An unknown terminal reference shows `Tool output is unavailable.`; no ACP terminal capability is announced.
 - No kill button and no progress: in ACP a whole turn is cancelled, and output arrives in one piece at the end.
@@ -175,7 +175,7 @@ Any run of two or more consecutive tool calls folds into one group (`toolRuns` i
 
 A group is closed by anything else: an agent message (agent text between calls always stays visible in the log), a user message, a permission or question card, a plan, crew events, a subagent block, the turn footer.
 
-Header (24 px, full column width): chevron · group glyph (working glyph while a call runs) · count `21 tool calls` · `·` · mix by provider tool name, most frequent first, up to four then `+N` (`14 Bash · 5 Read · 2 Grep`) · file chips · `1 error` in red · spacer · time.
+Header (26 px, full column width, the tool row's look): chevron · group glyph (working glyph while a call runs) · count `21 tool calls` · mix in 12 `--fg3` by provider tool name, most frequent first, up to four then `+N` (`14 Bash · 5 Read · 2 Grep`) · file chips · `1 error` in red · spacer · time.
 
 | Part | Rule |
 | --- | --- |
@@ -187,8 +187,8 @@ Header (24 px, full column width): chevron · group glyph (working glyph while a
 
 Behavior:
 - Collapsed by default, also while the turn runs. Under the collapsed header, failed and running calls are pinned in log order as one-line collapsed rows with their own chevron and their own disclosure (target `pin/<id>`).
-- Expanded: all calls in order under a guide line from the chevron; pinned copies disappear. Calls inside keep their own defaults (failed and Edit expanded). Rows under the header are 4 px apart.
-- Hover covers the whole header row; press `--segment-press`; keyboard focus `--accent` ring. File chips have their own hover above it.
+- Expanded: all calls in order on a `--hair` guide 16 px in, their glyphs 24 px in; pinned copies disappear. Calls inside keep their own defaults (failed and Edit expanded). Rows under the header stand right under each other.
+- Hover covers the whole header row; press `--tint2`; keyboard focus `--accent` ring. File chips (20 px `--tint` capsules, mono 11) have their own hover above it.
 - Narrow column: the mix yields first (ellipsis, then hidden), then chips shorten; count, errors and time stay.
 - Navigation to a call inside a collapsed group expands the group and focuses the call (not its pinned copy). `Expand conversation` / `Collapse conversation` open and close groups together with the rows in them.
 
@@ -230,8 +230,8 @@ Behavior:
 ### Subagent block
 
 - A stable container at the place of `subagent.started`, accumulating its own rows regardless of arrival order; three parallel subagents read as three one-line blocks (4 px apart). It closes a tool group; calls before and after are separate groups.
-- Header (24 px): chevron · state glyph (same as tool rows) · `Subagent` · type mono `--fg2` (when the adapter gave it) · `·` · name · spacer · `N tool calls` · errors · `·` · time. Time is `totalDurationMs`, otherwise start to end or now. Narrow column: type yields first, then name.
-- Under the collapsed header, one line on the guide: while working, its live call (own chevron, target `pin/<id>`); when answered, the answer's first line (11 px `--fg2`), click expands the block. Failure — `error` in red in the header (the adapter sends no reason). Interrupted (the host or session ended without a state update, or `cancelled`) — grey glyph and `interrupted`.
+- Header (26 px, the tool row's look): chevron · state glyph (same as tool rows) · `Subagent` · type mono `--fg3` (when the adapter gave it) · `·` · name · spacer · `N tool calls` · errors · `·` · time. Time is `totalDurationMs`, otherwise start to end or now. Narrow column: type yields first, then name.
+- Under the collapsed header, one line on the guide: while working, its live call (own chevron, target `pin/<id>`); when answered, the answer's first line (a 26 px row, 12.5 `--fg2`), click expands the block. Failure — `error` in red in the header (the adapter sends no reason). Interrupted (the host or session ended without a state update, or `cancelled`) — grey glyph and `interrupted`.
 - Expanded: `Prompt` (up to 3 lines, `Show in full` / `Show less`); the subagent's own rows through the same render (its calls fold into groups, nested subagents are blocks); `Answer` as Markdown up to 8 lines with `Show in full`; `model · N tokens` only when the adapter reported them (`formatTokenCount`, e.g. `34.6k tokens`). Without an answer yet: `Answer after the subagent finishes`.
 - The answer is the subagent's last message after its last call. A final completed call whose whole input is one `message` string (handback-style builds) is recognized by shape and becomes the answer, not a call.
 - Turn status row when only subagents work: `Working · 4m 21s · Subagent <name>` (+N for the rest). The sidebar card's second line reads `Subagent · <name>` while the latest work is a subagent's start or one of its calls (`task.activity.subagent`).
@@ -240,7 +240,7 @@ Behavior:
 <a id="context-compacted"></a>
 ### Context compaction
 
-A [`context.compacted`](agents-and-providers.md#context-compacted) event is one service row in the crew service-row look (`--tint` strip, radius 6, 11.5 px, `collapse-all` glyph in `--fg2`): **Context compacted**, then ` · 940k → 62k` in secondary text when both sizes are known (`formatTokenCount`, the context meter's format). Without the sizes the row is the label alone. It is not a button, has no hover and no menu; it shows where in the conversation the agent's memory was cut to a summary. The phone chat skips it.
+A [`context.compacted`](agents-and-providers.md#context-compacted) event is one service row in the crew service-row look (`--tint` strip of 28 px, radius 9, 12 px, `collapse-all` glyph in `--fg2`): **Context compacted**, then ` · 940k → 62k` in secondary text when both sizes are known (`formatTokenCount`, the context meter's format). Without the sizes the row is the label alone. It is not a button, has no hover and no menu; it shows where in the conversation the agent's memory was cut to a summary. The phone chat skips it.
 
 <a id="links"></a>
 ## Links
@@ -300,16 +300,16 @@ When a written path does not exist from the task root (`AppLayout/index.js:82`, 
 <a id="code-controls"></a>
 ### Block controls
 
-- Header line: language (mono 10.5 `--fg3`) and copy; code mono 12 / 19 full width, horizontally scrollable (3 px track), `--code` background with hairline, radius 10.
+- Header line (24 px) above the code: language (11.5 `--fg3`) and copy; code mono 11.5 / 19 full width on a `--tint` plate, radius 10, padding 9 × 12, horizontally scrollable (3 px track).
 - Copy writes the exact plain code (no highlighting, no fences) through the bounded `clipboard:write-text` IPC; the button shows `Copied` with a green check for 2 s in place (the log does not jump); a failure toasts `The text could not be copied.`
-- A block over 8 lines (`CODE_FOLD_LINES`) shows 8 and a `Show all · N` pill; `Show less` when open. State is per task/row/block (`codeShown`) and survives streaming, virtualization and surface switches; new syntax replies never re-expand it. `Expand conversation` / `Collapse conversation` open and fold all blocks. The document preview never folds.
+- A block over 8 lines (`CODE_FOLD_LINES`) shows 8 and a `Show all · N` pill under the plate on the left; `Show less` when open. State is per task/row/block (`codeShown`) and survives streaming, virtualization and surface switches; new syntax replies never re-expand it. `Expand conversation` / `Collapse conversation` open and fold all blocks. The document preview never folds.
 
 <a id="diff-fences"></a>
 ### ```diff / ```patch blocks
 
 Model: `renderer/fence-diff.ts`.
 
-- +/− in a separate 16 px column; lines tinted `--diffAddedBg` / `--diffRemovedBg`; highlighting by the grammar of the `--- / +++` file (old and new side separately).
+- +/− in a separate 22 px column on a `--tint` plate of radius 10; lines tinted `--diffAddedBg` / `--diffRemovedBg`; highlighting by the grammar of the `--- / +++` file (old and new side separately).
 - Word diff between similar −/+ lines (a removed line looks for the next similar added line; lines with over 60 % changed are not similar).
 - Tab = 4 spaces; the shared indent is removed; `diff --git`, `index` and `\ No newline` lines are hidden. A file row shows icon, path and its `+N −M`; a later `@@` or a lone `...` is a thin gap.
 - Header: `diff`, total `+N −M`, copy of the raw text. No line numbers (agent `@@` numbers are often wrong); not folded at 8 lines.
@@ -340,7 +340,7 @@ A code-lines pill (`Progress.tsx:61-68 · new` from a diff, `src/a.ts:12-20` fro
 ### Full-window viewer
 
 - Click, `Enter` or Space on a thumbnail opens `ui/ImageViewer` over the whole window: `--win` at 93 % with blur; 48 px header with name, pixel size, counter `{index} of {count}` centred and `Esc` (`ui/PopupClose`) on the right; the image fits the rest without upscaling.
-- Several images of the message: 36 px side arrows and `←` / `→`; a 44 px thumbnail strip, current one with a 2 px `--accent` border; first/last disable the arrows.
+- Several images of the message: 40 px round side arrows and `←` / `→`; a 44 px thumbnail strip, the current one framed 2 px `--accent`; first/last disable the arrows ([dialogs](appearance.md#dialogs) has the numbers).
 - An image that fails shows the card `The image could not be opened` with `The attachment file is gone from the task data or has changed.`
 - `Esc` closes and returns focus to the tile. Text attachments open in `DocumentDialog`, closed by `Esc` (`ui/PopupClose`).
 

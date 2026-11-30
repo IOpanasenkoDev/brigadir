@@ -58,21 +58,30 @@
 .toast {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: 36px;
-	padding: 6px 6px 6px 12px;
+	gap: 10px;
+	min-height: 44px;
+	padding: 9px 8px 9px 14px;
 	box-sizing: border-box;
-	border-radius: 9px;
-	background: var(--card);
+	border-radius: 14px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg);
-	font-size: var(--text-12);
-	line-height: 16px;
-	box-shadow:
-		0 0 0 1px var(--sep),
-		var(--shadow-float);
+	font-size: var(--text-13);
+	line-height: 18px;
+	letter-spacing: -0.08px;
+	box-shadow: var(--pop-shadow);
 	transition:
 		opacity var(--motion-enter-time) var(--motion-ease),
 		translate var(--motion-travel) var(--motion-ease);
+}
+@media (prefers-reduced-transparency: reduce) {
+	.toast,
+	.more {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 @media (prefers-reduced-motion: reduce) {
 	.slot[data-leaving] .toast {
@@ -86,8 +95,6 @@
 }
 .toast > svg {
 	flex: none;
-	align-self: flex-start;
-	margin-top: 5px;
 }
 .toast[data-kind='success'] > svg {
 	color: var(--green);
@@ -104,7 +111,7 @@
 .text {
 	flex: 1;
 	min-width: 0;
-	padding: 4px 0;
+	padding: 0;
 	overflow: hidden;
 	overflow-wrap: anywhere;
 	display: -webkit-box;
@@ -114,20 +121,11 @@
 .text strong {
 	font-weight: 600;
 }
-.count {
-	flex: none;
-	padding: 0 5px;
-	border-radius: 8px;
-	background: var(--tint);
-	color: var(--fg2);
-	font-size: var(--text-10);
-	font-weight: 600;
-	line-height: 16px;
-	font-variant-numeric: tabular-nums;
-}
 /* spec/notifications-slack-notes-and-schedules#message-classes, spec/notifications-slack-notes-and-schedules#notice-chips: the shared ghost primary Button S, its text --accent-text (lighter on the dark theme). */
 .toast .action {
 	--ap-text: var(--accent-text);
+	font-size: var(--text-12-5);
+	font-weight: 400;
 }
 .action {
 	flex: none;
@@ -137,16 +135,16 @@
 .more {
 	min-height: 0;
 	height: 24px;
-	padding: 0 9px;
+	padding: 0 12px;
 	border: 0;
 	border-radius: 12px;
-	background: var(--card);
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg2);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	font-weight: 500;
-	box-shadow:
-		0 0 0 1px var(--sep),
-		var(--shadow-float);
+	box-shadow: var(--pop-shadow);
 	pointer-events: auto;
 }
 .more:hover {

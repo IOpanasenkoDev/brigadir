@@ -60,7 +60,7 @@ import {
 	type QuickAnchor,
 } from './quick-ask-store';
 import quickStyles from './QuickAsk.module.css';
-import { Button, IconButton, Segments } from './ui/Controls';
+import { Button, IconButton, Segments, Tag } from './ui/Controls';
 import { Rows } from './ui/Rows';
 import { toastError } from './ui/Toast';
 import {
@@ -1050,7 +1050,7 @@ export function DiffView({
 			ref={liveSelection.root}
 			onPointerDown={liveSelection.begin}>
 			{commentDraft && !draft && (
-				<p>
+				<p className={styles.notice} data-size="s">
 					{t(locale, 'Select lines again to attach this draft.')}{' '}
 					<Button onClick={() => setTask({ commentDraft: null })}>{t(locale, 'Cancel')}</Button>
 				</p>
@@ -1060,10 +1060,10 @@ export function DiffView({
 					{typeof head === 'function' ? head(layout) : head}
 				</header>
 			) : (
-				<header ref={header} className={styles.header}>
+				<header ref={header} className={styles.header} data-size="s">
 					<FilePath path={diff.file.path} />
 					{diff.unchanged ? (
-						<small>{t(locale, 'Unchanged in the PR')}</small>
+						<Tag size="m">{t(locale, 'Unchanged in the PR')}</Tag>
 					) : (
 						<ChangeCounts
 							additions={diff.file.additions}
@@ -1074,11 +1074,11 @@ export function DiffView({
 						/>
 					)}
 					{diff.file.beforeMode !== diff.file.afterMode && (
-						<small>
+						<Tag size="m">
 							{diff.file.beforeMode} → {diff.file.afterMode}
-						</small>
+						</Tag>
 					)}
-					{diff.file.generated && <small>{t(locale, 'Generated file')}</small>}
+					{diff.file.generated && <Tag size="m">{t(locale, 'Generated file')}</Tag>}
 					{layout}
 					<IconButton
 						label={t(locale, 'Open in editor')}
@@ -1127,10 +1127,10 @@ export function DiffView({
 				)}
 
 			{[diff.beforeSyntax, diff.afterSyntax].some((s) => s?.status === 'failed') && (
-				<p>{t(locale, 'Syntax highlighting is unavailable.')}</p>
+				<p className={styles.notice}>{t(locale, 'Syntax highlighting is unavailable.')}</p>
 			)}
 			{[diff.beforeSyntax, diff.afterSyntax].some((s) => s?.status === 'large') && (
-				<p>{t(locale, 'Syntax highlighting limit reached.')}</p>
+				<p className={styles.notice}>{t(locale, 'Syntax highlighting limit reached.')}</p>
 			)}
 			{!head && (
 				<div className={styles.sides}>

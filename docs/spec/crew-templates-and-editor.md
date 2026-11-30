@@ -289,9 +289,9 @@ Each child is described as `` `Name` (when to use: …; Provider · model · eff
 
 | Element | Behaviour |
 | --- | --- |
-| Geometry | Root 180×34; nodes 104×54; 10 px between nodes; 100 px between levels. Each subtree is as wide as its row of children. |
+| Geometry | Root 180×32 (a pill); nodes 104×46 (cards of radius 10 on `--card` with a half-pixel `--line2` edge and a small lift); 10 px between nodes; 100 px between levels. Each subtree is as wide as its row of children. The tree stands on `--tint` with `--line2` dots every 16 px. |
 | Root node | One line: helmet glyph, name, then the provider glyph and model in mono |
-| Agent node | Provider glyph and name; second line: template name (or `Foreman` for a lead, `Agent` for an empty agent) · model · `N subordinates` for a lead (4 plural forms in Ukrainian). A reviewer has an amber frame; the selected node has an accent ring. |
+| Agent node | Provider glyph and name; second line: template name (or `Foreman` for a lead, `Agent` for an empty agent) · model · `N subordinates` for a lead (4 plural forms in Ukrainian). A reviewer has a 1 px amber ring; the selected node a 2 px accent ring. |
 | Lead | Carries the helmet glyph, because it is the foreman of its branch |
 | Delegation lines | Solid, from parent to each child. Lines from the root use `--fg3`; lines from a lead use the accent colour. The legend reads "delegates and accepts". |
 | Check edges | Amber dashed line with an arrow from the checker to the checked node. Each edge gets its own lane below the row (6 px apart). The legend reads "up to 2 review rounds, then escalation to the lead". |
@@ -328,7 +328,7 @@ The inspector is 376 px wide, with row size M. Its rows, top to bottom:
 - **Root inspector**: name, template (locked to Foreman), provider, model, effort, mode, template instructions and the addition. It has no zone (the root owns the whole project), no When to use and no Checked by. The caption says these instructions add to the briefing and do not replace it. For a running foreman the root shows only "The foreman is already working: its settings stay."
 - **Catalog source**: the editor and the library call `readProviderCatalog` (IPC `templates:catalog`). Main probes the provider in a temporary directory. If that fails, it falls back to the catalog of the latest task of that provider in this workspace. A failed probe is retried after 5 minutes.
 - While a save is in flight, every field is disabled.
-- Small text (captions, labels, the node's second line, legend, notes, the issue line) is 10.5 px. Fields, popups, segments, buttons and chips use the shared `ui/` components at their own sizes; the editor adds no local copies.
+- The editor is a sheet on the window's colour (radius 14, `--pop-shadow`): a 48 px header and a 56 px footer under hairlines, the title 15/600. Small text is 11.5 px (captions, labels in an 84 px column, notes) or 11 px (the node's second line, the legend); the issue line is 12. Fields, popups, segments, buttons and chips use the shared `ui/` components at their own sizes; the editor adds no local copies.
 
 <a id="editor-operations"></a>
 ### Editor operations
@@ -356,7 +356,7 @@ Roles and crews are **global, not per project**. Repository-specific knowledge (
 <a id="library-list"></a>
 ### List and actions
 
-- The list is master-detail in two groups, **Roles** and **Crews**, in a 272 px column. Built-ins come first, Foreman among them, then own roles sorted by name, each with the pencil glyph. Roles are cards ([Role cards](#agent-cards)); crews are rows with a tail of the agent count and levels.
+- The list is master-detail in two groups, **Roles** and **Crews**, in a 252 px column on the window colour behind a half-pixel `--line`, 10 / 8 px in; group captions 11 / 600 `--fg3`. The form beside it is 16 / 20 px in: a 28 px head (name 15 / 600, a 20 px pill tag), then `--tint` cards of radius 10 with 40 px rows at size S, labels in a 92 px column. Built-ins come first, Foreman among them, then own roles sorted by name, each with the pencil glyph. Roles are cards ([Role cards](#agent-cards)); crews are 30 px rows of radius 7 (`--hover`; `--sel` at 500 when chosen) with a tail of the agent count and levels in 11.5 `--fg3`.
 - The list footer has only `+ ▾` and `−`. The `+ ▾` menu offers **New role** (developer rights, no When to use, no instructions), **New crew** (the [starter tree](#builtin-templates)), a separator, **Import…**, and **Restore built-in crews** while any built-in crew is hidden.
 - `−` deletes an own role or crew, or hides a built-in crew. It is disabled for built-in roles.
 - Detail header: **Reset** (only on a customized built-in role or an edited built-in crew), **Duplicate** (adds ` 2` to the name), **Edit…** (crews, built-in ones included; disabled while the crew has issues) and **Export…**. A built-in template carries the tag `built-in`.
@@ -366,7 +366,7 @@ Roles and crews are **global, not per project**. Repository-specific knowledge (
 <a id="agent-cards"></a>
 ### Role cards
 
-Every role in the list is a `ui/OptionCard` card without the radio mark, one under another; the group is one radio group, so the arrow keys walk it. The card of the selected role is chosen; pressing a card selects it. Its second line is the role's **When to use**.
+Every role in the list is a `ui/OptionCard` card without the radio mark in its list look (`list`: no fill at rest, `--hover`, `--sel` with an accent glyph when chosen, the glyph in its own 16 px column, radius 9), 2 px apart; the group is one radio group, so the arrow keys walk it. The card of the selected role is chosen; pressing a card selects it. Its second line is the role's **When to use**.
 
 - A **built-in** card is the role guide: the role's glyph and name, its When to use line, three strength dots (`ui/LevelDots`) with a hint for model and effort, and under them the model each enabled provider has for that work: the provider glyph and the model's catalog name. Dots and hints are the app's advice for the role, the [model ladder](crew.md#model-ladder) as a picture; they do not follow a changed provider or model.
 

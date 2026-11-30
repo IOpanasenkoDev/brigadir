@@ -139,7 +139,8 @@ The panel tab is named `Changes` (`Show changes`, `⌘⇧D`); its view switch is
 ### Header
 
 One row: view switch, base chip, flexible space, `Find file` search toggle, refresh, `Diff options`. All controls share the
-row height.
+row height: 44 px, 8 px in on the left and 6 on the right, controls of size S 2 px apart (the chip 6 px after the switch), a
+half-pixel `--hair` under it.
 
 - **Base chip.** Glyph `base-task` (flag) or `base-head` (commit node) and the option name on `--tint`. Tooltip:
   `Diff base: <value>. <description>` and `Change in Settings ▸ Editor`; a click opens Settings on the Editor tab — the
@@ -159,6 +160,16 @@ row height.
 Grouped by repo in the order the panel shows repos; each row has file name and directory on two lines and `+N −M` (or
 `Binary file`). The panel's initial width is 400 px; a saved width wins.
 
+A row runs across the panel, 6 / 12 / 6 / 14 px, 10 px between its parts: the git letter (`ui/StatusLetter`, mono 10 / 700 —
+`M` `--amber`, `A` `--green`, `D` `--red`, `R` `--accent`), the name 13 over its folder 11 / 14 `--fg3`, `+N −M` mono 11.
+The open file is `--sel`. With no changes the list shows `ui/PanelEmpty` (the `diff` glyph and `No changes` /
+`No Git snapshots`).
+
+The Turns view lists the turns newest first, each across the panel (7 / 12 / 8 / 14 px): its state glyph in a 14 px column
+(running accent, failed red, else `--fg3`), `Turn N` 13 / 500, `+N −M` mono 11, the time 11 `--fg3`, the prompt's first
+line 11 / 14 `--fg3` under it; the chosen turn is `--sel`. Its changes follow under a half-pixel `--hair`: a 40 px caption
+`Changes of turn N` 11 / 600 `--fg3` with `Why did this change?`, then 28 px file rows (file icon, name 12.5, counts).
+
 Selection and scrolling: click, double click and context menu change the selection without scrolling the list; keyboard
 navigation scrolls only to the nearest viewport edge when the next row is outside it; returning to a task restores its
 scroll. The filter follows the same rules.
@@ -175,6 +186,19 @@ centred in the empty height. With no changes the `+N −M` indicator disappears;
 A changed file opens as a document tab in the task's document column (the same view serves History commits and PR
 files). The file header: path, `+N −M`, mode change, `Generated file`, layout segment, `Wrap lines`, `Open in editor`,
 `Why did this change?`, `Revert file changes…`.
+
+<a id="diff-look"></a>
+The header is the editor's (a row S, 36 px, `0 8 0 14`, 12.5 px, a half-pixel `--hair` under it): the path, 8 px to the
+mono 11 counts and 18 px mono tags (`--tint2`, radius 5) for a mode change, `Generated file` and `Unchanged in the PR`;
+the layout segment and the icon buttons on the right, 2 px apart. The side labels are a 26 px line, mono 10.5 `--fg3`,
+the old side on the left and the new on the right edge. A notice (no highlighting, the limit, a draft waiting for a
+selection) is a 36 px `--tint` band, 12.5 / 17. Code is the diff font (12 on 19 by default); each number is a 36 px
+column, a size under the code, `--fg3`, right-aligned 8 px off its edge, then a 16 px sign. Added and removed lines take
+`--diffAddedBg` / `--diffRemovedBg`, their numbers the stronger gutter fill and the sign its green or red; changed words
+are `--diffAddedWord` / `--diffRemovedWord` with radius 3. A hovered line lights across (`--hover`; an added line green
+18 %, a removed one red 16 %) and shows `?` — a 14 px accent circle in the first number column. Side by side halves
+meet on a half-pixel `--line`; the side a line does not exist on is hatched in `--tint`. The target line (next hunk, a find
+match, a comment opened from the list) keeps its tint inside a 1.5 px accent ring.
 
 <a id="diff-layouts"></a>
 ### Unified and side by side
@@ -215,7 +239,7 @@ panel does not show (they existed before the task); the label makes the comparis
 ### Folding, navigation and find
 
 - Unchanged runs keep 3 lines of context around changes; a longer run collapses into a full-width
-  `Show unchanged lines · N` strip (`ui/DiffCode` `DiffFold`, `--tint`, hover `--tint2`). **Diff ▸ Expand all context**
+  `Show unchanged lines · N` strip (`ui/DiffCode` `DiffFold`, 26 px, `--hunk`, hover `--tint`). **Diff ▸ Expand all context**
   `⌥⌘]`, **Collapse all context** `⌥⌘[`; opening find expands everything.
 - **Diff ▸ Next hunk / Previous hunk**, **Jump to source** `F4`.
 - Syntax highlighting per side; `Syntax highlighting is unavailable.` / `Syntax highlighting limit reached.` when it fails.
@@ -274,7 +298,10 @@ diffs in chat).
 
 - A bare selection takes no layout space: the panel is a pill as wide as its content, floating over the lines below the
   selection, left edge where the selection starts, kept inside the visible code (4 px from the edges, never over the
-  gutter), flipped above when there is no room below; overlay shadow `0 4px 14px var(--shadow)`. It moves with the text.
+  gutter), flipped above when there is no room below. It moves with the text.
+- Look: the popover glass, 32 px, radius 12, its shadow with a 1 px accent ring at 28 %; pill S buttons 2 px apart —
+  the first action solid, the rest ghost — and the caption 11 `--fg3` on the right. Why a button is off is a 24 px glass
+  chip under it (11.5 `--fg2`). An open draft keeps the same bar in the flow above it.
 - No panel while the selection is still being made (mouse button down in code, or `Shift` held with focus in code); it
   appears where the gesture ends.
 - Pressing a panel button keeps the selection (`mousedown` default prevented).
@@ -330,6 +357,12 @@ In a focused draft `⌘↩` (**View ▸ Submit**) runs the primary action (`Send
 no chat), `⌘⇧↩` runs `Send to chat and go`, `Esc` cancels. Closing a draft by any exit also clears the selection. While a
 draft is open the selection is frozen. Drafts are per task and survive switching tasks; a draft whose lines are no longer
 shown says `Select code again to attach this draft.`
+
+**Look.** Both are cards: `--card`, radius 12, `--card-shadow`, 13 / 18. A 36 px header under a hair — an 18 px avatar
+(the draft's initial on accent-soft, a comment's person glyph on the accent), the name 12 / 600, the lines mono 11 `--fg2`,
+18 px chips (`--tint2`, 10.5 / 500; `Outdated` amber-soft); the quote 8 / 10 px in on a 2 px `--line2` rule, mono 11.5 / 17;
+the draft's field is the shared text field, its footer 10 px in with ghost `Cancel` and `Add a comment`; a comment's text
+8 / 12 / 10 px in; `Resolve`, edit and remove are ghost.
 
 **Placement.** An open draft and added comments are real rows **between lines**, right after the last line of their
 range; they scroll with the code and push lines down (in the editor: block widgets that reserve space below the line).
@@ -388,6 +421,7 @@ the trash (`Delete all`, no label) and `Send review` (`Attach review` in a termi
 | Draft warning | Shown only when a draft has non-whitespace text, so unsent thoughts are never mistaken for counted ones. |
 | Compact | A chevron button (`Collapse review panel` / `Expand review panel`, `aria-expanded`, `aria-controls`) hides the note row; summary, send and warning stay. State `reviewCompact` is parked with the task; collapsing never clears the text. Expanded by default. |
 | Delete all | Shown only when there are comments/notes or a non-empty general-note draft; disabled while a request runs. |
+| Look | 8 / 10 px in on the window under a half-pixel `--line`; rows M, 6 px apart. The chevron and the summary (12.5, the `zoom` glyph `--fg3`) are ghost pills, the trash a ghost circle, `Send review` solid; the note field 34 px in, the shared field. A review queued for a CLI prompt is a 40 px `--tint` band, 12.5 `--fg2`. |
 
 <a id="send-review"></a>
 ### Sending a review
@@ -440,7 +474,9 @@ header with the comment glyph, `Review comments`, the summary and `PopupClose` (
   repo no longer present). One row per file: file name + directory, a direction badge (`Diff` for a changed file,
   `Editor` for an unchanged one, amber `Outdated` when any anchor is outdated), the first comment's text, `N comments ·
   42, 50–58` and the file's `+N −M`. `Show comments` expands the full cards (edit/resolve/remove). General notes are
-  their own rows.
+  their own rows. A repo heading is 26 px (name 12 / 600, branch mono 11 `--fg2`, count 11 `--fg3`, a half-pixel `--line`
+  to the edge); a file row is radius 10 (hover `--hover`, chosen `--sel` with a 1 px accent ring at 45 %), name mono 12 / 600,
+  folder mono 11 `--fg3`, the first comment 12.5 / 17 on one line, the lines mono 11 `--fg3`, all 20 px in under the icon.
 - Each mounted file row asks main for live positions by one comment UUID (`review:positions`); main finds the
   scope/path group, checks versions and reads the blobs of the selected range — for an unchanged file, the blob from the
   checkpoint tree via a literal pathspec. Unavailable repo, binary/large blob or a read error shows
@@ -489,7 +525,10 @@ the whole file in the file header. It opens a popover with snapshot-history entr
 - **Popover:** newest entry expanded (`Turn N` / `During agent turn` / `Quick question` / `Your edit` /
   `Unattributed change`, `These lines` or `This file`, the agent's message excerpt and the tool that touched the file),
   older entries as rows; `Go to turn`; `Some history could not be checked.` when truncated. User edits say so plainly
-  ("Your edit. No agent turn.") without an invented turn. Esc or a click outside closes it and returns focus.
+  ("Your edit. No agent turn.") without an invented turn. Esc or a click outside closes it and returns focus. It is the
+  popover glass, 420 wide: a 36 px header (a 20 px tag — accent-soft for a turn, `--tint2` otherwise — the time 12
+  `--fg2`, the place mono 11 `--fg3`, `Esc`), the excerpt 13 / 19 with the prompt under a 2 px `--line2` rule, then the
+  11.5 `--fg2` footer and the older 30 px rows under half-pixel hairs.
 - **Go to turn:** switches to the chat scrolled to the turn, highlighted until the next click/scroll, with a
   `Back to diff` strip.
 

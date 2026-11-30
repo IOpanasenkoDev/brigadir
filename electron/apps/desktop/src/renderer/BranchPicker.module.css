@@ -10,16 +10,16 @@
 .name {
 	font: var(--text-12) var(--mono-family);
 }
-/* The search field: 28, --field, an accent ring while focused. */
+/* The search field: 28, radius 8, --field, an accent ring while focused. */
 .search {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 6px;
 	height: 28px;
 	flex: none;
-	margin: 0 0 4px;
+	margin: 0 2px 4px;
 	padding: 0 8px;
-	border-radius: 6px;
+	border-radius: var(--control-r-m);
 	background: var(--field, var(--tint));
 	color: var(--fg2);
 }
@@ -35,7 +35,7 @@
 	background: none;
 	color: var(--fg);
 	font: inherit;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 	outline: none;
 }
 .search > input::placeholder {
@@ -48,18 +48,18 @@
 	font-size: var(--text-12);
 	color: var(--fg2);
 }
-/* The amber note: dirty tree, a task holding the repo. */
+/* The amber note: dirty tree, a task holding the repo — a radius 10 band, 12.5 / 18. */
 .note {
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
-	margin: 0 0 6px;
-	padding: 8px 8px 8px 10px;
-	border-radius: 7px;
+	margin: 0 2px 8px;
+	padding: 10px 12px;
+	border-radius: 10px;
 	background: var(--amber-soft);
 	color: var(--fg);
-	font-size: var(--text-11);
-	line-height: 1.45;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .note > svg {
 	flex: none;
@@ -114,7 +114,7 @@
 	gap: 8px;
 	margin-top: 6px;
 	padding-top: 6px;
-	border-top: 1px solid var(--sep);
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
 .footer[data-end] {
 	justify-content: flex-end;
@@ -133,10 +133,10 @@
 	box-sizing: border-box;
 }
 .hint {
-	margin: 0 3px 4px;
-	font-size: var(--text-11);
-	line-height: 1.4;
-	color: var(--fg2);
+	margin: 0 6px 4px;
+	font-size: var(--text-11-5);
+	line-height: 16px;
+	color: var(--fg3);
 }
 /* Stash entries: XL rows, hovered whole (rule 15); Restore and the bin show on hover or focus inside. */
 .stashes {
@@ -151,11 +151,11 @@
 	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: var(--control-h-xl, 40px);
+	gap: 10px;
+	min-height: 44px;
 	box-sizing: border-box;
-	padding: 4px 6px 4px 8px;
-	border-radius: 6px;
+	padding: 4px 4px 4px 8px;
+	border-radius: 8px;
 }
 .stash > svg {
 	flex: none;
@@ -163,7 +163,7 @@
 }
 .stash:hover,
 .stash:focus-within {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .two {
 	flex: 1;
@@ -176,8 +176,8 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-12);
-	font-weight: 500;
+	font-size: var(--text-13);
+	font-weight: 400;
 }
 .two > small {
 	overflow: hidden;

@@ -9,22 +9,24 @@
 	background: var(--content);
 }
 .conversation {
-	/* spec/appearance#evolution-redesign: 34 px between turns; inside a turn the prompt stands 16 above the answer, a row 12. */
-	--turn-gap: 34px;
+	/* spec/appearance#evolution-redesign: 20 px between a turn's footer and the next prompt; inside a turn the prompt stands 16 above
+	   the answer, a text block 12 above the next row, a tool row 8. */
+	--turn-gap: 20px;
 }
-/* spec/appearance#evolution-redesign: the person's message is a tint bubble with a 12-px radius, as wide as its text. */
+/* spec/appearance#evolution-redesign: the person's message is a --bubble bubble on the right, 18 · 18 · 6 · 18, as wide as its text
+   and at most 430 px. */
 .user {
 	width: fit-content;
-	max-width: calc(100% - 32px);
+	max-width: min(calc(430px * var(--ui-scale)), calc(100% - 32px));
 	box-sizing: border-box;
-	background: var(--tint);
-	margin: var(--turn-gap) 16px 16px;
-	padding: 10px 14px;
-	border-radius: 12px;
+	background: var(--bubble);
+	margin: var(--turn-gap) 16px 16px auto;
+	padding: 9px 14px;
+	border-radius: 18px 18px 6px 18px;
 	white-space: pre-wrap;
 	font-size: var(--text-chat);
-	/* spec/appearance#chat-text-size: the line grows with the chat's text, 21 at the design size. */
-	line-height: calc(21px * var(--ui-scale));
+	/* spec/appearance#chat-text-size: the line grows with the chat's text, 20 at the design size. */
+	line-height: calc(20px * var(--ui-scale));
 	overflow-wrap: anywhere;
 }
 .user[data-first] {
@@ -48,9 +50,8 @@
 .question pre {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	background: var(--code);
-	box-shadow: inset 0 0 0 1px var(--hair);
-	border-radius: 8px;
+	background: var(--tint);
+	border-radius: 10px;
 	padding: 8px 12px;
 	font: var(--text-11) / 18px var(--mono-family);
 	font-size: calc(11.5px * var(--ui-scale));
@@ -63,7 +64,7 @@
 .markdown :not(pre) > code {
 	font: var(--text-12) var(--mono-family);
 	padding: 1px 5px;
-	border-radius: 4px;
+	border-radius: 5px;
 	background: var(--tint);
 }
 .markdown a {
@@ -81,18 +82,18 @@
 }
 .thought,
 .tool {
-	margin: 0 16px 12px;
-	font-size: var(--text-12);
+	margin: 0 16px 8px;
+	font-size: var(--text-13);
 }
 .thought {
-	color: var(--fg3);
+	color: var(--fg2);
 }
 .thought p {
 	white-space: pre-wrap;
-	margin: 4px 0 2px 20px;
+	margin: 2px 0 6px 24px;
 	color: var(--fg2);
-	font-size: var(--text-chat);
-	line-height: calc(22px * var(--ui-scale));
+	font-size: var(--text-13);
+	line-height: calc(20px * var(--ui-scale));
 }
 .tool [data-failed='true'] {
 	color: var(--red);
@@ -130,10 +131,19 @@
 	gap: 8px;
 	flex-wrap: wrap;
 }
+/* A card the person already answered folds into a quiet 40-px strip in a 12-px frame of --line. */
 .resolved {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+	box-sizing: border-box;
 	margin: 0 16px 12px;
+	padding: 0 12px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 	color: var(--fg2);
-	font-size: var(--text-11);
+	font-size: calc(12.5px * var(--ui-scale));
+	overflow-wrap: anywhere;
 }
 .answer {
 	margin: 5px 16px;
@@ -171,10 +181,11 @@
 	place-items: center;
 	color: var(--fg2);
 }
-/* The composer island is ui/ComposerIsland (spec/composer#agent-capsule, rule 17); the chat places it: over the log, centred in the column. */
+/* The composer island is ui/ComposerIsland (spec/composer#island, rule 17); the chat places it: over the log, centred in the column,
+   20 px from the column's sides, its environment line 8 px over the bottom. */
 .composer {
 	z-index: 1;
-	margin: 8px 12px 12px;
+	margin: 8px 20px 8px;
 	flex: none;
 }
 .options {
@@ -198,10 +209,9 @@
 	font-size: var(--text-11);
 }
 
-/* spec/appearance#evolution-redesign: a tool row and a group head are one quiet 24-px line (the click
-   target of spec/appearance#control-scale) — status, name (500, fg2), the
-   target mono 11.5 in fg3, exit, and the time mono 10.5 on the right. The chevron stands in the margin left of the line and
-   shows on hover, focus or while open; the line hovers whole (rule 15) with a tint, and its words go up one step. */
+/* spec/chat#tool-headline: a tool row and a group head are one quiet 26-px line — the glyph in a 16-px slot, the name
+   13 / 500 in --fg, the target mono 12 in --fg2, exit and time 11 in --fg3 on the right. The chevron stands in the margin
+   left of the line and shows on hover, focus or while open; the line hovers whole (rule 15) with --hover, radius 7. */
 .tool > summary,
 .thought > summary,
 .toolGroup > details > summary {
@@ -210,21 +220,18 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
-	height: 24px;
-	margin: 0 -6px;
-	padding: 0 6px;
-	border-radius: 6px;
-	color: var(--fg3);
-	font-size: var(--text-12);
+	height: 26px;
+	margin: 0 -8px;
+	padding: 0 8px;
+	border-radius: 7px;
+	color: var(--fg2);
+	font-size: var(--text-13);
 	white-space: nowrap;
 	cursor: default;
 	list-style: none;
 	transition:
 		background-color var(--motion-fast) ease,
 		color var(--motion-fast) ease;
-}
-.thought > summary {
-	font-size: var(--text-11);
 }
 .tool > summary::-webkit-details-marker,
 .thought > summary::-webkit-details-marker,
@@ -234,13 +241,13 @@
 .tool > summary:hover,
 .thought > summary:hover,
 .toolGroup > details > summary:hover {
-	background: var(--tint);
-	color: var(--fg2);
+	background: var(--hover);
+	color: var(--fg);
 }
 .tool > summary:active,
 .thought > summary:active,
 .toolGroup > details > summary:active {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .tool > summary > svg:first-child,
 .thought > summary > svg:first-child,
@@ -268,35 +275,39 @@
 .toolGroup > details[open] > summary > svg:first-child {
 	transform: none;
 }
+/* The glyph slot: 16 px wide, the drawing 14. */
 .tool > summary > [role='img'],
-.tool > summary > [role='img'] svg,
 .toolGroup > details > summary > [role='img'],
-.toolGroup > details > summary > [role='img'] svg,
-.toolGroup > details > summary > [data-glyph] {
+.toolGroup > details > summary > [data-glyph],
+.thought > summary > [data-glyph] {
 	flex: none;
-	width: 12px;
-	height: 12px;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
 }
-.toolGroup > details > summary > [data-glyph] {
+.toolGroup > details > summary > [data-glyph],
+.thought > summary > [data-glyph] {
+	color: var(--fg3);
+}
+.tool > summary > [role='img'] svg,
+.toolGroup > details > summary > [role='img'] svg {
+	width: 14px;
+	height: 14px;
+}
+/* spec/chat#tool-states: a finished call shows what it did — its ACP kind's glyph in --fg3; a running call spins in --fg3. */
+.tool > summary > [role='img'][data-status='done']:not(:has([data-glyph='agent-idle'])),
+.tool > summary > [role='img'][data-status='working'],
+.toolGroup > details > summary > [role='img'][data-status='working'] {
 	color: var(--fg3);
 }
 .tool > summary strong,
-.toolGroup > details > summary > strong {
+.toolGroup > details > summary > strong,
+.thought > summary > strong {
 	flex: none;
-	color: var(--fg2);
-	font-size: var(--text-12);
-	font-weight: 500;
-}
-.tool > summary:hover strong,
-.tool[open] > summary strong,
-.toolGroup > details > summary:hover > strong,
-.toolGroup > details[open] > summary > strong {
 	color: var(--fg);
-}
-.tool > summary > small {
-	flex: none;
-	font-size: var(--text-10);
-	white-space: nowrap;
+	font-size: var(--text-13);
+	font-weight: 500;
 }
 .target {
 	flex: 0 1 auto;
@@ -304,22 +315,48 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: calc(11.5px * var(--ui-scale)) var(--mono-family);
-	color: inherit;
+	font: var(--text-12) var(--mono-family);
+	color: var(--fg2);
+}
+/* spec/chat#tool-headline: without a name the target is the row's text. */
+.target[data-named='false'] {
+	color: var(--fg);
 }
 .spacer {
 	flex: 1;
 	min-width: 8px;
 }
+/* `+N lines` of a multi-line command: a 20-px tint capsule. */
+.tool > summary > small:not(:last-child, .exit) {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 8px;
+	border-radius: 10px;
+	background: var(--tint);
+	color: var(--fg2);
+	font-size: var(--text-11);
+	font-weight: 600;
+	white-space: nowrap;
+}
 .tool > summary > .exit {
-	color: var(--diffRemovedFg);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	flex: none;
+	color: var(--red);
+	font-size: var(--text-11);
+	font-weight: 500;
+	white-space: nowrap;
 }
 .tool > summary > small:last-child,
-.groupTime {
+.groupTime,
+.thought > summary > small {
 	flex: none;
 	margin-left: 0;
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	color: var(--fg3);
+	font: var(--text-11) var(--ui-family);
+	letter-spacing: 0.06px;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 }
 /* spec/appearance#control-scale: the log rows that open take the system's one focus ring (2 px --accent, 2 px away), with no fill. */
 .tool > summary:focus-visible,
@@ -330,11 +367,11 @@
 	outline-offset: 2px;
 	background: transparent;
 }
-/* A call's body stands under its name — the terminal, or plates of the code surface for input and result. */
+/* A call's body stands under its name, 24 px in — the terminal, or tint plates for input and result. */
 .tool > pre,
 .tool > p[role='status'],
 .tool > div {
-	margin: 6px 0 2px 20px;
+	margin: 4px 0 6px 24px;
 }
 .tool > p[role='status'] {
 	color: var(--fg3);
@@ -342,13 +379,11 @@
 }
 /* spec/chat#tool-groups, spec/appearance#evolution-redesign: calls in a row under one head; open, they stand on a hairline guide. */
 .toolGroup {
-	margin: 0 16px 12px;
-	font-size: var(--text-12);
+	margin: 0 16px 8px;
+	font-size: var(--text-13);
 }
 .groupDot {
-	flex: none;
-	margin: 0 -2px;
-	color: var(--fg3);
+	display: none;
 }
 /* In a narrow column the tools give way first, then the file chips; the count, the errors and the time stay. */
 .groupMix {
@@ -356,6 +391,8 @@
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
 .groupFile {
 	position: relative;
@@ -366,16 +403,16 @@
 	align-items: center;
 	gap: 5px;
 	height: 20px;
-	padding: 0 7px;
+	padding: 0 8px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: 10px;
 	background: var(--tint);
-	color: var(--fg2);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	color: var(--fg);
+	font: var(--text-11) var(--mono-family);
 	overflow: hidden;
 }
 .groupFile:hover {
-	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+	background: var(--tint2);
 }
 .groupFile:active {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));
@@ -397,32 +434,35 @@
 }
 .groupFile > strong {
 	flex: 0 1 auto;
-	font-weight: 600;
+	font-weight: 400;
 	color: var(--fg);
 }
 .groupMore {
 	flex: none;
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
 .groupErrors {
 	flex: none;
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
-	color: var(--diffRemovedFg);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	gap: 4px;
+	color: var(--red);
+	font-size: var(--text-11);
+	font-weight: 500;
 }
 .groupErrors > [data-glyph] {
 	flex: none;
+	width: 12px;
+	height: 12px;
 }
 .groupBody,
 .groupPins {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	margin: 4px 0 2px 6px;
-	padding: 0 0 0 13px;
-	border-left: 1px solid var(--hair);
+	margin: 0 0 0 16px;
+	padding: 2px 0 2px 8px;
+	box-shadow: inset 1px 0 0 var(--hair);
 }
 .groupBody > .tool,
 .groupBody > .thought,
@@ -454,18 +494,19 @@
 /* Disclosures open through the shared <details> rule in tokens.css (spec/appearance#motion). */
 
 .composer {
-	width: calc(100% - 24px);
+	width: calc(100% - 40px);
 	max-width: calc(var(--conversation-column-width) - 24px);
 	margin-inline: auto;
 }
 
 /* The queue deck and the background commands: ui/Deck (spec/composer#queue-deck, spec/chat-turns-plans-and-questions#background-commands). */
 
-/* spec/composer-steering-queue-and-ghost#steering-hold: a held message — text, «Waiting for the agent» and two 24 px buttons on its first line. */
+/* spec/composer-steering-queue-and-ghost#steering-hold: a held message — text, «Waiting for the agent» and two 24 px buttons on its first line,
+   in a 440-px bubble at the right. */
 .user[data-held] {
 	display: flex;
 	align-items: flex-start;
-	gap: 8px;
+	gap: 10px;
 }
 .userText {
 	flex: 1;
@@ -477,31 +518,32 @@
 .heldStatus {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 5px;
 	height: var(--control-h-s);
 	flex: none;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	white-space: nowrap;
 }
 .heldStatus > svg {
 	flex: none;
 }
-.heldStatus[data-after-answer] > svg {
+.heldStatus[data-after-answer] {
 	color: var(--amber);
 }
 .heldActions {
 	display: flex;
-	gap: 2px;
+	gap: 0;
 	flex: none;
-	margin: 0 -4px 0 2px;
+	margin: 0 -6px 0 0;
+	color: var(--fg2);
 }
 
 /* spec/chat-turns-plans-and-questions#plan-row, spec/appearance#evolution-redesign: the agent plan is a quiet row like a tool call — «Plan» 500, the count mono,
    the segments, the current step; «Whole plan · N lines» on the right. */
 .planRow {
-	margin: 0 16px 12px;
-	font-size: var(--text-12);
+	margin: 0 16px 8px;
+	font-size: var(--text-13);
 }
 .planRow > summary {
 	position: relative;
@@ -509,12 +551,12 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
-	height: 24px;
-	margin: 0 -6px;
-	padding: 0 6px;
-	border-radius: 6px;
-	color: var(--fg3);
-	font-size: var(--text-12);
+	height: 26px;
+	margin: 0 -8px;
+	padding: 0 8px;
+	border-radius: 7px;
+	color: var(--fg2);
+	font-size: var(--text-13);
 	white-space: nowrap;
 	cursor: default;
 	list-style: none;
@@ -523,11 +565,11 @@
 		color var(--motion-fast) ease;
 }
 .planRow > summary:hover {
-	background: var(--tint);
-	color: var(--fg2);
+	background: var(--hover);
+	color: var(--fg);
 }
 .planRow > summary:active {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .planRow > summary::-webkit-details-marker {
 	display: none;
@@ -535,6 +577,10 @@
 .planRow > summary > svg {
 	flex: none;
 	color: var(--fg3);
+}
+.planRow > summary > svg[data-glyph] {
+	width: 16px;
+	height: 14px;
 }
 .planRow > summary > svg:first-child {
 	position: absolute;
@@ -554,17 +600,14 @@
 }
 .planRow > summary strong {
 	flex: none;
-	color: var(--fg2);
-	font-size: var(--text-12);
-	font-weight: 500;
-}
-.planRow > summary:hover strong,
-.planRow[open] > summary strong {
 	color: var(--fg);
+	font-size: var(--text-13);
+	font-weight: 500;
 }
 .planRow > summary small {
 	flex: none;
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	color: var(--fg2);
+	font: calc(11.5px * var(--ui-scale)) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 }
 .planSegments {
@@ -577,14 +620,14 @@
 	display: block;
 	height: 4px;
 	border-radius: 2px;
-	background: var(--sep);
+	background: var(--tint2);
 }
 .planSegments i {
-	width: 10px;
+	width: 12px;
 }
 .planSegments i[data-state='done'],
 .planBar i:first-child {
-	background: var(--fg2);
+	background: var(--fg3);
 }
 .planSegments i[data-state='working'],
 .planBar i[data-state='working'] {
@@ -596,7 +639,7 @@
 	width: 72px;
 	height: 4px;
 	border-radius: 2px;
-	background: var(--sep);
+	background: var(--tint2);
 	overflow: hidden;
 }
 .planBar i {
@@ -611,36 +654,41 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: var(--fg);
-	font-size: var(--text-12);
+	color: var(--fg2);
+	font-size: var(--text-13);
 }
 .planCurrent[data-next] {
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .planRow[open] .planCurrent {
 	display: none;
 }
 .planDone {
 	flex: none;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 }
+/* The steps stand on a hairline guide, 24 px in, like the calls of an open group. */
 .planRow ol {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
-	margin: 6px 0 2px 21px;
-	padding: 0;
+	margin: 2px 0 4px 16px;
+	padding: 0 0 0 8px;
+	box-shadow: inset 1px 0 0 var(--hair);
 	list-style: none;
 }
 .planRow li {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 	min-height: 24px;
 	color: var(--fg2);
+	font-size: calc(12.5px * var(--ui-scale));
 }
 .planRow li > span:first-child {
-	display: flex;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	height: 16px;
 	flex: none;
 	color: var(--fg3);
 }
@@ -654,7 +702,7 @@
 .planRow li[data-state='done'] > span:last-child {
 	color: var(--fg3);
 	text-decoration: line-through;
-	text-decoration-color: var(--fg3);
+	text-decoration-color: color-mix(in srgb, var(--fg3) 70%, transparent);
 }
 .planRow li[data-state='working'] > span:last-child {
 	color: var(--fg);
@@ -676,40 +724,41 @@
 .dock > * {
 	pointer-events: auto;
 }
-/* The strip under the island fades into the surface, so bare text never peeks out below the frosted pane. */
+/* The strip under the island fades into the surface, so bare text never peeks out below the card or behind the environment line. */
 .dock::before {
 	content: '';
 	position: absolute;
 	left: 0;
 	right: 0;
 	bottom: 0;
-	height: 32px;
+	height: 52px;
 	z-index: -1;
-	background: linear-gradient(transparent, var(--content) 70%);
+	background: linear-gradient(transparent, var(--content) 45%);
 	pointer-events: none;
 }
-/* spec/composer#glass-overlay: notices stand in the island's column. */
+/* spec/composer#glass-overlay: notices are a band across the whole column, between the log and the island. */
 .notices {
-	width: calc(100% - 24px);
-	max-width: calc(var(--conversation-column-width) - 24px);
-	margin-inline: auto;
+	width: 100%;
 }
 .notices:empty {
 	display: none;
 }
-/* spec/chat-turns-plans-and-questions#turn-status-row: the turn status line — the log's last row while a turn runs, in the place the turn footer takes after it. */
+/* spec/chat-turns-plans-and-questions#turn-status-row: the turn status line — the log's last row while a turn runs, in the place the turn footer takes after it.
+   24 px, 12.5 in --fg2: the accent spinner, the word, the time 12 and the target mono 11.5 in --fg3, `+N` a tint capsule. */
 .turnStatus {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	min-width: 0;
-	height: 22px;
+	height: 24px;
 	margin: 0 16px 12px;
 	color: var(--fg2);
-	font-size: var(--text-12);
+	font-size: calc(12.5px * var(--ui-scale));
 }
 .turnStatus > span:first-child {
-	display: flex;
+	display: grid;
+	place-items: center;
+	width: 16px;
 	flex: none;
 }
 .turnStatus [role='img'],
@@ -721,13 +770,10 @@
 	flex: none;
 	color: var(--fg);
 }
-.turnStatusTime,
-.turnStatusTarget,
-.turnStatusMore {
-	font: var(--text-11) var(--mono-family);
-}
 .turnStatusTime {
 	flex: none;
+	color: var(--fg3);
+	font-size: var(--text-12);
 	font-variant-numeric: tabular-nums;
 }
 .turnStatusTarget {
@@ -735,26 +781,36 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+	color: var(--fg3);
+	font: calc(11.5px * var(--ui-scale)) var(--mono-family);
 }
 .turnStatusMore {
 	flex: none;
-	color: var(--fg3);
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 8px;
+	border-radius: 10px;
+	background: var(--tint);
+	color: var(--fg2);
+	font-size: var(--text-11);
+	font-weight: 600;
 }
 .turnStatusTime::before,
 .turnStatusTarget::before {
 	content: '·';
-	margin-right: 6px;
+	margin-right: 8px;
 	color: var(--fg3);
-	font-family: system-ui;
+	font-family: var(--ui-family);
 }
 
 /* The MCP row (spec/chat#mcp-calls, McpToolRow) keeps its own geometry; a finished call shares the green status. */
 .tool > summary[data-tool-target] > [data-status='done'] {
 	color: var(--green);
 }
-/* The column: text stands 36 px from the chat's left edge and 40 from its right — the rows' own
-   16 px plus the slice's padding; with the turn rail the column already gives 28 px of it to the rail. The column box
-   stays 880 (the composer centres under it); only the slice of rows reaches 4 px into the margin on each side. */
+/* The column: text stands 28 px from the chat's edges (20 in a column under 500 px) — the rows' own 16 px plus the slice's
+   padding; with the turn rail the column already gives 28 px of it to the rail. The column box stays 880 (the composer
+   centres under it); only the slice of rows reaches 4 px into the margin on each side. */
 .conversation > div > [role='log'] {
 	container-type: inline-size;
 }
@@ -770,7 +826,12 @@
 .conversation > div > [role='log'] > div > div {
 	--rows-reach: clamp(0px, calc((100cqw - var(--conversation-column-width)) / 2), 4px);
 	margin-inline: calc(-1 * var(--rows-reach));
-	padding: 0 24px 0 20px;
+	padding: 0 12px;
+}
+@container (max-width: 500px) {
+	.conversation > div > [role='log'] > div > div {
+		padding: 0 4px;
+	}
 }
 .conversation[data-turn-rail-shown] > div > [role='log'] > div > div {
 	margin-right: calc(
@@ -786,10 +847,10 @@
 }
 /* A held message stands in the running turn, 12 px under the row above. */
 .user[data-held] {
-	width: auto;
+	width: min(calc(440px * var(--ui-scale)), calc(100% - 32px));
 	max-width: none;
 	margin-top: 0;
-	padding-block: 8px;
+	padding-block: 7px;
 	align-items: center;
 }
 /* spec/chat#tool-calls: headings without a rule — h1 15, h2 14, h3 13 — 6 px above their text. */
@@ -821,23 +882,31 @@
 .markdown h6 {
 	font-size: var(--text-13);
 }
-/* A table scrolls sideways, its head is tint, rows part on hairlines. */
+/* A table scrolls sideways in a 10-px rounded frame of --line; its head is tint, rows part on hairlines. */
 .markdown table {
 	display: block;
 	width: max-content;
 	max-width: 100%;
 	overflow-x: auto;
-	border-collapse: collapse;
-	font-size: var(--text-12);
+	border-collapse: separate;
+	border-spacing: 0;
+	border-radius: 10px;
+	outline: 0.5px solid var(--line);
+	outline-offset: -0.5px;
+	font-size: calc(12.5px * var(--ui-scale));
 	line-height: 1.4;
+	font-variant-numeric: tabular-nums;
 }
 .markdown th,
 .markdown td {
 	border: 0;
-	box-shadow: inset 0 -1px 0 var(--hair);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	text-align: left;
-	padding: 5px 10px;
+	padding: 6px 12px;
 	overflow-wrap: break-word;
+}
+.markdown thead th {
+	box-shadow: none;
 }
 .markdown th {
 	font-weight: 600;
@@ -851,7 +920,8 @@
 .markdown blockquote {
 	margin: 0;
 	padding-left: 12px;
-	border-left: 2px solid var(--sep);
+	border-left: 0;
+	box-shadow: inset 2px 0 0 var(--line2);
 	color: var(--fg2);
 }
 /* spec/chat-turns-plans-and-questions#plan-row: `Whole plan` after the checklist's status, the button of the plan card; it opens the plan under the row. */

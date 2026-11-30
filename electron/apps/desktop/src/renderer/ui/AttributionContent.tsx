@@ -6,6 +6,7 @@ import {
 	type Locale,
 } from '@brigadir/core';
 import { Button } from './Controls';
+import { PopupClose } from './PopupClose';
 import styles from './AttributionContent.module.css';
 export function AttributionContent({
 	data,
@@ -49,7 +50,7 @@ export function AttributionContent({
 					</p>
 				)}
 			</div>
-			<footer className={styles.footer}>
+			<footer className={styles.footer} data-size="s">
 				<span>
 					{t(locale, entry.precision === 'lines' ? 'These lines' : 'This file')} ·{' '}
 					{t(
@@ -73,7 +74,7 @@ export function AttributionContent({
 	);
 	return (
 		<>
-			<header className={styles.header}>
+			<header className={styles.header} data-size="s">
 				<span className={styles.badge} data-agent={Boolean(first?.turn)}>
 					{first ? badge(first) : t(locale, 'Unattributed change')}
 				</span>
@@ -86,9 +87,7 @@ export function AttributionContent({
 					{path.split('/').at(-1)}
 					{range ? ` · ${range.start}–${range.end}` : ''}
 				</span>
-				<button className={styles.close} aria-label={t(locale, 'Close')} onClick={close}>
-					Esc
-				</button>
+				<PopupClose locale={locale} close={close} />
 			</header>
 			{first && body(first)}
 			{others.length > 0 && (

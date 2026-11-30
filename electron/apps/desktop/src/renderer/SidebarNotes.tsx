@@ -12,7 +12,7 @@ import { SearchField } from './ui/PanelSearch';
 import { IconButton } from './ui/Controls';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Glyph } from './ui/Glyph';
-import { ProjectIcon, projectToneStyle } from './ui/ProjectIcon';
+import { GlyphTile, ProjectIcon, projectToneStyle } from './ui/ProjectIcon';
 import { toastError } from './ui/Toast';
 import { SkeletonRows } from './ui/Loading';
 import styles from './App.module.css';
@@ -72,7 +72,7 @@ export function SidebarNotes({
 	};
 	return (
 		<>
-			<div className={styles.taskFilter} data-size="l">
+			<div className={styles.taskFilter} data-size="m">
 				<SearchField
 					className={styles.taskFilterField}
 					locale={locale}
@@ -122,7 +122,7 @@ export function SidebarNotes({
 										{project ? (
 											<ProjectIcon project={project} slot={colors.get(project.id) ?? 0} size={22} />
 										) : (
-											<Glyph name="note" size={14} />
+											<GlyphTile glyph="note" />
 										)}
 									</span>
 									{/* The name stretches over the header and folds the group (rule 15: the whole row). */}
@@ -159,7 +159,7 @@ export function SidebarNotes({
 													void menu(note);
 												}}>
 												<span className={styles.noteGlyph}>
-													<Glyph name="note" size={14} />
+													<Glyph name="note" size={15} />
 												</span>
 												<span className={styles.taskCopy}>
 													<span className={styles.taskHead}>

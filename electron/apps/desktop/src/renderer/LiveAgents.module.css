@@ -1,8 +1,7 @@
+/* spec/task-window#toolbar (canvas v4 .b-tbtn): the pulse and the count, a pill of the toolbar's pill row in --fg. */
 .trigger {
 	-webkit-app-region: no-drag;
-	gap: 5px;
-	padding: 0 8px;
-	color: var(--fg2);
+	gap: 6px;
 }
 .pulse {
 	position: relative;
@@ -13,15 +12,15 @@
 .waiting {
 	position: absolute;
 	top: -1px;
-	right: -2px;
+	right: -1px;
 	width: 6px;
 	height: 6px;
 	border-radius: 50%;
 	background: var(--amber);
-	box-shadow: 0 0 0 1.5px var(--win);
+	box-shadow: 0 0 0 1.5px var(--strip-bg);
 }
 .count {
-	font-size: calc(var(--c-fs) - 0.5px);
+	font-size: var(--c-fs);
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
 	color: var(--fg);
@@ -29,6 +28,7 @@
 .trigger[aria-expanded='true'] > .count {
 	color: inherit;
 }
+/* spec/tasks#live-agents (canvas v4 4.3): the popover's glass — --pop with blur, radius 12, --pop-shadow, 420 wide. */
 .popup {
 	position: fixed;
 	inset: auto;
@@ -36,12 +36,21 @@
 	width: 420px;
 	max-width: calc(100vw - 24px);
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-radius: 11px;
-	background: var(--card);
+	border: 0;
+	border-radius: 12px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg);
-	box-shadow: 0 22px 60px var(--shadow);
+	box-shadow: var(--pop-shadow);
 	overflow: hidden;
+}
+@media (prefers-reduced-transparency: reduce) {
+	.popup {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 .popup[open] {
 	display: flex;
@@ -50,65 +59,86 @@
 .popup::backdrop {
 	background: transparent;
 }
+/* Header 42: the name 12 / 600, the count --fg3 right after it, Esc at the end; a half-pixel --hair under it. */
 .popup > header {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 10px 12px 8px;
-	border-bottom: 1px solid var(--sep);
+	gap: 6px;
+	flex: none;
+	min-height: 42px;
+	padding: 0 6px 0 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .popup h2 {
-	flex: 1;
-	font-size: var(--text-14);
+	flex: none;
+	font-size: var(--text-12);
 	font-weight: 600;
 }
 .popup header > span {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	flex: 1;
+	font-size: var(--text-12);
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
 .list {
 	display: flex;
 	flex-direction: column;
 	overflow: auto;
 	min-height: 0;
-	padding: 0 8px 4px;
+	padding: 2px 6px 6px;
 }
 .list > p {
-	padding: 12px 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 72px;
 	color: var(--fg2);
-	font-size: var(--text-11);
+	font-size: var(--text-13);
 }
+/* A project: 28 high, 11 / 600 --fg2. */
 .list h3 {
+	display: flex;
+	align-items: center;
+	height: 28px;
+	padding: 4px 8px 0;
 	font-size: var(--text-11);
 	font-weight: 600;
+	letter-spacing: 0.06px;
 	color: var(--fg2);
-	letter-spacing: 0.02em;
-	padding: 8px 4px 4px;
 }
+/* A row: 42 high, radius 9, --hover under the pointer; one that needs the person rests on --amber-soft. */
 .row {
-	border-radius: 5px;
+	border-radius: 9px;
 }
 .row:hover,
 .row:focus-within {
-	background: var(--tint);
+	background: var(--hover);
 }
 .row[data-state='needs-you'] {
 	background: var(--amber-soft);
 }
+.row[data-state='needs-you']:hover,
+.row[data-state='needs-you']:focus-within {
+	background: color-mix(in srgb, var(--amber) 16%, transparent);
+}
 .line {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 4px;
-	min-height: calc(var(--control-h-s) + 8px);
+	gap: 10px;
+	min-height: 42px;
+	padding: 4px 8px 5px;
 }
 .chevron {
-	width: 9px;
-	flex: none;
+	display: none;
 }
 .status {
+	display: grid;
+	place-items: center;
 	flex: none;
-	margin-top: 1px;
+	align-self: flex-start;
+	width: 16px;
+	height: 16px;
+	margin-top: 2px;
 	color: var(--fg2);
 }
 .row[data-state='working'] .status {
@@ -140,7 +170,7 @@
 	padding: 0;
 	background: transparent;
 	font-size: var(--text-13);
-	line-height: 15px;
+	line-height: 18px;
 }
 .task:hover {
 	background: transparent;
@@ -148,7 +178,7 @@
 .task > span {
 	display: flex;
 	align-items: center;
-	gap: 5px;
+	gap: 6px;
 	max-width: 100%;
 	white-space: nowrap;
 	overflow: hidden;
@@ -156,7 +186,7 @@
 }
 .task > span svg {
 	flex: none;
-	color: var(--fg3);
+	opacity: 0.85;
 }
 .task > small {
 	display: block;
@@ -164,9 +194,9 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-10);
-	line-height: 11px;
-	color: var(--fg2);
+	font-size: 11.5px;
+	line-height: 15px;
+	color: var(--fg3);
 }
 .action {
 	width: 64px;
@@ -180,8 +210,10 @@
 	grid-area: 1/1;
 }
 .age {
-	font: var(--text-10) var(--mono-family);
-	color: var(--fg2);
+	padding-right: 4px;
+	font: 11px var(--mono-family);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 	white-space: nowrap;
 }
 .stop.stop {
@@ -197,41 +229,58 @@
 .row:focus-within .age {
 	opacity: 0;
 }
-.more {
+/* «…» takes its place only with Stop (hover, focus): at rest the age stands at the row's end. */
+.more.more {
 	flex: none;
+	width: 0;
+	min-width: 0;
+	margin-left: -10px;
+	overflow: hidden;
+	color: var(--fg2);
 	opacity: 0;
 }
-.row:hover .more,
-.row:focus-within .more {
+.row:hover .more.more,
+.row:focus-within .more.more {
+	width: var(--c-h);
+	margin-left: -6px;
 	opacity: 1;
 }
+/* The confirmation and a failed action stand under the row's name, 34 px in. */
 .confirm {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 8px 4px 8px 25px;
-	border-top: 1px solid var(--sep);
+	padding: 6px 8px 8px 34px;
 	animation: var(--motion-fade);
 }
 .confirm > span {
 	flex: 1;
-	font-size: var(--text-11);
+	font-size: 12.5px;
 }
 .error {
-	font-size: var(--text-11);
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0 8px 8px 34px;
+	font-size: var(--text-12);
 	color: var(--red);
-	padding: 6px 4px;
 	overflow-wrap: anywhere;
 }
+.list > .error {
+	padding: 10px 8px 4px;
+}
+/* Footer 44: the note 11.5 --fg3 over a half-pixel --hair, Stop all at the end. */
 .popup > footer {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 7px 12px;
-	border-top: 1px solid var(--sep);
-	background: var(--tint);
-	font-size: var(--text-10);
-	color: var(--fg2);
+	flex: none;
+	min-height: 44px;
+	padding: 8px 10px 8px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	font-size: 11.5px;
+	color: var(--fg3);
 }
 .popup > footer > span {
 	flex: 1;

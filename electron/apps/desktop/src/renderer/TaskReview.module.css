@@ -9,21 +9,28 @@
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
-/* `Review skipped · Start review`: a 30-px tint strip of the log, like a folded card. */
+/* `Review skipped · Start review`: the log's 40-px folded strip in a 12-px frame of --line, like a decided card; the title 12.5 / 600. */
 .skipped {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 	margin: 0 16px 12px;
-	height: 30px;
-	padding: 0 4px 0 10px;
-	border-radius: 8px;
-	background: var(--tint);
-	font-size: var(--text-11-5);
+	min-height: 40px;
+	box-sizing: border-box;
+	padding: 0 6px 0 12px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
+	font-size: var(--text-12-5);
 	color: var(--fg2);
+}
+.skipped > svg {
+	flex: none;
+	color: var(--fg3);
 }
 .skipped > span {
 	flex: 1;
+	font-weight: 600;
+	color: var(--fg);
 }
 .main {
 	display: block;
@@ -56,18 +63,25 @@
 .glyph[data-state='failed'] {
 	color: var(--red);
 }
+/* The open strip: section heads 11 / 600 in --fg3 on the foot of a 22-px line; reviewer rows 26 px in 12.5; findings 12.5 / 17. */
 .details {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 4px;
 	padding: 4px 0 2px;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 }
 .details h3 {
-	margin: 4px 0 2px;
-	font-size: var(--text-10);
+	display: flex;
+	align-items: flex-end;
+	gap: 5px;
+	height: 22px;
+	box-sizing: border-box;
+	margin: 6px 0 0;
+	padding-bottom: 3px;
+	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .details h3 > span {
 	font-weight: 400;
@@ -84,12 +98,19 @@
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 7px;
-	min-height: 24px;
+	gap: 8px;
+	min-height: 26px;
 }
 .details li > svg {
 	flex: none;
 	color: var(--fg2);
+}
+/* A finding's tag stands at its first line. */
+.details li[data-finding] {
+	align-items: flex-start;
+}
+.details li[data-finding] > [data-tag] {
+	margin-top: 5px;
 }
 .details li > span:not([data-tag]) {
 	flex: 1;
@@ -100,8 +121,9 @@
 }
 .details li > small {
 	flex: none;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 }
 .details li[data-state='approved'] > small {
 	color: var(--green);
@@ -118,19 +140,20 @@
 	gap: 1px;
 	min-width: 0;
 	margin: 0 -6px;
-	padding: 4px 6px;
+	padding: 5px 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 8px;
 	background: none;
 	font: inherit;
+	line-height: 17px;
 	color: inherit;
 	text-align: left;
 }
 .comment:hover {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .comment:active {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .comment:focus-visible {
 	outline: none;
@@ -138,20 +161,23 @@
 }
 .comment small {
 	font-size: var(--text-10-5);
+	line-height: 15px;
 	color: var(--fg3);
 }
 .comment code {
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-10-5) / 15px var(--mono-family);
 	/* A long path breaks anywhere rather than widen the deck. */
 	overflow-wrap: anywhere;
 }
 [data-finding='fixed'] .text {
 	text-decoration: line-through;
-	color: var(--fg2);
+	text-decoration-color: color-mix(in srgb, var(--fg3) 70%, transparent);
+	color: var(--fg3);
 }
 .reason {
-	font-size: var(--text-11);
-	line-height: 15px;
+	margin-top: 1px;
+	font-size: var(--text-11-5);
+	line-height: 16px;
 	color: var(--fg2);
 	white-space: normal;
 }
@@ -174,7 +200,8 @@
 .button[data-tone='amber'] {
 	color: var(--amber);
 }
-.button[data-dot]::after {
+/* The folded button (an IconButton) draws its own dot. */
+.button[data-dot]:not([data-shape])::after {
 	content: '';
 	position: absolute;
 	top: 2px;
@@ -228,8 +255,8 @@
 	align-items: center;
 	flex-wrap: wrap;
 	gap: 6px 10px;
-	padding: 6px 14px;
-	border-top: 1px solid var(--hair);
+	padding: 10px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	font-size: var(--text-12);
 }
 .planLine > .sources {
@@ -240,10 +267,21 @@
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
+	white-space: nowrap;
 	color: var(--fg2);
 }
 .planState[data-state='yours'] > button:first-of-type {
 	color: var(--amber);
+}
+/* spec/reviews#strip: a review row's glyph takes its outcome — passed green, open amber, failed red. */
+[data-review-row='passed'] > svg:first-child {
+	color: var(--green);
+}
+[data-review-row='open'] > svg:first-child {
+	color: var(--amber);
+}
+[data-review-row='failed'] > svg:first-child {
+	color: var(--red);
 }
 /* spec/reviews#class-row: the class row places its pills in the label; the arrow of a changed class is --fg3. */
 .classLine {
@@ -255,6 +293,7 @@
 	color: var(--fg3) !important;
 }
 .classReason {
+	color: var(--fg2) !important;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;

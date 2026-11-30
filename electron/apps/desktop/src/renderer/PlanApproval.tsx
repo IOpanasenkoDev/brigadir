@@ -24,9 +24,10 @@ import { allChangesLabel, PlanChanges, PlanRevisionBar } from './PlanChanges';
 import { markdown, MarkdownBlock } from './MarkdownBlock';
 import { openTaskEditor } from './task-state';
 // spec/editor#markdown-views: the plan copy opens to be edited, so in Code view (a line opens the code), not in the preview a new .md gets.
-import { Button, Chevron, IconButton, SplitButton } from './ui/Controls';
+import { Button, IconButton, SplitButton } from './ui/Controls';
 import { TextArea } from './ui/Input';
 import { Glyph } from './ui/Glyph';
+import { FoldStrip, FoldTime } from './ui/FoldStrip';
 import { MenuItem, MenuPopover } from './ui/Popover';
 import { toastError } from './ui/Toast';
 import styles from './PlanApproval.module.css';
@@ -294,6 +295,7 @@ export function PlanApproval({
 			className={styles.card}
 			aria-label={t(locale, 'Plan for approval')}
 			data-plan-approval={request.id}
+			data-waiting
 			data-edited={edited || undefined}>
 			<header className={styles.head} data-size="m">
 				<span className={styles.wait} aria-hidden="true" />
@@ -513,52 +515,53 @@ export function PlanApprovalSummary({
 		openFile();
 	};
 	return (
-		<details
+		<FoldStrip
 			className={styles.summary}
 			data-plan-approval-summary={approved ? 'approved' : 'revision'}
+			glyph={approved ? 'agent-idle' : 'undo'}
+			{...(approved ? { tone: 'ok' as const } : {})}
+			title={t(locale, approved ? 'The plan is approved' : 'Plan in revision')}
 			open={open}
-			onToggle={onToggle}>
-			<summary>
-				{approved ? <Glyph name="agent-idle" size={13} /> : <Glyph name="undo" size={13} />}
-				<strong>{t(locale, approved ? 'The plan is approved' : 'Plan in revision')}</strong>
-				<span className={styles.title}>{planTitle(text)}</span>
-				{approved && mode && <small className={styles.mode}>· {mode}</small>}
-				<span className={styles.space} />
-				<small className={styles.time}>{formatTime(at)}</small>
-				<IconButton size="s" label={t(locale, 'Open in editor')} onClick={openCopy}>
-					<Glyph name="external" size={12} />
-				</IconButton>
-				<Chevron />
-			</summary>
-			{!approved && feedback && <blockquote className={styles.quote}>{feedback}</blockquote>}
-			{open &&
-				(changes.view ? (
-					<RevisionBody
-						id={`plan-summary-${request.id}`}
-						text={text}
-						task={task}
-						locale={locale}
-						revision={revision}
-						base={base?.base ?? null}
-						view={changes.view}
-						mode={changes.mode}
-						setMode={changes.setMode}
-						whole={whole}
-						setWhole={setWhole}
-						foldable={false}
-						tag={<span className={styles.badge}>{t(locale, 'Rewritten')}</span>}
-					/>
-				) : (
-					<PlanBody
-						id={`plan-summary-${request.id}`}
-						text={text}
-						task={task}
-						locale={locale}
-						revision={revision}
-						folded={false}
-					/>
-				))}
-		</details>
+			onToggle={onToggle}
+			body={
+				<>
+					{!approved && feedback && <blockquote className={styles.quote}>{feedback}</blockquote>}
+					{open &&
+						(changes.view ? (
+							<RevisionBody
+								id={`plan-summary-${request.id}`}
+								text={text}
+								task={task}
+								locale={locale}
+								revision={revision}
+								base={base?.base ?? null}
+								view={changes.view}
+								mode={changes.mode}
+								setMode={changes.setMode}
+								whole={whole}
+								setWhole={setWhole}
+								foldable={false}
+								tag={<span className={styles.badge}>{t(locale, 'Rewritten')}</span>}
+							/>
+						) : (
+							<PlanBody
+								id={`plan-summary-${request.id}`}
+								text={text}
+								task={task}
+								locale={locale}
+								revision={revision}
+								folded={false}
+							/>
+						))}
+				</>
+			}>
+			<span className={styles.title}>{planTitle(text)}</span>
+			{approved && mode && <small className={styles.mode}>· {mode}</small>}
+			<FoldTime at={at} />
+			<IconButton size="s" label={t(locale, 'Open in editor')} onClick={openCopy}>
+				<Glyph name="external" size={12} />
+			</IconButton>
+		</FoldStrip>
 	);
 }
 

@@ -163,15 +163,16 @@ In English (rule 12), the tool's description and the reviewer's design paragraph
 Every design review is a card of the filing task's chat ([`ChatCard`](appearance.md#one-look-one-component)): the
 `image` glyph, `Design review` and the hint `<screen> · N Figma nodes`.
 
-- **Per node:** a chip (`link` glyph, the node's name) and the node id (mono, `--fg3`); under it the preview pair —
-  two tiles side by side, 86 px tall, `--tint` with a 1 px `--sep` inset frame and a 7 px radius, the image fitted
+- **Per node:** a chip (22 px, radius 11, `link` glyph, the node's name in 12) and the node id (mono 11, `--fg3`); a node
+  after the first stands under a hairline. Under it the preview pair — two tiles side by side 10 px apart, 86 px tall,
+  `--tint` with a 0.5 px `--line` inset frame and a 10 px radius, the image fitted
   (cropped to the node's `area` when it has one) — both images of the pair at one scale: they show the same node, so
   they take one width, as wide as the tile allows while the image with the narrower aspect ratio still fits its
   height, and a device crop of another shape is taller or shorter than its Figma half, never smaller; a pair with
-  one image missing fits each tile on its own — and a caption: `Figma` (bold) and the node id; `Device` (bold) and
-  the shot id. Then the node's rows.
-- **The table:** four columns, `Property` · `Expected` · `On device` · the tag, a 10 px `--fg3` header; rows 28 px with
-  a hairline on top, values in mono 11 px. A matching row ends with `check-pass` in `--green`. A mismatch: the
+  one image missing fits each tile on its own — and a caption (11.5): `Figma` (bold) and the node id; `Device` (bold) and
+  the shot id (mono 11, `--fg3`). Then the node's rows.
+- **The table:** four columns, `Property` · `Expected` · `On device` · the tag, an 11/600 `--fg3` header; rows 28 px in
+  12.5 with a hairline on top, values in mono 11.5 px. A matching row ends with `check-pass` in `--green`. A mismatch: the
   on-device value in `--amber` and the tag `mismatch` (`--amber-soft`, `--amber`), and the row's `area` outlined in
   `--amber` on the device image.
 - **Not accepted:** an old shot outlines the device tile in `--amber` at 60 % and adds `before the last change` in

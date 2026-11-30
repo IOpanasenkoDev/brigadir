@@ -1,22 +1,25 @@
-/* spec/composer#capsule-squeeze, spec/composer#agent-capsule (canvas 3.6): the island's footer — full width, 26 tall under a --hair line, 11 px --fg2, no fill.
-   Without isolation it stays unfilled too: only the glyph and the branch turn amber. Not positioned itself, so the repos popover
-   anchors to the island (the form) and opens above it. The whole footer is one button and hovers as a whole (rule 15): the
-   button's own hover layer is off, the bar's --accent 10 % is the hover. */
+/* spec/composer#environment-footer (canvas 3.6): the environment line under the island's card — 24 tall, 6 px in from the island's sides and
+   6 below the card, mono 11 in --fg3, no fill. Without isolation the glyph and the branch turn amber. Not positioned itself, so the repos
+   popover anchors to the island (the form) and opens above it. The whole line is one button and hovers as a whole (rule 15): a --hover
+   pill, radius 12, over the whole line; the chips and the token counter on its right stand above it with their own hover. */
 .root {
 	display: flex;
 	align-items: center;
+	gap: 6px;
 	min-width: 0;
-	height: 27px;
-	border-top: 1px solid var(--hair);
-	border-radius: 0 0 13px 13px;
-	color: var(--fg2);
-	font-size: var(--text-11);
+	height: 24px;
+	margin: 6px 6px 0;
+	border-radius: 12px;
+	color: var(--fg3);
+	font: var(--text-11) var(--mono-family);
 	white-space: nowrap;
 	transition: background-color var(--motion-fast) ease;
 }
-.root:has(> .open:hover),
+.root:has(> .open:hover) {
+	background: var(--hover);
+}
 .root[data-open='true'] {
-	background: color-mix(in srgb, var(--accent) 10%, transparent);
+	background: var(--tint2);
 }
 .root:has(> .open:active) {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));
@@ -25,11 +28,11 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	flex: 1;
+	flex: 1 1 auto;
 	min-width: 0;
-	height: 26px;
-	padding: 0 16px;
-	border-radius: 0 0 13px 13px;
+	height: 24px;
+	padding: 0 8px 0 10px;
+	border-radius: 12px;
 	color: inherit;
 	font: inherit;
 	white-space: nowrap;
@@ -41,7 +44,7 @@
 }
 .open > svg {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .root[data-isolation='in-place'] .open > svg,
 .root[data-isolation='in-place'] .branch {
@@ -59,13 +62,13 @@
 }
 .counts {
 	flex: none;
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font: inherit;
 	font-variant-numeric: tabular-nums;
 }
 .base,
 .repos {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .repos {
 	display: inline-flex;
@@ -73,8 +76,8 @@
 	gap: 4px;
 }
 .dot {
-	width: 5px;
-	height: 5px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: var(--amber);
 }
@@ -83,13 +86,16 @@
 	padding: 0;
 	list-style: none;
 }
+/* spec/composer#environment-footer: the repos popover — 30 px rows, 13 px, the branch mono 11 in --fg3. */
 .popover li {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
-	padding: 5px 8px;
-	border-radius: 5px;
+	min-height: 30px;
+	padding: 0 8px;
+	border-radius: 7px;
+	font-size: var(--text-13);
 }
 .popover li > svg {
 	flex: none;
@@ -110,7 +116,7 @@
 }
 .name {
 	flex: none;
-	width: 120px;
+	width: 112px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -122,20 +128,18 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font: var(--text-11) var(--mono-family);
+	color: var(--fg3);
 }
 .popover .counts {
-	font-size: var(--text-10);
+	font: var(--text-11) var(--mono-family);
 }
 .root[data-notices-only] {
 	justify-content: flex-end;
-	padding-right: 8px;
 }
-/* spec/notifications-slack-notes-and-schedules#notice-chips: the class S chips stand right of the footer button, 8 px from the island's edge; the branch gives way first. */
+/* spec/notifications-slack-notes-and-schedules#notice-chips: the class S chips and the token counter stand right of the line's button, at the
+   line's end; the branch gives way first. */
 .root > :not(.open):not([popover]) {
 	flex: none;
-}
-.root:not([data-notices-only]) > :last-child:not(.open) {
-	margin-right: 8px;
+	font-family: var(--ui-family);
 }

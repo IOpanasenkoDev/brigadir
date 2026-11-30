@@ -97,7 +97,7 @@ export function SidebarPRs({
 	const rowKey = (item: BoardPR) => `${item.projectId}/${prKeyOf(item.scopeId, item.pr.number)}`;
 	return (
 		<>
-			<div className={styles.taskFilter} data-size="l">
+			<div className={styles.taskFilter} data-size="m">
 				<SearchField
 					className={styles.taskFilterField}
 					locale={locale}

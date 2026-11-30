@@ -1,20 +1,22 @@
-/* spec/agents-and-providers#sign-in-recovery: the sign-in card — waiting, the code, done. */
+/* spec/agents-and-providers#sign-in-recovery: the sign-in card — waiting, the code, done. The log card's frame (ui/ChatCard): no border,
+   --card-shadow, radius 14; the key in a 30-px amber-soft circle, 12 px from the text. */
 .card {
 	margin: 0 16px 16px;
 	display: flex;
-	gap: 10px;
-	padding: 12px 14px;
-	border: 1px solid var(--sep);
-	border-radius: 10px;
+	gap: 12px;
+	padding: 14px 14px 12px;
+	border: 0;
+	border-radius: 14px;
 	background: var(--card);
+	box-shadow: var(--card-shadow);
 	color: var(--fg);
 }
 .icon {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 26px;
-	height: 26px;
+	width: 30px;
+	height: 30px;
 	flex: none;
 	border-radius: 50%;
 	background: var(--amber-soft);
@@ -28,34 +30,35 @@
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 3px;
 }
+/* The title line is as tall as the circle; the text tucks 4 px under it. */
 .head {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 18px;
+	min-height: 30px;
 }
 .head strong {
-	font-size: var(--text-13);
+	font-size: var(--text-13-5);
+	line-height: 19px;
 	font-weight: 600;
 	color: var(--fg);
 }
 .head small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .body p {
-	margin: 0;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	margin: -4px 0 0;
+	font-size: var(--text-13);
+	line-height: 19px;
 	color: var(--fg2);
 }
 .actions {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	margin-top: 8px;
+	gap: 6px;
+	margin-top: 12px;
 }
 .space {
 	flex: 1;
@@ -67,18 +70,22 @@
 .actions > .link:last-child {
 	margin-right: calc(var(--c-px) * -1);
 }
+.link:not([aria-expanded]) svg {
+	color: var(--fg2);
+}
+/* `Details ⌄`: the chevron after the word turns up while the raw text is open. */
 .link[aria-expanded] svg {
 	transition: transform var(--motion-nudge) var(--motion-ease);
 }
-.link[aria-expanded='false'] svg {
-	transform: rotate(-90deg);
+.link[aria-expanded='true'] svg {
+	transform: rotate(180deg);
 }
 .detail {
-	margin: 8px 0 0;
-	padding: 8px 10px;
-	border-radius: 6px;
+	margin: 10px 0 0;
+	padding: 10px 12px;
+	border-radius: 10px;
 	background: var(--tint);
-	font: var(--text-11)/1.5 var(--mono-family);
+	font: var(--text-11-5)/18px var(--mono-family);
 	color: var(--fg2);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
@@ -86,12 +93,13 @@
 .code {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	margin-top: 8px;
+	gap: 6px;
+	margin-top: 12px;
 }
 .code label {
 	flex: none;
-	font-size: var(--text-11);
+	margin-right: 2px;
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .code .codeInput {
@@ -106,9 +114,9 @@
 	margin: 0 16px 12px;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	min-height: 24px;
-	font-size: var(--text-12);
+	gap: 8px;
+	min-height: 26px;
+	font-size: var(--text-12-5);
 	color: var(--fg2);
 }
 .row svg {
@@ -125,7 +133,9 @@
 	margin: 0;
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: transparent;
+	box-shadow: none;
 }
 .card[data-embedded] > .icon {
 	display: none;

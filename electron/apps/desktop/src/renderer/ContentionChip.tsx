@@ -98,7 +98,7 @@ export function ContentionChip({
 												useWorkspace.getState().selectTask(owner.key.projectId, owner.key.id);
 											}}>
 											<span className={styles.title}>{owner.title}</span>
-											<Glyph name="tree-right" size={9} />
+											<Glyph name="tree-right" size={10} />
 										</button>
 									)
 								)}

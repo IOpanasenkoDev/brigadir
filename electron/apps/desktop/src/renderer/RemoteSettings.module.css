@@ -64,13 +64,11 @@
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 0 12px;
+	gap: 14px;
 }
 .overview > p {
 	margin: 0;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	font-size: var(--text-13);
 	color: var(--fg2);
 }
 /* Turning on: the fields are M, 240 wide; the row of actions closes the card. */
@@ -149,18 +147,16 @@
 	font-size: var(--text-10);
 	font-weight: 500;
 }
-/* spec/remote-access-and-mobile#remote-button: the two parts' switch, centred over the tab (size M). */
+/* spec/remote-access-and-mobile#remote-button: the two parts' switch at the start of the popup (size S). */
 .parts {
 	flex: none;
 	display: flex;
-	justify-content: center;
+	justify-content: flex-start;
 }
 .partIntro {
 	flex: none;
 	margin: 0;
-	padding: 0 12px;
-	font-size: var(--text-12);
-	line-height: 1.45;
+	font-size: var(--text-13);
 	color: var(--fg2);
 }
 /* A machine row opens as a whole (rule 15); its buttons sit above it with their own hover. */

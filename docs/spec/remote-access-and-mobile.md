@@ -67,7 +67,7 @@ The phase names appear in code comments and test names.
   - Turning the module off drops every connection. The device registry and the log stay on disk and come back with the module.
   - A device cannot turn the module off.
 - **Where the settings live.** The ⚙ of the `Remote access` row in `Settings ▸ Modules` opens the shared module settings popup (`Remote access settings`). There is no separate settings tab. Deep links open `Settings ▸ Modules` with this popup at the right part or dialog. These links come from toasts, notice chips, the Remote menu (`Add device…`, `Settings…`, `Unblock…`, the log) and Search Everywhere. The search path is `Settings ▸ Modules ▸ Remote access ▸ <section>`.
-- **The popup has two parts**, switched by `ui/Segments` M at the top. The chosen part is remembered until the app quits.
+- **The popup has two parts**, switched by `ui/Segments` S at the top left. The chosen part is remembered until the app quits.
 
 | Part | Contents |
 |---|---|
@@ -235,7 +235,7 @@ Each device pairs once. After that it connects with one click and the password.
 <a id="remote-button"></a>
 ## The Remote button
 
-The UI marker is the icon button `remote` (`IconButton` with a state dot at the glyph's bottom right, no label, no ▾). The row it sits in sets its size. It sits:
+The UI marker is the Remote icon button: the `machine` glyph (a screen on a stand) in an `IconButton` with a state dot over the glyph's top right, where every rail tile has its dot; no label, no ▾. Open, it keeps its hover `--tint` (`opensPopover`). The row it sits in sets its size. It sits:
 
 - in the window bar: S over the sidebar on macOS, M in the toolbar, and after ☰ and the sidebar toggle on Windows and Linux ([window frame](architecture-and-platform.md));
 - in the [section rail](sidebar.md), where its menu opens to the side.
@@ -295,7 +295,7 @@ The tooltip is the system `title`.
   - `menu:run`, `window:reload`, ☰, the frame colours and the field's system menu act on the window that invoked them.
 - **Closing with unsaved buffers.** The device sends `remote:closing`, and the machine has that window flush its surfaces and drafts (`surface:flush`, hot exit). Buffers hot exit could not keep show the normal "There are unsaved edits." dialog on the device (`Keep editing` · `Discard edits`).
 - **Renderer crash.** It behaves as for a local window: one reload per minute, and a second crash shows `Reload window` · `Close window` on the device.
-- **Shared components**: `ui/ModalDialog` (the dialog shell), `MenuInfo` in `ui/Popover`, `TextInput tail` (a count inside the field), `ConfirmDialog error`, `ui/MachineGlyph` (also as `tile` in the Connect list) and `ui/MachineTag`. Dialogs opened from settings render through a portal into `body`.
+- **Shared components**: `ui/ModalDialog` (the dialog shell), `MenuInfo` in `ui/Popover`, `TextInput tail` (a count inside the field), `ConfirmDialog error`, `ui/MachineGlyph` (as a 32 px raised `tile` in the Connect list and Settings) and `ui/MachineTag`. Dialogs opened from settings render through a portal into `body`.
 
 <a id="client-ui-seam"></a>
 ## Menus, dialogs, files and links from a device
@@ -703,14 +703,14 @@ The phone is a remote control, not a development environment. It is for answerin
   - Routes: `#/` (Home), `#/p/<project>` (and `/pr`), `#/p/<project>/pr/<repo>/<number>`, `#/t/<project>/<task>`, and the task tools `…/changes`, `…/changes/<file id>`, `…/pr`, `…/files`, `…/files/<folder id>`, `…/file/<file id>` and `…/terminal`.
   - URLs hold only opaque ids issued by main, never paths. A URL with broken `%`-encoding opens Home.
   - An open sheet is its own history entry.
-  - System back (iOS edge swipe, Android button or gesture), the sheet's × (`ui/PopupClose` with `touch`: a 16 × in a 44 target with a 28 `--tint` circle, labelled "Close"), a swipe down on the handle or header (> 25 % of the sheet height or a quick flick) and Esc from a keyboard all call `history.back()`.
+  - System back (iOS edge swipe, Android button or gesture), the sheet's × (`ui/PopupClose` with `touch`: a 16 × in a 44 target with a 30 `--tint2` circle, labelled "Close"), a swipe down on the handle or header (> 25 % of the sheet height or a quick flick) and Esc from a keyboard all call `history.back()`.
   - The back label names where it leads (`under`): `Projects`, or the project name.
 - **Touch scale.**
-  - `:root[data-touch]` redefines sizes L and XL of the control scale: L = 44 / padding 16 / radius 12 / text 15 / weight 500, and XL = 50 / 18 / 14 / 16 / 600 (`--c-fw`). See [Control sizes](appearance.md).
+  - `:root[data-touch]` redefines sizes L and XL of the control scale: L = 44 / padding 16 / radius 12 / text 15 / weight 500, and XL = 50 / 18 / 25 (a pill) / 17 / 600 (`--c-fw`). See [Control sizes](appearance.md).
   - `ui/Button`, `IconButton`, `Switch` and `Segments` are the same components with `data-size="l"`/`"xl"`. A switch in an L row follows the row.
   - There is no hover (`@media (hover: none)`). A pressed state (`--segment-press`) covers the same area.
   - One 16 pt side gutter on every screen.
-- **Mobile-only parts** are in `renderer-mobile/ui/`, one component each: nav bar, bottom sheet, sheet row, task card and quiet row, project frame, machine chip, quota pill, banner, phone composer, `FileRow`, `Chip`. Mobile-only tokens (`--scrim`, `--bar`, `--sheet`) are in `renderer-mobile/mobile.css`. Task states use `ui/StatusIcon`. `Avatar`, `PRGlyphs` and `DiffCode` (`wrap`) are shared from `renderer/ui`.
+- **Mobile-only parts** are in `renderer-mobile/ui/`, one component each: nav bar, bottom sheet, sheet row, task card and quiet row, project frame, machine chip, quota pill, banner, phone composer, `FileRow`, `Chip`. The sheet is the computer's popover glass (`--pop` with a 30 px blur, radius 22, `--pop-shadow`) over `--modal-scrim`; the nav bar with a line under it and the bottom bar are `--glass` with the same blur. Mobile-only tokens (`--sheet`, `--swipe-archive`) are in `renderer-mobile/mobile.css`. Task states use `ui/StatusIcon`. `Avatar`, `PRGlyphs` and `DiffCode` (`wrap`) are shared from `renderer/ui`.
 - **iOS keyboard.**
   - The app fills the visual viewport (`visualViewport` → `--vv-top`, `--vv-height`). The header stays put, and the composer and sticky sheet footers sit above the keyboard.
   - While the keyboard is open (`data-keyboard`), the safe-area bottom padding is removed.

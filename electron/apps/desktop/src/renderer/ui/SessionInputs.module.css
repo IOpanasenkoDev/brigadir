@@ -176,24 +176,131 @@
 	justify-content: flex-start;
 }
 
-/* spec/remote-access-and-mobile#phone-app: the same cards in the phone's scale. The band 9 × 14, the body
-   12 × 14 × 14 with 12 between blocks, option rows of 52 on the whole width with a ring radio, 44 buttons sharing the row;
-   the permission's path and the edit's first lines in the body, its actions one under another. */
+/* spec/chat-turns-plans-and-questions#question-card, spec/appearance#evolution-redesign: on the desktop the waiting card is the log's
+   card — radius 14, an amber ring (--card-wait-shadow), a 44-px amber-soft head; the options a 10-px list in a --line frame;
+   the actions a 48-px foot under a hairline. */
+.question:not([data-touch]) {
+	padding: 0;
+	border: 0;
+	border-radius: 14px;
+	box-shadow: var(--card-wait-shadow);
+}
+.question:not([data-touch]) > header,
+.permission:not([data-touch]) > .permissionHead {
+	gap: 8px;
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 10px 12px 8px 14px;
+	border-bottom: 0;
+	font-size: var(--text-13);
+}
+.question:not([data-touch]) > header > svg {
+	flex: none;
+}
+.question:not([data-touch]) > header strong {
+	font-size: var(--text-13);
+	font-weight: 600;
+}
+.question:not([data-touch]) > header small {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--fg2);
+	font-size: var(--text-12);
+}
+.question:not([data-touch]) .waited {
+	color: var(--amber);
+	font-size: calc(11.5px * var(--ui-scale));
+	font-variant-numeric: tabular-nums;
+}
+.question:not([data-touch]) h3,
+.question:not([data-touch]) > .text {
+	margin-top: 2px;
+	font-size: calc(13.5px * var(--ui-scale));
+	font-weight: 500;
+	line-height: 20px;
+}
+.question:not([data-touch]) .options {
+	border: 0;
+	border-radius: 10px;
+	background: transparent;
+	box-shadow: inset 0 0 0 0.5px var(--line);
+}
+.question:not([data-touch]) .questionOption {
+	align-items: flex-start;
+	gap: 10px;
+	padding: 8px 12px;
+	font-size: var(--text-13);
+	line-height: 18px;
+}
+.question:not([data-touch]) .questionOption + .questionOption {
+	border-top: 0;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.question:not([data-touch]) .questionOption:not([data-selected='true']):not(:has(:disabled)):hover {
+	background: var(--hover);
+}
+.question:not([data-touch]) .questionOption > input {
+	margin-top: 1px;
+}
+.question:not([data-touch]) .description {
+	font-size: var(--text-12);
+	line-height: 17px;
+}
+.question:not([data-touch]) > .actions {
+	min-height: 48px;
+	box-sizing: border-box;
+	margin: 2px 0 0;
+	padding: 8px 10px 10px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.question:not([data-touch]) .footHint {
+	color: var(--fg3);
+	font-size: calc(11.5px * var(--ui-scale));
+}
+.permission:not([data-touch]) > .permissionHead > span:not(.waited) {
+	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+}
+.permission:not([data-touch]) .actions {
+	justify-content: flex-end;
+}
+.permission:not([data-touch]) > .permissionHead + .actions {
+	margin-top: -10px;
+	box-shadow: none;
+}
+.question:not([data-touch]) pre {
+	border-radius: 10px;
+}
+
+/* spec/remote-access-and-mobile#phone-app: the same cards in the phone's scale — a raised --card of radius 18 (--card-shadow, no
+   frame), the amber band 42 high with 15 / 600, the body 15 / 21 with 12 between blocks, option rows of 52 on the whole width
+   with a 22 px ring radio and a line 48 in, 44 px pill buttons sharing the row; the permission's path and the edit's first
+   lines in the body, its actions one under another. */
 .question[data-touch] {
 	margin: 0;
 	padding: 0 0 14px;
 	gap: 12px;
-	border-radius: 12px;
+	border: 0;
+	border-radius: 18px;
+	box-shadow: var(--card-shadow);
 }
 .question[data-touch] > header,
 .permission[data-touch] > .permissionHead {
 	gap: 8px;
-	padding: 9px 14px;
-	font-size: 14px;
+	min-height: 42px;
+	box-sizing: border-box;
+	padding: 8px 14px;
+	border-bottom: 0;
+	font-size: 15px;
+	letter-spacing: -0.2px;
 }
 .question[data-touch] > header strong,
 .permission[data-touch] > .permissionHead strong {
-	font-size: 14px;
+	font-size: 15px;
 	font-weight: 600;
 }
 .question[data-touch] > header > svg,
@@ -207,42 +314,61 @@
 	height: 22px;
 	padding: 0 7px;
 	border-radius: 6px;
-	font-size: 12px;
+	font-size: 12.5px;
+	font-weight: 400;
+	color: var(--fg2);
 }
 .question[data-touch] .waited {
-	font-size: 12px;
+	font-size: 12.5px;
 }
 .question[data-touch] h3 {
 	margin-block: 0;
 	font-size: 15px;
 	font-weight: 500;
-	line-height: 1.34;
+	line-height: 21px;
+	letter-spacing: -0.2px;
 }
 .question[data-touch] .options {
-	border-radius: 10px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 }
 .question[data-touch] .questionOption {
+	position: relative;
 	align-items: flex-start;
 	gap: 12px;
 	min-height: 52px;
-	padding: 12px;
+	padding: 11px 14px;
+}
+.question[data-touch] .questionOption + .questionOption {
+	border-top: 0;
+}
+.question[data-touch] .questionOption + .questionOption::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 48px;
+	right: 0;
+	height: var(--hairline);
+	background: var(--line);
 }
 .question[data-touch] .questionOption strong {
 	font-size: 15px;
-	font-weight: 400;
+	font-weight: 500;
 }
 .question[data-touch] .description {
 	font-size: 13px;
 }
 .question[data-touch] .questionOption > input {
-	width: 20px;
-	height: 20px;
+	width: 22px;
+	height: 22px;
 	background: transparent;
-	box-shadow: inset 0 0 0 1.5px var(--fg2);
+	box-shadow: inset 0 0 0 1.5px var(--fg3);
 }
 .question[data-touch] .questionOption > input[type='radio']:checked {
 	background: transparent;
-	box-shadow: inset 0 0 0 6px var(--accent);
+	box-shadow: inset 0 0 0 7px var(--accent);
 }
 .question[data-touch] .questionOption > input[type='radio']:checked::after {
 	display: none;
@@ -258,6 +384,9 @@
 .question[data-touch] .actions {
 	flex-wrap: nowrap;
 	gap: 8px;
+}
+.question[data-touch] .actions > button {
+	border-radius: 22px;
 }
 .question[data-touch]:not(.permission) .actions > button {
 	flex: 1 1 0;

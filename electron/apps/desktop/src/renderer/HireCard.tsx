@@ -24,6 +24,7 @@ import {
 	type SessionCommand,
 } from '@brigadir/core';
 import { Glyph } from './ui/Glyph';
+import { ChatCard } from './ui/ChatCard';
 import { Button, Chip, Popup, PopupMarks, Stepper } from './ui/Controls';
 import { TextInput } from './ui/Input';
 import { Popover } from './ui/Popover';
@@ -66,10 +67,49 @@ export function HireCard({
 	};
 	const role = (id: string) => roles.find((item) => item.id === id);
 	return (
-		<section
+		<ChatCard
 			className={`${styles.plan} ${styles.hire}`}
 			data-hire-id={hire.id}
 			aria-label={hireTitle(locale, agent, parts.length)}
+			glyph="helmet"
+			plainGlyph
+			flush
+			noteWraps
+			title={hireTitle(locale, agent, parts.length)}
+			hint={edited ? <span className={styles.edited}>{t(locale, 'edited')}</span> : undefined}
+			aside={
+				<span className={styles.crewLine}>
+					<span className={styles.glyphs}>
+						{hireable.map((part) => {
+							const item = role(part.role);
+							return item ? <Glyph key={part.id} name={agentGlyph(item)} size={11} /> : null;
+						})}
+					</span>
+					{hireTotalLabel(locale, autoHireTotal(parts))}
+				</span>
+			}
+			note={
+				<span className={styles.differences} data-blocked={refused.length > 0}>
+					{refused.length
+						? staysWithLabel(locale, refused, agent)
+						: hireSplitLabel(locale, parts.length, hireable.length)}
+				</span>
+			}
+			actions={
+				<>
+					<Button disabled={disabled} onClick={() => decide(false)}>
+						{t(locale, 'Do it yourself')}
+					</Button>
+					<Button
+						appearance="primary"
+						disabled={disabled || !canHire(parts)}
+						onClick={() => decide(true)}>
+						{refused.length
+							? t(locale, 'Hire {n}').replace('{n}', number.format(hireable.length))
+							: t(locale, 'Hire')}
+					</Button>
+				</>
+			}
 			onKeyDown={(event) => {
 				// ⌘↩ hires; the prompt field's own ⌘↩ (it closes the field) is handled first and prevented.
 				if (event.key === 'Enter' && primaryKey(event) && !event.defaultPrevented) {
@@ -77,20 +117,6 @@ export function HireCard({
 					decide(true);
 				}
 			}}>
-			<header>
-				<Glyph name="helmet" size={16} />
-				<strong>{hireTitle(locale, agent, parts.length)}</strong>
-				{edited && <span className={styles.edited}>{t(locale, 'edited')}</span>}
-				<small>
-					<span className={styles.glyphs}>
-						{hireable.map((part) => {
-							const item = role(part.role);
-							return item ? <Glyph key={part.id} name={agentGlyph(item)} size={10} /> : null;
-						})}
-					</span>
-					{hireTotalLabel(locale, autoHireTotal(parts))}
-				</small>
-			</header>
 			{hire.summary && (
 				<PlanSummaryText
 					id={hire.id}
@@ -100,7 +126,7 @@ export function HireCard({
 					revision={revision}
 				/>
 			)}
-			<ol aria-label={t(locale, 'Plan parts')}>
+			<ol className={styles.parts} aria-label={t(locale, 'Plan parts')}>
 				{parts.map((part, index) => {
 					const proposed = hire.parts[index]!,
 						changes = partEdits(proposed, part),
@@ -127,6 +153,7 @@ export function HireCard({
 										<Popup
 											label={t(locale, 'Role')}
 											chip
+											filled
 											align="end"
 											menuWidth={260}
 											disabled={disabled || off}
@@ -156,7 +183,7 @@ export function HireCard({
 							</div>
 							<p className={styles.partFiles}>
 								{part.zone.map((path) => (
-									<span key={path} className={`${styles.chip} ${styles.zoneChip}`}>
+									<span key={path} className={styles.zoneChip}>
 										<Glyph name="folder" size={11} />
 										<span>{path}</span>
 									</span>
@@ -184,25 +211,7 @@ export function HireCard({
 					);
 				})}
 			</ol>
-			<footer data-size="m">
-				<span className={styles.differences} data-blocked={refused.length > 0}>
-					{refused.length
-						? staysWithLabel(locale, refused, agent)
-						: hireSplitLabel(locale, parts.length, hireable.length)}
-				</span>
-				<Button disabled={disabled} onClick={() => decide(false)}>
-					{t(locale, 'Do it yourself')}
-				</Button>
-				<Button
-					appearance="primary"
-					disabled={disabled || !canHire(parts)}
-					onClick={() => decide(true)}>
-					{refused.length
-						? t(locale, 'Hire {n}').replace('{n}', number.format(hireable.length))
-						: t(locale, 'Hire')}
-				</Button>
-			</footer>
-		</section>
+		</ChatCard>
 	);
 }
 /** The part's budget chip: working time and tokens, edited in a popover of two steppers within the host's limits. */

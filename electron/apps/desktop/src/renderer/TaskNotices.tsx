@@ -15,6 +15,7 @@ import {
 	type NoticePlacement,
 } from './ui/NoticeChip';
 import { AuthCard } from './AuthCard';
+import { Tag } from './ui/Tag';
 import { limitMinutes, rateResetLabel } from './RateLimit';
 import styles from './TaskNotices.module.css';
 
@@ -115,9 +116,7 @@ export function ReadOnlyChip({
 										<span>
 											<bdi>{path}</bdi>
 										</span>
-										{item.fresh.includes(path) && (
-											<small className={styles.fresh}>{t(locale, 'new (file)')}</small>
-										)}
+										{item.fresh.includes(path) && <Tag tone="green">{t(locale, 'new (file)')}</Tag>}
 									</li>
 								))}
 								{item.paths.length > SHOWN_PATHS && (

@@ -232,7 +232,7 @@ it('an open ghost disclosure and a ghost that opens a popover are out of the sel
 		.replace(/\s+/g, ' ')
 		.replace(/\( /g, '(')
 		.replace(/ \)/g, ')');
-	// The selected rules skip both; the popover's ghost holds the hover fill.
+	// The selected rules skip both; the popover's ghost stays pressed (--tint2).
 	expect(css).toContain(
 		".button[aria-expanded='true']:where(:not([data-disclosure], [data-opens-popover])),"
 	);
@@ -243,7 +243,7 @@ it('an open ghost disclosure and a ghost that opens a popover are out of the sel
 		/\.button(\.button\[data-variant='ghost'\])?\[aria-expanded='true'\](:not\(:disabled\))?,/
 	);
 	expect(css).toMatch(
-		/\.button\.button\[data-opens-popover\]\[data-variant='ghost'\]\[aria-expanded='true'\]:not\(:disabled\)\s*\{[^}]*background-color: var\(--ap-soft, var\(--tint\)\)/
+		/\.button\.button\[data-opens-popover\]\[data-variant='ghost'\]\[aria-expanded='true'\]:not\(:disabled\)\s*\{[^}]*background-color: var\(--tint2\)/
 	);
 });
 

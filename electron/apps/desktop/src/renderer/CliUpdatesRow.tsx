@@ -51,21 +51,12 @@ export function CliUpdatesRow({
 	return (
 		<SettingsRow
 			label={t(locale, 'CLI updates')}
+			text={name}
 			{...(label
 				? { hint: <span data-cli-update-status>{label.text}</span>, warning: label.warning }
 				: {})}>
+			{/* spec/agents-and-providers#cli-updates: the sentence beside the label, then «Check now» and the switch at the right end. */}
 			<span className={`${styles.inline} ${styles.wideGap}`} data-cli-updates>
-				<label className={`${styles.inline} ${styles.wideGap}`}>
-					<Switch
-						label={name}
-						checked={settings.agents.updateClis}
-						disabled={busy}
-						onChange={(updateClis) => {
-							update({ agents: { ...settings.agents, updateClis } });
-						}}
-					/>
-					<span>{name}</span>
-				</label>
 				<Button
 					disabled={!status || status.running}
 					onClick={() => {
@@ -82,6 +73,14 @@ export function CliUpdatesRow({
 					}}>
 					{t(locale, 'Check now')}
 				</Button>
+				<Switch
+					label={name}
+					checked={settings.agents.updateClis}
+					disabled={busy}
+					onChange={(updateClis) => {
+						update({ agents: { ...settings.agents, updateClis } });
+					}}
+				/>
 			</span>
 		</SettingsRow>
 	);

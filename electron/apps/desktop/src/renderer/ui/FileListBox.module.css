@@ -1,11 +1,12 @@
-/* Rule 17: the file box of the commit dialog and the Conflicts dialog. */
+/* Rule 17: the file box of the commit dialog and the Conflicts dialog — the window's colour inside a half-pixel --line, radius 10,
+   2 px over the first row and 4 px under the last; rows run edge to edge. */
 .box {
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	padding: 4px;
-	border-radius: 8px;
+	padding: 2px 0 4px;
+	border-radius: 10px;
 	background: var(--win);
-	box-shadow: inset 0 0 0 1px var(--sep);
+	box-shadow: 0 0 0 0.5px var(--line);
+	overflow: hidden;
 }

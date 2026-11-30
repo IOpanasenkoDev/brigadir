@@ -1,28 +1,30 @@
-/* spec/settings-modules-and-onboarding#intro: the keymap editor of the intro canvas (IntroKeys, SettingsKeymap). */
+/* spec/settings-modules-and-onboarding#intro: the keymap editor of the intro canvas (IntroKeys, SettingsKeymap) — «Keymap» 13 --fg2 with the presets at
+   the right end, a 30 px --tint search of radius 7, then the groups: 28 px headings 11.5 / 600 --fg2 with a --fg3 count, 30 px rows of radius 7 that
+   hover --hover, the shortcut a 22 px --tint chip of radius 6. */
 .editor {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 10px;
 	min-height: 0;
 }
 .presetRow {
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	font-size: var(--text-13);
 }
 .presetRow > span {
-	font-size: var(--text-11);
-	font-weight: 600;
+	margin-right: auto;
 	color: var(--fg2);
 }
 .search {
 	composes: frame from './ui/Input.module.css';
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	height: var(--c-h);
-	padding: 0 var(--c-px);
-	border-radius: var(--c-r);
+	gap: 7px;
+	height: 30px;
+	padding: 0 4px 0 9px;
+	border-radius: 7px;
 	background: var(--tint);
 	color: var(--fg3);
 }
@@ -37,73 +39,121 @@
 	box-shadow: none;
 	color: var(--fg);
 	font: inherit;
-	font-size: var(--c-fs);
+	font-size: var(--text-13);
 }
+/* The number of conflicts: an 18 px amber pill. */
 .search small {
-	font-size: var(--text-11);
+	display: grid;
+	place-items: center;
+	min-width: 18px;
+	height: 18px;
+	margin-right: 4px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: var(--amber-soft);
 	color: var(--amber);
+	font-size: var(--text-11);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 }
 .list {
 	max-height: 430px;
 	overflow-y: auto;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
+	margin: 0 -6px;
+}
+/* The list on a card (the intro): --tint, radius 10, 2 / 6 in; the sticky headings keep the card's ground. */
+.editor[data-card] .list {
+	margin: 0;
+	padding: 2px 6px;
+	border-radius: 10px;
+	background: var(--tint);
+}
+.editor[data-card] .list h3 {
+	background: linear-gradient(var(--tint), var(--tint)) var(--glass-c-solid);
+}
+.editor[data-card] .chip.chip:not([data-empty], [data-recording='true']) {
+	background-color: var(--tint2);
 }
 .list h3 {
 	position: sticky;
 	top: 0;
 	z-index: 1;
 	display: flex;
-	align-items: baseline;
+	align-items: center;
 	gap: 6px;
-	padding: 8px 12px 5px;
+	height: 28px;
+	padding: 0 8px;
 	margin: 0;
 	background: var(--card);
-	border-bottom: 1px solid var(--sep);
-	font-size: var(--text-10);
+	font-size: var(--text-11-5);
 	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	color: var(--fg2);
 }
 .list h3 span {
 	font-weight: 400;
-	letter-spacing: 0;
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
 .row {
-	border-top: 1px solid var(--sep);
-	margin-top: -1px;
+	border-radius: 7px;
 	transition: background-color var(--motion-fast);
 }
-.row[data-conflict='true'] {
-	background: var(--amber-soft);
+.row:hover {
+	background-color: var(--hover);
 }
 .line {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	min-height: 40px;
-	padding: 5px 8px 5px 12px;
+	gap: 6px;
+	min-height: 30px;
+	padding: 0 6px 0 8px;
+}
+.row[data-conflict='true'] .name {
+	color: var(--amber);
 }
 .name {
 	flex: 1;
 	min-width: 0;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.chip {
-	min-width: 76px;
-	font-family: var(--mono-family);
+.chip.chip {
+	height: 22px;
+	min-width: 30px;
+	padding: 0 7px;
+	border-radius: 6px;
+	background-color: var(--tint);
+	box-shadow: none;
+	color: var(--fg2);
+	font-size: var(--text-12);
+	font-weight: 400;
+	letter-spacing: 0.4px;
+	font-variant-numeric: tabular-nums;
 }
-.chip[data-recording='true'] {
-	background-color: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
+.chip.chip:hover {
+	background-color: var(--tint2);
+	background-image: none;
+	color: var(--fg);
 }
-.row[data-conflict='true'] .chip {
-	box-shadow: inset 0 0 0 1px var(--amber);
+/* No shortcut: the dash without a fill until hovered. */
+.chip.chip[data-empty] {
+	background-color: transparent;
+	color: var(--fg3);
+}
+.chip.chip[data-empty]:hover {
+	background-color: var(--tint);
+}
+.chip.chip[data-recording='true'] {
+	background-color: var(--accent-soft);
+	box-shadow: var(--ring-soft);
+	color: var(--accent);
+	letter-spacing: 0;
+}
+.row[data-conflict='true'] .chip.chip {
+	background-color: var(--amber-soft);
+	color: var(--amber);
 }
 .press {
 	color: var(--accent);
@@ -124,11 +174,13 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 0 8px 8px 12px;
-	padding: 8px 10px;
-	border-radius: 7px;
+	min-height: 40px;
+	margin: 2px 0 4px;
+	padding: 6px 8px 6px 10px;
+	border-radius: 9px;
 	background: var(--amber-soft);
-	font-size: var(--text-11);
+	font-size: var(--text-12-5);
+	line-height: 16px;
 }
 .conflict > svg {
 	color: var(--amber);
@@ -138,37 +190,53 @@
 	flex: 1;
 }
 .empty {
-	padding: 18px;
-	text-align: center;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	display: grid;
+	place-items: center;
+	height: 120px;
+	font-size: var(--text-12-5);
+	color: var(--fg3);
 }
+/* Settings ▸ Appearance ▸ Keyboard ▸ Customize…: the shared dialog look — --card of radius 14 with --pop-shadow, a 48 px head (14 / 600 name,
+   12 --fg3 line under it, `Esc`) over a hair, the body 14 / 16 / 10 in. */
 .dialog {
 	width: min(472px, calc(100vw - 48px));
 	max-height: calc(100vh - 48px);
-	padding: 16px 20px 18px;
+	padding: 0;
 	box-sizing: border-box;
-	border: 1px solid var(--sep);
+	border: none;
 	border-radius: 14px;
 	color: var(--fg);
 	background: var(--card);
-	box-shadow: 0 24px 70px var(--shadow);
+	box-shadow: var(--pop-shadow);
 }
 .dialog::backdrop {
-	background: rgba(0, 0, 0, 0.22);
+	background: var(--modal-scrim);
 }
 .header {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	min-height: 48px;
+	padding: 8px 10px 8px 18px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
-.header h2 {
+.title {
 	flex: 1;
-	font-size: var(--text-18, 18px);
-	font-weight: 650;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.title h2 {
+	font-size: var(--text-14);
+	font-weight: 600;
+	letter-spacing: -0.15px;
 }
 .subtitle {
-	margin: 4px 0 14px;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	margin: 0;
+	font-size: var(--text-12);
+	color: var(--fg3);
+}
+.body {
+	padding: 14px 16px 10px;
 }

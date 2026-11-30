@@ -13,16 +13,16 @@ it('follows the appearance chosen in settings; a CLI task has the console backgr
 			settings: { appearance: 'light' },
 		});
 		expect(await terminalColors(root, 'agent')).toEqual({
-			background: '#f6f6f7',
-			foreground: '#252525',
+			background: '#ffffff',
+			foreground: '#242424',
 		});
 		expect(await terminalColors(root, 'console')).toEqual(await terminalColors(root, 'agent'));
 		await atomicJson(join(root, 'settings.json'), {
 			schemaVersion: 1,
 			settings: { appearance: 'dark' },
 		});
-		expect((await terminalColors(root, 'console')).background).toBe('#141414');
-		expect((await terminalColors(root, 'agent')).background).toBe('#141414');
+		expect((await terminalColors(root, 'console')).background).toBe('#1e1e1e');
+		expect((await terminalColors(root, 'agent')).background).toBe('#1e1e1e');
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}

@@ -1,62 +1,47 @@
-/* spec/git#merge: the merge modal. The header has the shared Esc (spec/appearance#popup-close); footer actions stay their own. */
+/* spec/git#merge: the merge modal on the shared dialog card (ui/ModalDialog: --card, radius 14, a 48 px header with the shared Esc over a
+   half-pixel --hair, a 56 px footer under one), 500 wide. Its body: 12 px 16 px 14 px, captions 11 / 600 --fg3. */
 .dialog {
-	width: min(460px, calc(100vw - 48px));
-	inset: 96px auto auto 50%;
-	transform: translateX(-50%);
-	margin: 0;
-	padding: 0;
-	border: 1px solid var(--sep);
-	border-radius: 11px;
-	background: var(--card);
-	color: var(--fg);
-	box-shadow: 0 22px 60px var(--shadow);
+	composes: dialog from './ui/ModalDialog.module.css';
+	--modal-w: 500px;
 	animation: var(--motion-enter);
 }
-.dialog::backdrop {
-	background: var(--modal-scrim);
-}
 .header {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 14px 16px 10px;
-}
-.header h2 {
-	flex: 1;
-	margin: 0;
-	font-size: var(--text-14);
-	font-weight: 600;
+	composes: header from './ui/ModalDialog.module.css';
 }
 .repo {
-	display: inline-flex;
-	align-items: center;
-	height: 20px;
-	padding: 2px 7px;
-	border-radius: 5px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	flex: none;
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
 .body {
 	display: flex;
 	flex-direction: column;
-	gap: 5px;
-	padding: 0 16px 14px;
+	padding: 12px 18px 14px;
 }
 .label {
-	margin-top: 7px;
+	margin: 4px 0 6px;
 	font-size: var(--text-11);
-	color: var(--fg2);
+	font-weight: 600;
+	letter-spacing: 0.06px;
+	color: var(--fg3);
 }
+.label ~ .label {
+	margin-top: 14px;
+}
+/* «Into» and the chosen branch: 30 px --tint fields, radius 8, mono 12. */
 .fixed,
 .chosen {
 	display: flex;
 	align-items: center;
-	gap: var(--c-gap);
-	height: var(--c-h);
-	padding: 0 var(--c-px);
-	border-radius: var(--c-r);
+	gap: 8px;
+	height: 30px;
+	box-sizing: border-box;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 8px;
 	background: var(--tint);
-	font: var(--c-fs) var(--mono-family);
+	font: var(--text-12) var(--mono-family);
+	letter-spacing: 0;
 	color: var(--fg);
 	text-align: left;
 }
@@ -69,11 +54,14 @@
 	white-space: nowrap;
 }
 .fixed > small {
-	font: var(--text-10) var(--ui-family);
-	color: var(--fg2);
+	font: var(--text-11) var(--ui-family);
+	color: var(--fg3);
 }
 .chosen {
 	width: 100%;
+}
+.chosen:hover {
+	background: var(--tint2);
 }
 .chosen svg {
 	color: var(--fg2);
@@ -81,18 +69,19 @@
 .combo {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
 }
+/* The branch search: a 30 px --tint field, radius 8, the window's colour and the soft ring in focus (frame). */
 .search {
 	composes: frame from './ui/Input.module.css';
 	display: flex;
 	align-items: center;
-	gap: var(--c-gap);
-	height: var(--c-h);
-	padding: 0 var(--c-px);
-	border-radius: var(--c-r);
+	gap: 7px;
+	height: 30px;
+	box-sizing: border-box;
+	padding: 0 10px;
+	border-radius: 8px;
 	background: var(--tint);
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .search input {
 	flex: 1;
@@ -104,37 +93,39 @@
 	background: transparent;
 	box-shadow: none;
 	outline: none;
-	font-size: var(--c-fs);
+	font-size: var(--text-13);
 	color: var(--fg);
 }
 .search small {
 	flex: none;
-	font-size: var(--text-10);
+	font-size: var(--text-11-5);
+	font-variant-numeric: tabular-nums;
 }
+/* The branches: a --card list (radius 10, --card-shadow) 6 px under the field, menu rows inside. */
 .menu {
-	max-height: 220px;
+	max-height: 260px;
 	overflow: auto;
-	padding: 4px;
-	border: 1px solid var(--sep);
-	border-radius: 7px;
+	margin-top: 6px;
+	padding: 4px 5px 5px;
+	border-radius: 10px;
 	background: var(--card);
-	box-shadow: 0 10px 30px var(--shadow);
+	box-shadow: var(--card-shadow);
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
 }
 .group {
-	padding: 3px 8px;
-	font-size: var(--text-10);
+	padding: 6px 8px 4px;
+	font-size: var(--text-11);
+	font-weight: 600;
 	color: var(--fg3);
 }
 .option {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: var(--c-h);
+	min-height: 28px;
 	padding: 0 8px;
-	border-radius: 4px;
+	border-radius: 6px;
 	cursor: default;
 }
 .option > span {
@@ -144,12 +135,13 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font: var(--text-12) var(--mono-family);
+	letter-spacing: 0;
 }
 .option > small {
 	flex: none;
 	padding-left: 12px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .option[data-active='true'] {
 	background: var(--accent-fill);
@@ -157,57 +149,59 @@
 }
 .option[data-active='true'] > small {
 	color: inherit;
-	opacity: 0.72;
+	opacity: 0.8;
 }
 .separator {
-	height: 1px;
-	margin: 3px 6px;
-	background: var(--sep);
+	height: var(--hairline);
+	margin: 4px 8px;
+	background: var(--line);
 }
 .empty {
 	margin: 0;
-	padding: 6px 8px;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	padding: 10px 8px;
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
+/* What the merge will do: 12.5 / 17 under the field; a conflict --amber, its paths mono 11.5 --fg2. */
 .summary {
-	margin: 8px 0 0;
-	font-size: var(--text-11);
-	line-height: 15px;
-	color: var(--fg2);
+	margin: 10px 0 0;
+	font-size: var(--text-12-5);
+	line-height: 17px;
+	color: var(--fg);
+}
+.summary:not(:has(span)) {
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
 .summary [data-warning='true'] {
 	color: var(--amber);
 }
 .paths {
 	display: block;
-	margin-top: 2px;
-	font: var(--text-10) var(--mono-family);
+	margin-top: 4px;
+	font: var(--text-11-5) / 17px var(--mono-family);
 	color: var(--fg2);
 }
 .confirm {
-	margin: 0;
+	margin: 2px 0 0;
 	font-size: var(--text-13);
-	line-height: 1.5;
+	line-height: 19px;
 	color: var(--fg);
 }
 .where {
-	margin: 4px 0 0;
+	margin: 10px 0 0;
 	font: var(--text-12) var(--mono-family);
 	color: var(--fg2);
 }
+.where strong {
+	font-weight: 400;
+}
 .error {
-	margin: 0 16px 12px;
-	padding: 6px 8px;
-	border-radius: 6px;
-	background: var(--amber-soft);
-	font-size: var(--text-11);
+	margin: -4px 18px 14px;
+	font-size: var(--text-12-5);
+	line-height: 17px;
+	color: var(--red);
 }
 .footer {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	padding: 11px 16px;
-	border-top: 1px solid var(--sep);
-	background: var(--tint);
+	composes: footer from './ui/ModalDialog.module.css';
 }

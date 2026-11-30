@@ -1,28 +1,64 @@
 /* spec/composer#island, spec/composer#glass-overlay, spec/composer#agent-capsule: the composer island — one look for the task chat and the intro's sample window (spec/settings-modules-and-onboarding#intro-steps).
-   The feature places it (margins, width); the look lives here. */
-/* spec/appearance#evolution-redesign, spec/composer#agent-capsule: glass without a shadow — a 1 px --sep frame, radius 14. */
+   The feature places it (margins, width); the look lives here. The form holds the glass card and, under it, the environment line. */
 .island {
-	composes: frame from './Input.module.css';
 	position: relative;
-	border: 1px solid var(--sep);
-	border-radius: 14px;
-	background: var(--card);
-	box-shadow: none;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
 }
-/* spec/composer#agent-capsule: the row is M — attach, the context, the capsule and the Send circle are all 28. */
+/* spec/composer#glass-overlay: a floating glass card — --glass-c with a 24 px blur, radius 20, the glass edge on top and --comp-shadow.
+   The glass is a layer under the card's content, not the card itself: an element with a backdrop filter is the backdrop root of
+   everything inside it, so the `@` and `/` menus in the card would see only the card, not the log behind it, through their own glass. */
+.card {
+	position: relative;
+	isolation: isolate;
+	min-width: 0;
+	border-radius: 20px;
+	box-shadow: var(--comp-shadow);
+	transition: box-shadow var(--motion-fast) ease;
+}
+.card::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: var(--glass-c);
+	-webkit-backdrop-filter: blur(24px) saturate(1.8);
+	backdrop-filter: blur(24px) saturate(1.8);
+	box-shadow: inset 0 0.5px 0 var(--glass-edge);
+	pointer-events: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+	.card::before {
+		background: var(--glass-c-solid);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+/* spec/composer#glass-overlay: one focus frame — a 1 px accent line and a 4 px --accent-soft ring around the card, over its shadow. */
+.card:focus-within {
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--accent) 70%, transparent),
+		0 0 0 4px var(--accent-soft),
+		var(--comp-shadow);
+}
+/* spec/composer#agent-row: the row is M — attach, the agent's chips, the context and the Send circle are all 28, pills (half the height as radius). */
 .bar {
+	--c-r: calc(var(--c-h) / 2);
+	--c-ghost-r: 50%;
 	display: flex;
 	flex-wrap: nowrap;
 	align-items: center;
 	gap: 2px;
-	padding: 4px 10px 8px;
+	padding: 6px 10px 8px 8px;
 	min-width: 0;
 }
 .bar > small {
 	color: var(--fg2);
 	align-self: center;
 }
-/* spec/composer#mentions: the composer text is the sheet's editor; spec/composer#agent-capsule: 13.5 / 21, padding 12 16 2, one line
+/* spec/composer#mentions: the composer text is the sheet's editor; spec/composer#text-editor: 13 / 20, padding 12 10 0 16, two lines
    empty, growing to 240 and scrolling inside. */
 .text {
 	position: relative;
@@ -38,12 +74,13 @@
 .still {
 	max-height: 240px;
 	overflow: auto;
-	font: calc(13.5px * var(--ui-scale)) / calc(21px * var(--ui-scale)) var(--ui-family);
+	font: calc(13px * var(--ui-scale)) / calc(20px * var(--ui-scale)) var(--ui-family);
 }
 .text :global(.cm-content),
 .still {
-	min-height: 35px;
-	padding: 12px 16px 2px;
+	box-sizing: border-box;
+	min-height: calc(12px + 40px * var(--ui-scale));
+	padding: 12px 10px 0 16px;
 	caret-color: var(--fg);
 	color: var(--fg);
 }
@@ -61,82 +98,74 @@
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
-/* spec/composer#agent-capsule: the ghost suggestion shows the key that takes it, framed after the text. */
+/* spec/composer-steering-queue-and-ghost#ghost: the ghost suggestion shows the key that takes it, a 17 px --tint key cap after the text. */
 .text :global(.cm-placeholder) [data-placeholder-key] {
-	margin-left: 8px;
-	padding: 0 4px;
-	border-radius: 3px;
-	box-shadow: inset 0 0 0 1px var(--sep);
-	font: var(--text-10) / 15px var(--mono-family);
+	display: inline-block;
+	height: 17px;
+	margin-left: 6px;
+	padding: 0 5px;
+	border-radius: 5px;
+	background: var(--tint);
+	box-shadow: inset 0 0 0 0.5px var(--line2);
+	font: 500 calc(10.5px * var(--ui-scale)) / 17px var(--ui-family);
 	vertical-align: 1px;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .text :global(.cm-content[aria-disabled='true']),
 .text :global(.cm-content[contenteditable='false']) {
 	color: var(--fg3);
 }
-/* The pill and the inline image at the composer's 14 px. */
+/* spec/composer#mentions: the pill and the inline image at the composer's 13 px — a 20 px pill, radius 6, 12.5 (mono 11.5); a 38 × 24
+   thumbnail, radius 5. */
 .text [data-mention-pill] {
+	gap: 4px;
 	margin: 0 1px;
-	font-size: var(--text-12);
-	line-height: 18px;
-	vertical-align: 1px;
+	padding: 0 7px 0 6px;
+	border-radius: 6px;
+	font-size: calc(12.5px * var(--ui-scale));
+	line-height: 20px;
+	vertical-align: baseline;
 }
 .text [data-mention-pill][data-mono] {
-	font-size: 11.5px;
+	font-size: calc(11.5px * var(--ui-scale));
 }
 .text [data-mention-image] {
-	width: 39px;
-	height: 26px;
-	vertical-align: -8px;
+	width: 38px;
+	height: 24px;
+	border-radius: 5px;
+	vertical-align: -7px;
 }
 .space {
 	flex: 1;
 	min-width: 4px;
 }
-.island > [data-attachments] {
+.card > [data-attachments] {
 	margin-inline: 10px;
-}
-/* spec/composer#island: the island. One focus frame (spec/composer#glass-overlay) with a soft ring and no shadow (spec/appearance#evolution-redesign); `+` on the left, context, capsule and send on the right. */
-.island.island:focus-within {
-	border-color: var(--accent);
-	box-shadow: 0 0 0 4px var(--accent-soft);
 }
 .bar > button[aria-label] {
 	flex: none;
 }
-/* spec/composer#capsule-squeeze: context, capsule and send stay together and the row never wraps; the capsule squeezes instead. */
+/* spec/composer#capsule-squeeze: the context and Send/Stop stay together at the right end and the row never wraps; the capsule squeezes instead. */
 .controls {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 2px;
 	flex: none;
 	margin-left: auto;
 }
-.island.island {
-	background: color-mix(in srgb, var(--card) 68%, transparent);
-	-webkit-backdrop-filter: blur(22px) saturate(1.8);
-	backdrop-filter: blur(22px) saturate(1.8);
-}
-@media (prefers-reduced-transparency: reduce) {
-	.island.island {
-		background: var(--card);
-		-webkit-backdrop-filter: none;
-		backdrop-filter: none;
-	}
-}
-/* spec/composer#paste: a file over the island gives it a dashed accent frame and lays the
-   drop zone over the whole card. The zone never takes events; the form below it does the dropping. */
-.island.island[data-drop-over] {
-	border: 1.5px dashed var(--accent);
-	box-shadow: none;
+/* spec/composer#paste: a file over the island gives its card a dashed accent frame and lays the drop zone over the whole card.
+   The zone never takes events; the form under it does the dropping. */
+.island[data-drop-over] > .card {
+	outline: 1.5px dashed var(--accent);
+	outline-offset: -1.5px;
+	box-shadow: var(--comp-shadow);
 }
 .dropZone {
 	position: absolute;
 	inset: 0;
 	z-index: 3;
-	border-radius: 14px;
-	background: var(--card);
+	border-radius: 20px;
+	background: var(--glass-c-solid);
 	pointer-events: none;
 	opacity: 0;
 	visibility: hidden;
@@ -144,7 +173,7 @@
 		opacity var(--motion-fast) ease,
 		visibility 0s linear var(--motion-fast);
 }
-.island[data-drop-over] > .dropZone {
+.island[data-drop-over] .dropZone {
 	opacity: 1;
 	visibility: visible;
 	transition: opacity var(--motion-fast) ease;
@@ -152,7 +181,7 @@
 .dropZone > div {
 	position: absolute;
 	inset: 0;
-	border-radius: 14px;
+	border-radius: 20px;
 	background: var(--accent-soft);
 	display: flex;
 	flex-direction: column;
@@ -166,14 +195,14 @@
 	gap: 6px;
 	font-size: var(--text-13);
 	font-weight: 600;
-	color: var(--fg);
+	color: var(--accent);
 }
 .dropZone span > svg {
 	flex: none;
 	color: var(--accent);
 }
 .dropZone small {
-	font-size: var(--text-10);
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 /* spec/tasks#archive: an archived task reads as before; its composer waits for Restore. */

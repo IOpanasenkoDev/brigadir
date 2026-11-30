@@ -1,7 +1,6 @@
-/* Launch crew: roster chips, 10.5 px (spec/crew-templates-and-editor#editor-inspector), provider glyph 11px (spec/tasks#sheet-rail). */
-/* spec/tasks#sheet-rail: the crew in the sheet's rail — chips 22 on `--card` with a `--sep`
-   ring, 11.5, a model or a count 11 `--fg2`; Claude's sign in its colour. An unavailable model rings amber and says so in
-   amber; the name stays `--fg`. */
+/* spec/tasks#sheet-rail: the crew in the sheet's rail — 24-px pills with a half-pixel --line2 ring and no fill, 12 in --fg, the provider
+   glyph 6 px before the name (Claude's in its colour), a model or a count 11 in --fg3. An unavailable model takes the amber's soft fill
+   and ring and says so in amber; the name stays --fg. */
 .roster {
 	display: flex;
 	flex-wrap: wrap;
@@ -11,13 +10,14 @@
 .chip {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	height: 22px;
-	padding: 0 7px;
-	border-radius: 6px;
-	background: var(--card);
-	box-shadow: inset 0 0 0 1px var(--sep);
-	font-size: var(--text-11-5);
+	gap: 6px;
+	max-width: 100%;
+	height: 24px;
+	box-sizing: border-box;
+	padding: 0 10px 0 8px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 0.5px var(--line2);
+	font-size: var(--text-12);
 	color: var(--fg);
 	white-space: nowrap;
 }
@@ -28,70 +28,51 @@
 	color: var(--providerClaude);
 }
 .chip[data-warning='true'] {
-	box-shadow: inset 0 0 0 1px var(--amber);
+	background: var(--amber-soft);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 55%, transparent);
 }
 .chip small {
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font-size: var(--text-11);
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .chip[data-warning='true'] small {
 	color: var(--amber);
 }
 
-/* spec/chat-turns-plans-and-questions#plan-row: the plan card in the foreman's chat as a brief. Parts are sections of one brief, the prompt is visible.
-   spec/crew#activity: a card of spec/chat#layout — no frame, the --lift shadow, hairlines inside. */
+/* spec/chat-turns-plans-and-questions#plan-row: the plan card in the foreman's chat as a brief — ui/ChatCard (radius 14, --card-shadow,
+   44-px head with the helmet in --fg, 48-px foot), its body flush: the brief, the crew and each part as sections under hairlines. */
 .plan {
-	margin: 0 16px 16px;
-	display: flex;
-	flex-direction: column;
-	border-radius: 12px;
-	background: var(--card);
-	box-shadow: var(--lift);
 	animation: var(--motion-enter);
 }
-.plan > header {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 12px 14px 0;
-}
-.plan > header > svg {
-	flex: none;
-	color: var(--fg);
-}
-.plan > header strong {
-	font-size: var(--text-14);
-	font-weight: 600;
-}
-.plan > header small {
-	margin-left: auto;
-	display: flex;
+.crewLine {
+	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
-	font-size: var(--text-11);
-	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 .glyphs {
 	display: inline-flex;
-	gap: 3px;
+	gap: 2px;
 	flex: none;
 	color: var(--fg2);
 }
+.glyphs > svg[data-glyph='claude'],
+.member > svg[data-glyph='claude'] {
+	color: var(--providerClaude);
+}
+/* spec/crew#activity: the brief is chat Markdown at 13 / 20, 14 px in. */
 .summary {
-	padding: 6px 14px 10px;
+	padding: 0 14px 12px;
 	color: var(--fg);
 	overflow-wrap: anywhere;
-}
-/* spec/crew#activity: the brief is chat Markdown one step smaller, 12.5 / 19. */
-.summary {
-	--text-chat: var(--text-12-5);
+	--text-chat: var(--text-13);
 }
 .summary div {
-	line-height: 19px;
+	line-height: 20px;
 }
 .summary > div > :first-child {
 	padding-left: 0;
@@ -100,57 +81,64 @@
 .planCrew {
 	display: flex;
 	flex-direction: column;
-	border-top: 1px solid var(--hair);
-	padding: 8px 14px 10px;
-	gap: 2px;
+	gap: 8px;
+	padding: 10px 14px 12px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .planCrewHead {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	min-height: 24px;
+	font-size: calc(12.5px * var(--ui-scale));
 }
 .planCrewHead strong {
-	font-size: var(--text-12);
 	font-weight: 600;
 }
 .planCrewHead small {
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
 }
 .planCrewHead button {
 	margin-left: auto;
+}
+.planCrew > [role='list'] {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
 }
 .member {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: baseline;
-	column-gap: 8px;
+	column-gap: 7px;
 	row-gap: 2px;
-	padding: 4px 0 4px 19px;
+	padding-left: 19px;
 	position: relative;
-	font-size: var(--text-12);
+	font-size: calc(12.5px * var(--ui-scale));
+	line-height: 18px;
 	min-width: 0;
 }
 .member > svg {
 	position: absolute;
 	left: 0;
-	top: 6px;
+	top: 3px;
 	color: var(--fg2);
 }
 .member strong {
 	font-weight: 500;
 }
 .member small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
 }
 .member .memberModel {
-	color: var(--fg);
+	color: var(--fg2);
 }
 .memberSummary {
 	flex-basis: 100%;
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
+	line-height: 16px;
 	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -161,27 +149,32 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
+	margin-top: 2px;
 }
 .memberZone code {
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 5px;
+	background: var(--tint);
 	font: var(--text-10-5) var(--mono-family);
 	color: var(--fg2);
-	background: var(--tint);
-	border-radius: 4px;
-	padding: 1px 5px;
+	white-space: nowrap;
 }
-.plan > ol {
+.parts {
 	display: flex;
 	flex-direction: column;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
-.plan > ol > li {
+.parts > li {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
 	padding: 12px 14px;
-	border-top: 1px solid var(--hair);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .partRow {
 	display: flex;
@@ -193,26 +186,36 @@
 	flex: none;
 	width: 20px;
 	height: 20px;
-	border-radius: 10px;
+	border-radius: 50%;
 	display: grid;
 	place-items: center;
 	background: var(--tint);
-	font: var(--text-10) var(--mono-family);
+	font-size: var(--text-11);
+	font-weight: 500;
+	font-variant-numeric: tabular-nums;
 	color: var(--fg2);
 }
-.plan > ol > li[data-warning='true'] .partIndex {
+.parts > li[data-warning='true'] .partIndex {
 	background: var(--amber-soft);
 	color: var(--amber);
 }
+/* The part's title: a 26-px tint field, 12.5 / 600, --tint2 on hover. */
 .partRow > input {
 	flex: 1;
-	min-width: 0;
+	min-width: 60px;
+	height: 26px;
+	padding: 0 9px;
+	border-radius: 7px;
+	font-size: calc(12.5px * var(--ui-scale));
 	font-weight: 600;
+}
+.partRow > input:not(:disabled):not(:focus):hover {
+	background-color: var(--tint2);
 }
 .partRow > small {
 	flex: none;
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
 }
 .agent {
 	flex: none;
@@ -221,16 +224,13 @@
 .agent [role='listbox'] {
 	min-width: 160px;
 }
-/* spec/chat-turns-plans-and-questions#plan-row, spec/appearance#control-scale: the agent chip is a size S popup (24); only the text colour and the amber warning ring are ours. */
-.agent button[aria-haspopup] {
-	color: var(--fg);
+.agent button[aria-haspopup] > span > svg[data-glyph='claude'] {
+	color: var(--providerClaude);
 }
-.agent button[aria-haspopup] > span > svg,
-.agent button[aria-haspopup] > svg {
-	color: var(--fg2);
-}
+/* spec/chat-turns-plans-and-questions#plan-row: a part that differs from the crew — the agent chip on the amber's soft fill, ringed. */
 .agent[data-warning='true'] button[aria-haspopup] {
-	box-shadow: inset 0 0 0 1px var(--amber);
+	background-color: var(--amber-soft);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 55%, transparent);
 }
 .partFiles {
 	display: flex;
@@ -240,32 +240,37 @@
 	margin: 0 0 0 28px;
 }
 .partFiles code {
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-11) / 16px var(--mono-family);
 	color: var(--fg2);
 	overflow-wrap: anywhere;
 }
 .tag {
 	flex: none;
+	display: inline-flex;
+	align-items: center;
+	height: 16px;
 	padding: 0 5px;
-	border: 1px solid var(--sep);
-	border-radius: 4px;
-	font-size: calc(9.5px * var(--ui-scale));
-	line-height: 14px;
-	color: var(--fg2);
+	border-radius: 5px;
+	background: var(--tint);
+	font-size: var(--text-10-5);
+	color: var(--fg3);
+	white-space: nowrap;
 }
+/* The prompt: 12.5 / 19 in --fg2, two lines; hover lays the tint 8 px around it with `Edit prompt` at its top right. */
 .prompt {
 	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: 2px;
-	margin-left: 28px;
-	border-radius: 4px;
+	margin: 0 -8px 0 20px;
+	padding: 2px 8px;
+	border-radius: 9px;
+	transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .promptText {
 	width: 100%;
-	font-size: var(--text-12);
-	line-height: 1.55;
+	font-size: calc(12.5px * var(--ui-scale));
+	line-height: 19px;
 	color: var(--fg2);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
@@ -278,16 +283,17 @@
 	display: block;
 }
 .prompt:hover {
-	background: var(--tint);
-	box-shadow: 0 0 0 6px var(--tint);
+	background-color: var(--tint);
 }
 .prompt .promptEditButton {
 	position: absolute;
-	right: 0;
-	top: -2px;
+	right: 6px;
+	top: 2px;
+	z-index: 1;
 	display: none;
 	background-color: var(--card);
-	box-shadow: 0 0 0 1px var(--sep);
+	box-shadow: var(--card-shadow);
+	color: var(--fg);
 }
 .promptEditButton > svg {
 	color: var(--fg2);
@@ -297,22 +303,26 @@
 	display: inline-flex;
 }
 .prompt .promptMore {
-	margin-left: calc(-1 * var(--c-px));
+	margin: 2px 0 0 -6px;
+	padding: 0 6px;
+	font-weight: 500;
 }
 .promptEdit {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 4px;
 	margin-left: 28px;
 }
 .promptEdit textarea {
 	width: 100%;
+	font-size: calc(12.5px * var(--ui-scale));
+	line-height: 19px;
 }
 .promptEdit small {
 	display: flex;
 	gap: 8px;
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
 }
 .promptEdit small span {
 	margin-left: auto;
@@ -322,7 +332,7 @@
 	align-items: flex-start;
 	gap: 6px;
 	margin: 0 0 0 28px;
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
 	line-height: 16px;
 	color: var(--amber);
 }
@@ -330,133 +340,52 @@
 	flex: none;
 	margin-top: 2px;
 }
-.plan > footer {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 10px 14px;
-	border-top: 1px solid var(--hair);
-}
-.differences {
-	flex: 1;
-	min-width: 0;
-	font-size: var(--text-11);
-	color: var(--fg2);
-	line-height: 15px;
-}
 .differences[data-blocked='true'] {
 	color: var(--amber);
 }
 
-/* spec/chat-turns-plans-and-questions#plan-row: the decided plan, folded into one framed row. */
-.planSummary {
-	margin: 0 16px 6px;
-	border: 1px solid var(--sep);
-	border-radius: 10px;
-	overflow: hidden;
-}
-.planSummary > summary {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	height: 36px;
-	padding: 0 12px;
-	list-style: none;
-	cursor: default;
-	font-size: var(--text-12);
-	color: var(--fg);
-	min-width: 0;
-}
-.planSummary > summary::-webkit-details-marker {
-	display: none;
-}
-.planSummary > summary > svg:first-child {
-	flex: none;
-	color: var(--fg2);
-}
-.planSummary > summary strong {
-	flex: none;
-	font-weight: 500;
-}
-.planSummary > summary small,
-.planSummary time {
-	flex: none;
-	font-size: var(--text-10-5);
-	color: var(--fg2);
-}
-.planSummary time {
-	margin-left: auto;
-	font-family: var(--mono-family);
-}
-.planSummary > summary > svg:last-child {
-	flex: none;
-	color: var(--fg3);
-	transform: rotate(-90deg);
-	transition: transform var(--motion-nudge) var(--motion-ease);
-}
-.planSummary[open] > summary > svg:last-child {
-	transform: none;
-}
+/* spec/chat-turns-plans-and-questions#plan-row: the decided plan or hire folds into ui/FoldStrip; its tail — the agents, 11.5 in --fg2 with
+   their glyphs, or a quiet note in --fg3 — gives way at the right; the time and the chevron stay. */
 .summaryTail {
 	display: flex;
+	align-items: center;
 	gap: 10px;
 	min-width: 0;
-	margin-left: 6px;
+	margin-left: 4px;
 	overflow: hidden;
+}
+.summaryTail > small {
+	flex: none;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
 }
 .summaryAgent {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 	flex: none;
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
 	color: var(--fg2);
 	white-space: nowrap;
 }
-/* spec/design-review#card: a folded card's own body under the summary. */
-.foldBody {
-	border-top: 1px solid var(--sep);
-	padding: 10px 14px 12px;
-}
-.planSummary ol {
-	margin: 0;
-	padding: 0;
-	list-style: none;
-	border-top: 1px solid var(--sep);
-}
-.planSummary li {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	height: 30px;
-	padding: 0 12px 0 33px;
-	font-size: var(--text-12);
-}
-.planSummary li > span:first-child {
-	width: 10px;
-	font: var(--text-10-5) var(--mono-family);
-	color: var(--fg3);
-}
-.planSummary li > span:nth-child(2) {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+.summaryAgent > svg[data-glyph='claude'] {
+	color: var(--providerClaude);
 }
 
-/* Crew activity: service rows of the crew, 5px 8px, tint background (spec/crew#notes).
-   spec/crew#activity: 11.5 with 10.5 tails, 6 px under a plate — plates of the crew stack closer than
-   the log's 12. */
+/* Crew activity: service rows of the log — 28 px, 3 px 10 px, radius 9, the tint (spec/crew#notes, spec/chat#service-rows).
+   12 / 17 in --fg with 11.5 quiet words in --fg3; 6 px under a plate — plates stack closer than the log's 12. */
 .service {
 	display: flex;
 	align-items: center;
 	gap: 7px;
 	margin: 0 16px 6px;
-	padding: 5px 8px;
-	border-radius: 6px;
+	min-height: 28px;
+	box-sizing: border-box;
+	padding: 3px 10px;
+	border-radius: 9px;
 	background: var(--tint);
-	font-size: var(--text-11-5);
+	font-size: var(--text-12);
+	line-height: 17px;
 	color: var(--fg);
 	min-width: 0;
 }
@@ -466,8 +395,8 @@
 }
 .service > small {
 	flex: none;
-	font-size: var(--text-10-5);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .label {
 	flex: 1;
@@ -479,14 +408,22 @@
 .label > span {
 	color: var(--fg2);
 }
+/* A link among the quiet words at the end (a count, `Show`) reads in --fg2. */
+.service [data-text-link] {
+	font-size: var(--text-11-5);
+	color: var(--fg2);
+}
+.service :is(.ok, .warn) [data-text-link] {
+	color: inherit;
+}
 .service code {
 	flex: none;
-	font-size: var(--text-10-5);
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 .counts {
 	flex: none;
-	font: var(--text-10-5) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	font-variant-numeric: tabular-nums;
 }
 .ok {
@@ -496,30 +433,41 @@
 	color: var(--amber) !important;
 	white-space: nowrap;
 }
-/* spec/chat-turns-plans-and-questions#question-card: the crew's question is the question card's family — amber in the band and the frame, the body --card. */
+/* spec/chat-turns-plans-and-questions#question-card: the crew's question waits as an amber plate — the service row on the amber's soft
+   fill with a 1-px amber ring at 40 %, radius 9. Once the person may answer it is a waiting log card (radius 12, --card-wait-shadow):
+   the row is its 32-px amber head, the body 10 / 12 / 12 with the note 12 / 16 in --fg2. */
 .question {
 	margin: 0 16px 6px;
-	border: 1px solid color-mix(in srgb, var(--amber) 50%, var(--sep));
-	border-radius: 8px;
-	background: var(--card);
+	border: 0;
+	border-radius: 9px;
+	background: var(--amber-soft);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--amber) 40%, transparent);
 	overflow: hidden;
 }
 .question > .service {
 	margin: 0;
 	border-radius: 0;
-	background: var(--amber-soft);
+	background: transparent;
+}
+.question[data-escalated='true'] {
+	border-radius: 12px;
+	background: var(--card);
+	box-shadow: var(--card-wait-shadow);
 }
 .question[data-escalated='true'] > .service {
-	border-bottom: 1px solid color-mix(in srgb, var(--amber) 28%, transparent);
+	min-height: 32px;
+	background: var(--amber-soft);
 }
 .escalation {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-	padding: 8px;
+	padding: 10px 12px 12px;
 }
 .escalation p {
-	font-size: var(--text-11);
+	margin: 0;
+	font-size: var(--text-12);
+	line-height: 16px;
 	color: var(--fg2);
 }
 .escalation textarea {
@@ -539,7 +487,7 @@
    the whole plate hovers (rule 15). */
 .answer {
 	margin: 0 16px 6px;
-	border-radius: 6px;
+	border-radius: 9px;
 }
 .answer > summary.service {
 	margin: 0;
@@ -558,78 +506,94 @@
 	transform: none;
 }
 .answer > summary:hover {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .answer > summary:focus-visible {
 	outline: none;
 	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .answer[open] > summary {
-	border-radius: 6px 6px 0 0;
+	border-radius: 9px 9px 0 0;
 }
 .answer > p {
 	margin: 0;
-	padding: 2px 10px 8px 43px;
-	border-radius: 0 0 6px 6px;
+	padding: 2px 10px 8px 45px;
+	border-radius: 0 0 9px 9px;
 	background: var(--tint);
-	font-size: var(--text-11-5);
-	line-height: 16px;
+	font-size: var(--text-12);
+	line-height: 17px;
 	color: var(--fg);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
 
 /* spec/chat-turns-plans-and-questions#hire-card: the hire card is the plan card (rule 17) with a role chip, a budget chip and the zone as
-   chips. The part prompt reads in `--fg`, as text the worker gets, not as a grey note. */
-.hire .promptText {
-	font-size: var(--text-12-5);
-	line-height: 19px;
-	color: var(--fg);
-}
+   chips: 22 px, radius 6, a half-pixel --line2 ring, the path mono 11 in --fg2 after a --fg3 folder. */
 .hire .partFiles {
 	gap: 5px 6px;
 }
 .zoneChip {
-	font-size: var(--text-11-5);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	height: 22px;
+	padding: 0 8px 0 6px;
+	border-radius: 6px;
+	box-shadow: inset 0 0 0 0.5px var(--line2);
+	color: var(--fg2);
+	white-space: nowrap;
 }
 .zoneChip > svg {
-	color: var(--fg2);
+	flex: none;
+	color: var(--fg3);
 }
 /* spec/chat-turns-plans-and-questions#hire-card: zone paths are monospace. */
 .zoneChip > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
 	font: var(--text-11) var(--mono-family);
-	overflow-wrap: anywhere;
-	white-space: normal;
 }
-/* An edited chip takes the accent: a 1 px ring and the accent text. */
+/* An edited chip takes the accent: its soft fill, a ring and the accent text. */
 .agent[data-edited] button[aria-haspopup] {
-	box-shadow: inset 0 0 0 1px var(--accent);
+	background-color: var(--accent-soft);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 	color: var(--accent);
 }
 .budget {
 	flex: none;
+	gap: 6px;
 	font: var(--text-11) var(--mono-family);
 }
 .budget > svg {
 	color: var(--fg3);
 }
 .budget[data-edited] {
-	box-shadow: inset 0 0 0 1px var(--accent);
+	background-color: var(--accent-soft);
+	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+	color: var(--accent);
+}
+.budget[data-edited] > svg {
 	color: var(--accent);
 }
 .edited {
 	flex: none;
-	padding: 1px 6px;
-	border-radius: 4px;
+	display: inline-flex;
+	align-items: center;
+	height: 18px;
+	padding: 0 7px;
+	border-radius: 9px;
 	background: var(--accent-soft);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
+	font-weight: 500;
 	color: var(--accent);
 }
 /* A part the host keeps with the agent: everything but its reason dims, the title is struck through. */
-.hire > ol > li[data-refused] > :not(.issue) {
+.hire .parts > li[data-refused] > :not(.issue) {
 	opacity: 0.5;
 }
-.hire > ol > li[data-refused] .partRow > input {
+.hire .parts > li[data-refused] .partRow > input {
 	text-decoration: line-through;
 }
 .budgetFields {
@@ -641,9 +605,9 @@
 }
 .budgetNote {
 	margin: 10px 0 0;
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
 	line-height: 15px;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 /* spec/crew#auto-dismiss: a dismissed worker's row is quiet. */
 .service[data-quiet] {
@@ -668,8 +632,8 @@
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	margin: -2px 16px 6px 43px;
-	font: var(--text-10-5) / 16px var(--mono-family);
+	margin: -2px 16px 6px 45px;
+	font: var(--text-11) / 16px var(--mono-family);
 	color: var(--fg2);
 	min-width: 0;
 }

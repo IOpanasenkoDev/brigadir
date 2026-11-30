@@ -182,7 +182,7 @@ function ProjectAttention({ count, label }: { count: number; label: string }) {
 			className={styles.projectAttention}
 			data-attention={grew.current > 0 || undefined}
 			title={label}>
-			<Glyph name="sidebar-needs" size={11} />
+			<Glyph name="sidebar-needs-mark" size={11} />
 			{count}
 		</span>
 	);
@@ -1464,7 +1464,7 @@ export function App() {
 									) : (
 										<>
 											{/* spec/appearance#evolution-redesign: the task filter is always there, the status filter beside it. */}
-											<div className={styles.taskFilter} data-size="l">
+											<div className={styles.taskFilter} data-size="m">
 												<SearchField
 													className={styles.taskFilterField}
 													inputRef={filterInput}
@@ -1709,7 +1709,7 @@ export function App() {
 																								)
 																							)}
 																						</span>
-																						<Glyph name="sidebar-triangle" size={10} />
+																						<Glyph name="sidebar-chevron" size={9} />
 																					</button>
 																				)}
 																				{!(done && doneFolded) && (
@@ -1802,6 +1802,7 @@ export function App() {
 												selected={todoRoute.list}
 												onSelect={(id) => openTodo(id)}
 												onMakeTask={(seed) => void todoTask(seed)}
+												onSearch={() => setSearch('search')}
 											/>
 										</SurfaceBoundary>
 									) : slackOpen ? (
@@ -1816,6 +1817,7 @@ export function App() {
 													setSettingsTarget({ module: 'slack' });
 													setSettings('modules');
 												}}
+												onSearch={() => setSearch('search')}
 											/>
 										</SurfaceBoundary>
 									) : brigadirOpen ? (
@@ -1845,6 +1847,7 @@ export function App() {
 												onSelect={(schedule) => openSchedules(schedule)}
 												onOpenTask={(projectId, id) => openScheduleTask(projectId, id)}
 												onNew={() => newSchedule()}
+												onSearch={() => setSearch('search')}
 											/>
 										</SurfaceBoundary>
 									) : notesOpen && workspace ? (

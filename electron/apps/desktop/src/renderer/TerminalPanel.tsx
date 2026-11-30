@@ -733,12 +733,14 @@ export default function TerminalPanel({
 				</Button>
 			)}
 			{role === 'agent' && focusTurn && (
-				<div className={styles.failure} data-size="s">
+				<div className={styles.failure} data-size="s" data-turn-band>
 					<span>
-						{t(locale, 'Turn')} {focusTurnNumber ?? ''}
-						{anchorMissing
-							? ` · ${t(locale, 'This turn is no longer in the terminal buffer.')}`
-							: ''}
+						<b>
+							{t(locale, 'Turn')} {focusTurnNumber ?? ''}
+						</b>
+						{anchorMissing ? (
+							<span> · {t(locale, 'This turn is no longer in the terminal buffer.')}</span>
+						) : null}
 					</span>
 					<Button onClick={() => setTask({ focusTurn: null })}>{t(locale, 'Dismiss')}</Button>
 				</div>

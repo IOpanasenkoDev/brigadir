@@ -137,7 +137,7 @@ export function ReviewList({
 					<span>{t(locale, 'General note')}</span>
 					{comment.sent && <small>{t(locale, comment.resolved ? 'Resolved' : 'Sent')}</small>}
 					{comment.sent && (
-						<Button disabled={busy} onClick={resolve}>
+						<Button variant="ghost" disabled={busy} onClick={resolve}>
 							{t(locale, comment.resolved ? 'Reopen' : 'Resolve')}
 						</Button>
 					)}

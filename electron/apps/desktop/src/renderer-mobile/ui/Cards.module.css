@@ -2,11 +2,11 @@
 	position: relative;
 	display: flex;
 	align-items: flex-start;
-	gap: 12px;
+	gap: 10px;
 	width: 100%;
-	min-height: 64px;
+	min-height: 66px;
 	padding: 12px 14px 12px 12px;
-	border-radius: 12px;
+	border-radius: 14px;
 	background: var(--tint);
 }
 .card[data-amber] {
@@ -34,8 +34,9 @@
 }
 .cardTitle {
 	flex: 1 1 auto;
-	font-size: 15px;
+	font-size: 16px;
 	font-weight: 500;
+	letter-spacing: -0.3px;
 }
 .provider {
 	flex: none;
@@ -62,6 +63,7 @@
 }
 .line {
 	font-size: 13px;
+	letter-spacing: -0.1px;
 	color: var(--fg2);
 }
 .line[data-amber] {
@@ -73,6 +75,7 @@
 }
 .line[data-mono] {
 	font-size: 12px;
+	letter-spacing: 0;
 }
 .meta {
 	display: flex;
@@ -80,7 +83,7 @@
 	gap: 8px;
 	min-width: 0;
 	font-size: 12px;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .branch {
 	display: flex;
@@ -118,9 +121,9 @@
 	align-items: center;
 	gap: 12px;
 	width: 100%;
-	height: 44px;
+	height: 46px;
 	padding: 0 14px 0 13px;
-	border-radius: 10px;
+	border-radius: 12px;
 }
 .quiet:active {
 	background: var(--segment-press);
@@ -142,9 +145,9 @@
 }
 .separator {
 	flex: none;
-	height: 1px;
+	height: var(--hairline);
 	margin: 4px 12px;
-	background: var(--sep);
+	background: var(--line);
 }
 
 /* A worker under its foreman (the computer's worker row in the phone's scale, like the quiet row `.qr`). */
@@ -154,10 +157,11 @@
 	align-items: center;
 	gap: 10px;
 	width: 100%;
-	min-height: 44px;
-	padding: 0 14px 0 42px;
-	border-radius: 10px;
-	font-size: 14px;
+	min-height: 46px;
+	padding: 0 14px 0 40px;
+	border-radius: 12px;
+	font-size: 15px;
+	letter-spacing: -0.2px;
 }
 .worker:active {
 	background: var(--segment-press);
@@ -182,18 +186,19 @@
 .worker > .provider {
 	margin-top: 0;
 }
+/* A project's frame: a half-pixel --line inside radius 18, the cards 4 in. */
 .frame {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
 	padding: 4px;
-	border: 1px solid var(--sep);
-	border-radius: 16px;
+	border-radius: 18px;
+	box-shadow: inset 0 0 0 0.5px var(--line);
 }
 .frameHead {
 	display: flex;
 	align-items: center;
-	height: 44px;
+	height: 46px;
 }
 /* The canvas `.hb` (chevron 14, gap 8, padding 8) split in two: the fold is the chevron's 30, the rest opens the project. */
 .frameFold {
@@ -203,7 +208,7 @@
 	display: inline-flex;
 	align-items: center;
 	width: 30px;
-	height: 44px;
+	height: 46px;
 	padding: 0 8px;
 	border-radius: 10px;
 }
@@ -220,7 +225,7 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 44px;
+	height: 46px;
 	padding: 0 8px 0 0;
 	border-radius: 10px;
 }
@@ -230,8 +235,9 @@
 	background: var(--segment-press);
 }
 .frameButton b {
-	font-size: 16px;
+	font-size: 17px;
 	font-weight: 700;
+	letter-spacing: -0.3px;
 }
 .frameChevron {
 	flex: none;
@@ -276,11 +282,11 @@
 .attention {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 12px;
 	width: 100%;
-	min-height: 48px;
-	padding: 10px 10px 10px 17px;
-	border-radius: 12px;
+	min-height: 54px;
+	padding: 10px 12px 10px 14px;
+	border-radius: 14px;
 	background: var(--amber-soft);
 	font-size: 14px;
 }
@@ -293,7 +299,7 @@
 }
 .attentionChevron {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .two {
 	flex: 1 1 auto;
@@ -303,7 +309,9 @@
 	min-width: 0;
 }
 .two b {
+	font-size: 15px;
 	font-weight: 600;
+	letter-spacing: -0.2px;
 }
 .two small {
 	font-size: 12px;
@@ -312,9 +320,9 @@
 .banner {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 10px 6px 10px 12px;
-	border-radius: 12px;
+	gap: 12px;
+	padding: 10px 8px 10px 14px;
+	border-radius: 14px;
 	background: var(--tint);
 	font-size: 14px;
 }

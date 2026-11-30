@@ -9,13 +9,28 @@
 	padding: 0 5px;
 	background: var(--win);
 }
+/* With a line under it (the task and its tools), the bar is glass over what scrolls under it. */
 .bar[data-line] {
-	border-bottom: 0.5px solid var(--sep);
+	background: var(--glass);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: inset 0 -0.5px 0 var(--line);
 }
+/* «back» on one side, the icons on the other: each a slot of its content's width. */
+.slot {
+	flex: none;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+.slot:empty {
+	display: none;
+}
+/* Centred, clear of both slots by the wider one's width (NavBar measures them); it ellipsizes in what is left. */
 .title {
 	position: absolute;
-	left: 92px;
-	right: 92px;
+	left: calc(5px + var(--nav-side) + 4px);
+	right: calc(5px + var(--nav-side) + 4px);
 	top: 0;
 	bottom: 0;
 	display: flex;
@@ -27,8 +42,9 @@
 }
 .title b {
 	max-width: 100%;
-	font-size: 16px;
+	font-size: 17px;
 	font-weight: 600;
+	letter-spacing: -0.3px;
 }
 .title small {
 	max-width: 100%;
@@ -44,18 +60,19 @@
 	z-index: 2;
 	display: inline-flex;
 	align-items: center;
-	gap: 2px;
+	gap: 5px;
 	height: 44px;
-	padding: 0 10px 0 6px;
+	padding: 0 6px 0 10px;
 	border-radius: 10px;
 	color: var(--accent);
-	font-size: 16px;
+	font-size: 17px;
+	letter-spacing: -0.3px;
 }
 .back:active {
 	background: var(--segment-press);
 }
 .backLabel {
-	max-width: 120px;
+	max-width: 84px;
 }
 .bar .icon {
 	position: relative;
@@ -81,10 +98,10 @@
 	align-items: baseline;
 	gap: 10px;
 	margin: 0;
-	padding: 4px 16px 12px;
-	font-size: 30px;
+	padding: 2px 16px 12px;
+	font-size: 32px;
 	font-weight: 700;
-	letter-spacing: -0.4px;
+	letter-spacing: -0.6px;
 	line-height: 1.34;
 }
 
@@ -96,8 +113,8 @@
 	color: var(--fg);
 }
 :global(html[data-platform='android']) .title {
-	left: 56px;
-	right: 96px;
+	left: calc(5px + var(--nav-start, 48px) + 4px);
+	right: calc(5px + var(--nav-end, 88px) + 4px);
 	align-items: flex-start;
 	text-align: left;
 }

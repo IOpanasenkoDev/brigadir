@@ -1,4 +1,5 @@
-/* spec/editor#editor-groups: editor groups. A split halves its box; the second pane draws the border, the handle lies over it (spec/task-window#resize-handles). */
+/* spec/editor#editor-groups: editor groups. A split halves its box; the second pane draws a half-pixel --line over its edge, taking
+   no layout pixels, and the handle lies over it (spec/task-window#resize-handles). */
 .split {
 	flex: 1;
 	min-width: 0;
@@ -15,11 +16,24 @@
 	display: flex;
 	flex-direction: column;
 }
-.split[data-direction='right'] > .pane[data-second] {
-	border-left: 1px solid var(--sep);
+.pane[data-second] {
+	position: relative;
 }
-.split[data-direction='down'] > .pane[data-second] {
-	border-top: 1px solid var(--sep);
+.pane[data-second]::before {
+	content: '';
+	position: absolute;
+	z-index: 5;
+	pointer-events: none;
+}
+.split[data-direction='right'] > .pane[data-second]::before {
+	inset: 0 auto 0 0;
+	width: 1px;
+	box-shadow: inset 0.5px 0 0 var(--line);
+}
+.split[data-direction='down'] > .pane[data-second]::before {
+	inset: 0 0 auto 0;
+	height: 1px;
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
 .group {
 	flex: 1;
@@ -60,7 +74,8 @@
 	padding: 24px;
 	color: var(--fg2);
 }
-/* The drop target covers the group's document while a tab is dragged; the zone shows where the tab lands. */
+/* The drop target covers the group's document while a tab is dragged; the zone shows where the tab lands: accent 12 % with a
+   2 px accent edge inside, radius 8, 4 px in from the group; the chip is a 24 px accent capsule. */
 .dropTarget {
 	position: absolute;
 	inset: 0;
@@ -69,9 +84,9 @@
 .zone {
 	position: absolute;
 	box-sizing: border-box;
-	border: 2px solid var(--accent);
-	border-radius: 6px;
-	background: var(--accent-soft);
+	border-radius: var(--control-r-m);
+	background: color-mix(in srgb, var(--accent) 12%, transparent);
+	box-shadow: inset 0 0 0 2px var(--accent);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -79,13 +94,13 @@
 	/* It follows the pointer while dragging; the zone snaps (spec/appearance#motion: no animated inset). */
 }
 .zone[data-zone='right'] {
-	inset: 6px 6px 6px 50%;
+	inset: 4px 4px 4px 52%;
 }
 .zone[data-zone='down'] {
-	inset: 50% 6px 6px 6px;
+	inset: 54% 4px 4px 4px;
 }
 .zone[data-zone='center'] {
-	inset: 6px;
+	inset: 4px;
 }
 .chip {
 	display: inline-flex;
@@ -93,10 +108,11 @@
 	gap: 6px;
 	height: var(--control-h-s);
 	padding: 0 10px;
-	border-radius: var(--control-r-s);
+	border-radius: calc(var(--control-h-s) / 2);
 	background: var(--accent);
 	color: var(--selfg);
 	font: 500 var(--control-fs-s) var(--ui-family);
+	box-shadow: var(--card-shadow);
 }
 @media (prefers-reduced-motion: reduce) {
 	.zone {

@@ -212,9 +212,9 @@ export function LayoutSettings({
 			clearTimeout(timer);
 		};
 	}, [snapshot !== null, highlight, tab]);
-	// spec/settings-modules-and-onboarding#module-settings-popup (revises spec/remote-access-and-mobile#module-and-settings): no Remote tab — seven tabs, 76 wide; spec/architecture-and-platform#packaging: no client-only copy either.
+	// spec/settings-modules-and-onboarding#module-settings-popup (revises spec/remote-access-and-mobile#module-and-settings): no Remote tab — seven sections, 30 high on a 32 px step; spec/architecture-and-platform#packaging: no client-only copy either.
 	const visible: readonly Tab[] = sections;
-	const tabStep = 80;
+	const tabStep = 32;
 	// The popup goes with its module: turned off (here or elsewhere) it closes.
 	const moduleOn = moduleSettings
 		? (snapshot?.settings.modules[moduleSettings.module] ?? false)
@@ -246,82 +246,82 @@ export function LayoutSettings({
 				close();
 			}}>
 			<PopupMarks.Provider value={true}>
-				<header>
-					<div className={styles.titlebar}>
-						<h1>{t(locale, 'Settings')}</h1>
-						{/* spec/settings-modules-and-onboarding#brigadir-chat-entry: Settings closes and the Brigadir section opens. */}
-						<Button
-							size="s"
-							onClick={() => useWorkspace.getState().openBrigadir()}
-							data-ask-brigadir>
-							<Glyph name="helmet-chat" size={13} />
-							{t(locale, 'Ask Brigadir')}
-						</Button>
-						<PopupClose locale={locale} close={close} />
-					</div>
-					<div className={styles.tabbar}>
-						<div
-							ref={tabs}
-							role="tablist"
-							aria-label={t(locale, 'Settings sections')}
-							className={styles.tabs}>
-							<span
-								className={styles.indicator}
-								aria-hidden="true"
-								style={{ transform: `translateX(${visible.indexOf(tab) * tabStep}px)` }}
-							/>
-							{visible.map((value) => (
-								<button
-									key={value}
-									id={`${id}-${value}`}
-									role="tab"
-									type="button"
-									aria-selected={tab === value}
-									aria-controls={`${id}-panel`}
-									tabIndex={tab === value ? 0 : -1}
-									onClick={() => setTab(value)}
-									onKeyDown={(event) => {
-										if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-											event.preventDefault();
-											const index =
-												event.key === 'Home'
-													? 0
-													: event.key === 'End'
-														? visible.length - 1
-														: (visible.indexOf(tab) +
-																(event.key === 'ArrowRight' ? 1 : -1) +
-																visible.length) %
-															visible.length;
-											setTab(visible[index]!);
-											tabs.current
-												?.querySelectorAll<HTMLButtonElement>('[role=tab]')
-												[index]?.focus();
-										}
-									}}>
-									<Glyph
-										name={
-											value === 'appearance'
-												? 'settings-appearance'
-												: value === 'editor'
-													? 'settings-editor'
-													: value === 'language'
-														? 'settings-language'
-														: value === 'notifications'
-															? 'settings-notifications'
-															: value === 'templates'
-																? 'settings-templates'
-																: value === 'modules'
-																	? 'settings-modules'
-																	: 'settings-agents'
-										}
-										size={17}
-									/>
-									<span>{t(locale, sectionLabels[value])}</span>
-								</button>
-							))}
-						</div>
-					</div>
+				{/* spec/settings-modules-and-onboarding#settings-window: the page's header comes first in the DOM, so `Esc` is the window's first focus; the section list sits on the left. */}
+				<header className={styles.head}>
+					<span className={styles.headTitle}>{t(locale, sectionLabels[tab])}</span>
+					<PopupClose locale={locale} close={close} />
 				</header>
+				<nav className={styles.nav}>
+					<h1>{t(locale, 'Settings')}</h1>
+					<div
+						ref={tabs}
+						role="tablist"
+						aria-orientation="vertical"
+						aria-label={t(locale, 'Settings sections')}
+						className={styles.tabs}>
+						<span
+							className={styles.indicator}
+							aria-hidden="true"
+							style={{ transform: `translateY(${visible.indexOf(tab) * tabStep}px)` }}
+						/>
+						{visible.map((value) => (
+							<button
+								key={value}
+								id={`${id}-${value}`}
+								role="tab"
+								type="button"
+								aria-selected={tab === value}
+								aria-controls={`${id}-panel`}
+								tabIndex={tab === value ? 0 : -1}
+								onClick={() => setTab(value)}
+								onKeyDown={(event) => {
+									const back = ['ArrowUp', 'ArrowLeft'].includes(event.key),
+										forward = ['ArrowDown', 'ArrowRight'].includes(event.key);
+									if (back || forward || event.key === 'Home' || event.key === 'End') {
+										event.preventDefault();
+										const index =
+											event.key === 'Home'
+												? 0
+												: event.key === 'End'
+													? visible.length - 1
+													: (visible.indexOf(tab) + (forward ? 1 : -1) + visible.length) %
+														visible.length;
+										setTab(visible[index]!);
+										tabs.current?.querySelectorAll<HTMLButtonElement>('[role=tab]')[index]?.focus();
+									}
+								}}>
+								<Glyph
+									name={
+										value === 'appearance'
+											? 'settings-appearance'
+											: value === 'editor'
+												? 'settings-editor'
+												: value === 'language'
+													? 'settings-language'
+													: value === 'notifications'
+														? 'settings-notifications'
+														: value === 'templates'
+															? 'settings-templates'
+															: value === 'modules'
+																? 'settings-modules'
+																: 'settings-agents'
+									}
+									size={16}
+								/>
+								<span>{t(locale, sectionLabels[value])}</span>
+							</button>
+						))}
+					</div>
+					{/* spec/settings-modules-and-onboarding#brigadir-chat-entry: Settings closes and the Brigadir section opens. */}
+					<button
+						type="button"
+						className={styles.ask}
+						onClick={() => useWorkspace.getState().openBrigadir()}
+						data-ask-brigadir>
+						<Glyph name="helmet-chat" size={16} />
+						<span>{t(locale, 'Ask Brigadir')}</span>
+					</button>
+				</nav>
 				<section
 					role="tabpanel"
 					id={`${id}-panel`}
@@ -330,7 +330,8 @@ export function LayoutSettings({
 					className={styles.page}>
 					{!snapshot ? (
 						error ? (
-							<div className={styles.loadError}>
+							<div className={styles.loadError} data-size="s">
+								<Glyph name="review-warning" size={14} />
 								<p role="alert">{error}</p>
 								<Button
 									onClick={() => {
@@ -527,24 +528,10 @@ export function LayoutSettings({
 												(agent) => agent.provider === provider
 											);
 											return (
-												<SettingsRow key={provider} label={name}>
-													<span className={styles.inline}>
-														<Switch
-															label={name}
-															checked={on}
-															disabled={busy || last || (!on && found?.found === false)}
-															onChange={(value) => {
-																const enabled = { ...agents.enabled, [provider]: value };
-																const fallback = agentProviders.find((item) => enabled[item])!;
-																void update({
-																	agents: {
-																		...agents,
-																		enabled,
-																		provider: enabled[agents.provider] ? agents.provider : fallback,
-																	},
-																});
-															}}
-														/>
+												<SettingsRow
+													key={provider}
+													label={name}
+													text={
 														<AgentStatus
 															agent={found}
 															locale={locale}
@@ -554,7 +541,23 @@ export function LayoutSettings({
 																void environment.refresh();
 															}}
 														/>
-													</span>
+													}>
+													<Switch
+														label={name}
+														checked={on}
+														disabled={busy || last || (!on && found?.found === false)}
+														onChange={(value) => {
+															const enabled = { ...agents.enabled, [provider]: value };
+															const fallback = agentProviders.find((item) => enabled[item])!;
+															void update({
+																agents: {
+																	...agents,
+																	enabled,
+																	provider: enabled[agents.provider] ? agents.provider : fallback,
+																},
+															});
+														}}
+													/>
 												</SettingsRow>
 											);
 										})}
@@ -713,18 +716,16 @@ export function LayoutSettings({
 										/>
 										<SettingsRow
 											label={t(locale, 'Prompt suggestion')}
+											text={t(locale, 'Suggest the next prompt')}
 											hint={t(locale, 'Written by the helper agent.')}>
-											<label className={styles.inline}>
-												<Switch
-													label={t(locale, 'Suggest the next prompt')}
-													checked={snapshot.settings.suggestNextPrompt}
-													disabled={busy}
-													onChange={(suggestNextPrompt) => {
-														void update({ suggestNextPrompt });
-													}}
-												/>
-												<span>{t(locale, 'Suggest the next prompt')}</span>
-											</label>
+											<Switch
+												label={t(locale, 'Suggest the next prompt')}
+												checked={snapshot.settings.suggestNextPrompt}
+												disabled={busy}
+												onChange={(suggestNextPrompt) => {
+													void update({ suggestNextPrompt });
+												}}
+											/>
 										</SettingsRow>
 									</SettingsSection>
 									{/* spec/crew#auto-model, spec/crew#auto-budget: Settings ▸ Agents ▸ Auto. */}

@@ -26,15 +26,15 @@
 	align-items: center;
 	gap: 5px;
 	height: 20px;
-	padding: 0 7px;
+	padding: 0 8px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: 10px;
 	background-color: var(--tint);
-	color: var(--fg2);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	color: var(--fg);
+	font: var(--text-11) var(--mono-family);
 }
 .fileChip:hover {
-	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+	background-color: var(--tint2);
 }
 .fileChip:active {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));
@@ -67,44 +67,66 @@
 	animation: var(--motion-fade);
 }
 
-/* spec/appearance#evolution-redesign: the turn's footer is a muted line under the answer, no rule above it — «Done · 19s» mono
-   10.5 in fg3, a 22-px copy and more, then the file chips (20 px, tint, mono 10.5) on the right while they fit one line;
-   in two lines they follow the buttons. The footer closes the turn: the next prompt stands 34 px under it. */
+/* spec/appearance#evolution-redesign: the turn's footer is a muted line under the answer, no rule above it — the status glyph and
+   «Done · 19 s» 11.5 in fg3, then the background chip and the file chips (20 px capsules, tint, mono 11); copy and more stand
+   at the right end of its first line while the chips wrap under. The next prompt stands 20 px under it. */
 .turnFooter {
+	position: relative;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	--foot-gap: 6px;
 	gap: var(--foot-gap);
 	row-gap: var(--foot-gap);
-	margin: 6px 16px 0;
+	min-height: 24px;
+	margin: 0 16px;
+	padding-right: 60px;
 	color: var(--fg3);
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
 }
 .turnFooter > span:first-child {
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 24px;
+	margin-right: 4px;
+	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
+.turnFooter > span:first-child > svg {
+	flex: none;
+}
+.turnFooter[data-turn-state='failed'] > span:first-child > svg {
+	color: var(--red);
+}
 .turnFooter > button[aria-label] {
+	position: absolute;
+	top: 0;
+	right: 0;
 	color: var(--fg3);
+}
+.turnFooter > button[aria-label]:first-of-type {
+	right: 28px;
 }
 .turnFooter > button[aria-label]:hover:not(:disabled) {
 	color: var(--fg);
 }
-/* The spacer must not change where the line breaks: its own gap would wrap a line that fits without it, the footer drops
-   the spacer, the line fits again, and the two states flip forever (React #185, 03.11.2026). The negative margin cancels it. */
+.turnFooter > [role='status'] {
+	color: var(--green);
+	font-weight: 500;
+}
+/* The copy and more buttons stand apart, so the spacer never takes room: the chips follow the status. */
 .footSpacer {
-	flex: 1 0 0;
-	margin-inline-start: calc(-1 * var(--foot-gap));
+	display: none;
 }
 .turnFooter > .chip {
 	height: 20px;
-	padding: 0 7px;
-	border-radius: 5px;
-	font: calc(10.5px * var(--ui-scale)) var(--ui-family);
+	padding: 0 8px;
+	border-radius: 10px;
+	font: 500 var(--text-11) var(--ui-family);
 }
 .turnFooter > .chip[aria-expanded='true'] {
-	background: color-mix(in srgb, var(--accent) 13%, transparent);
+	background: var(--accent-soft);
 	color: var(--accent);
 }
 .toolDiff:only-of-type > header {
@@ -124,20 +146,20 @@
 .toolDiff [data-compact='true'][data-kind='removed'] > :nth-child(2) {
 	color: var(--diffRemovedFg);
 }
-/* spec/chat-turns-plans-and-questions#background-commands: the chip «in background N» — 22 px, tint, the sign and a mono count in fg3; failed is red. */
+/* spec/chat-turns-plans-and-questions#background-commands: the chip «in background N» — a 22-px tint capsule, the sign and the count in fg3; failed is red. */
 .backgroundChip.backgroundChip {
 	gap: 5px;
 	height: 22px;
-	padding: 0 7px;
-	border-radius: 6px;
+	padding: 0 8px 0 6px;
+	border-radius: 11px;
 	color: var(--fg2);
-	font-size: var(--text-11);
+	font-size: calc(11.5px * var(--ui-scale));
 }
 .backgroundChip > span:first-child {
 	display: flex;
 }
 .backgroundChip small {
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font-size: var(--text-11);
 	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }

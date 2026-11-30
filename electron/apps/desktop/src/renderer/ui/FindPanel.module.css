@@ -1,4 +1,4 @@
-/* spec/appearance#evolution-redesign: a --card over the code with --lift, radius 10, 4 px under the file header and 20 px
+/* spec/editor#find-panel: the popover glass over the code (--pop, radius 12, --pop-shadow), 6 px under the file header and 22 px
    from the right edge (left of the change map). The host is out of the code's flow: the code under the card does not move. */
 .host {
 	position: absolute;
@@ -11,20 +11,29 @@
 }
 .panel {
 	position: absolute;
-	top: 4px;
-	right: 20px;
-	width: min(404px, calc(100% - 34px));
+	top: 6px;
+	right: 22px;
+	width: min(404px, calc(100% - 36px));
 	box-sizing: border-box;
 	display: flex;
 	gap: 2px;
 	padding: 4px;
-	border-radius: 10px;
-	background: var(--card);
-	box-shadow: var(--lift);
+	border-radius: 12px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: var(--pop-shadow);
 	color: var(--fg);
-	font: var(--text-12) / 1.4 var(--ui-family);
+	font: var(--text-12-5) / 1.4 var(--ui-family);
 	pointer-events: auto;
 	/* spec/appearance#motion-frequency: opened with ⌘F, it appears at once. */
+}
+@media (prefers-reduced-transparency: reduce) {
+	.panel {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 .panel > .row {
 	align-self: flex-start;
@@ -36,17 +45,19 @@
 	flex-direction: column;
 	gap: 4px;
 }
-/* Rule 16: one row, one height (M 28); the panel's glyphs are 14 as drawn. */
+/* Rule 16: one row, one height (S 24) in a 28 px line; the panel's glyphs are 14 as drawn. */
 .row {
 	display: flex;
 	align-items: center;
 	gap: 2px;
 	min-width: 0;
+	height: 28px;
 }
 .row[data-size] {
 	--c-ic: 14px;
 }
-/* The field: --tint, the toggles inside it; focus is the inset accent ring, no results tint it --red 12 %. */
+/* The field: --tint with a half-pixel hair, radius 7, the toggles inside it; focused it turns --win with the soft accent ring,
+   no results tint it --red 8 % with a 1.5 px red edge. */
 .field {
 	flex: 1;
 	min-width: 0;
@@ -54,20 +65,22 @@
 	align-items: center;
 	gap: 1px;
 	height: var(--c-h);
+	margin-right: 4px;
 	padding: 0 3px 0 8px;
 	box-sizing: border-box;
-	border-radius: var(--c-r);
+	border-radius: var(--control-r-s);
 	background: var(--tint);
+	box-shadow: inset 0 0 0 0.5px var(--hair);
 	cursor: text;
 }
 .field:focus-within {
-	box-shadow: inset 0 0 0 2px var(--accent);
+	background: var(--win);
+	box-shadow: var(--ring-soft);
 }
-.field[data-bad] {
-	background: color-mix(in srgb, var(--red) 12%, transparent);
-}
+.field[data-bad],
 .field[data-bad]:focus-within {
-	box-shadow: inset 0 0 0 2px var(--red);
+	background: color-mix(in srgb, var(--red) 8%, var(--win));
+	box-shadow: 0 0 0 1.5px var(--red);
 }
 .field > input {
 	flex: 1;
@@ -84,13 +97,13 @@
 .field > input::placeholder {
 	color: var(--fg3);
 }
-/* Aa / ab / .*: 6 px under the row's height; on — accent 16 % and its ring. */
+/* Aa / ab / .*: 20 px of radius 5; on — accent-soft and the accent. */
 .toggle {
 	flex: none;
 	display: inline-grid;
 	place-items: center;
-	width: calc(var(--c-h) - 6px);
-	height: calc(var(--c-h) - 6px);
+	width: calc(var(--c-h) - 4px);
+	height: calc(var(--c-h) - 4px);
 	padding: 0;
 	border: 0;
 	border-radius: 5px;
@@ -100,20 +113,20 @@
 }
 .toggle:hover {
 	background-image: none;
-	background-color: var(--tint2);
+	background-color: var(--hover);
 	color: var(--fg);
 }
 .toggle[aria-pressed='true'] {
-	background-color: color-mix(in srgb, var(--accent) 16%, transparent);
+	background-color: var(--accent-soft);
 	color: var(--accent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .toggle:focus-visible {
 	outline-offset: 0;
 }
 .count {
 	flex: none;
-	padding: 0 6px;
+	min-width: 44px;
+	margin: 0 6px 0 2px;
 	font-size: var(--text-11-5);
 	color: var(--fg2);
 	font-variant-numeric: tabular-nums;
@@ -125,10 +138,13 @@
 .short {
 	display: none;
 }
-/* A narrow editor: the card is the editor's width less 34 px, the counter `3/12`, no Select all (⌥↩ stays). */
+/* A narrow editor: the card is the editor's width less 36 px, the counter `3/12`, no Select all (⌥↩ stays). */
 @container find (max-width: 459px) {
 	.long {
 		display: none;
+	}
+	.count {
+		min-width: 0;
 	}
 	.short {
 		display: inline;

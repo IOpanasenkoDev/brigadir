@@ -38,11 +38,13 @@ export function KeymapEditor({
 	disabled = false,
 	onChange,
 	initialQuery = '',
+	card = false,
 }: {
 	keymap: KeymapSettings;
 	locale: Locale;
 	disabled?: boolean;
 	onChange(keymap: KeymapSettings): void;
+	/** spec/settings-modules-and-onboarding#intro: the intro's step card lays the list on a --tint card of radius 10, its chips --tint2. */ card?: boolean;
 	/** spec/search-menus-and-commands#search-tabs: ⌘↩ on an action opens the list on it. */ initialQuery?:
 		string | undefined;
 }) {
@@ -126,7 +128,7 @@ export function KeymapEditor({
 					.replace('{name}', t(locale, c.name as MessageKey));
 	};
 	return (
-		<div className={styles.editor} data-size="m" data-keymap-editor>
+		<div className={styles.editor} data-size="s" data-keymap-editor data-card={card || undefined}>
 			<div className={styles.presetRow}>
 				<span>{t(locale, 'Keymap')}</span>
 				<Segments
@@ -189,6 +191,7 @@ export function KeymapEditor({
 										<Button
 											className={styles.chip}
 											data-recording={isRecording}
+											data-empty={!isRecording && !key ? true : undefined}
 											disabled={disabled}
 											aria-label={`${label(locale, command.label)} · ${key ? formatAccelerator(key) : '—'}`}
 											onClick={() => {
@@ -279,19 +282,23 @@ export function KeymapDialog({
 				close();
 			}}>
 			<header className={styles.header}>
-				<h2>{t(locale, 'Keyboard')}</h2>
+				<div className={styles.title}>
+					<h2>{t(locale, 'Keyboard')}</h2>
+					<p className={styles.subtitle}>
+						{t(locale, 'Choose a keymap and change any shortcut. You see conflicts at once.')}
+					</p>
+				</div>
 				<PopupClose locale={locale} close={close} />
 			</header>
-			<p className={styles.subtitle}>
-				{t(locale, 'Choose a keymap and change any shortcut. You see conflicts at once.')}
-			</p>
-			<KeymapEditor
-				keymap={keymap}
-				locale={locale}
-				disabled={busy}
-				onChange={save}
-				initialQuery={initialQuery}
-			/>
+			<div className={styles.body}>
+				<KeymapEditor
+					keymap={keymap}
+					locale={locale}
+					disabled={busy}
+					onChange={save}
+					initialQuery={initialQuery}
+				/>
+			</div>
 		</dialog>
 	);
 }

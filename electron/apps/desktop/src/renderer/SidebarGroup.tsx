@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { t, type Locale } from '@brigadir/core';
 import { Glyph, type GlyphName } from './ui/Glyph';
+import { GlyphTile } from './ui/ProjectIcon';
 import styles from './App.module.css';
 
 /**
- * spec/sidebar#section-rail (rule 17): a group of a section's list in the project group's look — the chevron, the glyph, the name and the
- * count; the whole header folds it (rule 15). The Brigadir, Todo and Slack sections' lists; a project's group takes its icon and tone.
+ * spec/sidebar#section-rail (rule 17): a group of a section's list in the project group's look — the chevron, the glyph on a grey 22 px
+ * tile (as Notes' «No project»), the name and the count; the whole header folds it (rule 15). The Brigadir, Todo and Slack sections' lists; a project's group takes its icon and tone.
  */
 export function SidebarGroup({
 	locale,
@@ -43,7 +44,7 @@ export function SidebarGroup({
 					<Glyph name="sidebar-chevron" size={10} />
 				</button>
 				<span className={styles.projectIconButton} aria-hidden="true">
-					{icon ?? (glyph && <Glyph name={glyph} size={14} />)}
+					{icon ?? (glyph && <GlyphTile glyph={glyph} />)}
 				</span>
 				<h3 title={title}>
 					<button className={styles.projectSelect} aria-expanded={!shut} onClick={onFold}>

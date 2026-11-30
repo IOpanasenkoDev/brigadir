@@ -338,7 +338,7 @@ function ReviewLaunchDialog({
 				)
 			}
 			locale={locale}
-			width={520}
+			width={560}
 			close={close}
 			data-review-launch
 			onKeyDown={(event) => {
@@ -368,23 +368,25 @@ function ReviewLaunchDialog({
 					event.preventDefault();
 					void start();
 				}}>
-				<PromptEditor
-					ref={editor}
-					value={text}
-					onChange={write}
-					locale={locale}
-					ariaLabel={t(locale, 'Notes for the reviewer')}
-					placeholder={t(
-						locale,
-						shown === 'crew'
-							? 'What should the reviewers look at? (optional)'
-							: 'What should the reviewer look at? (optional)'
-					)}
-					crew={[]}
-					searchFiles={(query) => window.brigadir.searchProjectFiles(request.projectId, query)}
-					onSubmit={() => void start()}
-					disabled={busy}
-				/>
+				<div className={styles.field}>
+					<PromptEditor
+						ref={editor}
+						value={text}
+						onChange={write}
+						locale={locale}
+						ariaLabel={t(locale, 'Notes for the reviewer')}
+						placeholder={t(
+							locale,
+							shown === 'crew'
+								? 'What should the reviewers look at? (optional)'
+								: 'What should the reviewer look at? (optional)'
+						)}
+						crew={[]}
+						searchFiles={(query) => window.brigadir.searchProjectFiles(request.projectId, query)}
+						onSubmit={() => void start()}
+						disabled={busy}
+					/>
+				</div>
 				<p className={styles.hint}>
 					<span aria-hidden="true">@</span>
 					{t(locale, 'file or folder')}
@@ -408,7 +410,7 @@ function ReviewLaunchDialog({
 						</Button>
 					</div>
 				)}
-				<div className={styles.grid} data-size="s">
+				<div className={styles.grid} data-size="m">
 					{task ? (
 						<>
 							<span className={styles.label}>{t(locale, 'What')}</span>

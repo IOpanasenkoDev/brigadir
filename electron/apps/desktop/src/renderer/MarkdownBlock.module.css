@@ -1,18 +1,14 @@
-/* spec/appearance#evolution-redesign: the language and the copy button in a thin row above the code, the code full
-   width and scrolling sideways. Nothing lies over the code and nothing fades it out. */
+/* spec/appearance#evolution-redesign: the language and the copy button in a 24-px row above the code, the code on a tint
+   plate (radius 10) full width and scrolling sideways. Nothing lies over the code and nothing fades it out. */
 .block {
 	margin: 2px 0;
-	border-radius: 10px;
-	background: var(--code);
-	box-shadow: inset 0 0 0 1px var(--hair);
-	overflow: hidden;
 }
 .header {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	height: 30px;
-	padding: 0 4px 0 14px;
+	height: 24px;
+	padding: 0;
 }
 .lang {
 	flex: 1;
@@ -21,7 +17,7 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	color: var(--fg3);
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font-size: calc(11.5px * var(--ui-scale));
 }
 .copied {
 	color: var(--fg2);
@@ -36,7 +32,7 @@
 .counts {
 	flex: none;
 	margin-right: 2px;
-	font: calc(10.5px * var(--ui-scale)) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 }
 .add {
 	color: var(--diffAddedFg);
@@ -46,16 +42,16 @@
 }
 .block > pre {
 	margin: 0;
-	padding: 0 14px 12px;
+	padding: 9px 12px;
 	border: 0;
-	border-radius: 0;
-	background: transparent;
+	border-radius: 10px;
+	background: var(--tint);
 	color: var(--fg);
 	white-space: pre;
 	overflow-wrap: normal;
 	overflow-x: auto;
 	overflow-y: hidden;
-	font: var(--text-12) / 19px var(--mono-family);
+	font: calc(11.5px * var(--ui-scale)) / 19px var(--mono-family);
 	/* spec/appearance#evolution-redesign: code blocks follow the editor's Ligatures switch (Geist Mono's Stylistic Set 11). */
 	font-feature-settings: var(--editor-features, normal);
 	tab-size: 4;
@@ -76,10 +72,7 @@
 }
 .block > .more {
 	display: flex;
-	margin: -2px auto 10px;
-	height: 20px;
-	padding: 0 7px;
-	font-size: var(--text-11);
+	margin: 4px 0 0;
 }
 /* The scroll track under a wide block: thin, inside the block's padding. */
 .block > pre::-webkit-scrollbar,
@@ -88,7 +81,7 @@
 }
 .block > pre::-webkit-scrollbar-track,
 .diff::-webkit-scrollbar-track {
-	margin-inline: 14px;
+	margin-inline: 12px;
 	border-radius: 2px;
 	background: var(--tint);
 }
@@ -99,7 +92,9 @@
 }
 /* spec/appearance#evolution-redesign: a ```diff block — the sign in its own column, tinted lines, the file's grammar and the changed words. */
 .diff {
-	padding-bottom: 6px;
+	padding: 4px 0;
+	border-radius: 10px;
+	background: var(--tint);
 	overflow-x: auto;
 }
 .diffRows {
@@ -129,7 +124,7 @@
 }
 .sign {
 	flex: none;
-	width: 16px;
+	width: 22px;
 	text-align: center;
 	color: var(--fg3);
 	user-select: none;
@@ -141,7 +136,7 @@
 	color: var(--diffRemovedFg);
 }
 .text {
-	padding-right: 14px;
+	padding-right: 12px;
 }
 .diffLine[data-kind='added'] [data-changed='true'] {
 	border-radius: 2px;
@@ -154,15 +149,18 @@
 .diffFile {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	height: 26px;
-	padding: 0 12px;
-	border-block: 1px solid var(--hair);
+	gap: 8px;
+	height: 28px;
+	padding: 0 10px;
+	box-shadow:
+		inset 0 0.5px 0 var(--hair),
+		inset 0 -0.5px 0 var(--hair);
 	background: var(--tint);
 	color: var(--fg2);
 }
 .diffFile:first-child {
-	border-top: 0;
+	margin-top: -4px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .diffFile > svg {
 	flex: none;
@@ -172,7 +170,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	color: var(--fg);
-	font-size: var(--text-11);
+	font: calc(11.5px * var(--ui-scale)) var(--mono-family);
 }
 .diffFile > .counts {
 	margin: 0 0 0 auto;

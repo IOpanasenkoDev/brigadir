@@ -1,5 +1,6 @@
-/* spec/search-menus-and-commands#project-commands, spec/task-window#repo-line: the toolbar's command is a `ui/SegmentGroup` (frame, parts, rules); `data-fit` is the
-   width step (full | compact | minimal, read by TaskView), not a control size. Here only what is the command's own. */
+/* spec/search-menus-and-commands#project-commands, spec/task-window#toolbar: the toolbar's command is a `ui/SegmentGroup` (capsule, parts, rules); `data-fit`
+   is the width step (full | compact | minimal, read by TaskView), not a control size. Here only what is the command's own: the name 500, a --fg3
+   chevron, --fg2 glyph parts and a green Run. */
 .control {
 	max-width: 260px;
 }
@@ -10,6 +11,9 @@
 }
 .current > [data-glyph='chevron-down'] {
 	flex: none;
+	color: var(--fg3);
+}
+.control > button:not(.current, [data-run]) {
 	color: var(--fg2);
 }
 .current > [data-glyph='command-play'] {
@@ -26,15 +30,18 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
+/* «+1»: a 16 px --tint2 pill, 10.5 / 600. */
 .more {
 	flex: none;
-	padding: 0 4px;
-	border-radius: 4px;
-	background: var(--tint);
+	height: 16px;
+	margin-left: -1px;
+	padding: 0 5px;
+	border-radius: 8px;
+	background: var(--tint2);
 	color: var(--fg2);
-	font-size: var(--text-10);
+	font-size: 10.5px;
 	font-weight: 600;
-	line-height: 15px;
+	line-height: 16px;
 	font-variant-numeric: tabular-nums;
 }
 .control [data-run],
@@ -67,7 +74,7 @@
 	height: 7px;
 	border-radius: 50%;
 	background: var(--green);
-	box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--green) 20%, transparent);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent);
 }
 
 .rows {
@@ -76,18 +83,26 @@
 	overflow: auto;
 	min-height: 0;
 }
+/* spec/search-menus-and-commands#project-commands: a row is 44 high, radius 8: the state glyph in a 16 box at the name's line, the name 13 with
+   its repo in mono 10.5 --fg3, the line in mono 11 --fg2, then the port, the exit code and a 26 Run or Stop. */
 .row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: var(--c-h);
-	padding: 5px 4px 5px 8px;
-	border-radius: 6px;
+	gap: 10px;
+	min-height: 44px;
+	padding: 5px 6px 5px 8px;
+	border-radius: 8px;
+}
+.row > .glyph {
+	align-self: flex-start;
+	width: 16px;
+	height: 16px;
+	margin-top: 3px;
 }
 /* spec/search-menus-and-commands#command-editor: a row the menu focused on opening (a click) stays quiet; the keyboard ring and the pointer tint it. */
 .row:hover,
 .row:has(:focus-visible) {
-	background: var(--tint);
+	background: var(--hover);
 }
 .rowMain {
 	flex: 1;
@@ -110,18 +125,19 @@
 	gap: 6px;
 	min-width: 0;
 	max-width: 100%;
+	line-height: 17px;
 }
 .rowMain b {
 	font-weight: 400;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .rowMain small {
 	flex: none;
-	font: var(--text-10) var(--mono-family);
-	color: var(--fg2);
+	font: 10.5px var(--mono-family);
+	color: var(--fg3);
 }
 .rowMain code {
 	display: block;
@@ -129,16 +145,28 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: 10.5px var(--mono-family);
+	font: 11px / 15px var(--mono-family);
 	color: var(--fg2);
 }
-.port {
-	font-family: var(--mono-family);
+/* The port: a 22 px accent-soft pill in mono 11 / 500 (the shared primary soft button, a pill here). */
+.port.port {
+	height: 22px;
+	padding: 0 9px;
+	border-radius: 11px;
+	font: 500 11px var(--mono-family);
 }
 .exit {
 	flex: none;
-	font: var(--text-10) var(--mono-family);
+	margin-right: 2px;
+	font: 11px var(--mono-family);
 	color: var(--red);
+}
+.action.action {
+	width: 26px;
+	height: 26px;
+}
+.action.action:not([data-run]) {
+	color: var(--fg2);
 }
 .empty {
 	display: flex;
@@ -162,9 +190,9 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-top: 6px;
-	padding-top: 6px;
-	border-top: 1px solid var(--sep);
+	margin-top: 5px;
+	padding-top: 5px;
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
 .item {
 	flex: 1;
@@ -186,18 +214,22 @@
 .hint {
 	margin-left: auto;
 	padding-right: 8px;
-	font-size: var(--text-10);
+	font-size: var(--text-12);
+	letter-spacing: 0.4px;
 	color: var(--fg3);
 }
 
+/* spec/search-menus-and-commands#command-editor: the modal card of the shared dialogs (ui/ModalDialog's look) — --card, radius 14,
+   --shadow-modal; a 48 px head (13.5 / 600, the project 12 --fg3, Esc) over a half-pixel hair, fields 14 px apart 14 / 20 px in,
+   a 56 px foot under a hair. */
 .editor {
 	width: min(600px, calc(100vw - 32px));
 	padding: 0;
 	color: var(--fg);
 	background: var(--card);
-	border: 1px solid var(--sep);
-	border-radius: 12px;
-	box-shadow: 0 24px 60px var(--shadow);
+	border: 0;
+	border-radius: 14px;
+	box-shadow: var(--shadow-modal);
 }
 .editor::backdrop {
 	background: var(--modal-scrim);
@@ -206,24 +238,28 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 14px 16px 10px 20px;
+	min-height: 48px;
+	box-sizing: border-box;
+	padding: 8px 10px 8px 16px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .editor h2 {
 	margin: 0;
-	font-size: var(--text-14);
+	font-size: var(--text-13-5);
 	font-weight: 600;
 }
 .editor > header > span {
 	flex: 1;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
 .editor form {
 	display: flex;
 	flex-direction: column;
-	gap: 18px;
-	padding: 8px 20px 0;
+	gap: 14px;
+	padding: 14px 20px 0;
 }
+/* Captions 12 / 500 --fg2 on a 22 px line, the field 6 px under. */
 .editor label,
 .editor fieldset {
 	display: flex;
@@ -234,16 +270,24 @@
 	border: 0;
 	font-size: var(--text-12);
 	font-weight: 500;
-	color: var(--fg);
+	color: var(--fg2);
+}
+.editor label > span:first-child,
+.editor legend,
+.fieldHead > label {
+	min-height: 22px;
+	display: flex;
+	align-items: center;
 }
 .editor legend {
 	padding: 0;
 	margin-bottom: 6px;
 }
 .editor label small {
+	margin-left: 6px;
 	font-weight: 400;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
 .editor label input,
 .editor label textarea {
@@ -261,7 +305,11 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	min-height: var(--c-h);
+	min-height: 22px;
+	margin-right: -6px;
+	font-size: var(--text-12);
+	font-weight: 500;
+	color: var(--fg2);
 }
 .scripts section + section {
 	margin-top: 4px;
@@ -278,13 +326,13 @@
 .editor .line,
 .editor .mono {
 	font-family: var(--mono-family);
-	font-size: var(--text-12);
-	line-height: 1.5;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 	resize: none;
 }
-/* Two lines of 18 under 8 + 8 would be 52; the field is 56. */
+/* Two lines of 18 under 8 + 8: the field is 54. */
 .editor .line {
-	min-height: 56px;
+	min-height: 54px;
 }
 .repos {
 	display: flex;
@@ -293,25 +341,26 @@
 }
 /* spec/search-menus-and-commands#command-editor: a repo is named in mono 12 / 500, not the global 10 of `code`. */
 .repos code {
-	font: 500 var(--text-12) var(--mono-family);
+	font: 500 var(--text-11-5) var(--mono-family);
 }
+/* «In this task»: a 26 px line 10 px in, 11.5 --fg3, the place mono 11.5 --fg2. */
 .place {
 	display: flex;
-	gap: 8px;
+	align-items: center;
+	gap: 10px;
+	height: 26px;
 	margin: -10px 0 0;
-	padding: 8px 10px;
-	border-radius: 6px;
-	background: var(--tint);
-	font-size: var(--text-11);
+	padding: 0 10px;
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .place > span {
 	flex: none;
-	width: 96px;
-	color: var(--fg2);
 }
 .place code {
 	min-width: 0;
 	font-size: inherit;
+	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -321,8 +370,10 @@
 	flex-direction: row;
 	align-items: center;
 	gap: 8px;
-	min-height: var(--c-h);
+	min-height: 24px;
+	font-size: var(--text-12-5);
 	font-weight: 400;
+	color: var(--fg);
 }
 .editor label.agentRuns input {
 	width: var(--c-box);
@@ -334,15 +385,17 @@
 .error {
 	margin: -8px 0 0;
 	color: var(--red);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 }
 .editor footer {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 0 -20px;
-	padding: 12px 16px 14px 20px;
-	border-top: 1px solid var(--sep);
+	min-height: 56px;
+	box-sizing: border-box;
+	margin: 2px -20px 0;
+	padding: 0 14px 0 20px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .editor footer > span {
 	flex: 1;

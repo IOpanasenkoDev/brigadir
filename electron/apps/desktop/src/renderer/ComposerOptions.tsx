@@ -103,6 +103,7 @@ export function ComposerOptions({
 	locked = disabled,
 	modeShortcut,
 	models,
+	raised = false,
 	onCommand,
 }: {
 	options?: AgentOption[];
@@ -115,6 +116,7 @@ export function ComposerOptions({
 	modeShortcut?: string | null | undefined;
 	/** The quick question's capsule (spec/composer-steering-queue-and-ghost#quick-question): the model only, chosen among every provider's models. */ models?:
 		CapsuleModels | undefined;
+	/** spec/appearance#settings-form: on a Settings card the capsule is a raised control, as a popup is there. */ raised?: boolean;
 	onCommand?(command: SessionCommand): void;
 }) {
 	const provider = models?.provider ?? taskProvider;
@@ -354,7 +356,11 @@ export function ComposerOptions({
 			data-models-narrow={(models && compact) || undefined}
 			data-inherit={inherit || undefined}
 			data-level={level}>
-			<span className={styles.capsule} data-open={open !== null} data-agent-segments>
+			<span
+				className={styles.capsule}
+				data-open={open !== null}
+				data-raised={raised || undefined}
+				data-agent-segments>
 				{visible.map((entry, index) => (
 					<span key={entry.key} className={styles.entry} data-option-kind={entry.kind}>
 						{index > 0 && (
@@ -431,7 +437,8 @@ export function ComposerOptions({
 				anchor={root}
 				returnFocus={opener}
 				side={models?.side ?? 'top'}
-				align={models ? 'start' : 'end'}
+				// spec/composer#capsule-menu: in the composer's row the capsule stands on the left, so the menu opens from its left edge.
+				align={models || root.current?.closest('[data-composer-bar]') ? 'start' : 'end'}
 				width={models ? (models.effort || models.inherit ? 260 : 240) : 300}
 				label={models?.title ?? t(locale, models ? 'Model' : 'Agent options')}
 				locale={locale}

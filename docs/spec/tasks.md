@@ -66,8 +66,8 @@ One sheet (`NewTask.tsx`) serves New task, Edit task… (backlog), Duplicate tas
 <a id="sheet-layout"></a>
 ### Layout
 
-- Two columns, 780 px wide (narrower windows reflow; 600 px is a supported width). Left: task name and prompt. Right: a 248 px parameter rail on `--tint`, separated by `--sep`, grouped with 14 px gaps, 14 px top and bottom padding. The header and the footer stay in place: when the sheet is taller than the window, the two columns between them scroll, each on its own.
-- Header: the task name field in place of a heading (borderless text, placeholder `Task name (optional)`), the project name and `Esc`. The dialog is named for screen readers through `aria-label`. What kind of task it is comes from the rail's `Crew` group ([Parameter rail](#sheet-rail)).
+- The sheet hangs 8 px under the window's top strip on the window's colour: radius 14, `--pop-shadow`, no frame; a 52 px header and a 56 px footer under half-pixel hairlines. Two columns, 780 px wide (narrower windows reflow; 600 px is a supported width). Left: task name and prompt, 14 / 16 px in. Right: a 248 px parameter rail on the window's colour behind a half-pixel `--hair`, grouped with 14 px gaps, 12 px top and 14 px bottom padding. The header and the footer stay in place: when the sheet is taller than the window, the two columns between them scroll, each on its own.
+- Header: the task name field in place of a heading (a 30 px `--tint` field of radius 8, 13.5 / 600, placeholder `Task name (optional)`), the project name (12 `--fg2`) and `Esc`. The dialog is named for screen readers through `aria-label`. What kind of task it is comes from the rail's `Crew` group ([Parameter rail](#sheet-rail)).
 - Prompt: the shared CodeMirror prompt editor, borderless, 13.5 / 21 like the composer, at least 84 px. Placeholder `Write a message… (optional)`. Markdown is rendered in place; markers hide except on the caret line. `@` inserts mentions (files of selected repos and folders, crew nodes when a named crew is chosen, agents `Claude` / `Codex`), shown as pills; mentions go to the agent as paths or English template names ([Composer](composer.md)). The hint row `+ · @ · ⌘V` sits right under the text; clicking the empty rest of the column puts the caret in the text.
 - A task can be created with only a name (backlog) or only a prompt.
 - Focus opens in the prompt.
@@ -93,7 +93,7 @@ A named crew replaces `Role`, `Agent` and `Transport` with the crew under the po
 - Worktree fields expand and collapse with the shared disclosure motion; values persist while the sheet is open.
 - Starting isolation: `Worktree` for `Auto` on GUI and for a named crew (hiring and crews need a worktree, [Isolation](#isolation)); for `CLI` it comes from `agents.isolation` (Settings ▸ Agents). It is never the last choice in the project.
 - Repos, isolation, base ref, setup command and `.env` copying are remembered per project (`workspace.json`); the caption `Saves launch settings for this project.` says so. The branch is generated per task and never becomes a default. The crew is not remembered; a `crewTemplateId` that older data keeps in `launchDefaults` is ignored and dropped on the next save.
-- Rail labels: 11 px `--fg2` on a 16 px line, 6 px above the control; git refs (branch, setup command, base ref) are mono 11.5. Controls use the shared `ui/` sizes; rail popups open `align="end"` and show `PopupMarks` (✓).
+- Rail labels: 11.5 / 500 `--fg2` on an 18 px line, 6 px above the control; git refs (branch, setup command, base ref) are mono 11.5. Controls use the shared `ui/` sizes; rail popups are filled field popups (`--tint`, radius 8, 12.5, an accent ring while open), open `align="end"` and show `PopupMarks` (✓).
 - A project with no git repo shows `A Git repository is required for worktree isolation.` in red under the fields.
 
 <a id="sheet-role"></a>
@@ -125,7 +125,7 @@ A searchable popup, not a text field. List: `for-each-ref refs/heads refs/remote
 
 - One chip row: a selected repo is `× name`, an unselected one `+ name`. Order is the project's discovery order, root first, and never jumps on selection.
 - Folders from outside the project stand in the same row with a folder glyph; an external git repo carries `↗`, a folder without git carries `no git` (read-only).
-- `Add folder…` (dashed chip, last in the row) opens the system folder picker. The folder joins **this task only**; project launch defaults include only repos under the project root. A just-added chip shows an accent ring that fades in about 2 s.
+- Repo chips are mono 11. `Add folder…` (a chip with no fill and a 1 px `--line2` ring, 11.5, last in the row) opens the system folder picker. The folder joins **this task only**; project launch defaults include only repos under the project root. A just-added chip shows an accent ring that fades in about 2 s.
 - A selected repo always takes a lock (see [Locks](#locks)), so the lock conflict check runs whenever a repo is chosen.
 - Repo selection model, discovery and read-only rules: [Projects](projects-and-board.md).
 
@@ -178,7 +178,7 @@ Order is fixed: **root → submodules → nested repos → `.env` copy → setup
 - A branch is created in **every** repository (root, each submodule, each nested repo).
 - A durable manifest (`worktree.json`) records the copies. On a first run an existing branch is rejected (`Branch already exists in <repo>`); a retry after partial failure reuses the copies of its own manifest; after `Remove worktree…` the branch named in `worktree-released.json` is accepted, any other existing branch is still refused.
 - Preparation is a task state (`preparing` with `preparation.step`), not a modal spinner. The task window shows `Preparing workspace` with the current step: `Naming the branch…`, `Switching the branch`, `Pulling from origin`, `Creating working copies…`, `Copying .env…`, `Running setup…`; plus `Cancel` and, after failure, `Retry`. A start waiting for a slot shows `Waiting for a free slot.`
-- `Setup log` (soft disclosure button) shows `worktree-setup.log`, polled every second while preparing: raw host output with `--- time ---` markers, no wrapping (horizontal scroll), mono 11 / 17, bounded size.
+- `Setup log` (soft disclosure button) shows `worktree-setup.log`, polled every second while preparing: raw host output with `--- time ---` markers, no wrapping (horizontal scroll), mono 11 / 18 on a `--tint` plate of radius 10, bounded size. The preparation view is 24 / 28 / 26 px in: the title 15 / 20 / 600, the step 12.5 `--fg2`.
 - Setup failure → preparation `failed` with `Setup command failed (<code>). See worktree-setup.log.`; the copies are already usable and stay.
 - The setup supervisor kills its process group if the controlling process dies; its kernel identity is recorded before the shell starts, so a retry never overlaps a still-exiting previous command.
 - Removal walks copies in reverse order, leaves source files and branches, refuses to traverse symlinks, and never adopts an unregistered existing folder as its own.
@@ -263,6 +263,7 @@ Shown at launch (and when a busy repo is chosen), before anything starts. Title 
 | `Work despite the lock` | Override for this one launch. Both tasks write to one repo; their diffs mix; both show the contention marker. |
 | `Cancel` / `Esc` | Nothing starts; focus returns. |
 
+- Look: the new-task sheet's family — 8 px under the window's top strip, the window's colour, radius 14, `--pop-shadow`; a 48 px header (the amber warning glyph, the title 13 / 600, `Esc`) and a 56 px footer under hairlines. The owners read 13 / 20 with the repo in mono. The options are `--tint` cards of radius 10 (9 / 12 inside, 6 apart, 12.5 / 600 title over 11.5 / 16 `--fg2`), the whole card `--tint2` under the pointer; the override's glyph is amber.
 - There is no "don't ask again": this is the one place where a silent default is dangerous.
 - While an override lasts, the repo is **contended**: both tasks carry the amber contention chip in the composer footer and the repo group header ([Notice chips](notifications-slack-notes-and-schedules.md)); the scope heading shows the lock marker with its owners.
 
@@ -344,6 +345,8 @@ Clicking a repo row in the sidebar opens the project's main working tree for tha
 
 Every "send to agent" without a task (editor selection, PR comments, the field `New quick task in {branch}…` at the bottom of the main tree, `⌘N` there) opens the `New quick task` sheet: name and prompt (`What should the agent do?`) prefilled with context chips, the agent from Settings, `No isolation`. `More options…` opens the full New task sheet. After start the person stays in the main tree; the task appears as a sidebar card with an `Open` toast. Locks apply as for any in-place task.
 
+Look: the sheet is the new-task sheet's family (the window's colour, radius 14, `--pop-shadow`, 460 wide) with a 48 px header and a 56 px footer under hairlines; the name a 32 px field, the prompt a `--tint` box of radius 10 (at least 76 px) with context chips as 26 px pills on the window's colour, the facts 22 px `--tint` tags of radius 6. The field under the main tree is a 40 px band under a hairline, 12.5 `--fg2`, `--hover` under the pointer, the branch 11.5 `--fg3` after an amber branch glyph.
+
 PR branch ≠ current branch: if the main tree is clean, the quick task fetches the PR branch and `git switch`es to it, and the sheet says so; if dirty, the sheet offers a worktree from `origin/<head>`. The person can also switch the main tree's branch from the repo row picker ([Git](git.md)).
 
 <a id="live-agents"></a>
@@ -357,6 +360,7 @@ The popup (`Active sessions across all projects`) lists **live host processes** 
 - Refresh: on open, every 1 s while open, every 5 s otherwise (only while the document is visible), and 200 ms after session events (`session.started`, `turn.*`, `question.requested`, `permission.requested`, `task.proposal.requested`, `crew.plan.requested`, `host.stopped`).
 - Rows grouped by project (section heading = project name): state icon, title, provider glyph, second line (current activity or the state label: `Working`, `Needs you`, `Preparing…`, `Queued`, `Rate limited`, `Error`, `Interrupted`, `Waiting for a prompt`), age. Clicking a row opens the task (and its project).
 - Loading: skeleton rows; read errors: `Some agents could not be read.` + `Retry`; empty: `No active agents`.
+- Look (canvas v4): the popover glass (`--pop` with blur, radius 12, `--pop-shadow`), 420 wide; controls S. Header 42 (sides 14 / 6) over a half-pixel `--hair`: the name 12 / 600, the count `--fg3` right after it, `Esc`. Project headings 28 high, 11 / 600 `--fg2`. Rows 42 high, radius 9, `--hover` under the pointer; a row that needs the person rests on `--amber-soft` (16 % `--amber` on hover). The state icon in a 16 px box at the title's line, the title 13 / 18 with the provider glyph at .85, the second line 11.5 / 15 `--fg3`, the age mono 11 `--fg3` at the row's end; under the pointer or focus `Stop` and `…` take its place. The confirmation and a failed action stand 34 px in under the title. Footer 44 over a half-pixel `--hair`: the note 11.5 `--fg3` and `Stop all`.
 
 | Action | Mechanism | Result |
 | --- | --- | --- |
@@ -441,7 +445,7 @@ Entry points:
 | Card menu | `Archive ⌃⌘A` before `Delete task…` |
 | Sidebar swipe | Two-finger swipe left on a card (`swipeAction`): completed/backlog → archive (accent); in progress with no agent at work (`done`, `interrupted`, `failed`, not queued, no busy descendant) → complete (`--green`, `boards.move(key, 'completed')`). Partial swipe reveals the 92 px action; its label is dimmed and slightly smaller until the swipe reaches 92 px, then it is armed (full opacity and size). The action runs at gesture end when the swipe reached 92 px or ended in a flick (> 0.11 px/ms over its last 80 ms, at least 24 px). Past 140 px the card follows at a quarter of the distance instead of stopping. Working/waiting/preparing/queued/rate-limited: no swipe. |
 | Board Completed column | Header `Archive the list` (native dialog with the count: "Keeps tasks and history. Removes clean worktrees; preserves uncommitted changes."), per-card archive button (no question) |
-| Toast | Bottom of the sidebar, 6 s: `«<title>» is in the archive` or `“<title>” completed`, with `Restore` (undo; for complete it moves the task back to in progress → `done`) |
+| Toast | Bottom of the sidebar, 10 px from its edges and 14 px from the bottom, 6 s, in the shared toast's look (`ui/ToastCard`: the popover glass, radius 14, one line): `«<title>» is in the archive` or `“<title>” completed`, with `Restore` (undo; for complete it moves the task back to in progress → `done`) |
 
 <a id="auto-archive"></a>
 ### Auto-archive
@@ -456,14 +460,14 @@ Settings ▸ Agents ▸ Tasks ▸ `Archive completed`: `Never`, `After 1 day`, `
 
 Opened by: View ▸ `Archive…` `⌥⌘A` (Windows/Linux `Alt+Shift+A`); the archive button in the sidebar header next to `All projects` (count of the whole archive, hidden when empty); the mini button in a project row (that project's count, hidden at 0); the `Archive N` button in the project screen toolbar left of Board / List (the project, or all on All projects); a Search Everywhere group `In the archive` (only for a typed query, under live tasks; `↩` opens read-only, `⌘↩` restores; data from `archiveSearch` in `core`).
 
-- Modal over the window, `min(880, 100vw − 48) × min(600, 100vh − 80)`, `PopupClose`.
-- Header: `Archive`, search `Search the archive: title, prompt, branch` (focused), project popup (`All projects` or one, with ✓, opens below), segments `All` / `Manually` / `Auto`.
-- List grouped by archive time: `Today`, `This week`, then months. Row: status mark in the archived status's color (Done green, failed red, completed `--fg3`, interrupted/backlog `--fg2`), project icon, title, project · branch, way mark (box = manual, clock = auto) with `manual · yesterday`, provider glyph; `Restore from archive` on hover/selection (hidden by opacity, so Tab reaches it). Selected row `--sel`. Right-click opens the native row menu (`Open task`, `Restore from archive`, `Show diff`, `Copy task title`, `Delete task…`).
-- Preview: title, `project · agent · in the archive <when>`, prompt, branch, worktree state (removed / kept with N uncommitted files / main tree), colored `+N −M`; `Restore` (primary), `Open`, `Delete` (danger outline button).
+- Modal over the window, `min(880, 100vw − 48) × min(600, 100vh − 80)`, `PopupClose`; the window colour, radius 14, `--pop-shadow`. The header is 52 px under a half-pixel hair, the footer 40 px over one (11.5 `--fg3`, `Delete all…` a red ghost pill); an action's error is a 30 px red band under the header.
+- Header: `Archive` 13.5 / 600, search `Search the archive: title, prompt, branch` (focused), a filled project popup 170 wide (`All projects` or one, with ✓, opens below), segments `All` / `Manually` / `Auto`.
+- List grouped by archive time: `Today`, `This week`, then months. Row: status mark in the archived status's color (Done green, failed red, completed `--fg3`, interrupted/backlog `--fg2`), project icon, title, project · branch, way mark (box = manual, clock = auto) with `manual · yesterday`, provider glyph; `Restore from archive` on hover/selection (hidden by opacity, so Tab reaches it). Rows are 44 px of radius 9 under 30 px group captions (11 / 600 `--fg3`): the title 13 / 500, the second line 11.5 `--fg3`, the way 11.5 `--fg3` in 156 px. Hovered row `--hover`, selected row `--sel`. Right-click opens the native row menu (`Open task`, `Restore from archive`, `Show diff`, `Copy task title`, `Delete task…`).
+- Preview (340 px behind a half-pixel hair, 16 / 18 px in): title 15 / 600, `project · agent · in the archive <when>` 12 `--fg2`, prompt 13 / 19, then on a radius-10 tint the facts (12.5 / 18, `--fg3` glyphs) — branch, worktree state (removed / kept with N uncommitted files / main tree), colored `+N −M`; `Restore` (primary), `Open`, `Delete` (danger outline button).
 - Multi-select with `⌘`-click / `⇧`-click: full-height panel `Selected {n}` with `Restore {n}` and `Delete…`.
 - Keys: `↑↓` select, `↩` restore (only from the search field or a row; a focused button keeps its own Enter), `⌘O` open, `⌘⌫` delete…, `Esc` close. The footer repeats them and says `Completed tasks archive after {days}` with a `Settings` link (Agents tab); `Delete all…` deletes every shown row after one count confirmation.
 - No matches: `The archive has no «{query}».` + `Search all tasks` (Search Everywhere with the same query).
-- Delete from the window: in-app dialog opened with `Delete` focused over `--modal-scrim` — "Delete N tasks from the archive?", "Chat logs and change snapshots go to the Trash", `Branches stay: …`, worktree state; `Cancel` / red `Delete`; then the normal deletion path without a second question.
+- Delete from the window: in-app dialog on the popover glass (radius 14, a 44 px head, the footer under a half-pixel hair) opened with `Delete` focused over `--modal-scrim` — "Delete N tasks from the archive?", "Chat logs and change snapshots go to the Trash", `Branches stay: …`, worktree state; `Cancel` / red `Delete`; then the normal deletion path without a second question.
 
 <a id="archived-task"></a>
 ### An archived task when opened

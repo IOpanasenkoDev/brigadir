@@ -25,6 +25,7 @@ import { Tag } from './ui/Tag';
 import { notify, toastError } from './ui/Toast';
 import { useWorkspace } from './store';
 import { firstName, slackBadge, slackCounts } from './SidebarSlack';
+import { TitlebarTools } from './ProjectBoard';
 import {
 	slackClock,
 	slackDayLabel,
@@ -60,6 +61,7 @@ export function SlackInboxScreen({
 	target,
 	onOpen,
 	onOpenSettings,
+	onSearch,
 }: {
 	locale: Locale;
 	view: SlackInboxView | null;
@@ -67,6 +69,7 @@ export function SlackInboxScreen({
 	target: SlackInboxTarget | null;
 	onOpen(target: SlackInboxTarget | null): void;
 	onOpenSettings(): void;
+	onSearch(): void;
 }) {
 	const now = Date.now(),
 		open = target ?? { kind: 'day' as const, day: dayKey(now) },
@@ -94,7 +97,10 @@ export function SlackInboxScreen({
 			{t(locale, 'Refresh')}
 		</Button>
 	);
-	let head: ReactNode, body: ReactNode;
+	let head: ReactNode,
+		body: ReactNode,
+		// The head has its own buttons (Refresh, a mention's actions): a rule parts them from the agents.
+		actions = false;
 	if (!view) {
 		head = (
 			<>
@@ -120,7 +126,7 @@ export function SlackInboxScreen({
 			</>
 		);
 		body = (
-			<EmptyState glyph="slack" title={t(locale, 'Connect your Slack account')}>
+			<EmptyState tile glyph="slack" title={t(locale, 'Connect your Slack account')}>
 				<Button
 					appearance="primary"
 					onClick={() =>
@@ -157,6 +163,7 @@ export function SlackInboxScreen({
 				/>
 			);
 			body = <MentionBody locale={locale} view={view} mention={mention} />;
+			actions = true;
 		}
 	} else if (open.kind === 'week') {
 		const week = view.weeks.find((item) => item.week === open.week) ?? {
@@ -180,6 +187,7 @@ export function SlackInboxScreen({
 				{refreshButton}
 			</>
 		);
+		actions = true;
 		body = (
 			<WeekBody
 				locale={locale}
@@ -222,6 +230,7 @@ export function SlackInboxScreen({
 				{refreshButton}
 			</>
 		);
+		actions = true;
 		body = (
 			<DayBody
 				locale={locale}
@@ -240,6 +249,11 @@ export function SlackInboxScreen({
 			data-slack-screen={open.kind}>
 			<header className={`${n.head} ${s.head}`} data-size="m">
 				{head}
+				{/* spec/sidebar#section-rail: the live agents and search close the strip, after a 1 × 16 rule. */}
+				<span className={s.tools}>
+					{actions && <span className={s.rule} aria-hidden="true" />}
+					<TitlebarTools locale={locale} onSearch={onSearch} />
+				</span>
 			</header>
 			<div className={s.scroll}>{body}</div>
 		</section>
@@ -312,7 +326,6 @@ function TodoAction({
 		);
 	return (
 		<Button
-			size="s"
 			appearance={primary ? 'primary' : 'neutral'}
 			onClick={() => void addToTodo(locale, mention)}
 			data-slack-add-todo>
@@ -448,7 +461,7 @@ function MentionBody({
 				</div>
 			))}
 			{suggestion && (
-				<div className={s.suggestion} data-size="s" data-slack-suggestion>
+				<div className={s.suggestion} data-size="m" data-slack-suggestion>
 					<Glyph name="helmet-chat" size={16} />
 					<div className={s.suggestionText}>
 						<small>{t(locale, 'Suggested to-do')}</small>

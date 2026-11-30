@@ -1,5 +1,5 @@
 /* spec/git#main-tree-branches: the group sits under «Isolation», a row per chosen git repo.
-   spec/tasks#sheet-rail: repos 10 px apart, the label 16 px high and 6 px over the first. */
+   spec/tasks#sheet-rail: repos 10 px apart, the label 18 px high and 6 px over the first. */
 .group {
 	display: flex;
 	flex-direction: column;
@@ -8,8 +8,9 @@
 }
 .label {
 	margin-bottom: -4px;
-	font-size: var(--text-11);
-	line-height: 16px;
+	font-size: calc(11.5px * var(--ui-scale));
+	font-weight: 500;
+	line-height: 18px;
 	color: var(--fg2);
 }
 .repo {
@@ -20,11 +21,11 @@
 .row {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 8px;
 	min-width: 0;
 }
 .repoName {
-	width: 72px;
+	width: 76px;
 	flex: none;
 	overflow: hidden;
 	text-overflow: ellipsis;

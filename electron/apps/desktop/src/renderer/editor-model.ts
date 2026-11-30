@@ -263,14 +263,14 @@ const theme = EditorView.theme({
 		// spec/appearance#evolution-redesign: Geist Mono's ligatures are Stylistic Set 11.
 		fontFeatureSettings: 'var(--editor-features,normal)',
 	},
-	'.cm-content': { caretColor: 'var(--fg)', padding: '8px 0' },
+	'.cm-content': { caretColor: 'var(--fg)', padding: '6px 0 8px' },
 	// Leave scrollable room after the final glyph, including a wide emoji and the drawn caret.
 	'.cm-line': { paddingRight: '24px' },
 	'.cm-cursor': { borderLeftColor: 'var(--fg)' },
 	// spec/editor#disk-vs-buffer: the raw CR of a mixed LF/CRLF file, a muted ␍ at the end of its line.
 	'.cm-raw-cr': { color: 'var(--fg3)' },
-	// spec/editor#editor-chrome: the numbers stand on the code's own ground, no strip and no line; the caret's row is --hover across,
-	// its number --fg.
+	// spec/editor#editor-chrome: the numbers stand on the code's own ground, no strip and no line: a 42 px column, 10 px from the
+	// change strip, a size under the code in --fg3 with tabular figures. The caret's row is --line-current across, its number --fg 600.
 	'.cm-gutters': {
 		backgroundColor: 'var(--content)',
 		color: 'var(--fg3)',
@@ -278,11 +278,14 @@ const theme = EditorView.theme({
 	},
 	'.cm-lineNumbers .cm-gutterElement': {
 		boxSizing: 'border-box',
-		minWidth: '34px',
-		padding: '0 4px 0 8px',
+		minWidth: '42px',
+		padding: '0 10px 0 8px',
+		fontSize: 'calc(var(--editor-size,12px) - 1px)',
+		fontVariantNumeric: 'tabular-nums',
 	},
-	'.cm-activeLine,.cm-activeLineGutter': { backgroundColor: 'var(--hover)' },
+	'.cm-activeLine,.cm-activeLineGutter': { backgroundColor: 'var(--line-current)' },
 	'.cm-activeLineGutter': { color: 'var(--fg)' },
+	'.cm-lineNumbers .cm-activeLineGutter': { fontWeight: '600' },
 	// spec/diff-and-review#diff-selection: the base theme's focused colour (#d7d4f0) uses this exact selector, so ours must match it to win.
 	'.cm-selectionBackground,&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
 		{ background: 'var(--accent-soft)' },
@@ -306,7 +309,8 @@ const theme = EditorView.theme({
 		backgroundColor: 'color-mix(in srgb, var(--amber) 58%, transparent)',
 		boxShadow: '0 0 0 1px color-mix(in srgb, var(--amber) 85%, transparent)',
 	},
-	// spec/editor#editor-chrome: the change map — 12 px right of the code, a hair on its left; the code's scroll ends before it.
+	// spec/editor#editor-chrome: the change map — 12 px right of the code, a half-pixel hair on its left, the visible part a --tint
+	// band; the code's scroll ends before it.
 	'&[data-change-map] > .cm-scroller': { marginRight: '12px' },
 	'.cm-change-map': {
 		position: 'absolute',
@@ -314,7 +318,7 @@ const theme = EditorView.theme({
 		bottom: '0',
 		right: '0',
 		width: '12px',
-		borderLeft: '1px solid var(--hair)',
+		boxShadow: 'inset 0.5px 0 0 var(--hair)',
 		backgroundColor: 'var(--content)',
 		zIndex: '2',
 	},
@@ -323,17 +327,17 @@ const theme = EditorView.theme({
 		position: 'absolute',
 		left: '0',
 		right: '0',
-		borderRadius: '2px',
-		backgroundColor: 'color-mix(in srgb, var(--fg) 14%, transparent)',
+		backgroundColor: 'var(--tint)',
 		pointerEvents: 'none',
 	},
 	'.cm-map-band[hidden]': { display: 'none' },
 	'.cm-map-marks': { position: 'absolute', inset: '0' },
+	// A mark is a 4 px bar 2 px from the right edge, radius 1.
 	'.cm-map-mark': {
 		position: 'absolute',
-		left: '3px',
-		right: '3px',
-		borderRadius: '2px',
+		right: '2px',
+		width: '4px',
+		borderRadius: '1px',
 		cursor: 'pointer',
 	},
 	// The hover target is at least 24 px tall and the strip's whole width, however thin the mark.
@@ -347,34 +351,22 @@ const theme = EditorView.theme({
 	},
 	'.cm-map-add': { backgroundColor: 'var(--green)' },
 	'.cm-map-mod': { backgroundColor: 'var(--accent)' },
-	'.cm-map-add:hover,.cm-map-mod:hover': { left: '1px', right: '1px' },
+	'.cm-map-add:hover,.cm-map-mod:hover': { right: '1px', width: '6px' },
+	// A deletion: an 8 × 3 --red bar at the right edge, on the boundary where the lines were removed.
 	'.cm-map-del': {
-		left: 'auto',
 		right: '0',
-		width: '0',
-		height: '0',
-		marginTop: '-4px',
-		borderRadius: '0',
-		borderTop: '4px solid transparent',
-		borderBottom: '4px solid transparent',
-		borderRight: '7px solid var(--red)',
+		width: '8px',
+		height: '3px',
+		marginTop: '-1.5px',
+		backgroundColor: 'var(--red)',
 	},
-	'.cm-map-del:hover': { borderRightWidth: '11px' },
-	'.cm-map-del::before': { left: '-5px', right: '-7px', top: '-12px', bottom: '-12px' },
-	// With the find panel open the marks share the strip: changes on the left (4 px), matches on the right (4 × 2 px),
+	'.cm-map-del:hover': { width: '10px' },
+	'.cm-map-del::before': { left: '-3px', right: '0', top: '-12px', bottom: '-12px' },
+	// With the find panel open the marks share the strip: matches on the left (4 × 2 px), changes on the right (4 px),
 	// the current match across the whole width (3 px).
-	'&[data-change-map=find] .cm-map-add,&[data-change-map=find] .cm-map-mod': {
-		left: '2px',
-		right: 'auto',
-		width: '4px',
-	},
-	'&[data-change-map=find] .cm-map-add:hover,&[data-change-map=find] .cm-map-mod:hover': {
-		left: '1px',
-		width: '6px',
-	},
 	'.cm-map-tick': {
 		position: 'absolute',
-		left: '7px',
+		left: '1px',
 		width: '4px',
 		height: '2px',
 		borderRadius: '1px',
@@ -382,13 +374,14 @@ const theme = EditorView.theme({
 		pointerEvents: 'none',
 	},
 	'.cm-map-tick-current': {
-		left: '1px',
-		width: '10px',
+		left: '0',
+		width: '12px',
 		height: '3px',
 		backgroundColor: 'var(--amber)',
 		zIndex: '1',
 	},
-	// spec/editor#change-marks: 3 px change strip between the line numbers and the code; a deletion is a triangle on the line boundary.
+	// spec/editor#change-marks: 3 px change strip between the line numbers and the code, 10 px before the code (the strip's 7 and
+	// the line's own 6 px inset); a deletion is a triangle on the line boundary.
 	'.cm-changeGutter': { width: '7px' },
 	'.cm-changeGutter .cm-gutterElement': { padding: '0', position: 'relative', cursor: 'pointer' },
 	'.cm-change': { position: 'absolute', inset: '0' },
@@ -397,43 +390,48 @@ const theme = EditorView.theme({
 		position: 'absolute',
 		top: '0',
 		bottom: '0',
-		left: '2px',
+		left: '0',
 		width: '3px',
+		borderRadius: '1.5px',
 	},
 	'.cm-change-add::before': { background: 'var(--green)' },
 	'.cm-change-mod::before': { background: 'var(--accent)' },
 	'.cm-change-del::after,.cm-change-del-top::after': {
 		content: '""',
 		position: 'absolute',
-		left: '2px',
+		left: '-1px',
 		width: '0',
 		height: '0',
-		borderTop: '4px solid transparent',
-		borderBottom: '4px solid transparent',
-		borderLeft: '6px solid var(--red)',
+		borderTop: '3.5px solid transparent',
+		borderBottom: '3.5px solid transparent',
+		borderLeft: '5px solid var(--red)',
 		zIndex: '1',
 	},
 	'.cm-change-del::after': { bottom: '-4px' },
-	'.cm-change-del-top::after': { top: '-4px' },
+	'.cm-change-del-top::after': { top: '-3px' },
+	// spec/editor#change-marks: the peek — a --card of radius 10 with --card-shadow, a 32 px head (12, the base 500 --fg2, the
+	// count --fg3) and the removed lines on the deletion ground under a hair.
 	'.cm-change-peek': {
-		margin: '3px 12px 5px 4px',
-		border: '1px solid var(--sep)',
-		borderRadius: '7px',
+		margin: '4px 14px 6px 4px',
+		borderRadius: '10px',
 		background: 'var(--card)',
 		overflow: 'hidden',
-		boxShadow: '0 4px 14px var(--shadow)',
+		boxShadow: 'var(--card-shadow)',
 		animation: 'var(--motion-reveal)',
 	},
 	'.cm-change-peek header': {
 		display: 'flex',
 		alignItems: 'center',
-		gap: '6px',
-		padding: '5px 6px 5px 10px',
-		borderBottom: '1px solid var(--sep)',
-		font: 'var(--text-11)/16px var(--ui-family)',
+		gap: '4px',
+		minHeight: '32px',
+		boxSizing: 'border-box',
+		padding: '4px 6px 4px 12px',
+		font: 'var(--text-12)/16px var(--ui-family)',
 	},
-	'.cm-change-peek-base,.cm-change-peek-count': {
-		color: 'var(--fg2)',
+	'.cm-change-peek-base': { color: 'var(--fg2)', fontWeight: '500' },
+	'.cm-change-peek-count': {
+		marginLeft: '6px',
+		color: 'var(--fg3)',
 		fontVariantNumeric: 'tabular-nums',
 	},
 	'.cm-change-peek-icon': {
@@ -447,43 +445,47 @@ const theme = EditorView.theme({
 		background: 'var(--diffRemovedBg)',
 		whiteSpace: 'pre',
 	},
+	'.cm-change-peek header + .cm-change-peek-old': {
+		boxShadow: 'inset 0 0.5px 0 var(--hair)',
+		paddingTop: '2px',
+	},
 	'.cm-change-peek-old > span:first-child': {
-		width: '34px',
+		width: '42px',
 		flex: 'none',
+		boxSizing: 'border-box',
 		textAlign: 'right',
-		paddingRight: '4px',
-		color: 'var(--fg3)',
+		paddingRight: '10px',
+		color: 'var(--red)',
+		opacity: '.8',
+		fontSize: 'calc(var(--editor-size,12px) - 1px)',
 	},
 	'.cm-change-peek-old > span:nth-child(2)': {
-		width: '14px',
+		width: '13px',
 		flex: 'none',
-		textAlign: 'center',
 		color: 'var(--red)',
 	},
 	'.cm-change-peek-more': {
-		padding: '2px 10px',
-		color: 'var(--fg2)',
-		font: 'var(--text-11)/16px var(--ui-family)',
+		padding: '0 0 2px 55px',
+		background: 'var(--diffRemovedBg)',
+		color: 'var(--fg3)',
+		font: 'var(--text-11-5)/20px var(--ui-family)',
 	},
-	// spec/editor#line-author: the line author after the caret line; the editor's font, dimmed, no room taken in the layout.
+	// spec/editor#line-author: the line author after the caret line, 18 px after the code; the interface font 11.5 in --fg3, no
+	// room taken in the layout.
 	'.cm-line-author': {
 		display: 'inline-flex',
 		alignItems: 'center',
 		verticalAlign: 'top',
-		gap: '6px',
-		marginLeft: '32px',
-		color: 'var(--fg2)',
-		opacity: '.72',
+		gap: '4px',
+		marginLeft: '18px',
+		color: 'var(--fg3)',
+		fontFamily: 'var(--ui-family)',
+		fontSize: 'var(--text-11-5)',
 		whiteSpace: 'nowrap',
 		cursor: 'default',
 		userSelect: 'none',
 	},
-	'.cm-line-author:hover': {
-		opacity: '1',
-		textDecoration: 'underline',
-		textDecorationColor: 'var(--fg3)',
-		textUnderlineOffset: '3px',
-	},
+	'.cm-line-author:hover': { color: 'var(--fg)' },
 	'.cm-line-author svg': { flex: 'none' },
 });
 export const editorTheme = [

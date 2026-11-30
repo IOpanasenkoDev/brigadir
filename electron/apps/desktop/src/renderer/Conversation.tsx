@@ -108,7 +108,7 @@ import {
 } from './task-state';
 import { pasteKind, clipboardHasImage } from './composer-paste';
 import { applySessionEvent, mergeRecords, sessionReads } from './session-read';
-import { Glyph } from './ui/Glyph';
+import { Glyph, type GlyphName } from './ui/Glyph';
 import { Button, Chevron, IconButton, StatusIcon } from './ui/Controls';
 import { Question, PermissionCard } from './ui/SessionInputs';
 import {
@@ -185,6 +185,24 @@ const chatNavigation = [
 ] as const;
 /** spec/notifications-slack-notes-and-schedules#message-classes: what a failed session command was, for its own toast. */
 /** spec/tasks#move-to-worktree: the newest move of the task waits for the turn or runs. */
+/** spec/chat#tool-states: a finished call draws its ACP kind; a kind without a drawing keeps the check. */
+function toolKindGlyph(category: string | undefined): GlyphName | undefined {
+	return category === 'read'
+		? 'file'
+		: category === 'edit'
+			? 'edit'
+			: category === 'execute'
+				? 'console'
+				: category === 'search'
+					? 'search'
+					: category === 'delete'
+						? 'trash'
+						: category === 'fetch'
+							? 'globe'
+							: category === 'think'
+								? 'why'
+								: undefined;
+}
 function moveUnderWay(records: readonly { event: SessionEvent }[]) {
 	const last = records.findLast((record) => record.event.kind === 'workspace.move')?.event;
 	return last?.kind === 'workspace.move' && (last.state === 'waiting' || last.state === 'moving');
@@ -1080,7 +1098,8 @@ export function Conversation({
 		const pinned = key !== row.id,
 			toolDisclosure = disclosure(key, fallback),
 			head = toolHeadline(row.tool),
-			exit = row.tool.exitCode;
+			exit = row.tool.exitCode,
+			kindGlyph = row.tool.status === 'completed' ? toolKindGlyph(row.tool.category) : undefined;
 		// spec/chat#subagents: a `think` call of an older log (a subagent before subagent sessions) shows its prompt, not its raw input.
 		const prompt =
 			row.tool.category === 'think' && row.tool.input ? toolInputPrompt(row.tool.input) : null;
@@ -1115,6 +1134,7 @@ export function Conversation({
 										? 'Interrupted'
 										: 'Working'
 						)}
+						{...(kindGlyph ? { glyph: kindGlyph } : {})}
 					/>
 					{head.name && <strong>{head.name}</strong>}
 					{head.target && (
@@ -2236,11 +2256,53 @@ export function Conversation({
 					})}
 					data-drop-over={dropOver || undefined}
 					className={styles.composer}
+					footer={
+						<ComposerEnvironment
+							task={task}
+							locale={locale}
+							contended={contended}
+							moving={moveUnderWay(records)}
+							onMove={() => window.brigadir.dispatchWorkspaceAction('move-worktree')}
+							usage={
+								<TaskUsageCounterView
+									view={tokens}
+									locale={locale}
+									// spec/agents-and-providers#task-budget: without a host the budget is changed in task.json by main.
+									disabled={sending}
+									send={send}
+								/>
+							}
+							notices={
+								<>
+									{authFailure && task.provider && (
+										<AuthChip
+											provider={task.provider}
+											locale={locale}
+											card={{
+												...authFailure,
+												retryDisabled: busy || sending,
+												onRetry: () => retryAuth.current(),
+											}}
+										/>
+									)}
+									{rateLimit && (
+										<RateLimitChip
+											task={task}
+											locale={locale}
+											limit={rateLimit}
+											queued={queue.prompts.length > 0 && !queue.paused}
+										/>
+									)}
+									{notices}
+								</>
+							}
+						/>
+					}
 					onPaste={pasteImage}
 					onSubmit={(e) => {
 						void submit(e);
 					}}>
-					{/* spec/composer#paste: the drop overlay lies over the island (absolute, z-index 3); first, so the environment footer stays the last row. */}
+					{/* spec/composer#paste: the drop overlay lies over the island's card (absolute, z-index 3), first in it. */}
 					<ComposerDropZone
 						title={t(locale, 'Release to attach')}
 						note={t(locale, 'Up to 10 files, 8 MB together; images up to 4 MB')}
@@ -2277,8 +2339,23 @@ export function Conversation({
 								title={t(locale, 'Up to 10 files, 8 MB total; images up to 4 MB.')}
 								disabled={pickingFiles}
 								onClick={attachFiles}>
-								<Glyph name="plus" size={15} />
+								<Glyph name="paperclip" size={15} />
 							</IconButton>
+						}
+						options={
+							<ComposerOptions
+								options={options}
+								modes={session?.kind === 'session.started' ? session.modes : []}
+								modeId={modeEvent && 'modeId' in modeEvent ? modeEvent.modeId : null}
+								provider={task.provider}
+								locale={locale}
+								modeShortcut={modeShortcut}
+								disabled={!connected || busy || sending}
+								locked={!connected || busy}
+								onCommand={(command) => {
+									void send(command);
+								}}
+							/>
 						}>
 						{usage?.kind === 'usage.changed' && (
 							<ContextMeter
@@ -2295,19 +2372,6 @@ export function Conversation({
 								locale={locale}
 							/>
 						)}
-						<ComposerOptions
-							options={options}
-							modes={session?.kind === 'session.started' ? session.modes : []}
-							modeId={modeEvent && 'modeId' in modeEvent ? modeEvent.modeId : null}
-							provider={task.provider}
-							locale={locale}
-							modeShortcut={modeShortcut}
-							disabled={!connected || busy || sending}
-							locked={!connected || busy}
-							onCommand={(command) => {
-								void send(command);
-							}}
-						/>
 						<ComposerSend
 							locale={locale}
 							busy={busy}
@@ -2333,46 +2397,6 @@ export function Conversation({
 							onQueue={queuePrompt}
 						/>
 					</ComposerBar>
-					<ComposerEnvironment
-						task={task}
-						locale={locale}
-						contended={contended}
-						moving={moveUnderWay(records)}
-						onMove={() => window.brigadir.dispatchWorkspaceAction('move-worktree')}
-						usage={
-							<TaskUsageCounterView
-								view={tokens}
-								locale={locale}
-								// spec/agents-and-providers#task-budget: without a host the budget is changed in task.json by main.
-								disabled={sending}
-								send={send}
-							/>
-						}
-						notices={
-							<>
-								{authFailure && task.provider && (
-									<AuthChip
-										provider={task.provider}
-										locale={locale}
-										card={{
-											...authFailure,
-											retryDisabled: busy || sending,
-											onRetry: () => retryAuth.current(),
-										}}
-									/>
-								)}
-								{rateLimit && (
-									<RateLimitChip
-										task={task}
-										locale={locale}
-										limit={rateLimit}
-										queued={queue.prompts.length > 0 && !queue.paused}
-									/>
-								)}
-								{notices}
-							</>
-						}
-					/>
 				</ComposerIsland>
 			</div>
 		</div>
@@ -2597,14 +2621,14 @@ function HeldMessage({
 						label={t(locale, 'Edit message')}
 						disabled={disabled}
 						onClick={() => onEdit(item)}>
-						<Glyph name="edit" size={14} />
+						<Glyph name="edit" size={12} />
 					</IconButton>
 					<IconButton
 						size="s"
 						label={t(locale, 'Remove message')}
 						disabled={disabled}
 						onClick={() => onRemove(item)}>
-						<Glyph name="close" size={14} />
+						<Glyph name="close" size={12} />
 					</IconButton>
 				</span>
 			)}

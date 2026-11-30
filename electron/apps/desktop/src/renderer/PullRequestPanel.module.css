@@ -12,13 +12,17 @@
 	color: inherit;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	/* spec/pull-requests-and-ci#pr-detail: a 44 px row of M controls 8 px from the edges over a hairline, as the
-	   Changes header (spec/task-window#panel). */
+	gap: 2px;
+	/* spec/pull-requests-and-ci#pr-panel: a 44 px row of S controls 2 px apart, 8 px in on the left and 6 on the right, over a
+	   half-pixel --hair, as the Changes header (spec/diff-and-review#changes-header). */
 	height: 44px;
-	padding: 0 8px;
+	padding: 0 6px 0 8px;
 	box-sizing: border-box;
-	border-bottom: 1px solid var(--hair);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+}
+/* The segment stands 4 px clear of the repo chip. */
+.panel .header > [role='tablist'] {
+	margin-right: 4px;
 }
 .space {
 	flex: 1;
@@ -35,14 +39,14 @@
 .icon[data-spinning] > svg {
 	animation: var(--motion-spinner);
 }
+/* spec/pull-requests-and-ci#pr-list: the rows run edge to edge across the panel, as every panel list (spec/task-window#panel). */
 .list {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 4px 6px;
+	padding: 0 0 6px;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
 }
 /* A scrolled column never squeezes its rows: a shrinking flex child would take its share of the height and lie over the next row (62 files of 8 px instead of a scroll). */
 .list > * {
@@ -51,41 +55,61 @@
 .group {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
 }
+/* spec/pull-requests-and-ci#pr-list: a group's caption is a 30 px line, its text 6 px over the first row — 11 / 600 --fg3, the
+   count 400. */
 .groupHeading {
 	display: flex;
-	align-items: center;
+	align-items: flex-end;
 	gap: 6px;
+	height: 30px;
 	margin: 0;
-	padding: 10px 4px 3px;
+	padding: 0 14px 6px;
+	box-sizing: border-box;
 	font-size: var(--text-11);
+	line-height: 14px;
 	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
-}
-.groupHeading[data-first='true'] {
-	padding-top: 6px;
+	color: var(--fg3);
+	letter-spacing: 0.06px;
 }
 .groupHeading small {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	font-weight: 400;
-	letter-spacing: 0;
-	color: var(--fg2);
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
+/* spec/pull-requests-and-ci#pr-list: a row across the panel, 7 px 12 px 8 px 14 px; the glyph and the marks sit on the
+   title's line. */
 .row {
 	display: flex;
-	align-items: center;
-	gap: 9px;
+	align-items: flex-start;
+	gap: 10px;
 	width: 100%;
-	padding: 6px 8px;
+	padding: 7px 12px 8px 14px;
 	box-sizing: border-box;
-	border-radius: 6px;
+	border-radius: 0;
 	text-align: left;
 }
 .row:hover {
 	background-color: var(--hover);
 	background-image: none;
+}
+.row:focus-visible {
+	outline: none;
+	box-shadow: var(--ring-soft-in);
+}
+/* The state glyph sits in a 16 × 17 cell on the title's line. */
+.row > [data-pr-state] {
+	width: 16px;
+	height: 17px;
+	align-items: center;
+	justify-content: center;
+}
+.row > [data-mark],
+.row > .comments,
+.row > .checks {
+	height: 17px;
+	align-items: center;
 }
 /* spec/pull-requests-and-ci#pr-detail: the hover is --hover on the whole row, the last opened PR is --sel. spec/appearance#evolution-redesign: the
    row under its open menu keeps that hover. */
@@ -96,7 +120,7 @@
 	background-color: var(--sel);
 }
 .row[data-closed='true'] {
-	opacity: 0.6;
+	opacity: 0.62;
 }
 .checks > svg {
 	display: block;
@@ -109,8 +133,8 @@
 	gap: 1px;
 }
 .title {
-	font-size: var(--text-12);
-	font-weight: 500;
+	font-size: var(--text-13);
+	line-height: 17px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -122,9 +146,10 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* spec/pull-requests-and-ci#repo-picker: the repo's name leads the second line in the title's colour; the rest stays --fg2. */
+/* spec/pull-requests-and-ci#repo-picker: the repo's name leads the second line, 600 in --fg2; the rest stays --fg3. */
 .repo {
-	color: var(--fg);
+	font-weight: 600;
+	color: var(--fg2);
 }
 .meta code {
 	font-family: var(--mono-family);
@@ -140,11 +165,25 @@
 .comments > svg {
 	flex: none;
 }
-/* The list row's second line and count are 10.5; a commit's line and the tabs' counts
-   keep 10. */
-.row .meta,
-.row .comments {
+/* The list row's second line is 10.5 / 14 --fg3, 2 px under the title; the marks are 11 px --fg3, 8 px apart. A commit's line
+   and the tabs' counts keep 10. */
+.row .copy {
+	gap: 2px;
+}
+.row .meta {
 	font-size: var(--text-10-5);
+	line-height: 14px;
+	letter-spacing: 0.06px;
+	color: var(--fg3);
+}
+.row .comments {
+	font-size: var(--text-11);
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
+}
+.row > .comments,
+.row > .checks {
+	margin-left: -2px;
 }
 .checks {
 	display: inline-flex;
@@ -159,24 +198,28 @@
 .checks[data-checks='pending'] {
 	color: var(--amber);
 }
+/* «Older closed PRs on GitHub» closes the list, its text 14 px in as the rows'. */
 .older {
 	align-self: flex-start;
+	margin: 4px 0 0 6px;
 }
+/* spec/pull-requests-and-ci#pr-list: a band 10 px in from the panel's edges, radius 10, 12.5 / 17 — amber for gh, red for the
+   network. */
 .banner {
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
-	margin: 8px 8px 0;
-	padding: 8px 10px;
-	border-radius: 7px;
+	margin: 10px 10px 4px;
+	padding: 9px 8px 9px 10px;
+	border-radius: 10px;
 	background: var(--amber-soft);
 	color: var(--fg);
-	font-size: var(--text-12);
-	line-height: 1.45;
+	font-size: var(--text-12-5);
+	line-height: 17px;
 }
 .banner > svg {
 	flex: none;
-	margin-top: 2px;
+	margin-top: 1px;
 	color: var(--amber);
 }
 .banner > span {
@@ -186,17 +229,17 @@
 	display: flex;
 	align-items: flex-start;
 	gap: 8px;
-	margin: 6px 2px;
-	padding: 8px 10px;
-	border-radius: 7px;
-	background: var(--red-soft);
+	margin: 10px 10px 4px;
+	padding: 9px 8px 9px 10px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--red) 9%, transparent);
 	color: var(--fg);
-	font-size: var(--text-12);
-	line-height: 1.45;
+	font-size: var(--text-12-5);
+	line-height: 17px;
 }
 .error > svg {
 	flex: none;
-	margin-top: 2px;
+	margin-top: 1px;
 	color: var(--red);
 }
 .error > span {
@@ -206,68 +249,80 @@
 	display: inline-flex;
 	flex: none;
 }
+/* spec/pull-requests-and-ci#pr-list: no open PRs — a --fg3 glyph over the line 13 / 600 --fg2, no frame, as ui/PanelEmpty. */
 .empty {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	gap: 8px;
-	margin: 8px 2px;
-	padding: 20px 12px;
-	border: 1px solid var(--sep);
-	border-radius: 8px;
-	color: var(--fg2);
+	padding: 28px 20px 24px;
+	color: var(--fg3);
 	text-align: center;
 }
 .empty p {
 	margin: 0;
-	color: var(--fg);
-	font-size: var(--text-12);
+	color: var(--fg2);
+	font-size: var(--text-13);
+	font-weight: 600;
 }
 .hint {
 	margin: 0;
-	padding: 12px 6px;
-	color: var(--fg2);
-	font-size: var(--text-11);
+	padding: 12px 14px;
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
 
-/* PR */
+/* PR. spec/pull-requests-and-ci#pr-detail: a 36 px title row (4 px in, 6 on the right), the meta line 14 px in, the buttons
+   10 px under it. */
 .detailHead {
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 7px;
-	padding: 8px 10px 10px;
+	padding-top: 4px;
 }
 .titleRow {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
-	height: 28px;
+	height: 36px;
+	padding: 0 6px 0 4px;
 }
-/* `.titleRow` outranks TaskView's `.changes h2` (11 px); the title is 12. */
+/* `.titleRow` outranks TaskView's `.changes h2` (11 px); the title is 12.5 / 600. */
 .titleRow .prTitle {
-	flex: 1;
+	flex: 0 1 auto;
 	min-width: 0;
 	margin: 0;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	font-weight: 600;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* The run page's title, as the PR's. */
+.ciRunTitle .prTitle {
+	flex: 1;
+	min-width: 0;
+	margin: 0 0 0 2px;
+	font-size: var(--text-12-5);
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+/* The number follows the title in --fg3, the actions keep the right end. */
 .number {
-	flex: none;
-	font-family: var(--mono-family);
-	font-size: var(--text-10);
-	color: var(--fg2);
+	flex: 1 0 auto;
+	font-size: var(--text-12-5);
+	color: var(--fg3);
 }
 .metaRow {
 	display: flex;
 	align-items: center;
-	gap: 7px;
-	padding-left: 2px;
-	font-size: var(--text-11);
+	gap: 6px;
+	padding: 0 12px 0 14px;
+	font-size: var(--text-11-5);
+	line-height: 16px;
 	color: var(--fg2);
 	min-width: 0;
 }
@@ -280,7 +335,8 @@
 }
 .branches > span {
 	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
+	color: var(--fg);
 }
 .metaChecks {
 	display: inline-flex;
@@ -289,9 +345,9 @@
 	flex: none;
 }
 .metaChecks small {
-	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	font-size: var(--text-11-5);
 	color: var(--fg2);
+	font-variant-numeric: tabular-nums;
 }
 .actions {
 	display: flex;
@@ -299,14 +355,15 @@
 	flex-wrap: wrap;
 	gap: 6px;
 	min-width: 0;
+	padding: 10px 12px 0 14px;
 }
 .narrow {
 	display: none;
 }
+/* The tabs are an S capsule 8 px in from the panel's edges, 12 px under the buttons, without a line under them. */
 .tabs {
 	flex: none;
-	padding: 0 10px 8px;
-	border-bottom: 1px solid var(--sep);
+	padding: 12px 8px 4px;
 }
 /* The tab strip is an icon-only Segments whose icons carry the labels. spec/pull-requests-and-ci#pr-detail: it fills
    the row and the four tabs share it evenly (`stretch`), as Files · Changes · PR above it. */
@@ -320,9 +377,10 @@
 	gap: 5px;
 }
 .tab small {
-	font-size: var(--text-10);
-	color: inherit;
-	opacity: 0.7;
+	font-size: var(--text-11);
+	font-weight: 400;
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
 .tabIcon {
 	display: none;
@@ -331,21 +389,21 @@
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 0 6px 6px;
+	padding: 0 0 6px;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
 }
 .body > * {
 	flex-shrink: 0;
 } /* the tab rows, as `.list > *` */
+/* «Unresolved only»: a 30 px line 14 px in, 11.5 --fg2; the box keeps its 24 px target. */
 .checkbox {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: var(--c-h);
-	padding: 2px 6px 0;
-	font-size: var(--text-10);
+	gap: 4px;
+	min-height: 30px;
+	padding: 0 14px 0 9px;
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 /* A checkbox is a 24 px target: the Choice box sits in a cell of the row's size, the label around it takes the click. */
@@ -386,40 +444,61 @@
 		opacity: 0.5;
 	}
 }
+/* A thread across the panel, 7 px 12 px 7 px 14 px: the avatar, the place mono 11 / 15 in --accent over the first line 12.5 / 17;
+   the marks on the place's line. */
 .thread {
 	display: flex;
 	align-items: flex-start;
-	gap: 8px;
+	gap: 9px;
 	width: 100%;
-	padding: 7px 6px;
+	padding: 7px 12px 7px 14px;
 	box-sizing: border-box;
-	border-radius: 6px;
+	border-radius: 0;
 	text-align: left;
 }
+.thread:hover {
+	background-color: var(--hover);
+}
+.thread:focus-visible,
+.file:focus-visible,
+.commit:focus-visible {
+	outline: none;
+	box-shadow: var(--ring-soft-in);
+}
 .thread[data-resolved='true'] {
-	opacity: 0.55;
+	opacity: 0.5;
 }
 .thread [data-avatar] {
 	margin-top: 1px;
 }
+.thread .copy {
+	gap: 2px;
+}
 .place {
 	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
+	line-height: 15px;
 	color: var(--accent);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .text {
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
+	line-height: 17px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.thread > .comments {
+	margin-top: 1px;
+	font-size: var(--text-11);
+	color: var(--fg3);
+}
 .openDot {
-	width: 6px;
-	height: 6px;
-	margin-top: 4px;
+	width: 7px;
+	height: 7px;
+	margin: 4px 3px 0 0;
 	border-radius: 50%;
 	background: var(--amber);
 	flex: none;
@@ -431,25 +510,36 @@
 }
 .caption {
 	margin: 0;
-	padding: 6px 6px 2px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	padding: 6px 14px 2px;
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
-/* The PR panel: «4 of 6 viewed» and the line of the same share. */
+/* The PR panel: «4 of 6 viewed» and the line of the same share — a 34 px strip, 14 px in, 11.5 --fg2 over a half-pixel --hair. */
 .caption[data-pr-viewed-caption] {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	height: 34px;
+	box-sizing: border-box;
+	padding: 0 14px;
+	font-size: var(--text-11-5);
+	color: var(--fg2);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	white-space: nowrap;
 }
+/* A file across the panel, 6 px 12 px 6 px 14 px, 10 px apart: the name 13 over its folder 11 --fg3. */
 .file {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 10px;
 	width: 100%;
-	padding: 4px 6px;
+	padding: 6px 12px 6px 14px;
 	box-sizing: border-box;
-	border-radius: 5px;
+	border-radius: 0;
 	text-align: left;
+}
+.file:hover {
+	background-color: var(--hover);
 }
 /* A file row with «Viewed»: the row button spans the whole row (rule 15), the 24 px checkbox lies over its left end. */
 .fileLine {
@@ -457,17 +547,17 @@
 	display: flex;
 }
 .fileLine > .file {
-	padding-left: 34px;
+	padding-left: 38px;
 }
 .fileLine > .tick {
 	position: absolute;
-	left: 5px;
+	left: 9px;
 	top: 50%;
 	translate: 0 -50%;
 }
 /* The row hovers as a whole, also while the pointer is on the checkbox over its left end (rule 15). */
 .fileLine:has(> .tick:hover) > .file {
-	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+	background-image: linear-gradient(var(--hover), var(--hover));
 }
 .file[aria-pressed='true'] {
 	background: var(--sel);
@@ -477,42 +567,59 @@
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	font-family: var(--mono-family);
+	gap: 1px;
 }
 .path strong {
-	font-size: var(--text-12);
-	font-weight: 600;
+	font-size: var(--text-13);
+	line-height: 16px;
+	font-weight: 400;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .path small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	line-height: 14px;
+	letter-spacing: 0.06px;
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+.file > .comments {
+	color: var(--fg3);
+	font-size: var(--text-11);
+}
 .counts {
 	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 }
+/* A commit across the panel, 7 px 12 px 7 px 14 px: the --fg3 commit mark, the subject 13 over its line 10.5. */
 .commit {
 	display: flex;
-	align-items: center;
-	gap: 8px;
+	align-items: flex-start;
+	gap: 10px;
 	width: 100%;
-	padding: 6px;
+	padding: 7px 12px 7px 14px;
 	box-sizing: border-box;
-	border-radius: 6px;
+	border-radius: 0;
 	text-align: left;
+}
+.commit:hover {
+	background-color: var(--hover);
 }
 .commit > svg {
 	flex: none;
-	color: var(--fg2);
+	margin-top: 2px;
+	color: var(--fg3);
+}
+.commit .meta {
+	color: var(--fg3);
+	font-size: var(--text-10-5);
 }
 .subject {
-	font-size: var(--text-12);
+	font-size: var(--text-13);
+	line-height: 17px;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -558,8 +665,7 @@
 .commitFiles {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
-	padding: 0 0 4px 20px;
+	padding: 0 0 4px 24px;
 }
 .threadLine {
 	display: flex;
@@ -567,7 +673,7 @@
 	gap: 0;
 }
 .threadLine > .tick {
-	margin: 3px 0 0 4px;
+	margin: 3px -6px 0 8px;
 }
 .threadLine > .thread {
 	flex: 1;
@@ -576,28 +682,32 @@
 .handed {
 	display: inline-flex;
 	flex: none;
-	margin-top: 2px;
+	margin-top: 3px;
 	color: var(--accent);
 }
 .draftMark {
 	display: inline-flex;
 	flex: none;
-	margin-top: 2px;
+	margin-top: 3px;
 	color: var(--accent);
 }
-/* spec/pull-requests-and-ci#hand-to-agent: the footer of your own PR. */
+/* spec/pull-requests-and-ci#hand-to-agent: the footer of your own PR — a 56 px M row on the window's colour under a half-pixel --hair. */
 .ownFooter {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 9px 10px;
-	border-top: 1px solid var(--sep);
-	background: var(--card);
+	min-height: 56px;
+	box-sizing: border-box;
+	padding: 0 12px 0 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	background: var(--content);
+	font-size: var(--text-12);
+	color: var(--fg2);
 }
 .ownFooter small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .ownFooter > svg {
 	flex: none;
@@ -613,19 +723,19 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 6px 10px 2px;
+	padding: 8px 10px 4px;
 }
 .ciGroup {
 	display: flex;
 	align-items: baseline;
 	gap: 6px;
-	padding-right: 6px;
+	padding-right: 12px;
 }
 .ciGroup > small {
 	flex: 1;
 	min-width: 0;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -635,36 +745,36 @@
 	flex-direction: column;
 	gap: 1px;
 }
-/* spec/pull-requests-and-ci#ci-segment: the run page's title row — S buttons (24) in a 28 row. */
+/* spec/pull-requests-and-ci#ci-segment: the run page's title row — S buttons (24) in a 36 px row, 4 px in, 6 on the right. */
 .ciRunTitle {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	min-height: 34px;
+	gap: 4px;
+	min-height: 36px;
 	box-sizing: border-box;
-	padding: 2px 0 4px;
+	padding: 0 6px 0 4px;
 }
 .ciFold {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 7px;
 	width: 100%;
 	min-height: 28px;
 	box-sizing: border-box;
-	padding: 0 6px;
+	padding: 0 12px 0 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 0;
 	background: transparent;
 	color: var(--fg);
 	font: inherit;
 	text-align: left;
 }
 .ciFold:hover {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .ciFold:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
+	outline: none;
+	box-shadow: var(--ring-soft-in);
 }
 .ciFoldName {
 	flex: 1;
@@ -677,8 +787,8 @@
 }
 .ciFold > small {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .ciChevron {
 	display: inline-flex;
@@ -713,7 +823,6 @@
 	display: inline-flex;
 	flex: none;
 }
-.newGlyph,
 .hideGlyph {
 	display: inline-flex;
 	align-items: center;
@@ -727,20 +836,20 @@
 .mono {
 	font-family: var(--mono-family);
 }
-/* spec/pull-requests-and-ci#ready-card: the card of a branch ready for a PR — an accent wash with a 1 px accent edge, above «Yours». */
+/* spec/pull-requests-and-ci#ready-card: the card of a branch ready for a PR — --accent-soft, radius 12, 10 px in from the panel's
+   edges, above «Yours». */
 .newCard,
 .newList {
-	margin: 6px 2px 2px;
-	border-radius: 8px;
-	background: color-mix(in srgb, var(--accent) 7%, transparent);
-	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+	margin: 10px 10px 2px;
+	border-radius: 12px;
+	background: var(--accent-soft);
 	display: flex;
 	flex-direction: column;
 	animation: var(--motion-fade);
 }
 .newCard {
 	padding: 8px 8px 8px 10px;
-	gap: 4px;
+	gap: 6px;
 }
 .newHead {
 	display: flex;
@@ -748,7 +857,7 @@
 	gap: 6px;
 	height: 20px;
 	min-width: 0;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 }
 .newHead > svg,
 .newRow > svg {
@@ -779,30 +888,30 @@
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 4px 8px;
+	gap: 4px 10px;
 	min-height: 24px;
 }
 .newFoot > span {
 	flex: 1 1 150px;
 	min-width: 0;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
+	line-height: 15px;
 	color: var(--fg2);
 }
 .newFoot > button {
 	margin-left: auto;
 }
 .newList {
-	padding: 4px;
-	gap: 1px;
+	padding: 6px 8px 6px 10px;
 }
 .newListHead {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	height: 24px;
-	padding: 0 0 0 6px;
+	height: 20px;
 	font-size: var(--text-11);
 	font-weight: 600;
+	letter-spacing: 0.06px;
 	color: var(--fg2);
 }
 .newListHead small {
@@ -812,12 +921,16 @@
 .newListHead .newHide {
 	margin: 0 0 0 auto;
 }
+/* Repos in the card are 4 px rows between hairs of the accent. */
 .newRow {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 4px 4px 4px 6px;
-	border-radius: 6px;
+	padding: 4px 0;
+	min-width: 0;
+}
+.newRow + .newRow {
+	box-shadow: inset 0 0.5px 0 color-mix(in srgb, var(--accent) 18%, transparent);
 }
 .newRow > button {
 	flex: none;
@@ -827,10 +940,10 @@
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
 }
 .newRowCopy b {
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	font-weight: 600;
 	white-space: nowrap;
 	overflow: hidden;
@@ -845,8 +958,8 @@
 }
 .newRowCopy small {
 	font-family: var(--mono-family);
-	font-size: var(--text-10-5);
-	color: var(--fg);
+	font-size: var(--text-11);
+	color: var(--fg2);
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;

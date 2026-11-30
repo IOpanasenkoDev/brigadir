@@ -1,27 +1,25 @@
-/* spec/task-window-workspace#work-area (canvas work_area.py .toolsbtn): Tools — the glyph, the count, the agent's dot, ▾. */
+/* spec/task-window-workspace#tools-menu (canvas v4 .b-tbtn): Tools — the glyph, the count, ▾; a pill of the toolbar's pill row, open in the
+   selected accent-soft / accent like Agents and «…». The agent's dot sits on the glyph's top-right corner. */
 .tools.tools {
-	gap: 5px;
-	padding: 0 7px 0 8px;
-}
-/* Open, it is pressed in the toolbar's grey (canvas WorkAreaToolsMenu: --segment-press, --fg), not the accent of a selection. */
-.tools.tools.tools.tools[aria-expanded='true']:not(:disabled) {
-	background-color: var(--segment-press);
-	background-image: none;
-	color: var(--fg);
+	position: relative;
+	gap: 6px;
 }
 .count {
-	font-size: var(--text-11);
+	font-size: var(--c-fs);
 	font-weight: 500;
 	font-variant-numeric: tabular-nums;
-	color: var(--fg);
+	color: inherit;
 }
 .agentMark {
-	width: 5px;
-	height: 5px;
+	position: absolute;
+	top: 5px;
+	left: 19px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: var(--accent);
-	box-shadow: 0 0 0 3px var(--accent-soft);
-	flex: none;
+	box-shadow: 0 0 0 1.5px var(--strip-bg);
+	pointer-events: none;
 }
 .agentDot {
 	display: inline-block;

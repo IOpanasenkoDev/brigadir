@@ -78,10 +78,9 @@ export function RemoteSettings({
 	if (remoteMachine) return <ThisMachine locale={locale} open={open} paired={paired} />;
 	return (
 		<>
-			<div className={styles.parts} data-size="m">
+			<div className={styles.parts} data-size="s">
 				<Segments
 					tablist
-					tabs
 					label={t(locale, 'Remote')}
 					value={part}
 					onChange={(value) => {
@@ -259,17 +258,18 @@ function ThisMachine({
 					</span>
 				</div>
 				<SettingsSection title={t(locale, 'Remote access')}>
-					<SettingsRow label={t(locale, 'Remote access')}>
-						<span className={styles.inline} data-inactive data-lines>
+					<SettingsRow
+						label={t(locale, 'Remote access')}
+						text={t(locale, 'Allow control from other devices')}
+						hint={on ? statusLines : undefined}>
+						<span className={styles.inline} data-inactive>
 							<Switch
 								label={t(locale, 'Allow control from other devices')}
 								checked={on}
 								disabled
 								onChange={() => {}}
 							/>
-							<span>{t(locale, 'Allow control from other devices')}</span>
 						</span>
-						{on && statusLines}
 					</SettingsRow>
 					<SettingsRow label={t(locale, 'Name')}>
 						<b className={styles.name}>{status.machineName}</b>
@@ -288,24 +288,21 @@ function ThisMachine({
 				<SettingsSection>
 					<SettingsRow
 						label={t(locale, 'Remote access')}
+						text={t(locale, 'Allow control from other devices')}
 						hint={t(locale, 'Needs a password and a one-time pairing of each device.')}>
-						<label className={styles.inline}>
-							<Switch
-								label={t(locale, 'Allow control from other devices')}
-								checked={false}
-								disabled={busy}
-								onChange={() => {
-									if (status.passwordSet) void run(() => window.brigadir.setRemoteAccess(true));
-									else setEnabling(true);
-								}}
-							/>
-							<span>{t(locale, 'Allow control from other devices')}</span>
-						</label>
+						<Switch
+							label={t(locale, 'Allow control from other devices')}
+							checked={false}
+							disabled={busy}
+							onChange={() => {
+								if (status.passwordSet) void run(() => window.brigadir.setRemoteAccess(true));
+								else setEnabling(true);
+							}}
+						/>
 					</SettingsRow>
 					{/* spec/settings-modules-and-onboarding#brigadir-chat-entry: Brigadir walks through turning it on in its chat; Settings closes. */}
 					<SettingsRow label={t(locale, 'Set up with Brigadir')}>
 						<Button
-							size="m"
 							onClick={() =>
 								useWorkspace
 									.getState()
@@ -342,17 +339,16 @@ function ThisMachine({
 		<>
 			{overview}
 			<SettingsSection title={t(locale, 'Remote access')}>
-				<SettingsRow label={t(locale, 'Remote access')}>
-					<label className={styles.inline} data-lines>
-						<Switch
-							label={t(locale, 'Allow control from other devices')}
-							checked
-							disabled={busy}
-							onChange={() => void run(() => window.brigadir.setRemoteAccess(false))}
-						/>
-						<span>{t(locale, 'Allow control from other devices')}</span>
-					</label>
-					{statusLines}
+				<SettingsRow
+					label={t(locale, 'Remote access')}
+					text={t(locale, 'Allow control from other devices')}
+					hint={statusLines}>
+					<Switch
+						label={t(locale, 'Allow control from other devices')}
+						checked
+						disabled={busy}
+						onChange={() => void run(() => window.brigadir.setRemoteAccess(false))}
+					/>
 				</SettingsRow>
 				<NameRow
 					locale={locale}
@@ -776,16 +772,15 @@ function EnableForm({
 	};
 	return (
 		<SettingsSection title={t(locale, 'Remote access')}>
-			<SettingsRow label={t(locale, 'Remote access')}>
-				<span className={styles.inline}>
-					<Switch
-						label={t(locale, 'Allow control from other devices')}
-						checked
-						disabled={busy}
-						onChange={cancel}
-					/>
-					<span>{t(locale, 'Allow control from other devices')}</span>
-				</span>
+			<SettingsRow
+				label={t(locale, 'Remote access')}
+				text={t(locale, 'Allow control from other devices')}>
+				<Switch
+					label={t(locale, 'Allow control from other devices')}
+					checked
+					disabled={busy}
+					onChange={cancel}
+				/>
 			</SettingsRow>
 			<SettingsRow
 				label={t(locale, 'Password')}
@@ -1049,41 +1044,45 @@ function PhoneSection({
 		<SettingsSection title={t(locale, 'Phone')}>
 			<SettingsRow
 				label={t(locale, 'Phone')}
-				hint={t(locale, 'The machine’s name in the tailnet goes into public certificate logs.')}>
-				<label className={styles.inline} data-lines>
-					<Switch
-						label={t(locale, 'Access from a phone')}
-						checked={phone.enabled}
-						disabled={busy}
-						onChange={(on) => void run(() => window.brigadir.setRemotePhone(on))}
-					/>
-					<span>{t(locale, 'Access from a phone')}</span>
-				</label>
-				{phone.enabled && (
-					<span className={styles.status} data-remote-phone-status>
-						<span className={styles.dot} data-on={phone.listening} />
-						{phone.listening && phone.host ? (
-							<span>
-								{t(locale, 'Address')} <span className={styles.mono}>https://{phone.host}</span>
-							</span>
-						) : missing ? (
-							<span>
-								<span className={styles.warn}>
-									{t(locale, 'Tailscale is not found on this machine.')}
-								</span>{' '}
-								<TailscaleLink locale={locale} />
-							</span>
-						) : (
-							<span className={styles.warn}>
-								{fill(locale, 'Not listening: {error}', {
-									error: phone.error
-										? phoneError(locale, phone.error, phone.host)
-										: t(locale, 'tailscale serve does not send this address here yet.'),
-								})}
+				text={t(locale, 'Access from a phone')}
+				hint={
+					<>
+						{phone.enabled && (
+							<span className={styles.status} data-remote-phone-status>
+								<span className={styles.dot} data-on={phone.listening} />
+								{phone.listening && phone.host ? (
+									<span>
+										{t(locale, 'Address')} <span className={styles.mono}>https://{phone.host}</span>
+									</span>
+								) : missing ? (
+									<span>
+										<span className={styles.warn}>
+											{t(locale, 'Tailscale is not found on this machine.')}
+										</span>{' '}
+										<TailscaleLink locale={locale} />
+									</span>
+								) : (
+									<span className={styles.warn}>
+										{fill(locale, 'Not listening: {error}', {
+											error: phone.error
+												? phoneError(locale, phone.error, phone.host)
+												: t(locale, 'tailscale serve does not send this address here yet.'),
+										})}
+									</span>
+								)}
 							</span>
 						)}
-					</span>
-				)}
+						<span>
+							{t(locale, 'The machine’s name in the tailnet goes into public certificate logs.')}
+						</span>
+					</>
+				}>
+				<Switch
+					label={t(locale, 'Access from a phone')}
+					checked={phone.enabled}
+					disabled={busy}
+					onChange={(on) => void run(() => window.brigadir.setRemotePhone(on))}
+				/>
 			</SettingsRow>
 			<SettingsRow label={t(locale, 'Steps')}>
 				<ol className={styles.steps} data-remote-phone-steps>

@@ -77,10 +77,11 @@ describe('railTime', () => {
 describe('markWidth', () => {
 	it('is 8 px at rest, 12 on screen, 18 in focus, and the lens lengthens neighbours by up to 8', () => {
 		expect(markWidth('rest', false, 0)).toBe(8);
-		expect(markWidth('shown', true, 0)).toBe(12);
-		expect(markWidth('active', true, 1)).toBe(18);
+		expect(markWidth('shown', true, 0)).toBe(14);
+		expect(markWidth('active', true, 1)).toBe(16);
 		expect(markWidth('rest', false, 0.5)).toBe(12);
-		expect(markWidth('running', true, 0)).toBe(12);
+		expect(markWidth('running', true, 0)).toBe(14);
+		expect(markWidth('running', false, 0)).toBe(14);
 	});
 });
 

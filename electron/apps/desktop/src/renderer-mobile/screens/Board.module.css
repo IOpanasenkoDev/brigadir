@@ -155,13 +155,14 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 10px 16px;
+	padding: 11px 18px;
 	border-radius: 22px;
-	background: var(--sheet);
-	box-shadow:
-		0 8px 30px var(--shadow),
-		0 0 0 0.5px var(--sep);
-	font-size: 14px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: var(--pop-shadow);
+	font-size: 15px;
+	letter-spacing: -0.2px;
 	white-space: nowrap;
 }
 .toast > svg {

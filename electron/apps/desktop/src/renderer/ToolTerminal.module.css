@@ -1,18 +1,21 @@
+/* spec/chat#execute-output: the command's output on a 10-px plate of the terminal ground, 24 px in under its row. */
 .block {
-	margin: 5px 0 0 24px;
-	border: 1px solid var(--sep);
-	border-radius: 5px;
+	margin: 4px 0 6px 24px;
+	border: 0;
+	border-radius: 10px;
 	background: var(--term);
 	overflow: hidden;
 }
 .mount {
-	padding: 7px 10px;
+	/* Vertical padding stays 7 + 7: the mount's height is rows × 17 + 14. */
+	padding: 7px 12px;
 	overflow: hidden;
 }
 .block p {
 	margin: 0;
-	padding: 5px 7px;
-	font-size: var(--text-11);
-	color: var(--fg2);
-	border-top: 1px solid var(--sep);
+	padding: 6px 12px 8px;
+	font-size: calc(11.5px * var(--ui-scale));
+	line-height: 16px;
+	color: var(--fg3);
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }

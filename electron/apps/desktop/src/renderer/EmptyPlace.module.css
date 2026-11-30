@@ -1,5 +1,5 @@
-/* spec/task-window-workspace#empty-work-area: placement only (rule 17) — canvas «MainTreeEmpty», «TaskAllHidden»: centred in its place, the helmet 44 px --fg3
-   at .6, 18 px above a 248 px column of action rows 1 px apart. */
+/* spec/task-window-workspace#empty-work-area: placement only (rule 17) — centred in its place on --win, the helmet 44 px --fg3,
+   16 px above a 248 px column of action rows. */
 .empty {
 	flex: 1;
 	min-width: 0;
@@ -8,17 +8,15 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 18px;
-	background: var(--content);
+	gap: 16px;
+	background: var(--win);
 }
 .helmet {
 	display: inline-flex;
 	color: var(--fg3);
-	opacity: 0.6;
 }
 .actions {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
 	width: 248px;
 }

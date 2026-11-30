@@ -87,10 +87,10 @@ You can save while the agent is working. The save itself happens at the turn bou
 <a id="editor-chrome"></a>
 ## Header, gutter and footer
 
-- **Header** is a size-S row (`data-size="s"`, 32 px, hairline `--hair` below). It holds the file path (`ui/FilePath`, the same component as the diff header and passive groups: interface font 12, folder `--fg2`, name weight 500). After the path come, in order: the Markdown view switch (`.md` / `.markdown` only), `Select a declaration`, `Find`, `Wrap lines` and `Save`.
-- **Notices** under the header: queued save, lease, read-only, large file, syntax state, format result (with a clickable `line N`), disk conflict.
-- **Gutter.** Line numbers sit on the code background with no fill or border of their own. The current line's number is `--fg` and the line itself is `--hover` across the full width. A 7 px change-mark strip sits between the numbers and the code (see [Change marks](#change-marks)).
-- **Footer** is 24 px, 10.5 `--fg2`, with a hairline above. It shows, in order:
+- **Header** is a size-S row (`data-size="s"`, 36 px, 14 px in on the left and 8 on the right, a half-pixel `--hair` below; the buttons 2 px apart, 8 px after the path). It holds the file path (`ui/FilePath`, the same component as the diff header and passive groups: interface font 12.5, folder `--fg3`, name weight 600, the unsaved ` •` `--fg2` at 400). After the path come, in order: the Markdown view switch (`.md` / `.markdown` only), `Select a declaration`, `Find`, `Wrap lines` and `Save`.
+- **Notices** under the header: queued save, lease, read-only, large file, syntax state, format result (with a clickable `line N`), disk conflict. Each is an `--amber-soft` band at least 36 px high, 12.5 / 17, 14 px in, a half-pixel `--hair` below, its buttons S.
+- **Gutter.** Line numbers sit on the code background with no fill or border of their own: a 42 px column, one size under the code, `--fg3`, tabular figures, 10 px before the change strip. The current line's number is `--fg` at 600 and the line itself is `--line-current` across the full width. A 7 px change-mark strip (a 3 px bar; the code starts 10 px after it) sits between the numbers and the code (see [Change marks](#change-marks)). The code starts 6 px under the header.
+- **Footer** is 26 px, 11 `--fg3`, 14 px in, with a half-pixel hairline above. It shows, in order:
   - `line:column`;
   - `LF` / `CRLF`;
   - the language name, `Markdown` or `Plain text`;
@@ -103,14 +103,14 @@ You can save while the agent is working. The save itself happens at the turn bou
 <a id="find-panel"></a>
 ## Find in file
 
-Find uses CodeMirror's search mechanics: its query, match highlighting, case/word/regex options and `$1` replacement groups. Only the panel is our own: `ui/FindPanel`, mounted through `createPanel`. It floats over the code as a card and does not push the code down.
+Find uses CodeMirror's search mechanics: its query, match highlighting, case/word/regex options and `$1` replacement groups. Only the panel is our own: `ui/FindPanel`, mounted through `createPanel`. It floats over the code on the popover glass (`--pop`, radius 12, `--pop-shadow`, 4 px in), 6 px under the header and 22 px from the right edge, and does not push the code down. Its rows are S controls in 28 px lines 4 px apart: the field on `--tint` with a half-pixel `--hair` edge, radius 7, `--win` with `--ring-soft` in focus and `--red` 8 % with a 1.5 px `--red` edge with no results; the Aa / ab / .* toggles 20 px, `--accent-soft` / `--accent` when on; the counter 11.5 `--fg2`.
 
 - **Commands:** `Find` ⌘F, `Find and replace` ⌥⌘F, `Find next` ⌘G, `Find previous` ⇧⌘G (F3 / Shift+F3 on Windows and Linux), `Replace all` ⌥⌘↩. They live in the Editor menu, and `Save` is in the File menu.
 - **Counter.** Typing selects the nearest match from the caret, as VS Code does, so the counter shows the current match at once (`3 of 12`). With the caret outside a match it shows `? of 12`. It counts up to 10 000 (`10000+`). Other states: `No results`, `Invalid regex`.
 - **Keys:** `↩` / `⇧↩` go to the next or previous match. ⌘G / ⇧⌘G work in the field and in the code while the panel is open. `⌥↩` runs `Select all matches`. In the replace field, `↩` replaces and `⌥⌘↩` runs `Replace all`. `Esc` closes the panel and returns focus to the code, from the field or from the code.
 - **Scrolling** keeps the current match 72 px below the top edge, so the card does not cover it.
 - **Select all matches** creates multiple selections, and typing edits all of them. `Esc` leaves a single selection.
-- **On the [change map](#change-map)** matches appear as `--amber` 75 % ticks (up to 2000), and the current match as a full-width `--amber` tick. The map appears for find results even when the file has no changes.
+- **On the [change map](#change-map)** matches appear as `--amber` 75 % ticks 1 px from the left edge (up to 2000, the changes keep the right side), and the current match as a full-width `--amber` tick. The map appears for find results even when the file has no changes.
 - **Replace is unavailable** when the file is read-only, locked by another task, or shown as a Markdown preview. ⌥⌘F in a preview switches to `Code` first.
 
 `Open Quickly` and Search Everywhere share a bounded file index in main (opaque IDs, paths relative to the project, scope name). It has at most 50 000 files and 100 results, and symlinks and service folders are skipped. See [Search, shortcuts and menus](search-menus-and-commands.md).
@@ -188,9 +188,9 @@ The editor shows what changed in the open file, counted from the same base as th
    - deleted: a `--red` triangle on the boundary where lines were removed.
 
    The active line and problem marks never cover the strip.
-4. **Clicking a mark opens a peek.** The peek is an inline block under the hunk, not a popover. It shows:
-   - the old lines (`--diffRemovedBg`);
-   - the base label (`Task base` or `HEAD · <hash>`) and `n of N` among the file's hunks;
+4. **Clicking a mark opens a peek.** The peek is an inline block under the hunk, not a popover: a `--card` of radius 10 with `--card-shadow`. It shows:
+   - a 32 px head, 12 px: the base label (`Task base` or `HEAD · <hash>`, `--fg2` at 500) and `n of N` among the file's hunks (`--fg3`);
+   - under a half-pixel hairline, the old lines (`--diffRemovedBg`, their numbers in `--red`);
    - `Previous change` / `Next change` arrows, `Revert`, `Open diff`, and `Esc` (`ui/PopupClose`).
 
    Peek actions:
@@ -204,14 +204,14 @@ The editor shows what changed in the open file, counted from the same base as th
 <a id="change-map"></a>
 ### Change map
 
-- **Layout.** A 12 px strip at the right edge runs the full height of the code, with a `--hair` line on its left. The code's scroll area ends before it. A file with no changes from the base (and no find results) has no map, and the code runs to the edge.
+- **Layout.** A 12 px strip at the right edge runs the full height of the code, with a half-pixel `--hair` line on its left. The code's scroll area ends before it. A file with no changes from the base (and no find results) has no map, and the code runs to the edge.
 - **Marks** are scaled to the whole file:
   - added: `--green`;
-  - changed: `--accent` (6 px wide, radius 2, at least 3 px tall);
-  - deleted: a red 7 × 8 notch from the right edge at the line boundary.
+  - changed: `--accent` (4 px wide, 2 px from the right edge, radius 1, at least 3 px tall);
+  - deleted: an 8 × 3 `--red` bar at the right edge on the line boundary.
 
-  A grey band (`--fg` 14 %) shows the visible part of the file. A file that fits on screen has no band.
-- **Hover** widens a mark by 4 px and names it: `Added · 107–110 · +4`, `Changed · 19–21`, `Deleted · after 114 · −1`, or `before 1` above the first line. The hover target is at least 24 px tall.
+  A `--tint` band shows the visible part of the file. A file that fits on screen has no band.
+- **Hover** widens a mark by 2 px and names it: `Added · 107–110 · +4`, `Changed · 19–21`, `Deleted · after 114 · −1`, or `before 1` above the first line. The hover target is at least 24 px tall.
 - **Click** on a mark puts the caret on the change's first line, centred on screen. Click elsewhere on the map scrolls to that spot. The peek still opens from the gutter strip only. Marks are not in the Tab order; the keyboard uses `Next change` / `Previous change`.
 
 <a id="line-author"></a>
@@ -219,17 +219,17 @@ The editor shows what changed in the open file, counted from the same base as th
 
 The setting is `settings.editor.lineAuthor` (default on). The toggle is Settings ▸ Editor ▸ `Git` ▸ `Line author`, and the same setting appears as the checkbox `Editor ▸ Show line author`. Turning it off removes the tail and the card. The menu items stay.
 
-- **Tail.** After the end of the caret line, when the selection is empty, a dim `--fg3` text appears in the editor font, 32 px after the line end: the commit glyph (`base-head`, 12 px) followed by `<author>, <age>`. The age is a long relative form, for example `1 year, 7 months ago` (with four plural forms in Ukrainian).
+- **Tail.** After the end of the caret line, when the selection is empty, a dim `--fg3` text appears in the interface font 11.5, 18 px after the line end (`--fg` under the pointer): the commit glyph (`base-head`, 12 px) followed by `<author>, <age>`. The age is a long relative form, for example `1 year, 7 months ago` (with four plural forms in Ukrainian).
   - It appears after the caret rests for 200 ms (`lineAuthorDelay`), so arrowing through lines does not flicker.
   - It is hidden while you type and returns with main's next answer.
   - It is a CodeMirror decoration after the line end: it takes no layout space, and a long line pushes it out of view.
 - **Lines with no commit have no tail.** This covers lines changed on disk after `HEAD`, lines changed only in the buffer, and every line of an untracked file. `authorAt` returns `null`. The buffer state is already shown by the change marks and the tab's unsaved dot.
-- **Commit card** (`LineAuthorCard`) appears when the pointer moves onto the tail and rests for 300 ms. A tail that appears under a still pointer does not open it. It closes when the pointer leaves both the tail and the card (200 ms grace), on `Esc`, or when the caret moves. It is a tooltip-like surface, so it has no `Esc` button. It shows:
-  - initials and author;
-  - `<age> · <date time>`;
-  - the commit subject and body (up to three lines, read on first show);
-  - the short hash with `Copy hash`;
-  - `File history` and `Open commit`. `Open commit` opens that file's diff in that commit as a read-only commit tab, scrolled to the line the commit left.
+- **Commit card** (`LineAuthorCard`) appears when the pointer moves onto the tail and rests for 300 ms. A tail that appears under a still pointer does not open it. It closes when the pointer leaves both the tail and the card (200 ms grace), on `Esc`, or when the caret moves. It is a tooltip-like surface, so it has no `Esc` button. It is the shared popover shell (`ui/Popover`: glass `--pop`, radius 12, `--pop-shadow`), 330 px wide, 12 px in, its parts 10 px apart. It shows:
+  - initials in a 26 px accent circle and the author, 12.5 / 600;
+  - `<age> · <date time>`, 11 `--fg3`;
+  - the commit subject (12.5 / 600) and body (12 `--fg2`, up to three lines, read on first show);
+  - under a half-pixel hairline, the short hash as a ghost button of size S (mono 11.5 `--fg2`, the copy glyph after it) with `Copy hash`;
+  - `File history` and `Open commit`, size S. `Open commit` opens that file's diff in that commit as a read-only commit tab, scrolled to the line the commit left.
 - **States without a tail:** file outside Git (footer ` · outside Git`, Git menu items disabled), untracked file, blame still loading, file over 1 MB or 20 000 lines, binary file.
 
 **Implementation.**
@@ -300,7 +300,7 @@ Right-click on code, or `⇧F10` from the keyboard, opens a native menu built in
 
 **Preview rendering.**
 
-- **Engine and look.** The same markdown-it as the chat (`html: false`; remote images show only as alt text), with the chat's look (`MarkdownBlock`: code blocks with header, `Copy code`, collapse, tables, quotes). It is laid out at document scale: 760 px measure, no rules under headings.
+- **Engine and look.** The same markdown-it as the chat (`html: false`; remote images show only as alt text), with the chat's look (`MarkdownBlock`: code blocks with header, `Copy code`, collapse, tables, quotes). It is laid out at document scale: 760 px measure, 14 / 20 px in, 13 / 19 text, paragraphs 8 px apart, the first heading 19 / 24 at 700 and the second 14.5 / 20 at 600 with no rules under them, quotes on a 2 px `--line2` rule in `--fg2`.
 - **Source.** The preview renders the **buffer**, not the disk, updating 150 ms after an edit. Unsaved edits show, the dirty dot and `Save` stay, and ⌘S saves.
 - **Links.**
   - A relative link opens the file in a new editor tab (tooltip `Open in editor · <path>`).
@@ -359,27 +359,29 @@ Files, diffs, History commits, PR files and a PR's Overview share one tab strip 
 
 **Tab strip** (`ui/TabStrip` `.documents`).
 
-- **Row.** It is 40 px (size M 28 + 12) with a `--hair` line below. Its height is the same in one group and in a grid.
-- **Pills.** Tabs are size M 28 pills, radius 7, 2 px apart, 12.5 `--fg2`.
+- **Row.** It is 38 px, 7 px in on the left and 6 on the right, with a half-pixel `--hair` line below. Its height is the
+  same in one group and in a grid.
+- **Pills.** Tabs are 26 px pills, radius 7, 2 px apart, 8 px in before the icon and 4 after the ×, 12 `--fg2`.
 
   | State | Look |
   |---|---|
   | Hover | `--hover` on the whole pill |
-  | Active | `--tint` and `--fg` |
+  | Active | `--tint2`, `--fg` at 500 |
   | Pressed | `--tint2`, scale 0.97 |
   | Keyboard focus | `--ring-soft` |
-  | Active tab of a group without focus | `--sep` outline, no fill |
+  | Active tab of a group without focus | 1 px `--line2` outline, no fill, 400 |
+  | Dragged | 0.38 opacity; the pointer carries a 28 px ghost on the popover glass (radius 8, 12 px name) |
 
   The tab's button covers the whole pill, so a click in its padding selects it.
-- **Close button.** The × is drawn at 16 px with a 24 px target. It shows on the active tab and under the pointer. On other tabs it stays transparent in place. It is disabled (0.35) while the file is being written.
-- **Unsaved dot.** An unsaved tab shows a 6 px `--fg2` dot in the ×'s place, named `Unsaved` and marked with `data-dirty`. Under the pointer or with focus inside the tab it shows the × again. Clicking the dot closes the tab, with the unsaved-changes prompt.
+- **Close button.** The × is drawn at 18 px (radius 5, `--tint2` under the pointer) with a 24 px target. It shows on the active tab and under the pointer. On other tabs it stays transparent in place. It is disabled (0.35) while the file is being written.
+- **Unsaved dot.** An unsaved tab shows a 7 px `--fg2` dot in the ×'s place, named `Unsaved` and marked with `data-dirty`. Under the pointer or with focus inside the tab it shows the × again. Clicking the dot closes the tab, with the unsaved-changes prompt.
 - **Content.**
   - File, commit file and PR file tabs show `ui/FileIcon` at 16 px. A PR file that is still loading shows a spinning `check-run` icon.
   - A local diff shows a `±` mark on `--accent` 16 %.
   - A PR Overview shows `pr-branch` and the name `Overview`.
-  - A PR number or commit follows the name (`#503`, `@629a71b`, 10.5 `--fg3`).
+  - A PR number or commit follows the name (`#503`, `@629a71b`, 11 `--fg3` at 400).
   - A selected tab does not recolor its icon.
-- **`+ ▾`** is an `IconButton` at row size right after the tabs. It opens the Tools menu, which starts with `New file…`.
+- **`+ ▾`** is an `IconButton` at the row's size S, 2 px after the tabs. It opens the Tools menu, which starts with `New file…`.
 - **Tooltip.** Every tab's `title` is its full path.
 
 <a id="tab-namesakes"></a>
@@ -479,7 +481,7 @@ Right-clicking a tab, or `⇧F10` / the menu key on a focused tab, opens a nativ
   - `New file…` is the first item of the Tools menu, both in the toolbar button and in a group's `+ ▾`;
   - `File ▸ New file…` ⌥⌘N (⌘N is `New task`);
   - in the Files tree context menu: on a folder it creates the file in that folder, on a file in that file's folder.
-- **Popover** `New file`. It is a shared `ui/Popover` with a header and `Esc`, anchored to the button that opened it. From ⌥⌘N, the app menu or the tree it anchors to the toolbar's Tools button. It has one mono path field, prefilled with the folder of the active file or the folder selected in the tree, relative to the task root (the worktree), with a trailing `/` and the caret at the end. In a project with several repos, the root repo's name and `/` appear as a fixed lead inside the field.
+- **Popover** `New file`. It is a shared `ui/Popover` with a header and `Esc`, anchored to the button that opened it. From ⌥⌘N, the app menu or the tree it anchors to the toolbar's Tools button. It has one mono path field, prefilled with the folder of the active file or the folder selected in the tree, relative to the task root (the worktree), with a trailing `/` and the caret at the end. In a project with several repos, the root repo's name and `/` appear as a fixed lead inside the field, on a 20 px `--tint2` plate of radius 5 (11 `--fg2`). A reason or `File already exists · Open` stands under the field at 11.5.
 - **`Enter`** creates the file and any missing folders. It then opens the file in a tab in the group chosen by the `Open in` setting, focuses the editor and shows the work area if it was hidden. The new file is an ordinary untracked Git file, and the Changes panel shows it as usual.
 - **Validation** (`core/new-file.ts`, `newFilePath`): `./` and doubled slashes are dropped.
 

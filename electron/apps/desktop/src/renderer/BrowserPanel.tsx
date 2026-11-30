@@ -521,7 +521,7 @@ export function BrowserPanel({
 					</IconButton>
 				)}
 			</form>
-			<header data-size="m">
+			<header data-size="s" data-pill>
 				<Button
 					variant="ghost"
 					aria-pressed={event?.state.picking ?? false}

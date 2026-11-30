@@ -1,0 +1,115 @@
+/* spec/chat-turns-plans-and-questions#plan-row: a decided card folds into a 40-px strip in a 12-px frame of --line — 12.5 in --fg2,
+   the title 600 in --fg, the glyph --fg2 (green when approved), --hover over the whole row, --tint2 pressed. */
+.strip {
+	margin: 0 16px 12px;
+	border: 0;
+	border-radius: 12px;
+	background: transparent;
+	box-shadow: inset 0 0 0 0.5px var(--line);
+	overflow: hidden;
+}
+.strip > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	min-height: 40px;
+	padding: 0 10px 0 12px;
+	list-style: none;
+	cursor: default;
+	font-size: calc(12.5px * var(--ui-scale));
+	color: var(--fg2);
+	white-space: nowrap;
+	transition: background-color var(--motion-fast) var(--motion-ease);
+}
+.strip > summary::-webkit-details-marker {
+	display: none;
+}
+.strip > summary:hover {
+	background: var(--hover);
+}
+.strip > summary:active {
+	background: var(--tint2);
+}
+.strip > summary:focus-visible {
+	outline: none;
+	box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.strip > summary > svg:first-child {
+	flex: none;
+	color: var(--fg2);
+}
+.strip[data-tone='ok'] > summary > svg:first-child {
+	color: var(--green);
+}
+.strip > summary > strong {
+	flex: none;
+	font-size: calc(12.5px * var(--ui-scale));
+	font-weight: 600;
+	color: var(--fg);
+}
+.chevron {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 16px;
+	color: var(--fg3);
+}
+.chevron > svg {
+	transform: rotate(-90deg);
+	transition: transform var(--motion-nudge) var(--motion-ease);
+}
+.strip[open] > summary .chevron > svg {
+	transform: none;
+}
+.note {
+	flex: none;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
+}
+.time {
+	flex: none;
+	margin-left: auto;
+	font-size: var(--text-11);
+	letter-spacing: 0.06px;
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
+}
+.body {
+	padding: 10px 14px 12px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.rows {
+	margin: 0;
+	padding: 4px 0;
+	list-style: none;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.rows > li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 30px;
+	padding: 0 12px 0 16px;
+	font-size: calc(12.5px * var(--ui-scale));
+	color: var(--fg);
+}
+.rows > li > span:first-child {
+	flex: none;
+	width: 14px;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
+}
+.rows > li > span:nth-child(2) {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+	.chevron > svg {
+		transition: none;
+	}
+}

@@ -19,13 +19,14 @@ Column geometry, the title strip and narrow-window rules are in [Task window](ta
   height work like those of any other group. A tool tab can be dragged into another group, next to a file.
 - A tab shows the same tool content that a dedicated column used to show: the browser's address and action bars, the
   terminal grid, the simulator device.
-- Group tab strips are 32 px high (the shared tab strip component).
+- Group tab strips are 38 px high (the shared tab strip component, see [Editor](editor.md#document-tabs)).
 
 <a id="tools-menu"></a>
 ### Tools button and menu
 
 The toolbar has one **Tools** button (`Task tools`). It is not a split button. It shows a glyph, the number of open
-tool tabs, an agent dot and `▾`. The menu is a shared `ui/Popover` menu (`ToolsMenu.tsx`):
+tool tabs (13 / 500), an agent dot (6 px `--accent` on the glyph's top-right, ringed in `--strip-bg`) and `▾`: a pill of
+the toolbar's pill row, open in `--accent-soft` / `--accent` like Agents and `…`. The menu is a shared `ui/Popover` menu (`ToolsMenu.tsx`):
 
 | Item | Key | Notes |
 |---|---|---|
@@ -134,21 +135,27 @@ under `ssh`, `sudo -s`, nested shells or `exec`.
 <a id="tool-tab-look"></a>
 ### Tool tab details
 
-- **Console.** The command row (line, port, Restart, Stop) uses the panel color. The output below it uses `--term`. Strips
-  above and below the output (`Exit N · name`, `Stopped manually…`, `Session ended`, `Stop this terminal process?`) are
-  S rows, 32 px high: 12 px left inset, last button 6 px from the right edge, 12 px text. Their `×` is a square soft S
-  `IconButton`, and `Stop` in the question is solid red. The `Exit N` row of an exited shell is amber and 30 px high.
-- **CLI-task terminal** (`TerminalPanel`, role `agent`) uses the same `--term` tone as the console (light `#F6F6F7`,
-  dark `#141414`) in the xterm theme and behind it. The host answers the CLI's `OSC 11` with the same color
+- **Console.** The command row (line mono 11 `--fg3`, port a mono 11 / 500 accent-soft button, Restart, Stop, a 1 × 16
+  `--line` rule) is 34 px on the window, `0 8 0 14`, a half-pixel hair under it. The output below it uses `--term`, 10 / 14 /
+  12 px in. Strips above and below the output (`Exit N · name`, `Stopped manually…`, `Session ended`, `Stop this terminal
+  process?`) are S rows of at least 36 px: 14 px left inset, last button 8 px from the right edge, 12.5 px text; amber, a
+  failed command red 10 % with red text, a stopped one quiet under a half-pixel `--line`. Their `×` is a square soft S
+  `IconButton`, and `Stop` in the question is solid red. The `Exit N` row of an exited shell is the same amber band.
+- **CLI-task terminal** (`TerminalPanel`, role `agent`) uses the same `--term` tone as the console (light `#ffffff`,
+  dark `#1e1e1e` — the window's own tone) in the xterm theme and behind it. The host answers the CLI's `OSC 11` with the same color
   (`terminal-colors.ts`).
 - **Browser.**
-  - The address bar uses the panel color, and only the field is tinted. A tab with no page is `New page`, with an empty
-    address (not `about:blank`).
+  - The address bar (38 px, under a hair) uses the panel color, and only the field (12.5) is tinted; Back, Forward,
+    Reload and `Open in default browser` are ghost circles. The actions strip under it is 34 px on the window under a hair,
+    pill S buttons 4 px apart. The agent's bar is a 30 px accent-soft band, 12 px `--fg2`, its name 600 in the accent; the
+    page's notification question a 32 px `--tint` strip. A tab with no page is `New page`, with an empty address (not
+    `about:blank`).
   - `Mobile` is a 390 px viewport centered in the tab with `--tint` margins. A narrower tab shows it full width. The
     touch cursor is Chromium's own, so the app draws none.
-  - The last-failure strip matches the console's (32 px, `×`). A page error is a row under the strips with a `--hair`
-    line.
-  - In the drawer, entries and request rows are 28 px on hairlines. `Show the agent` is an S button at the start of the
+  - The last-failure strip is a 36 px amber strip (`×`). A page error is a 28 px mono 11.5 red row under the strips with a
+    `--hair` line.
+  - The drawer is on the window under a half-pixel `--line`; entries and request rows are 28 px mono 11 on hairlines, an
+    error row red on red 6 %. `Show the agent` is an S button at the start of the
     row. An open console or network button with errors stays red. An empty `…` is not shown.
   - **Address without scheme.** At rest the field shows the address without `http://` / `https://`
     (`localhost:5173/loyalty`). A bare host has no trailing `/`, and `?` and `#` are kept. Other schemes (`file://`,
@@ -161,26 +168,29 @@ under `ssh`, `sudo -s`, nested shells or `exec`.
     that device without changing the project's selection (`shutdown` carries `device`).
   - Keyboard: `→` or `Tab` moves to the row's button; `Enter` / `Space` shuts the device down; `←`, `⇧Tab`, `↑` / `↓`
     return to the list; `Esc` closes.
-  - The `Metro is not running` strip is 32 px high, with `Commands…` 6 px from the edge.
-- **PR file tab.** The `From the summary…` / `Definition of…` breadcrumb is a 32 px S row. `The file could not be read.`
-  is 36 px high, with `Retry` 6 px from the edge.
+  - Two strips on the window under hairs, pill S controls: the picker and the Metro chip (22 px `--tint` pill, 11.5
+    `--fg2`, a green dot; missing — amber) in 38 px; Home, Rotate, Reload app, DevTools and `Screenshot to chat` in 34 px,
+    as the browser's actions.
+  - The `Metro is not running` strip is a 36 px amber S row, with `Commands…` 8 px from the edge.
+- **PR file tab.** The `From the summary…` / `Definition of…` breadcrumb is a 34 px accent-soft S row, 14 px in.
+  `The file could not be read.` is a red 10 % card of radius 10, 12.5, with `Retry` 6 px from the edge.
 - **Surface crash screen.** Actions on a surface are S (24). Actions on the window are M (28).
 
 <a id="layout-switch"></a>
 ## Layout switch
 
-`Layout` is the last control in the toolbar (`LayoutSwitch.tsx`). In three columns it is a flat capsule of three
-independent on/off switches (`ui/Controls` `Switches`), **Chat**, **Work area** and **Panel**, followed by `▾`. Each
-switch toggles its own column. It does not switch between columns.
+`Layout` is the last control in the toolbar (`LayoutSwitch.tsx`). In three columns it is the toolbar capsule
+([Task window](task-window.md#toolbar)) of three independent on/off switches (`ui/Controls` `Switches`), **Chat**,
+**Work area** and **Panel**, followed by `▾`. Each switch toggles its own column. It does not switch between columns.
 
 | Rule | Behavior |
 |---|---|
-| Glyph | A window frame with two dividers. The switch's own column is filled when it is on. Only the fill shows the state, and the capsule is not raised |
-| Glyph color | One opaque color with opacity on the whole glyph (`#fff` · 0.55 dark, `#000` · 0.5 light; hover 0.87 / 0.85, as `--fg2` / `--fg`). The fill sits under the frame, and a column that is on takes over its adjacent dividers (no light seams) |
+| Glyph | A window frame with two dividers. The switch's own column is filled when it is on. The fill and the glyph's strength show the state; the switch itself has no on look |
+| Glyph color | One opaque color with opacity on the whole glyph (`--column-ink`). In the capsule a column that is on is `--column-on` (.86 light, .9 dark, as `--fg`), one that is off `--column-off` (.45 / .44, as `--fg3`). Elsewhere (menus) the glyph rests at .5 / .55 and takes .85 / .87 on hover. The fill sits under the frame, and a column that is on takes over its adjacent dividers (no light seams) |
 | Any column may go | Chat, work area and panel each turn off, and all three can be off together. With neither the chat nor the work area visible, the task shows its [empty state](#empty-state) |
-| Hidden work area | Its switch shows the number of its tabs. The number is amber when a tab has unsaved changes |
+| Hidden work area | Its switch shows the number of its tabs, 11 / 600 `--fg2` 2 px after the glyph (sides 7 / 8). The number is amber when a tab has unsaved changes |
 | Empty work area | Turning it on opens Tools instead ([below](#empty-work-area)) |
-| `▾` | 18 px wide, below the 24 px target size (marked `data-allow-small`) |
+| `▾` | 18 px wide, `--fg3`, below the 24 px target size (marked `data-allow-small`) |
 | Main tree | Only two switches, `Work area` and `Panel`. Both turn off |
 
 - **Shortcuts** (`View ▸ Layout`): `⌘1` Chat, `⌘2` Work area, `⌘3` Panel, then `Show all` and `Reset column widths`.
@@ -249,9 +259,10 @@ One component (`renderer/EmptyPlace.tsx`, rows `ui/ActionRow`) is used in two pl
 tabs (`main-tree`), and a task with both the chat and the work area off (`task`, which also applies when everything is
 off). Its layout:
 
-- the helmet glyph, 44 px, `--fg3` at 0.6 opacity;
-- 18 px below it, a 248 px column of M rows (28 px, radius 6, 1 px apart). Each row has a 14 px `--fg2` glyph, a 12 px
-  `--fg` name and an 11 px `--fg2` shortcut on the right. Hover fills the whole row with `--tint`.
+- the helmet glyph, 44 px, `--fg3`, on `--win`;
+- 16 px below it, a 248 px column of M rows (28 px, radius 8). Each row has a 14 px `--fg2` glyph, 9 px before a 13 px
+  `--fg` name, and a 12 px `--fg3` shortcut on the right. Hover fills the whole row with `--tint`; a press is `--tint2` at
+  0.98.
 
 | Variant | Rows |
 |---|---|
@@ -373,7 +384,7 @@ The main tree has no chat and ignores the setting.
 ### Pinned Chat tab
 
 - The chat is the first tab of the work area's first group (`chatGroup`): labelled `Chat`, with no `×`, not draggable
-  and never scrolled away. A thin divider separates it from the file tabs. The file tabs scroll under it, with edges
+  and never scrolled away. A 1 × 16 `--line` divider, 5 px off its neighbours, separates it from the file tabs. The file tabs scroll under it, with edges
   fading into a gradient. Without file tabs the strip shows only `Chat` and `+ ▾`, with no divider, and a group with no
   tabs also shows the chat.
 - When open, the Chat tab fills its group, with the transcript and composer centered at up to 760 px. Splits beside it
@@ -397,6 +408,8 @@ The main tree has no chat and ignores the setting.
 
 An agent request that arrives while a file is shown appears as a row above the document, the same one used when the
 chat is hidden: `Deny` · `Allow` · `Open chat`. `Open chat` also appears in three columns when the chat is hidden.
+The band under the toolbar has 12 / 18 / 14 px padding and a half-pixel `--hair` under it; its cards stand 12 px apart,
+at most 760 wide.
 
 <a id="two-columns-controls"></a>
 ### Controls in two columns

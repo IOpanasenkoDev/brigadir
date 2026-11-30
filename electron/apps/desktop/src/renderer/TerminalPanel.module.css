@@ -19,16 +19,16 @@
 .panel > header button {
 	white-space: nowrap;
 }
-/* Shell exited: the shell's exit code in an amber line under the output. */
+/* Shell exited: the shell's exit code in a 36 px amber band under the output, 12.5, 14 px in. */
 .panel p {
 	display: flex;
 	align-items: center;
-	min-height: 30px;
+	min-height: 36px;
 	margin: 0;
-	padding: 0 12px;
+	padding: 5px 8px 5px 14px;
 	box-sizing: border-box;
 	background: var(--amber-soft);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	flex: none;
 }
 .mount {
@@ -46,18 +46,19 @@
 	background-color: transparent;
 }
 
-/* The strips under and over the output (failed, stopped, session ended, «Stop this terminal process?») are
-   rows of S controls in 32 px, the last button 6 px from the right edge. */
+/* spec/terminal-and-cli-agents#console: the strips under and over the output (failed, stopped, session ended, «Stop this terminal
+   process?») are 36 px bands of S controls, 12.5, 14 px in and 8 from the right; amber, a failure red 10 % with red text, a
+   stopped command quiet under a half-pixel --line. */
 .failure,
 .confirmClose {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	height: calc(var(--control-h-s) + 8px);
-	padding: 0 6px 0 12px;
+	gap: 6px;
+	min-height: 36px;
+	padding: 5px 8px 5px 14px;
 	box-sizing: border-box;
 	background: var(--amber-soft);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	flex: none;
 }
 .failure > span {
@@ -67,13 +68,15 @@
 	flex: 1;
 }
 
-/* spec/appearance#control-scale: the strip is a row of S controls (tabs, close marks, actions) in 32 px: a 24 px target with 4 px above and below. */
+/* spec/appearance#control-scale: the command's row is S controls in 34 px, 0 8 0 14, a half-pixel hair under it, on the window. */
 .panel > header {
-	height: calc(var(--control-h-s) + 8px);
-	padding: 0 8px;
+	height: 34px;
+	box-sizing: border-box;
+	padding: 0 8px 0 14px;
 	gap: 2px;
-	/* Command running: the command's row is on the panel's own colour, over the console's code tone. */
-	background: none;
+	border-bottom: 0;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	background: var(--content);
 	overflow: hidden;
 }
 .tabs {
@@ -139,7 +142,7 @@
 	opacity: 1;
 }
 .failure[data-failed='true'] {
-	background: var(--diffRemovedBg);
+	background: color-mix(in srgb, var(--red) 10%, transparent);
 }
 .failure[data-failed='true'] > span {
 	color: var(--red);
@@ -156,7 +159,7 @@
 }
 
 .panel[data-role='console'] > .mount {
-	padding: 8px 12px;
+	padding: 10px 14px 12px;
 	background: var(--term);
 }
 /* spec/task-window-workspace#tool-tab-look: a CLI task's terminal is the console's tone too. */
@@ -175,6 +178,23 @@
 	pointer-events: none;
 }
 
+/* spec/terminal-and-cli-agents#turns-panel: a turn opened from the rail or the diff — a 40-px --tint band over the terminal, `Turn N` 600 and the
+   note in --fg2, a hairline under it. */
+.failure[data-turn-band] {
+	height: auto;
+	min-height: 40px;
+	padding: 0 10px 0 16px;
+	gap: 6px;
+	background: var(--tint);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-12-5);
+}
+.failure[data-turn-band] b {
+	font-weight: 600;
+}
+.failure[data-turn-band] > span > span {
+	color: var(--fg2);
+}
 .mount[data-launch-hidden='true'] {
 	display: none;
 }
@@ -196,20 +216,20 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	padding-right: 4px;
-	font: var(--text-10) var(--mono-family);
+	margin-right: 6px;
+	font: var(--text-11) var(--mono-family);
 	color: var(--fg3);
 }
 .port {
 	margin-right: 2px;
-	font-family: var(--mono-family);
+	font: 500 var(--text-11) var(--mono-family);
 }
 .run svg {
 	color: var(--green);
 }
 .failure[data-stopped='true'] {
 	background: transparent;
-	box-shadow: inset 0 1px 0 var(--sep);
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
 .failure[data-stopped='true'] > span {
 	color: var(--fg2);
@@ -217,9 +237,9 @@
 .runActions::after {
 	content: '';
 	width: 1px;
-	height: 14px;
-	margin: 0 2px;
-	background: var(--sep);
+	height: 16px;
+	margin: 0 2px 0 6px;
+	background: var(--line);
 	flex: none;
 }
 
@@ -227,12 +247,17 @@
 .linkTip {
 	position: fixed;
 	z-index: 60;
-	padding: 4px 8px;
-	border-radius: 6px;
-	background: var(--card);
-	border: 1px solid var(--sep);
-	box-shadow: 0 8px 24px var(--shadow);
-	font-size: var(--text-11);
+	display: flex;
+	align-items: center;
+	height: 24px;
+	box-sizing: border-box;
+	padding: 0 9px;
+	border-radius: 7px;
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(20px);
+	backdrop-filter: blur(20px);
+	box-shadow: var(--pop-shadow);
+	font-size: var(--text-11-5);
 	color: var(--fg);
 	white-space: nowrap;
 	pointer-events: none;

@@ -121,7 +121,7 @@ The project's `typescript`, `gopls`, `rust-analyzer`, the project's Prettier and
 - Holding ⌘ over a name underlines it and shows a hand cursor. The underline does not depend on the result (asking the server on each mouse move is too costly).
 - Location history belongs to the task: up to 50 steps, survives tab switches. Each jump to a definition or a reference records a step. ⌘[ stays Outdent, so history uses ⌃−.
 - Completion: the server ranks; CodeMirror only filters while the word is typed and only until the server says `isIncomplete`. `resolveCompletion` on selection supplies details, documentation and additional edits (TypeScript auto-import). Snippets are not declared (`snippetSupport: false`); plain text is inserted and the editor adds call parentheses (see [Typing help](#typing-help)).
-- Hover and parameters render Markdown without HTML (`markdown-it`, `html: false`); code in them uses the editor's monospace font and syntax classes. Surfaces use design tokens (`--card`, `--sep`, popup radius and shadow). Esc closes them; Esc sits above `defaultKeymap` (`Prec.high`) so it also closes a problem tooltip opened by `Next problem`.
+- Hover and parameters render Markdown without HTML (`markdown-it`, `html: false`); code in them uses the editor's monospace font and syntax classes. Surfaces are the popover glass (`--pop`, radius 12, `--pop-shadow`): the signature mono 11.5 / 17, 8 × 12 px in, the documentation 12 / 17 `--fg2` under a hairline; completion rows 24 px of radius 6 (mono 11.5, the type 11 `--fg3` at the right, the chosen row on the accent fill); a problem 8 / 12 / 8 / 14 px in with a 3 px bar of its severity on the left and its source 11.5 `--fg3`. Esc closes them; Esc sits above `defaultKeymap` (`Prec.high`) so it also closes a problem tooltip opened by `Next problem`.
 - ⌃Space often switches the keyboard layout on macOS; then the menu shortcut does nothing, but completion still opens while typing. No second shortcut without a menu item.
 - A file outside the project (for example `lib.dom.d.ts` of the bundled `typescript`) opens read-only: `EditorDocument.readOnly` and the line `This file is outside the project. Read only.` `node_modules` files inside the project open normally.
 
@@ -170,7 +170,7 @@ Serves languages without a server, failed starts, exhausted restarts and `Langua
 
 **`References` modal** (⌥F7, or ⌘+click on a declaration):
 
-- Header with the shared `PopupClose` (Esc); see [Appearance](appearance.md).
+- The Search Everywhere modal's look ([Search](search-menus-and-commands.md)): a header with the title, the count and the shared `PopupClose` (Esc); see [Appearance](appearance.md). The fallback note is the modal's 30 px `--tint` notice, no results and `The list is shortened.` its 36 px line 12.5 `--fg2`.
 - Rows grouped by file: path, line number and the line text. Over 500 results: `The list is shortened.`
 - Arrows and Enter open the location, record a history step and return focus to the editor.
 - In fallback the modal shows whole-word text matches and says so: `Text matches: no language server for {language}.` / `Text matches: language servers are off.`

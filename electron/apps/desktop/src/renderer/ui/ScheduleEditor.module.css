@@ -1,20 +1,22 @@
 /* spec/notifications-slack-notes-and-schedules#schedules: label column 70 px, rows M 28 (rule 16), the summary on --tint. Layout only;
    the controls keep their own look (rule 17). */
 .editor {
+	container-type: inline-size;
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
-	font-size: 12.5px;
+	font-size: var(--text-13);
+	letter-spacing: -0.08px;
 }
 .row {
 	display: grid;
 	grid-template-columns: 70px minmax(0, 1fr);
 	align-items: center;
-	gap: 8px;
+	gap: 10px;
 	min-height: 28px;
 }
 .label {
-	font-size: 11.5px;
+	font-size: var(--text-12);
 	color: var(--fg2);
 	white-space: nowrap;
 }
@@ -30,11 +32,11 @@
 .chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
+	gap: 6px;
 }
 .days {
 	display: flex;
-	gap: 2px;
+	gap: 4px;
 }
 .day {
 	width: 28px;
@@ -70,34 +72,36 @@
 	text-overflow: ellipsis;
 }
 .zone small {
-	font-size: 11.5px;
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
+/* The rule in words and the next three runs, on --tint; a rule that never runs reads red. */
 .summary {
 	display: flex;
 	flex-direction: column;
 	gap: 3px;
-	padding: 8px 10px;
-	border-radius: 8px;
+	padding: 8px 10px 9px;
+	border-radius: 10px;
 	background: var(--tint);
 }
 .summary b {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font-size: 12.5px;
+	gap: 7px;
+	font-size: var(--text-12-5);
 	font-weight: 600;
 }
 .summary b svg {
 	color: var(--fg2);
 }
 .summary small {
-	font-size: 11px;
-	line-height: 15px;
+	padding-left: 20px;
+	font-size: var(--text-11-5);
+	line-height: 16px;
 	color: var(--fg2);
 }
 .summary[data-bad] {
-	background: color-mix(in srgb, var(--red) 8%, transparent);
+	background: color-mix(in srgb, var(--red) 10%, transparent);
 }
 .summary[data-bad] b,
 .summary[data-bad] b svg {
@@ -105,21 +109,21 @@
 }
 .error,
 .hint {
-	margin: -4px 0 0 78px;
-	font-size: 11px;
+	margin: -5px 0 0 80px;
+	font-size: var(--text-11-5);
 	line-height: 15px;
 }
 .error {
 	color: var(--red);
 }
 .hint {
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .separator {
-	height: 1px;
-	margin: 0;
+	height: var(--hairline);
+	margin: 0 2px;
 	border: 0;
-	background: var(--hair);
+	background: var(--line);
 }
 [data-schedule-editor] input[data-mono] {
 	font-family: var(--mono-family);
@@ -132,4 +136,17 @@
 }
 .control > :only-child > button[aria-haspopup] {
 	width: 100%;
+}
+/* The Edit column (320) is narrower than the sheet's popover (340): labels 62, days 3 apart, so the week fits. */
+@container (max-width: 300px) {
+	.row {
+		grid-template-columns: 62px minmax(0, 1fr);
+	}
+	.days {
+		gap: 3px;
+	}
+	.error,
+	.hint {
+		margin-left: 72px;
+	}
 }

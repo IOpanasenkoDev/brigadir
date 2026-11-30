@@ -1,4 +1,4 @@
-/* spec/reviews#strip: a link in running text — dotted at rest, solid on hover. */
+/* spec/reviews#strip: a link in running text — a dotted underline at 55 % of the text's colour at rest, solid in the full colour on hover. */
 .link {
 	flex: none;
 	padding: 0;
@@ -7,11 +7,14 @@
 	font: inherit;
 	color: inherit;
 	text-decoration: underline dotted;
-	text-underline-offset: 2px;
+	text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+	text-underline-offset: 3px;
+	white-space: nowrap;
 	cursor: default;
 }
 .link:hover {
 	text-decoration-style: solid;
+	text-decoration-color: currentColor;
 }
 .link:focus-visible {
 	outline: 1.5px solid var(--accent);

@@ -11,7 +11,6 @@ import { SettingsOption, SettingsRow, SettingsSection } from './SettingsForm';
 import { moduleNames } from './ModuleList';
 import { RemoteSettings, type RemoteDialog, type RemotePart } from './RemoteSettings';
 import { SlackSettings } from './SlackSettings';
-import formStyles from './LayoutSettings.module.css';
 import s from './ModuleSettings.module.css';
 
 /** spec/settings-modules-and-onboarding#module-settings-popup: the modules that have settings of their own; the others have no settings button. */
@@ -100,18 +99,17 @@ export function ModuleSettingsDialog({
 				) : module === 'pullRequests' ? (
 					// spec/appearance#evolution-redesign: the review of a PR writes the agent summary by itself on its first open.
 					<SettingsSection label={t(locale, 'Pull requests (module)')} disabled={busy}>
-						<SettingsRow label={t(locale, 'PR summary')}>
-							<label className={formStyles.inline}>
-								<Switch
-									label={t(locale, 'Summarize a PR when its review opens')}
-									checked={settings.agents.prSummary}
-									disabled={busy}
-									onChange={(prSummary) => {
-										update({ agents: { ...settings.agents, prSummary } });
-									}}
-								/>
-								<span>{t(locale, 'Summarize a PR when its review opens')}</span>
-							</label>
+						<SettingsRow
+							label={t(locale, 'PR summary')}
+							text={t(locale, 'Summarize a PR when its review opens')}>
+							<Switch
+								label={t(locale, 'Summarize a PR when its review opens')}
+								checked={settings.agents.prSummary}
+								disabled={busy}
+								onChange={(prSummary) => {
+									update({ agents: { ...settings.agents, prSummary } });
+								}}
+							/>
 						</SettingsRow>
 					</SettingsSection>
 				) : module === 'remoteAccess' ? (

@@ -1,4 +1,3 @@
-import { AgentsButton } from './LiveAgents';
 import { followBoardFocus } from './board-focus';
 import {
 	crewNeedsYou,
@@ -52,6 +51,7 @@ import { openTaskPR } from './task-state';
 import { Button, IconButton, Segments } from './ui/Controls';
 import { ArchiveScreenButton, archiveTask } from './Archive';
 import { Glyph } from './ui/Glyph';
+import { ProjectIcon } from './ui/ProjectIcon';
 import { SkeletonBoard } from './ui/Loading';
 import { resolveToast, toastError, toastWarning } from './ui/Toast';
 import { useWorkspace } from './store';
@@ -66,6 +66,7 @@ import {
 	BoardLimit,
 	ProjectTitlebar,
 	ProjectToolbar,
+	TitlebarTools,
 } from './ProjectBoard';
 const labels: Record<BoardColumn, MessageKey> = {
 	backlog: 'Backlog',
@@ -411,7 +412,18 @@ export function ProjectScreen({
 			data-project-tab={tab}
 			aria-label={all ? t(locale, 'All projects') : project?.name}>
 			<ProjectTitlebar
-				title={all ? t(locale, 'All projects') : project?.name}
+				title={
+					<span className={s.titleName}>
+						{all ? (
+							<Glyph name="board" size={16} />
+						) : (
+							project && (
+								<ProjectIcon project={project} slot={colors.get(projectId) ?? 0} size={20} />
+							)
+						)}
+						<span>{all ? t(locale, 'All projects') : project?.name}</span>
+					</span>
+				}
 				hint={all ? undefined : displayPath}>
 				{/* spec/projects-and-board#screen-layout: the project's code without a task — Files, the editor and Git of the main tree. */}
 				{!all && (
@@ -427,17 +439,14 @@ export function ProjectScreen({
 						<Glyph name="editor" size={15} />
 					</IconButton>
 				)}
-				<AgentsButton />
-				<IconButton label={t(locale, 'Search Everywhere')} onClick={search}>
-					<Glyph name="search" size={15} />
-				</IconButton>
+				<TitlebarTools locale={locale} onSearch={search} />
 			</ProjectTitlebar>
 			{/* spec/sidebar#section-rail: the rail picks Tasks or Pull requests; the row names the section with its count in place of the tabs
 			    (spec/projects-and-board#pr-mode), the rest of the row stays — in Pull requests the filter takes the place of knowledge and archive. */}
 			<ProjectToolbar
 				tabs={
 					<h2 className={s.sectionTitle} data-project-section={tab}>
-						<Glyph name={tab === 'prs' ? 'pr-branch' : 'base-task'} size={13} />
+						<Glyph name={tab === 'prs' ? 'pr-branch' : 'base-task'} size={15} />
 						{t(locale, tab === 'prs' ? 'Pull requests (section)' : 'Tasks (section)')}
 						<span className={s.sectionCount}>
 							{tab === 'prs' ? (prs.loaded ? String(prsToReview) : '') : String(tasks.length)}
@@ -537,6 +546,7 @@ export function ProjectScreen({
 				{/* spec/pull-requests-and-ci#project-pr-section: in Pull requests the board's action is a new PR (spec/pull-requests-and-ci#from-into), on every board and «All projects». */}
 				{tab === 'prs' ? (
 					<NewPRButton
+						iconOnly={narrow}
 						locale={locale}
 						repos={prs.repos.filter((repo) => repo.repository)}
 						projects={workspace.projects}

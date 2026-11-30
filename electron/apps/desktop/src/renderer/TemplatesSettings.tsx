@@ -414,6 +414,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 					key={item.id}
 					name="agent-template"
 					radio={false}
+					list
 					checked={selected?.kind === 'agent' && selected.id === item.id}
 					disabled={disabled}
 					glyph={
@@ -545,7 +546,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 				{!library && !error && <SkeletonText lines={6} />}
 				{agent && (
 					<>
-						<div className={styles.head}>
+						<div className={styles.head} data-size="s">
 							<Glyph
 								name={
 									agent.role === 'foreman' ? 'helmet' : provider === 'codex' ? 'openai' : 'claude'
@@ -572,7 +573,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 							</Button>
 						</div>
 						<fieldset className={styles.group} disabled={disabled}>
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>{t(locale, 'Name')}</span>
 								<TextInput
 									aria-label={t(locale, 'Name')}
@@ -585,7 +586,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 								/>
 							</div>
 							{/* spec/crew-templates-and-editor#template-library: the line the Auto agent, a foreman and the person pick the role by; a built-in's is the app's, translated and locked like its name. */}
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>{t(locale, 'When to use')}</span>
 								<TextInput
 									aria-label={t(locale, 'When to use')}
@@ -605,7 +606,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 									}}
 								/>
 							</div>
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>{t(locale, 'Provider')}</span>
 								<Segments
 									label={t(locale, 'Provider')}
@@ -635,14 +636,14 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 								/>
 							</div>
 							{providerOff(agent) && (
-								<div className={styles.row} data-size="m">
+								<div className={styles.row} data-size="s">
 									<span className={styles.label} />
 									<small className={styles.off} data-provider-off>
 										{providerOff(agent)}
 									</small>
 								</div>
 							)}
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>{t(locale, 'Model')}</span>
 								{option('model') ? (
 									<>
@@ -668,7 +669,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 								)}
 							</div>
 							{option('effort') && (
-								<div className={styles.row} data-size="m">
+								<div className={styles.row} data-size="s">
 									<span className={styles.label}>{t(locale, 'Effort')}</span>
 									<Popup
 										label={t(locale, 'Effort')}
@@ -688,14 +689,14 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 								</div>
 							)}
 							{pastHigh && (
-								<div className={styles.row} data-size="m">
+								<div className={styles.row} data-size="s">
 									<span className={styles.label} />
 									<small className={styles.warn}>
 										{t(locale, 'An effort above High costs about as much as a stronger model.')}
 									</small>
 								</div>
 							)}
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>{t(locale, 'Best for')}</span>
 								<span className={styles.fits}>
 									{fits.map((item) => (
@@ -706,7 +707,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 								</span>
 							</div>
 							{option('mode') && (
-								<div className={styles.row} data-size="m">
+								<div className={styles.row} data-size="s">
 									<span className={styles.label}>{t(locale, 'Mode')}</span>
 									<Popup
 										label={t(locale, 'Mode')}
@@ -726,7 +727,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 								className={styles.group}
 								disabled={disabled || agent.builtin}
 								data-read-only={agent.builtin || undefined}>
-								<div className={styles.row} data-size="m">
+								<div className={styles.row} data-size="s">
 									<span className={styles.label}>{t(locale, 'Rights')}</span>
 									<Switch
 										label={t(locale, 'Checker')}
@@ -756,7 +757,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 							<fieldset
 								className={`${styles.group} ${styles.instructionsGroup}`}
 								disabled={disabled}>
-								<div className={styles.row} data-size="m">
+								<div className={styles.row} data-size="s">
 									<span className={styles.label}>{t(locale, 'Instructions')}</span>
 									<small className={styles.cap}>
 										{t(locale, 'in English: who you are, not what to do')}
@@ -793,7 +794,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 				)}
 				{crew && library && (
 					<>
-						<div className={styles.head}>
+						<div className={styles.head} data-size="s">
 							<strong>{crewLabel(locale, crew.name)}</strong>
 							{crew.builtin && <span className={styles.tag}>{t(locale, 'built-in')}</span>}
 							<span className={styles.space} />
@@ -825,7 +826,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 							</Button>
 						</div>
 						<div className={styles.group}>
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>{t(locale, 'Agents')}</span>
 								<span className={styles.value}>
 									{crewAgents(crew.root)
@@ -834,7 +835,7 @@ export function TemplatesSettings({ locale, busy: outerBusy }: { locale: Locale;
 										.join(', ')}
 								</span>
 							</div>
-							<div className={styles.row} data-size="m">
+							<div className={styles.row} data-size="s">
 								<span className={styles.label}>
 									{t(locale, 'Levels: {n}').replace(': {n}', '')}
 								</span>

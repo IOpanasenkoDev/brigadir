@@ -1,33 +1,31 @@
 /* spec/composer#queue-deck: a deck standing on the island's top edge — the queue (spec/composer-steering-queue-and-ghost#steering-hold) and the background commands (spec/chat-turns-plans-and-questions#background-commands) share it
-   (rule 17). spec/composer-steering-queue-and-ghost#queue-deck: the island lies over the deck's last pixel, so its own top border is the line between
-   them, and the last row keeps the same 8 px of air to that border as the first row has over it: the deck reads as a layer
-   behind the island, with no thick foot under its rows. spec/appearance#control-scale: a row is as high as its 24 px (S) buttons and the text sits on its middle, so
-   the deck's own padding is the air less the 4.5 that the row already gives the 15-px text line; rows touch, the buttons
-   do not overlap. */
+   (rule 17). spec/composer-steering-queue-and-ghost#queue-deck (canvas 3.8): a --glass sheet 14 px narrower than the island on each side, radius 14 on top,
+   the glass edge and a 0.5 px --line around it. Its foot runs 10 px under the island's card (over the island's 8 px top margin), so the
+   card lies on it like a layer in front; the last row keeps 4 px of air over the card, as the first has under the deck's top. Rows are 32
+   tall with a --hair line between them. */
 .deck {
 	--deck-pad-x: 14px;
-	--deck-pad-top: 3.5px;
-	/* The foot a person sees under the last row equals the head over the first; the padding adds the pixel the island lies over
-	   (−9 px here against the island's 8 px top inset). */
-	--deck-foot: var(--deck-pad-top);
-	--deck-pad-bottom: calc(var(--deck-foot) + 1px);
+	--deck-pad-top: 4px;
+	--deck-foot: 4px;
+	--deck-under: 10px;
+	--deck-pad-bottom: calc(var(--deck-foot) + var(--deck-under));
 	flex: none;
 	position: relative;
 	box-sizing: border-box;
-	margin: 0 auto -9px;
-	width: calc(100% - 60px);
-	max-width: calc(var(--conversation-column-width) - 60px);
+	margin: 0 auto calc(-8px - var(--deck-under));
+	width: calc(100% - 68px);
+	max-width: calc(var(--conversation-column-width) - 52px);
 	padding: var(--deck-pad-top) var(--deck-pad-x) var(--deck-pad-bottom);
-	border: 1px solid var(--sep);
-	border-bottom: 0;
-	border-radius: 12px 12px 0 0;
-	font-size: var(--text-12);
-	max-height: 190px;
+	border-radius: 14px 14px 0 0;
+	font-size: calc(12.5px * var(--ui-scale));
+	max-height: 200px;
 	overflow: auto;
-	/* spec/composer#agent-capsule: the island's glass — --card at 70 %. */
-	background: color-mix(in srgb, var(--card) 70%, transparent);
-	-webkit-backdrop-filter: blur(18px) saturate(1.6);
-	backdrop-filter: blur(18px) saturate(1.6);
+	background: var(--glass);
+	-webkit-backdrop-filter: blur(24px) saturate(1.8);
+	backdrop-filter: blur(24px) saturate(1.8);
+	box-shadow:
+		inset 0 0.5px 0 var(--glass-edge),
+		0 0 0 0.5px var(--line);
 }
 /* spec/composer-steering-queue-and-ghost#queue-deck: a deck with a fill (DeckFill) is bounded by the window instead: its lists keep their height and
    place, the fill takes what is left and scrolls under them. The fill never shrinks below 120 px (or its content, if less); when the lists leave
@@ -69,7 +67,7 @@
 }
 @media (prefers-reduced-transparency: reduce) {
 	.deck {
-		background: var(--card);
+		background: var(--glass-solid);
 		-webkit-backdrop-filter: none;
 		backdrop-filter: none;
 	}
@@ -78,9 +76,9 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin-bottom: 6px;
+	min-height: 32px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	color: var(--fg2);
-	font-size: var(--text-11);
 }
 .deck header span {
 	flex: 1;
@@ -96,15 +94,29 @@
 	list-style: none;
 }
 .list li {
+	position: relative;
 	display: grid;
 	grid-column: 1/-1;
 	grid-template-columns: subgrid;
 	align-items: center;
+	min-height: 32px;
+}
+/* A --hair line between rows, and between two lists, across the row's width (4 px in from the deck's edges). */
+.list li + li::after,
+.list + .list li:first-child::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: calc(4px - var(--deck-pad-x));
+	right: calc(4px - var(--deck-pad-x));
+	height: var(--hairline);
+	background: var(--hair);
+	pointer-events: none;
 }
 .label {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
+	color: var(--fg3);
 	white-space: nowrap;
 }
 .list li > div {
@@ -112,7 +124,6 @@
 }
 .list p {
 	margin: 0;
-	/* The 15-px line (12 × 1.25) the 7 px above count on; Geist's normal line is 16 (spec/appearance#evolution-redesign). */
 	line-height: 1.25;
 	color: var(--fg);
 	white-space: nowrap;
@@ -125,11 +136,19 @@
 	display: flex;
 	justify-content: flex-end;
 	gap: 2px;
-	margin-right: -4px;
+	margin-right: -6px;
+}
+/* A row's chevron (a disclosure, no selected fill) points right while the row is closed and down while it is open. */
+.actions > button[aria-expanded] > svg {
+	transition: transform var(--motion-nudge) var(--motion-ease);
+}
+.actions > button[aria-expanded='false'] > svg {
+	transform: rotate(-90deg);
 }
 /* spec/chat-turns-plans-and-questions#background-commands, spec/composer-steering-queue-and-ghost#queue-deck: a row that opens something takes the hover
-   on its whole width (rule 15), and a toned row its fill: the fill runs edge to edge across the deck's side padding, up to the deck's top
-   edge in its first row and down to the island in its last. The row's own buttons lie above it with their own hover. */
+   on its whole width (rule 15) — a --hover pill 4 px in from the deck's edges, radius 9 — and a toned row its fill: the fill runs edge to
+   edge across the deck's side padding, up to the deck's top edge in its first row and down to the island in its last. The row's own
+   buttons lie above it with their own hover. */
 .list li[data-hover],
 .list li[data-tone] {
 	position: relative;
@@ -141,15 +160,16 @@
 	position: absolute;
 	z-index: -1;
 	inset: 0 calc(-1 * var(--deck-pad-x));
+	border-radius: inherit;
 	transition:
 		background-color var(--motion-fast) ease,
 		box-shadow var(--motion-fast) ease;
 }
-.deck > .list:first-child > ol:first-child > li:first-child::before {
+.deck > .list:first-child > ol:first-child > li[data-tone]:first-child::before {
 	top: calc(-1 * var(--deck-pad-top));
 }
 /* …and down to the island's top border in the deck's last row: through the foot a person sees, not under the island's glass. */
-.deck > .list:last-child > ol:last-child > li:last-child::before {
+.deck > .list:last-child > ol:last-child > li[data-tone]:last-child::before {
 	bottom: calc(-1 * var(--deck-foot));
 }
 .list li[data-tone='green']::before {
@@ -158,8 +178,12 @@
 .list li[data-tone='amber']::before {
 	background-color: var(--amber-soft);
 }
+.list li[data-hover]:not([data-tone])::before {
+	inset: 0 calc(4px - var(--deck-pad-x));
+	border-radius: 9px;
+}
 .list li[data-hover]:hover::before {
-	background-image: linear-gradient(var(--segment-hover), var(--segment-hover));
+	background-image: linear-gradient(var(--hover), var(--hover));
 }
 .list li[data-hover]:has(> div > button:active)::before {
 	background-image: linear-gradient(var(--segment-press), var(--segment-press));

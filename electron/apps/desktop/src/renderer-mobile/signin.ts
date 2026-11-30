@@ -171,7 +171,14 @@ function openLogin(error: string | null = null) {
 		element('span', { className: 'gap70' }),
 		logo(84),
 		element('div', { className: 'brand' }, t(locale, 'Brigadir')),
-		element('div', { className: 'where' }, icon('machine', 18), machineName(), reach, 'Tailscale'),
+		element(
+			'div',
+			{ className: 'where' },
+			icon('machine', 16),
+			element('span', { className: 'whereName' }, machineName()),
+			reach,
+			'Tailscale'
+		),
 		error ? caption(error, 'error') : null,
 		space(),
 		signin,

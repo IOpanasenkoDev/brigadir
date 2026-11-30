@@ -1,0 +1,26 @@
+.empty {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 40px 20px;
+	text-align: center;
+	color: var(--fg3);
+}
+.empty > svg {
+	flex: none;
+}
+.empty strong {
+	font-size: var(--text-13);
+	font-weight: 600;
+	color: var(--fg2);
+}
+.empty p {
+	margin: 0;
+	font-size: var(--text-12);
+	line-height: 17px;
+	color: var(--fg3);
+}

@@ -1069,16 +1069,18 @@ export function NewTask({
 													side="right"
 													width={340}
 													overflow="visible">
-													<ScheduleEditor
-														locale={locale}
-														value={timing}
-														allowOnce
-														onChange={(next, valid) => {
-															setTiming(next);
-															setTimingValid(valid);
-															setWhen(next.rule.kind === 'once' ? 'later' : 'repeat');
-														}}
-													/>
+													<div className={styles.timing}>
+														<ScheduleEditor
+															locale={locale}
+															value={timing}
+															allowOnce
+															onChange={(next, valid) => {
+																setTiming(next);
+																setTimingValid(valid);
+																setWhen(next.rule.kind === 'once' ? 'later' : 'repeat');
+															}}
+														/>
+													</div>
 												</Popover>
 											</>
 										)}
@@ -1100,6 +1102,7 @@ export function NewTask({
 										{/* spec/crew-templates-and-editor#editor-inspector: the chosen crew is ticked. */}
 										<PopupMarks.Provider value>
 											<Popup
+												filled
 												label={t(locale, 'Crew')}
 												align="end"
 												value={
@@ -1199,6 +1202,7 @@ export function NewTask({
 											<div className={styles.group} data-role-row>
 												<span className={styles.railLabel}>{t(locale, 'Role')}</span>
 												<Popup
+													filled
 													align="end"
 													label={t(locale, 'Role')}
 													value={chosenRole ?? ''}
@@ -1240,6 +1244,7 @@ export function NewTask({
 												<QuotaButton locale={locale} placement="below" />
 											</div>
 											<Popup
+												filled
 												align="end"
 												label={t(locale, 'Agent')}
 												value={provider}
@@ -1263,6 +1268,7 @@ export function NewTask({
 											/>
 											{canName && askingModels && (
 												<Popup
+													filled
 													disabled
 													align="end"
 													label={t(locale, 'Model')}
@@ -1274,6 +1280,7 @@ export function NewTask({
 											)}
 											{canName && models.length > 0 && (
 												<Popup
+													filled
 													align="end"
 													label={t(locale, 'Model')}
 													value={model}
@@ -1296,6 +1303,7 @@ export function NewTask({
 																option.choices.find((item) => item.value === value)?.name ?? value;
 														return (
 															<Popup
+																filled
 																key={option.id}
 																align="end"
 																label={
@@ -1396,6 +1404,7 @@ export function NewTask({
 													<div className={styles.fromRow}>
 														<span>{t(locale, 'from')}</span>
 														<Popup
+															filled
 															align="end"
 															search={{
 																placeholder: t(locale, 'Search branches'),

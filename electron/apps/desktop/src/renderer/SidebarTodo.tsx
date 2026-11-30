@@ -129,7 +129,7 @@ export function SidebarTodo({
 		setCollapsed((current) => (shut ? current.filter((item) => item !== id) : [...current, id]));
 	return (
 		<>
-			<div className={styles.taskFilter} data-size="l">
+			<div className={styles.taskFilter} data-size="m">
 				<SearchField
 					className={styles.taskFilterField}
 					locale={locale}

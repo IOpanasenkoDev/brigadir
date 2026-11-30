@@ -1,20 +1,22 @@
-/* spec/tasks#quick-tasks: the «New quick task» sheet and the bar under the main tree. */
+/* spec/tasks#quick-tasks: the «New quick task» sheet and the bar under the main tree. The sheet is the new-task sheet's family: the
+   window's colour, radius 14, --pop-shadow; a 48-px header and a 56-px footer under hairlines, the body 4 / 16 / 12 with 10 between rows. */
 .sheet {
-	width: 480px;
+	width: 460px;
 	max-width: calc(100vw - 32px);
 	margin: 70px auto auto;
-	padding: 14px;
+	padding: 0;
 	box-sizing: border-box;
 	border: 0;
-	border-radius: 12px;
-	background: var(--card);
+	border-radius: 14px;
+	background: var(--win);
 	color: var(--fg);
-	box-shadow:
-		0 0 0 1px var(--sep),
-		0 24px 60px var(--shadow);
+	box-shadow: var(--pop-shadow);
 	display: flex;
 	flex-direction: column;
 	gap: 10px;
+}
+.sheet > :not(.header):not(.footer) {
+	margin-inline: 16px;
 }
 .sheet:not([open]) {
 	display: none;
@@ -26,6 +28,11 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	height: 48px;
+	box-sizing: border-box;
+	margin-bottom: -6px;
+	padding: 0 10px 0 16px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .header > svg {
 	flex: none;
@@ -37,17 +44,20 @@
 	font-size: var(--text-13);
 	font-weight: 600;
 }
-.title {
-	font-weight: 500;
+.title.title {
+	height: 32px;
+	font-size: var(--text-13);
 }
 /* spec/appearance#control-scale: the prompt box is a system field: --tint, no border, the inset ring on focus (frame). */
 .prompt {
 	composes: frame from './ui/Input.module.css';
 	display: flex;
 	flex-direction: column;
-	gap: 7px;
-	padding: 8px 9px;
-	border-radius: var(--control-r-l);
+	gap: 10px;
+	min-height: 76px;
+	box-sizing: border-box;
+	padding: 8px 10px;
+	border-radius: 10px;
 	background: var(--tint);
 }
 .prompt textarea {
@@ -61,7 +71,7 @@
 	color: var(--fg);
 	font: inherit;
 	font-size: var(--text-13);
-	line-height: 1.45;
+	line-height: 19px;
 }
 .chips {
 	display: flex;
@@ -87,44 +97,52 @@
 .barChip > svg {
 	flex: none;
 }
-/* spec/appearance#control-scale: a context chip carries its own remove button, so the chip is an S row (24) and the button inside it a 24 x 24 target. */
+/* spec/appearance#control-scale: a context chip carries its own remove button — a 26-px pill on the window's colour with a half-pixel
+   --line2 ring, 12 in --fg, the glyph --fg2; the × a 24-px target at its right end. */
 .chip {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	height: var(--control-h-s);
-	padding: 0 0 0 8px;
-	border-radius: var(--control-r-s);
-	font-size: var(--text-11);
-	color: var(--fg2);
-	background: var(--tint);
+	gap: 5px;
+	height: 26px;
+	padding: 0 0 0 9px;
+	border-radius: 13px;
+	font-size: var(--text-12);
+	color: var(--fg);
+	background: var(--win);
+	box-shadow: inset 0 0 0 0.5px var(--line2);
 	flex: none;
 	white-space: nowrap;
+}
+.chip > svg {
+	color: var(--fg2);
 }
 .remove {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: var(--control-h-s);
-	height: var(--control-h-s);
-	border-radius: var(--control-r-s);
+	width: 24px;
+	height: 26px;
+	margin-left: -1px;
+	border-radius: 0 13px 13px 0;
 	color: var(--fg3);
 }
 /* spec/tasks#worktree-preparation: a hovered × fills --tint2 and its glyph turns --fg. */
 .remove:hover:not(:disabled) {
-	background-color: var(--tint2);
+	background-color: var(--hover);
 	background-image: none;
 	color: var(--fg);
 }
 .facts {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 8px;
+	gap: 6px;
 }
 .fact {
 	gap: 5px;
 	height: 22px;
-	font-size: var(--text-11);
+	padding: 0 8px;
+	border-radius: 6px;
+	font-size: calc(11.5px * var(--ui-scale));
 }
 /* The agent's fact carries the provider's own glyph colour, as the composer capsule (spec/composer#agent-capsule). */
 .fact[data-provider='claude'] > svg {
@@ -133,13 +151,13 @@
 .note {
 	display: flex;
 	align-items: flex-start;
-	gap: 7px;
+	gap: 8px;
 	margin: 0;
-	padding: 7px 9px;
-	border-radius: 6px;
+	padding: 8px 10px;
+	border-radius: 9px;
 	background: var(--amber-soft);
 	font-size: var(--text-12);
-	line-height: 1.45;
+	line-height: 17px;
 }
 .note > svg {
 	flex: none;
@@ -152,40 +170,52 @@
 }
 .error {
 	margin: 0;
-	padding: 7px 9px;
-	border-radius: 6px;
+	padding: 8px 10px;
+	border-radius: 9px;
 	background: var(--red-soft);
 	font-size: var(--text-12);
+	line-height: 17px;
 }
 .footer {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	height: 56px;
+	box-sizing: border-box;
+	margin-top: 2px;
+	padding: 0 16px 0 10px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .space {
 	flex: 1;
 }
 .enter {
-	font-family: var(--mono-family);
-	font-size: var(--text-11);
-	color: var(--fg2);
+	margin-right: 2px;
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
+/* spec/tasks#quick-tasks: the bar under the main tree is a 40-px band under a hairline, 12.5 in --fg2, --hover under the pointer. */
 .bar {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 0 14px 12px;
-	padding: 8px 10px 8px 12px;
-	border: 1px solid var(--sep);
-	border-radius: 12px;
-	background: var(--card);
+	height: 40px;
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0 14px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 	color: var(--fg2);
 	font: inherit;
 	text-align: left;
+	transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .bar:hover {
-	border-color: var(--fg3);
+	background-color: var(--hover);
+	background-image: none;
 }
 .bar > svg {
 	flex: none;
@@ -193,18 +223,26 @@
 .placeholder {
 	flex: 1;
 	min-width: 0;
-	font-size: var(--text-13);
-	color: var(--fg3);
+	font-size: calc(12.5px * var(--ui-scale));
+	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .kbd {
 	flex: none;
-	font-family: var(--mono-family);
-	font-size: var(--text-10-5);
-	color: var(--fg2);
-	padding: 0 4px;
-	border-radius: 3px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	font: inherit;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
+}
+/* The bar's meta: the branch 11.5 in --fg3 after an amber branch glyph, no plate. */
+.bar > .barChip {
+	height: auto;
+	padding: 0;
+	background: transparent;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
+}
+.bar > .barChip > svg {
+	color: var(--amber);
 }

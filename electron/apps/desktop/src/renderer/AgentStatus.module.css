@@ -6,7 +6,7 @@
 	min-width: 0;
 }
 .status {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .status[data-state='login'],

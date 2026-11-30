@@ -19,13 +19,13 @@
 .stack {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 12px;
 	padding: 0 16px calc(40px + var(--safe-bottom));
 }
 .frames {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 12px;
 }
 /* The cache is dimmed but opens — a task's chat reads from this page's memory, its actions stay off (spec/remote-access-and-mobile#phone-chat). */
 .dim {
@@ -54,16 +54,16 @@
 .push {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 14px;
-	border-radius: 12px;
+	gap: 14px;
+	padding: 16px;
+	border-radius: 16px;
 	background: var(--tint);
 	font-size: 14px;
 }
 .pushHead {
 	display: flex;
 	align-items: flex-start;
-	gap: 10px;
+	gap: 12px;
 }
 .pushIcon {
 	flex: none;
@@ -77,7 +77,9 @@
 	min-width: 0;
 }
 .pushText b {
+	font-size: 15px;
 	font-weight: 600;
+	letter-spacing: -0.2px;
 }
 .pushText small {
 	font-size: 13px;
@@ -95,12 +97,16 @@
 	z-index: 20;
 	flex: none;
 	padding-bottom: var(--safe-bottom);
-	background: var(--bar);
-	border-top: 0.5px solid var(--sep);
+	background: var(--glass);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
 .bottom[data-clear] {
-	background: var(--win);
-	border-top: 0;
+	background: transparent;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	box-shadow: none;
 }
 .bottomAction {
 	padding: 8px 16px;
@@ -112,21 +118,24 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 44px;
+	height: 42px;
 	margin: 8px 16px 6px;
 	padding: 0 12px;
 	border-radius: 12px;
 	background: var(--tint);
 	color: var(--fg);
-	font-size: 16px;
+	font-size: 17px;
+	letter-spacing: -0.3px;
 }
+/* Typing: the field keeps its --tint, the accent ring and a soft halo round it. */
 .search:focus-within {
-	background: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow:
+		inset 0 0 0 2px var(--accent),
+		0 0 0 4px var(--accent-soft);
 }
 .search > svg {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .search > input {
 	flex: 1 1 auto;
@@ -152,9 +161,10 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 10px 0 2px;
+	padding: 10px 4px 2px;
 	font-size: 13px;
 	font-weight: 600;
+	letter-spacing: -0.1px;
 	color: var(--fg2);
 }
 .groupHead > span {

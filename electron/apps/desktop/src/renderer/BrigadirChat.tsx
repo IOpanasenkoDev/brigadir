@@ -260,14 +260,20 @@ export function BrigadirChat({
 			data-brigadir-chat={chat ?? ''}>
 			<header className={s.head} data-size="m">
 				<Glyph name="helmet" size={16} />
-				<strong>{chat ? title || t(locale, 'New chat') : t(locale, 'Brigadir (section)')}</strong>
-				{chat && <small>{t(locale, 'Brigadir (section)')}</small>}
+				{chat ? (
+					<span className={s.titles}>
+						<strong>{title || t(locale, 'New chat')}</strong>
+						<small>{t(locale, 'Brigadir (section)')}</small>
+					</span>
+				) : (
+					<strong>{t(locale, 'Brigadir (section)')}</strong>
+				)}
 				<span className={n.gap} />
-				<Button size="m" onClick={() => onOpenSettings({ tab: 'appearance' })}>
+				<Button size="m" variant="ghost" onClick={() => onOpenSettings({ tab: 'appearance' })}>
 					<Glyph name="settings" size={13} />
 					{t(locale, 'Open Settings')}
 				</Button>
-				<Button size="m" onClick={() => onOpenChat(null)}>
+				<Button size="m" variant="ghost" onClick={() => onOpenChat(null)}>
 					<Glyph name="plus" size={13} />
 					{t(locale, 'New chat')}
 				</Button>
@@ -411,10 +417,12 @@ function BrigadirCardView({
 		if (card.state === 'pending' || card.state === 'cancelled')
 			return (
 				<ChatCard
+					className={s.card}
 					glyph="settings"
 					title={placeLabel(card.place)}
 					hint={card.place.split(' ▸ ')[1]}
 					waiting={card.state === 'pending'}
+					noteWraps
 					data-brigadir-card="setting"
 					note={card.state === 'cancelled' ? t(locale, 'Cancelled') : card.fact}
 					actions={
@@ -433,18 +441,16 @@ function BrigadirCardView({
 				</ChatCard>
 			);
 		return (
-			<div className={s.setting} data-brigadir-card="setting" data-state={card.state} data-size="s">
+			<div className={s.setting} data-brigadir-card="setting" data-state={card.state} data-size="m">
 				<Glyph name={card.state === 'undone' ? 'undo' : 'check-pass'} size={14} />
 				<span className={s.settingName}>{placeLabel(card.place)}</span>
 				{values}
 				{card.state === 'undone' && <small>{t(locale, 'Undone')}</small>}
 				<span className={n.gap} />
 				{card.state === 'done' && (
-					<Button size="s" onClick={() => onUndo(card.id)}>
-						{t(locale, 'Undo')}
-					</Button>
+					<Button onClick={() => onUndo(card.id)}>{t(locale, 'Undo')}</Button>
 				)}
-				<Button size="s" onClick={() => onOpenSettings(card.key)}>
+				<Button appearance="primary" variant="ghost" onClick={() => onOpenSettings(card.key)}>
 					{t(locale, 'Open in Settings')}
 				</Button>
 			</div>
@@ -455,9 +461,11 @@ function BrigadirCardView({
 			current = card.steps.findIndex((step) => !step.done);
 		return (
 			<ChatCard
+				className={s.card}
+				plainGlyph
 				glyph={card.setup === 'slack' ? 'slack' : 'remote'}
 				title={t(locale, 'Slack setup')}
-				hint={
+				aside={
 					current < 0
 						? t(locale, 'Done')
 						: t(locale, '{n} of {total}')
@@ -486,13 +494,13 @@ function BrigadirCardView({
 	if (card.type === 'secret') return <SecretCard card={card} locale={locale} onAnswer={onAnswer} />;
 	if (card.type === 'note')
 		return (
-			<div className={s.link} data-brigadir-card="note" data-size="s">
+			<div className={s.link} data-brigadir-card="note" data-size="m">
 				<Glyph name="note" size={14} />
 				<span>
 					<b>{t(locale, 'Note saved')}</b>
 					<small>{card.title}</small>
 				</span>
-				<Button size="s" onClick={() => useWorkspace.getState().openNotes(card.note)}>
+				<Button onClick={() => useWorkspace.getState().openNotes(card.note)}>
 					{t(locale, 'Open note')}
 				</Button>
 			</div>
@@ -500,7 +508,7 @@ function BrigadirCardView({
 	// spec/todo-and-slack-inbox#todo-chat-tools: a to-do the agent added — its title, where it went, `Open list`.
 	if (card.type === 'todo')
 		return (
-			<div className={s.link} data-brigadir-card="todo" data-size="s">
+			<div className={s.link} data-brigadir-card="todo" data-size="m">
 				<Glyph name="todo" size={14} />
 				<span>
 					<b>{card.title}</b>
@@ -509,14 +517,14 @@ function BrigadirCardView({
 						{card.listName || t(locale, 'Untitled list')}
 					</small>
 				</span>
-				<Button size="s" onClick={() => useWorkspace.getState().openTodo(card.list)}>
+				<Button onClick={() => useWorkspace.getState().openTodo(card.list)}>
 					{t(locale, 'Open list')}
 				</Button>
 			</div>
 		);
 	if (card.type === 'event')
 		return (
-			<div className={s.setting} data-brigadir-card="event" data-tone={card.tone} data-size="s">
+			<div className={s.setting} data-brigadir-card="event" data-tone={card.tone} data-size="m">
 				<span className={s.eventDot} data-tone={card.tone} aria-hidden="true" />
 				<span className={s.settingName}>{card.text}</span>
 				<span className={n.gap} />
@@ -526,21 +534,18 @@ function BrigadirCardView({
 					</a>
 				)}
 				{card.task && (
-					<Button size="s" onClick={() => onOpenTask(card.task!)}>
-						{t(locale, 'Open task')}
-					</Button>
+					<Button onClick={() => onOpenTask(card.task!)}>{t(locale, 'Open task')}</Button>
 				)}
 			</div>
 		);
 	if (card.type === 'link')
 		return (
-			<div className={s.link} data-brigadir-card="link" data-size="s">
+			<div className={s.link} data-brigadir-card="link" data-size="m">
 				<span>
 					<b>{card.title}</b>
 					<small>{card.detail}</small>
 				</span>
 				<Button
-					size="s"
 					appearance={card.opened ? 'neutral' : 'primary'}
 					onClick={() => onOpenLink(card.id)}>
 					<Glyph name="external" size={12} />
@@ -550,6 +555,7 @@ function BrigadirCardView({
 		);
 	return (
 		<ChatCard
+			className={s.card}
 			glyph="task-new"
 			title={t(locale, 'New task')}
 			hint={`${card.project}${card.base ? ` · ${card.base}` : ''}`}
@@ -626,9 +632,11 @@ function SecretCard({
 		);
 	return (
 		<ChatCard
+			className={s.card}
+			plainGlyph
 			glyph="agent-key"
 			title={label}
-			hint={t(locale, 'Secret')}
+			aside={t(locale, 'Secret')}
 			waiting={card.state === 'waiting'}
 			data-brigadir-card="secret">
 			{open ? (

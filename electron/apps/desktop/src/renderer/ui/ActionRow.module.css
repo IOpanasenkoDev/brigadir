@@ -1,19 +1,20 @@
-/* spec/task-window-workspace#empty-work-area: an action row — canvas «MainTreeEmpty»: the row's height (M 28), radius 6, glyph 14 --fg2, name 12 --fg, shortcut
-   11 --fg2 on the right; hover and keyboard focus light the whole row with --tint (rule 15). */
+/* spec/task-window-workspace#empty-work-area: an action row — the row's height (M 28), radius 8, glyph 14 --fg2 9 px before the
+   name 13 --fg, shortcut 12 --fg3 on the right; hover and keyboard focus light the whole row with --tint (rule 15), a press
+   --tint2 at .98. */
 .row {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 9px;
 	width: 100%;
 	height: var(--c-h);
 	flex: none;
 	box-sizing: border-box;
 	padding: 0 10px;
 	border: 0;
-	border-radius: var(--control-r-s);
+	border-radius: var(--control-r-m);
 	background: transparent;
 	color: var(--fg);
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 	text-align: left;
 	white-space: nowrap;
 }
@@ -25,6 +26,7 @@
 .row:active {
 	background: var(--tint2);
 	background-image: none;
+	scale: 0.98;
 }
 .row:focus-visible {
 	outline: none;
@@ -48,6 +50,7 @@
 .kbd {
 	flex: none;
 	font: inherit;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	letter-spacing: 0.3px;
+	color: var(--fg3);
 }

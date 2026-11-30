@@ -9,7 +9,7 @@ requests, Notes, Schedules) and carries the global tools (notifications, Remote,
 ## Layout
 
 ```
-┌rail┬─ strip (traffic lights · toggle) ─────────┐  ← one 48 px strip, --sep hairline under rail and list
+┌rail┬─ strip (traffic lights · toggle) ─────────┐  ← one 48 px strip, --hair hairline under rail and list
 │ ▦  │ [Filter tasks ……………………]  [≡]               │  ← text filter + «Filter by status»
 │ ⑂  │ ▦ All projects               ⌂3  [+📁]       │  ← 36 px row: all-projects board, archive, add project
 │ ✎  │ ──────────────────────────────────────────── │  ← --hair line over every project
@@ -36,6 +36,9 @@ requests, Notes, Schedules) and carries the global tools (notifications, Remote,
   centred in it (`trafficLightPosition`), on one line with the toggle and the main area's title.
 - Background is the flat opaque `--sb` token, not a translucent material, so the frame never changes tone with what is
   behind the window. Colours are semantic tokens with light/dark variants, never hardcoded.
+- Lines are drawn inside the box so they take no layout pixels: half a pixel of `--line` on the sidebar's right edge and
+  of `--hair` under the strip (rail and list) and over every project group; 1 px of `--hair` between the rail and the
+  list, so it stays visible on any screen. The list starts 10 px under the strip.
 - There is no footer: the limits, Remote, notifications and Settings live at the foot of the rail.
 - There is no tree indentation for tasks. Grouping is done by the project header with the hairline over it, and by the
   crew card. Project groups have no frame.
@@ -58,6 +61,7 @@ Everything in the list stands on one grid, so nothing looks shifted (measured fr
 
 - One toggle button for both states, `Hide sidebar · ⌃⌘S` / `Show sidebar · ⌃⌘S` in its hint (`View ▸ Toggle sidebar`,
   command `sidebar-toggle`, `Ctrl+Command+S`; the VS Code keymap preset uses `CmdOrCtrl+B`).
+- The toggle is a 28 px icon button, radius 8, `--fg2`; under the pointer `--hover` and `--fg`.
 - Sidebar shown: the toggle sits on the sidebar's top edge, 10 px from its right edge; it follows the edge when the width
   changes.
 - Sidebar hidden: the toggle moves into the main area's header right after the traffic lights (`left: 84px`), and the
@@ -87,8 +91,9 @@ other column already resizes by its edge, so no separate setting exists.
 ## Sections rail
 
 A 48 px column left of the list, `--sb` ground, `ui/Rail` (`Rail`, `RailSection`) built from `IconButton`s. The whole
-column is one control size: `data-size="xl"`, tiles 40 px, glyph 18, radius 10 (one-row-one-height rule). A `--hair`
-vertical line separates it from the list, starting under the strip.
+column is one control size: `data-size="xl"`, tiles 40 px, glyph 18, radius 10 (one-row-one-height rule), 4 px apart; the
+first tile stands 8 px under the strip, the last 10 px over the window's bottom edge. A half-pixel `--hair` vertical line
+separates it from the list, starting under the strip.
 
 | State | Look |
 | --- | --- |
@@ -113,7 +118,9 @@ pointer travels along the rail. No stripes or borders.
 | `Todo` | `todo` | to-do lists and the open list, see [Todo](todo-and-slack-inbox.md#todo-entry) | none | `⌃⌘6` · `Alt+6` |
 | `Slack` | `slack` | mentions, day and week summaries, see [Slack section](todo-and-slack-inbox.md#slack-inbox-entry) | amber pill: mentions waiting for an answer | `⌃⌘7` · `Alt+7` |
 
-- Count pill: 14 px, on the glyph's top-right corner, ringed in the rail colour; above 9 it reads `9+`.
+- Count pill: 14 px high, 3 px from the tile's top and 2 px from its right edge, 9 / 700, ringed 2 px in the rail colour;
+  amber is `--amber-fill` under `--on-amber`, accent is `--accent-fill` under `--selfg`; above 9 it reads `9+`.
+- Dots (Schedules, Brigadir, the foot's tiles): 7 px, 8 px in from the tile's top-right corner, ringed 2 px in the rail colour.
 - Shortcuts are `View` menu items (commands `section-tasks`, `section-prs`, `notes`, `schedules`, `section-brigadir`, `section-todo`, `section-slack`); ☰ on Windows/Linux has
   the same items.
 - A module that is off (Pull requests, Notes, Schedules, Todo, Slack) removes its tile; the other shortcuts do not shift.
@@ -126,8 +133,14 @@ pointer travels along the rail. No stripes or borders.
   Schedules, Brigadir, Todo and Slack are screens of their own and are not stored there.
 - Every section's list uses the same look as tasks (one look, one component): a filter row, a 36 px «All …» row where it
   makes sense, project groups under a header, rows with a 14 px glyph and a second line, hover and selection on the whole row.
+  A group that is not a project (`No project`, `Chats`, `Mentions`, `Days`, `Weeks`, `In the archive`) has its glyph on a grey
+  22 px tile in the project icon's place.
   Empty sections show one sentence and one action (`No notes yet` · `New note`, `No schedules` · `New schedule`,
   `No pull requests`). The section's `+` action sits in its filter row.
+- The section's screen opens under a 48 px title strip with the live agents and Search Everywhere at its end, a 1 × 16 rule
+  between them, as the project screen has (Notes, Schedules, Todo, Slack); a list's or a mention's own buttons stand before
+  them behind one more rule. The Brigadir chat's strip ends with `Open Settings` and `New chat`. An empty screen is the
+  section's glyph (22, `--fg3`; the Slack section's on a 44 px `--tint` tile), the title 13 / 600 and its action.
 - Notes has no «All notes» row (the right side always shows one note).
 
 <a id="rail-foot"></a>
@@ -140,7 +153,7 @@ pointer travels along the rail. No stripes or borders.
 | Limits | one taller tile: per provider a 30 px ring with the provider glyph inside and the shown window's percent under it (10 / 600; `--amber` < 25 %, `--red` < 10 %, else `--fg2`). Claude: 5-hour ring outside, weekly inside; Codex: one ring. Click opens the quota popover to the right; see [Usage and quota](agents-and-providers.md) |
 | `Settings` | gear glyph `settings`, opens Settings (`⌘,`) |
 
-Popovers from the foot open with `Popover side="right"`.
+Popovers from the foot open with `Popover side="right"`: 12 px right of the tile (8 past the rail's edge), their bottom on the tile's; the tile stays pressed (`--tint2`) while its popover is open.
 
 <a id="tasks-section"></a>
 ## Tasks section
@@ -148,11 +161,13 @@ Popovers from the foot open with `Popover side="right"`.
 <a id="filter-row"></a>
 ### Filter row and «All projects»
 
+- The row is M (28 px, `data-size="m"`), padding `0 8px 6px`, the same in every section.
 - `Filter tasks` — shared `ui/SearchField`, always visible. `View ▸ Filter tasks` (`⌥⌘⇧F`, command `sidebar-filter`;
   `Ctrl+Alt+Shift+T` on Windows/Linux) shows the sidebar and focuses and selects the field. In the field, Esc clears the
   text; Esc on an empty field moves focus to the main area. `⌘F` stays the find of the focused surface.
 - `Filter by status` button beside it — see [Status filter](#status-filter).
-- `All projects` row, 36 px, radius 8, glyph 16, text 13.5 / 500: whole-row hover `--hover`, selected `--sel` while the all-projects board is open.
+- `All projects` row, 36 px, margin `2px 8px 10px`, radius 8, glyph 16, text 13.5 / 500, its tail 6 px from the row's right
+  edge: whole-row hover `--hover`, selected `--sel` while the all-projects board is open.
   Its tail: the archive counter (opens the Archive window for all projects) and `Add a project…` (folder-plus).
 - `Add a project…` adds the folder to the persisted project list and selects it; adding an already listed project just
   selects it. Several open projects are the normal case, not a mode.
@@ -168,13 +183,13 @@ ordinary task. Repos are not parents of tasks (a task spans several repos), so t
 
 | Element | Rule |
 | --- | --- |
-| Group | no frame and no fill: a 1 px `--hair` line over every project across the full width, 8 px under the last row of an open project, none under a collapsed one; rows and their hover run edge to edge |
+| Group | no frame and no fill: a half-pixel `--hair` line over every project across the full width, 8 px under the last row of an open project, none under a collapsed one; the last project, collapsed, has the same line under it; rows and their hover run edge to edge |
 | Header | 40 px, padding `0 7px 0 12px`, gap 7, name 14 / 600 `--fg`. The name button stretches over the whole header, so the empty space opens the project board too; whole-row hover `--hover` |
 | Selected header | `--sel` when that project's board is open and no task is (the same fill as `All projects`); hover does not remove it. Opening a task removes it: there is one selection in the sidebar |
 | Project tile | 22 px, radius 6 (`ProjectIcon` size 22) |
 | Chevron | no chevron at rest. Under the pointer anywhere on the header, or with keyboard focus on it, the tile shows the chevron in its place: the `Expand project` / `Collapse project` button lies over the tile, drawn as the tile's own tone (`--project-tone` 16 %) with the chevron in the tone, and fades in with `--motion-fast`; the glyph rotates −90° when collapsed (`--motion-travel`). A click on the tile folds the project |
 | Project icon | the picker opens from `Project icon…` in the project menu, or with Enter on the tile's own button (`Project icon · {project}`), which keyboard focus still reaches; while the agent picks, a spinner stands in the tile and `Picking an icon…` replaces the archive counter and `+`. See [Project icon](projects-and-board.md) |
-| Tail | open or collapsed, the same: amber `Needs you` pill when anyone waits (20 px, radius 10, `--amber-soft`, 11.5 / 600, glyph 11; pops when it grows, never on first render), the archive counter (opens the Archive window for this project) and `+` `New task` |
+| Tail | open or collapsed, the same: amber `Needs you` pill when anyone waits (20 px, radius 10, padding `0 7px 0 5px`, `--amber-soft`, 11.5 / 600, the bare `!` mark 11 px; pops when it grows, never on first render), the archive counter (opens the Archive window for this project) and `+` `New task` |
 | Empty project | muted `No tasks` row on the text column |
 | Disclosure | animated `grid-template-rows` 0fr → 1fr with opacity; hidden content is `inert` |
 
@@ -265,9 +280,9 @@ The «what is it doing now» line, derived in main and never written to `task.js
 | Glyph | `sidebar-worktree` for a task in its own worktree, `sidebar-branch` for work in place |
 | Branch | `ui/BranchName` (`--fg3`), title `Worktree · {branch}` / `Branch · {branch}`; detached HEAD shows amber `Detached HEAD` |
 | Planned branch | a `preparing`/`queued` worktree task shows the planned branch before the tree exists, or `brigadir/…` while the agent is still naming it |
-| Counts | `+N −M` from the task's snapshot diff (`changeSummary`), monospace tabular digits; compact form `1.2k` |
-| PR | `#N` of the task branch's **open** (or draft) PR only |
-| Tokens | <a id="card-tokens"></a>the task's [token count](agents-and-providers.md#task-tokens) after the counts: the sum over providers and over a crew's members, mono, `--fg3`, `≈` while a turn runs; `--amber` when any provider is [near its budget](agents-and-providers.md#task-budget), `--red` when one reached it. Never the budget itself: it is in the task's `Task usage` popover. Title: `{n} tokens` |
+| Counts | `+N −M` from the task's snapshot diff (`changeSummary`), monospace 11 px tabular digits, right after the branch; compact form `1.2k` |
+| PR | `#N` of the task branch's **open** (or draft) PR only, monospace 11 px |
+| Tokens | <a id="card-tokens"></a>the task's [token count](agents-and-providers.md#task-tokens) after the counts: the sum over providers and over a crew's members, mono 11 px, `--fg3`, `≈` while a turn runs; `--amber` when any provider is [near its budget](agents-and-providers.md#task-budget), `--red` when one reached it. Never the budget itself: it is in the task's `Task usage` popover. Title: `{n} tokens` |
 | Unreviewed | eye glyph `sidebar-unreviewed`, independent of the counts |
 
 - **No zero counts.** `+0 −0` is never shown (task row, repo rows, sums). When anything changed both numbers show,
@@ -275,7 +290,8 @@ The «what is it doing now» line, derived in main and never written to `task.js
   eye still on.
 - **Nothing overlaps.** The line gives way in a fixed order: the branch middle → the PR → the branch tail (kept from the
   start, `brigadir/…support`) → the counts as whole parts (`−M` first, then `+N`). The token count keeps its size. The branch prefix up to the first `/`
-  and the unreviewed eye keep their size; parts keep 6 px gaps; nothing is cut mid-letter. Verified down to 220 px.
+  and the unreviewed eye keep their size; the parts follow one another from the branch on, 6 px apart; nothing is cut
+  mid-letter. Verified down to 220 px.
 - Data: `TaskDiffs` in main caches per `snapshots.json` identity; a changed snapshot runs a bounded `git numstat` between
   immutable trees (no patches, blobs or index writes); unchanged histories run no Git. A new repo's baseline is its first
   appearance; nested repos are not counted again in their parent. Under the HEAD diff base the cache key includes each
@@ -334,13 +350,13 @@ unreviewed diff» (that is the separate eye on the tree line).
 Completed tasks come last in their group as quiet rows, not cards, under a fold row.
 
 <a id="completed-fold"></a>
-- Fold row: 32 px, `Completed · N` (12.5 / 500, `--fg3`) starting on the glyph column, then a filled triangle (10 px,
-  `--fg3`) 5 px after the text; it points down while open and right while folded (`--motion-travel`). The whole row is
+- Fold row: 28 px, `Completed · N` (12 / 400, `--fg3`) starting on the glyph column, then a chevron (9 px, `--fg3`) 5 px
+  after the text; it points down while open and right while folded (`--motion-travel`). The whole row is
   one button with whole-row hover `--hover`, `aria-expanded`, hint `Collapse completed` / `Expand completed`. Folding is
   per project, open by default, and persists like a folded project (`completedCollapsed` in `sidebar.json`). Filters and
   search open it for the time they are on.
-- Row: 32 px, padding `0 12px 0 15px`, gap 10, text 13 `--fg2`, one line with ellipsis. Content: the quiet tick (16),
-  title, unread dot, archive-soon clock, completion age (`relativeAge` of `completedAt`, `--text-12`, `--fg3`, tabular
+- Row: 32 px, padding `0 12px 0 15px`, gap 10, text 13.5 `--fg2`, one line with ellipsis. Content: the quiet tick (16),
+  title, unread dot, archive-soon clock, completion age (`relativeAge` of `completedAt`, `--text-11`, `--fg3`, tabular
   digits). No branch, counts or provider glyph.
 - Whole-row hover `--hover`. Under the pointer or on keyboard focus (`:focus-visible`) the age and clock give way to a
   24 × 24 `Archive` button with its own hover (hint `Archive · ⌃⌘A`); it is absent when the task cannot be archived. The
@@ -353,7 +369,7 @@ Completed tasks come last in their group as quiet rows, not cards, under a fold 
 <a id="crew-card"></a>
 ## Crew card
 
-A foreman task, and an Auto task from its first hire on, is a soft card inside its group: `--hover` fill (white 3 % in dark), radius 10, margin `2px 8px 6px`,
+A foreman task, and an Auto task from its first hire on, is a soft card inside its group: `--tint` fill, radius 10, margin `2px 8px 4px`,
 6 px under the last worker. The fill means «container» and
 is the same in every state, except that a foreman in `needs-you` (e.g. its plan awaits approval) tints the whole card
 `--amber-soft`. A worker waiting for the person colours only its own glyph and lifts the attention flash onto the header.
@@ -361,20 +377,21 @@ See [Crew](crew.md) for what a crew is.
 
 | Part | Rule |
 | --- | --- |
-| Header | a task row (padding-left 7, right 11, so the glyph stays on the glyph column) with the helmet (15) before the title; title 600 and activity 500 while expanded, both 400 when collapsed |
-| Header tail | collapsed: up to two provider glyphs; always: worker count pill (16 px high, ≥ 24 wide, `--tint2`, `Workers`); space for the chevron |
-| Chevron | absolute 24 × 24 target on the title line, 4 px inside the card's right edge, `Expand crew` / `Collapse crew`; `--tint` on hover; a mouse click does not take focus, the keyboard does (`:focus-visible` ring) |
-| Workers | straight under the header, no plate: indented 26 px inside the card so their glyphs stand under the title |
-| Worker row | 30 px, 12.5 px text `{Agent} · {part}` (agent name in `--fg2`), 13 px state glyph in a 14 px slot, gap 9, 11 px to the card's right edge; tail: unread dot, then the member's own token count (mono, `--fg3`, `≈` while its turn runs) in place of the provider glyph, the glyph while it has no count. Hover `--tint`, selected `--sel`. Lead depth indents 14 px per level; a nested foreman shows its helmet before its glyph |
+| Header | a task row (padding `8px 11px 6px 7px`, so the glyph stays on the glyph column) with the helmet (15) before the title; title and activity in a task row's weights |
+| Header tail | collapsed: up to two provider glyphs; always: the worker count as plain digits (11 / 500, `--fg3`, `Workers`); space for the chevron |
+| Chevron | absolute 24 × 24 target on the title line, 4 px inside the card's right edge, `Expand crew` / `Collapse crew`, `--fg3`; open, it shows only under the pointer on the header or with keyboard focus (`--motion-fast` fade), folded it stays; `--tint` on hover; a mouse click does not take focus, the keyboard does (`:focus-visible` ring) |
+| Workers | straight under the header, no plate, rows across the whole card: 33 px in from the card's edge, so their glyphs stand on the text column |
+| Worker row | 26 px, 12 px text `{Agent} · {part}` (agent name in `--fg2`), 12 px state glyph in a 12 px slot, gap 8, 11 px to the card's right edge, no radius; tail: unread dot, then the member's own token count (mono, `--fg3`, `≈` while its turn runs) in place of the provider glyph, the glyph while it has no count. Hover `--hover`, pressed `--tint2`, selected `--sel`. Lead depth indents 14 px per level; a nested foreman shows its helmet before its glyph |
 | Worker extra line | `Waiting for the simulator` while it waits for the project's one device |
 | Auto worker | `{role} · {part}`: the role the part was hired with, not its unique node name. Over its budget: `{role} · over budget`, the text and the glyph in amber (`needs-you`), the unread dot; the card's fill does not change. Dismissed: a quiet row in its place, the tick glyph, text `--fg3`, and the worker's `+N −M` instead of the provider glyph; a click opens the worker and its diff. The context menu of a worker that is not dismissed has `Dismiss worker` ([Auto](crew.md#auto-dismiss)) |
 | Branch of a worker | not shown; it derives from the crew worktree |
 
-- **Selection.** A selected expanded crew is selected whole: `--sel` over the card (header and the area around the workers);
+- **Selection.** A selected expanded crew is selected whole: `--sel` in place of the card's fill (header and the area around the workers);
   the header button stretches over the card so its hover covers the same area, while the workers and chevron lie above with
   their own hover. A selected worker highlights only its row.
-- **Collapsed.** Folded, the card is the header alone in the same tone (`--amber-soft` for needs-you, `--sel` when
-  selected), 6 px to the next row.
+- **Collapsed.** Folded, the card is the header alone (8 px under its activity line) in the same tone (`--amber-soft` for
+  needs-you, `--sel` when selected), drawn as a deck: two edges of the card's tone stick out under it (7 px in, 5 px
+  down at 75 %; 15 px in, 9 px down at 45 %), and 12 px to the next row.
 - **Auto.** An Auto task with no workers is an ordinary task row. Its first hire turns it into this card, with the
   helmet, the count and the tray, in the moment the hire is approved. Dismissed workers keep their quiet rows until the task
   ends; the count counts them too. When all are dismissed the tray stays, folding with the chevron.

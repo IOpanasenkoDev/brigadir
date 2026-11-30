@@ -1,6 +1,6 @@
-/* The chips of the task header's second line. A click target is at least 24 px tall even where the pill is smaller —
-   the control is 24 px (a negative block margin keeps the line's height), the 20 px pill is its ::before, inset from
-   top and bottom. */
+/* spec/task-window#repo-line: the chips of the task header's second line (canvas v4 .xp4-rc, .xp4-rel, .xp4-plus). A click target is at least
+   24 px tall even where the pill is smaller — the control is 24 px (a negative block margin keeps the line's height), the 18 px pill (radius 9)
+   is its ::before, 3 px in from top and bottom. Hover is --hover over the whole chip. */
 .chip {
 	-webkit-app-region: no-drag;
 	position: relative;
@@ -12,19 +12,21 @@
 	flex: 0 1 auto;
 	min-width: 0;
 	height: 24px;
-	margin: -2px 0 -2px -6px;
-	padding: 0 6px;
+	margin: -3px 0 -3px -3px;
+	padding: 0 7px 0 5px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: 9px;
 	background: none;
 	color: var(--fg2);
 	font: inherit;
 	white-space: nowrap;
+	/* A chip that gives way clips inside its pill, never into the state after it. */
+	overflow: hidden;
 }
 .chip::before {
 	content: '';
 	position: absolute;
-	inset: 2px 0;
+	inset: 3px 0;
 	z-index: -1;
 	border-radius: inherit;
 	background: var(--pill, transparent);
@@ -32,31 +34,43 @@
 }
 .chip:hover,
 .chip[aria-expanded='true'] {
-	--pill: var(--tint);
-	color: var(--fg);
+	--pill: var(--hover);
+}
+.chip:focus-visible {
+	outline: none;
+}
+.chip:focus-visible::before {
+	box-shadow: var(--ring-soft);
 }
 .chip > svg {
 	flex: none;
 }
-/* «+N»: tight and whole. */
+/* «+N»: tight and whole, 10.5 / 600. */
 .chip[data-count] {
 	gap: 3px;
 	flex: none;
 	min-width: 24px;
-	margin: -2px 0;
-	padding: 0 5px;
+	margin: -3px 0;
+	padding: 0 5px 0 6px;
+	font-size: 10.5px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
 }
-/* The repos' «+N ▾» rests on tint and deepens on hover. */
+/* A counter «+N» rests on --tint and deepens on hover. */
 .chip[data-filled] {
 	--pill: var(--tint);
 }
-.chip[data-filled]:hover,
+.chip[data-filled]:hover {
+	--pill: var(--tint2);
+	color: var(--fg);
+}
 .chip[data-filled][aria-expanded='true'] {
 	--pill: var(--tint2);
+	color: var(--fg);
 }
-/* «+N» with its menu: the menu the counter pinned open — the accent. */
+/* «+N» whose menu stays open (the repos' list, the relations' pinned menu): the accent's soft pill. */
 .chip[data-pinned],
 .chip[data-pinned]:hover {
-	--pill: color-mix(in srgb, var(--accent) 14%, transparent);
+	--pill: var(--accent-soft);
 	color: var(--accent);
 }

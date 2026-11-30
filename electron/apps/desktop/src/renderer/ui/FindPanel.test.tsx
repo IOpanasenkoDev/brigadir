@@ -41,13 +41,13 @@ it('writes the counter as the canvas does: 3 of 12, narrow 3/12, ? off a match (
 	expect(findCountText('en', { kind: 'empty' }, false)).toBe('');
 });
 
-it('draws one M row with the toggles in the field, arrows, select all and Esc; replace only where allowed', () => {
+it('draws one S row with the toggles in the field, arrows, select all and Esc; replace only where allowed', () => {
 	const html = panel(
 		{ kind: 'found', current: 3, total: 12, capped: false },
 		{ open: false, toggle: noop }
 	);
 	expect(html).toContain('aria-label="Find in file"');
-	expect(html).toContain('data-size="m"');
+	expect(html).toContain('data-size="s"');
 	expect(html).toContain('aria-pressed="true"');
 	expect(html).toContain('title="Next match · ⌘G"');
 	expect(html).toContain('title="Previous match · ⇧⌘G"');

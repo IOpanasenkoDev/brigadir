@@ -52,13 +52,13 @@
 	flex-direction: column;
 	height: auto;
 	width: var(--c-h);
-	padding: 5px 0 4px;
+	padding: 7px 0 6px;
 	gap: 6px;
 	color: var(--fg2);
 }
 .railButton > .gauge {
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
 }
 .railRings {
 	position: relative;

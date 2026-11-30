@@ -58,8 +58,8 @@ function ContextIndicator({
 				aria-expanded={hover.open}
 				aria-controls={hover.open ? id : undefined}
 				{...hover.trigger}>
-				{/* spec/composer#agent-capsule, canvas 3.9: a 13 px ring, its track --tint2, the used part in the tone's colour. */}
-				<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none">
+				{/* spec/composer#context-ring, canvas 3.9: a 14 px ring, its track --tint2, the used part in the tone's colour. */}
+				<svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
 					<circle cx="8" cy="8" r="6" className={styles.track} strokeWidth="2" />
 					<circle
 						cx="8"

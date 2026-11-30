@@ -12,9 +12,10 @@ import {
 	type Project,
 } from '@brigadir/core';
 import { BranchName } from './ui/BranchName';
-import { Chip, StatusIcon } from './ui/Controls';
+import { Chip, IconButton, StatusIcon } from './ui/Controls';
 import { Glyph } from './ui/Glyph';
 import { ProjectIcon } from './ui/ProjectIcon';
+import { AgentsButton } from './LiveAgents';
 import s from './ProjectScreen.module.css';
 
 /* The project screen's look (spec/projects-and-board#board, spec/projects-and-board#screen-layout, spec/projects-and-board#pr-mode): title strip, toolbar, columns and task cards. ProjectScreen fills them
@@ -50,10 +51,23 @@ export function ProjectTitlebar({
 	children?: ReactNode;
 }) {
 	return (
-		<header className={s.titlebar} data-size="m">
+		<header className={s.titlebar} data-pill>
 			<span title={hint}>{title}</span>
 			{children}
 		</header>
+	);
+}
+/** The title strip's right end (rule 17): the live agents, a 1 × 16 rule and Search Everywhere — the project screen and the Schedules,
+ *  Todo and Slack sections (spec/sidebar#section-rail). */
+export function TitlebarTools({ locale, onSearch }: { locale: Locale; onSearch(): void }) {
+	return (
+		<>
+			<AgentsButton />
+			<span className={s.rule} aria-hidden="true" />
+			<IconButton label={t(locale, 'Search Everywhere')} onClick={onSearch}>
+				<Glyph name="search" size={15} />
+			</IconButton>
+		</>
 	);
 }
 /** spec/projects-and-board#pr-mode: one row of tabs and controls under the title; `tabs` first, the rest at the row's end. */
@@ -98,7 +112,7 @@ export function BoardColumnView({
 			<header className={s.columnHeading}>
 				<h2>
 					{label}
-					<span>· {count}</span>
+					<span>{count}</span>
 				</h2>
 				{extra}
 				{action}

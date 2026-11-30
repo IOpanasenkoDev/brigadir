@@ -8,7 +8,7 @@
 	--safe-top: env(safe-area-inset-top, 0px);
 	--safe-bottom: env(safe-area-inset-bottom, 0px);
 	--gutter: 16px;
-	/* spec/appearance#control-scale in touch sizes: L 44 (rows, buttons, fields), XL 50 (the sheet's main action). */
+	/* spec/appearance#control-scale in touch sizes: L 44 (rows, buttons, fields), XL 50 (the sheet's main action, a pill). */
 	--control-h-l: 44px;
 	--control-px-l: 16px;
 	--control-r-l: 12px;
@@ -18,11 +18,11 @@
 	--control-box-l: 20px;
 	--control-sw-w-l: 51px;
 	--control-sw-h-l: 31px;
-	--control-seg-r-l: 9px;
+	--control-seg-r-l: 8px;
 	--control-h-xl: 50px;
 	--control-px-xl: 18px;
-	--control-r-xl: 14px;
-	--control-fs-xl: 16px;
+	--control-r-xl: 25px;
+	--control-fs-xl: 17px;
 	--control-icon-xl: 20px;
 	--control-gap-xl: 8px;
 	--control-seg-r-xl: 10px;
@@ -45,17 +45,14 @@
 	--c-fw: 600;
 	--c-fw-solid: 600;
 }
-/* Tokens the computer has no use for: the sheet's scrim and face, the translucent bottom bar, the swipe's archive (iOS gray). */
+/* Tokens the computer has no use for: a solid face for what lies on the sheet, the swipe's archive (iOS gray). The sheet
+   itself, its scrim and the bottom bar are the computer's glass (--pop, --modal-scrim, --glass). */
 :root[data-touch] {
 	--swipe-archive: #8e8e93;
-	--scrim: rgba(0, 0, 0, 0.32);
 	--sheet: #ffffff;
-	--bar: rgba(247, 247, 248, 0.95);
 }
 :root[data-touch][data-theme='dark'] {
-	--scrim: rgba(0, 0, 0, 0.5);
 	--sheet: #2a2a2a;
-	--bar: rgba(34, 34, 34, 0.94);
 	--shadow: rgba(0, 0, 0, 0.5);
 }
 
@@ -118,21 +115,20 @@ html[data-touch] button[data-variant='solid']:active:not(:disabled) {
 html[data-touch] button[data-variant]:disabled {
 	opacity: 0.45;
 }
-/* Segments and the switch in the touch look. */
+/* Segments and the switch in the touch look: a 38 px --tint track of radius 10, 34 px segments of radius 8, the raised one
+   on --segment-on and its shadow as on the computer. */
 html[data-touch] [role='radiogroup'][data-size='l'] {
-	padding: 3px;
+	--c-seg-r: 8px;
+	height: 38px;
+	padding: 2px;
 	gap: 2px;
 }
 html[data-touch] [role='radiogroup'][data-size='l'] > button {
 	flex: 1 1 0;
 	justify-content: center;
-	height: calc(var(--c-h) - 6px);
+	height: 34px;
 	font-size: 14px;
 	font-weight: 500;
-}
-html[data-touch] [role='radiogroup'][data-size='l'] > span[aria-hidden] {
-	top: 3px;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 html[data-touch] :is([role='switch'][data-size='l'], [data-size='l'] > [role='switch']) {
 	width: auto;

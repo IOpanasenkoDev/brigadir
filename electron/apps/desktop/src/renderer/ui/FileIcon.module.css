@@ -89,12 +89,12 @@
 	--k: var(--fg2);
 }
 /* A selected row inverts the badge and draws every other mark in the selection text colour. A selected tab is a `--tint`
-   pill (spec/appearance#evolution-redesign), not a solid selection: its icon keeps its colours. */
-[aria-selected='true']:not([role='tab']) > :is(.slot, .svg, .folder) {
+   pill and a selected tree row a soft --sel (spec/appearance#evolution-redesign), not a solid selection: their icons keep their colours. */
+[aria-selected='true']:not([role='tab'], [role='treeitem']) > :is(.slot, .svg, .folder) {
 	--k: var(--selfg);
 	color: var(--selfg);
 }
-[aria-selected='true']:not([role='tab']) > .slot > .badge {
+[aria-selected='true']:not([role='tab'], [role='treeitem']) > .slot > .badge {
 	background: var(--selfg);
 	color: var(--accent-fill);
 }

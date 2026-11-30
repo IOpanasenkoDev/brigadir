@@ -1,3 +1,4 @@
+/* spec/appearance#one-look-one-component: the glyph (22, --fg3), the title 13 / 600 six below, the actions eight further. */
 .empty {
 	flex: 1;
 	min-height: 0;
@@ -5,27 +6,34 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 10px;
-	padding: 24px;
+	gap: 6px;
+	padding: 24px 24px 84px;
 	text-align: center;
 }
 .mark {
-	width: 44px;
-	height: 44px;
-	border-radius: 12px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	margin-bottom: 2px;
+	color: var(--fg3);
+}
+/* A section that needs setting up first: the glyph on a 44 px --tint tile, radius 12. */
+.mark[data-tile] {
+	width: 44px;
+	height: 44px;
+	margin-bottom: 4px;
+	border-radius: 12px;
 	background: var(--tint);
 	color: var(--fg2);
 }
 .empty h2 {
 	margin: 0;
-	font-size: var(--text-15);
+	font-size: var(--text-13);
 	font-weight: 600;
 	color: var(--fg);
 }
 .actions {
 	display: flex;
 	gap: 8px;
+	margin-top: 8px;
 }

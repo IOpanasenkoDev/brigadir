@@ -435,11 +435,7 @@ function NewPRButton({
 						if (menu) setOpen((value) => !value);
 						else if (openable[0]) start(openable[0]);
 					}}>
-					{/* The plus is the small one beside the PR mark: out of the button's one-icon size. */}
-					<span className={styles.newGlyph}>
-						<Glyph name="plus" size={9} />
-						<Glyph name="pr-branch" size={15} />
-					</span>
+					<Glyph name="plus" size={13} />
 				</IconButton>
 			</span>
 			{menu && (
@@ -708,7 +704,7 @@ function PRListView({
 		ciRefresh = useRef<(() => Promise<void>) | null>(null);
 	return (
 		<div className={styles.panel} data-pr-panel="list">
-			<header className={styles.header} data-size="m">
+			<header className={styles.header} data-size="s">
 				{/* spec/pull-requests-and-ci#pr-panel: the segment sits in the header row, left of the actions; the search takes the rest of the row. */}
 				<Segments
 					tablist
@@ -1063,7 +1059,8 @@ function PRDetailView({
 					</div>
 				)}
 				<div className={styles.actions} data-size="s">
-					<Button onClick={() => onOverview?.(target)}>
+					{/* spec/pull-requests-and-ci#pr-detail: «Overview» is the PR's main way on — soft accent. */}
+					<Button appearance="primary" variant="soft" onClick={() => onOverview?.(target)}>
 						<Glyph name="list-bullets" size={11} />
 						{t(locale, 'Overview')}
 					</Button>
@@ -1087,7 +1084,7 @@ function PRDetailView({
 					)}
 				</div>
 			</div>
-			<div className={styles.tabs}>
+			<div className={styles.tabs} data-size="s">
 				<Segments
 					tablist
 					iconOnly
