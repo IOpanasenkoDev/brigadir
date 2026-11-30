@@ -52,6 +52,7 @@ import { openTaskPR } from './task-state';
 import { Button, IconButton, Segments } from './ui/Controls';
 import { ArchiveScreenButton, archiveTask } from './Archive';
 import { Glyph } from './ui/Glyph';
+import { ProjectIcon } from './ui/ProjectIcon';
 import { SkeletonBoard } from './ui/Loading';
 import { resolveToast, toastError, toastWarning } from './ui/Toast';
 import { useWorkspace } from './store';
@@ -411,7 +412,18 @@ export function ProjectScreen({
 			data-project-tab={tab}
 			aria-label={all ? t(locale, 'All projects') : project?.name}>
 			<ProjectTitlebar
-				title={all ? t(locale, 'All projects') : project?.name}
+				title={
+					<span className={s.titleName}>
+						{all ? (
+							<Glyph name="board" size={16} />
+						) : (
+							project && (
+								<ProjectIcon project={project} slot={colors.get(projectId) ?? 0} size={20} />
+							)
+						)}
+						<span>{all ? t(locale, 'All projects') : project?.name}</span>
+					</span>
+				}
 				hint={all ? undefined : displayPath}>
 				{/* spec/projects-and-board#screen-layout: the project's code without a task — Files, the editor and Git of the main tree. */}
 				{!all && (
@@ -428,6 +440,7 @@ export function ProjectScreen({
 					</IconButton>
 				)}
 				<AgentsButton />
+				<span className={s.rule} aria-hidden="true" />
 				<IconButton label={t(locale, 'Search Everywhere')} onClick={search}>
 					<Glyph name="search" size={15} />
 				</IconButton>
@@ -437,7 +450,7 @@ export function ProjectScreen({
 			<ProjectToolbar
 				tabs={
 					<h2 className={s.sectionTitle} data-project-section={tab}>
-						<Glyph name={tab === 'prs' ? 'pr-branch' : 'base-task'} size={13} />
+						<Glyph name={tab === 'prs' ? 'pr-branch' : 'base-task'} size={15} />
 						{t(locale, tab === 'prs' ? 'Pull requests (section)' : 'Tasks (section)')}
 						<span className={s.sectionCount}>
 							{tab === 'prs' ? (prs.loaded ? String(prsToReview) : '') : String(tasks.length)}

@@ -431,7 +431,11 @@ function KnowledgeCard({
 						</small>
 					)}
 				</div>
-				<Button aria-expanded={open} onClick={open ? collapse : expand}>
+				<Button
+					appearance={open ? 'primary' : 'neutral'}
+					variant="soft"
+					aria-expanded={open}
+					onClick={open ? collapse : expand}>
 					<span className={s.chevron} data-open={open}>
 						<Glyph name="knowledge-disclosure" size={10} />
 					</span>
@@ -454,6 +458,7 @@ function KnowledgeCard({
 						<div className={s.destination}>
 							<span>{t(locale, 'Destination')}</span>
 							<Popup
+								filled
 								label={t(locale, 'Repo')}
 								value={target.scopeId}
 								disabled={busy || generating}
@@ -534,6 +539,7 @@ function KnowledgeCard({
 									<Button
 										key={source.taskId + '/' + source.questionId}
 										size="s"
+										variant="ghost"
 										disabled={!task}
 										title={source.answer}
 										onClick={() => {

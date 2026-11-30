@@ -50,7 +50,7 @@ export function ProjectTitlebar({
 	children?: ReactNode;
 }) {
 	return (
-		<header className={s.titlebar} data-size="m">
+		<header className={s.titlebar} data-pill>
 			<span title={hint}>{title}</span>
 			{children}
 		</header>
@@ -98,7 +98,7 @@ export function BoardColumnView({
 			<header className={s.columnHeading}>
 				<h2>
 					{label}
-					<span>· {count}</span>
+					<span>{count}</span>
 				</h2>
 				{extra}
 				{action}

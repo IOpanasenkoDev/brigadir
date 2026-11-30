@@ -6,39 +6,24 @@
 	font-variant-numeric: tabular-nums;
 }
 
-/* ── Toast at the bottom of the sidebar, 6 s ── */
+/* ── Toast at the bottom of the sidebar, 6 s: the shared toast (ui/ToastCard), placed 10 px in from the sidebar's edges ── */
 .toast {
 	position: absolute;
 	z-index: 20;
-	left: 12px;
-	right: 12px;
-	bottom: 58px;
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	padding: 7px 8px 7px 12px;
-	border-radius: 9px;
-	background: var(--card);
-	box-shadow:
-		0 0 0 1px var(--sep),
-		0 8px 24px var(--shadow);
-	color: var(--fg);
-	font-size: var(--text-12);
+	left: 10px;
+	right: 10px;
+	bottom: 14px;
 	animation: var(--motion-enter);
 }
 .toast > svg {
-	flex: none;
+	align-self: center;
+	margin-top: 0;
 	color: var(--fg2);
 }
 .toast > span {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-.toast > button {
-	flex: none;
+	text-overflow: ellipsis;
+	display: block;
 }
 
 /* ── Swipe two fingers left over a card ── */
@@ -108,19 +93,20 @@
 
 /* ── Archived task opened: the strip over a disabled composer ── */
 
-/* ── The Archive window ── */
+/* ── The Archive window: 880 × 600 on the window colour, radius 14, --pop-shadow ── */
 .window {
 	width: min(880px, calc(100vw - 48px));
 	height: min(600px, calc(100vh - 80px));
 	padding: 0;
 	display: flex;
 	flex-direction: column;
-	background: var(--card);
+	background: var(--win);
 	color: var(--fg);
-	border: 1px solid var(--sep);
-	border-radius: 12px;
-	box-shadow: 0 30px 80px var(--shadow);
+	border: 0;
+	border-radius: 14px;
+	box-shadow: var(--pop-shadow);
 	overflow: hidden;
+	font-size: var(--text-13);
 }
 .window:not([open]) {
 	display: none;
@@ -128,21 +114,25 @@
 .window::backdrop {
 	background: var(--modal-scrim);
 }
+/* A 52 px head under a half-pixel hair: the name 13.5 / 600 after its --fg2 glyph, the field, the project, the way, Esc. */
 .windowHead {
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 12px 14px;
-	border-bottom: 1px solid var(--sep);
+	gap: 8px;
+	height: 52px;
+	padding: 0 10px 0 16px;
+	box-sizing: border-box;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .windowHead > svg {
 	flex: none;
 	color: var(--fg2);
+	margin-right: -1px;
 }
 .windowHead > h2 {
-	margin: 0;
-	font-size: var(--text-13);
+	margin: 0 4px 0 0;
+	font-size: var(--text-13-5);
 	font-weight: 600;
 }
 .field {
@@ -151,16 +141,16 @@
 	min-width: 0;
 	display: flex;
 	align-items: center;
-	gap: var(--c-gap);
+	gap: 6px;
 	height: var(--c-h);
-	padding: 0 var(--c-px);
+	padding: 0 8px 0 9px;
 	border-radius: var(--c-r);
 	background: var(--tint);
 	color: var(--fg);
 }
 .field > svg {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .field > input {
 	flex: 1;
@@ -172,14 +162,34 @@
 	background: transparent;
 	box-shadow: none;
 	color: inherit;
-	font-size: var(--c-fs);
+	font-size: var(--text-13);
 	text-overflow: ellipsis; /* the placeholder of the narrowest window ends with «…» */
+}
+.field > input::placeholder {
+	color: var(--fg3);
 }
 .field > small {
 	flex: none;
 	color: var(--fg3);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	font-variant-numeric: tabular-nums;
+}
+/* An action that failed: a 30 px red band under the head. */
+.windowHead + p[role='alert'] {
+	flex: none;
+	display: flex;
+	align-items: center;
+	height: 30px;
+	margin: 0;
+	padding: 0 18px;
+	box-sizing: border-box;
+	color: var(--red);
+	font-size: var(--text-12);
+	font-weight: 400;
+	letter-spacing: 0;
+	text-transform: none;
+	background: color-mix(in srgb, var(--red) 7%, var(--win));
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .windowBody {
 	flex: 1;
@@ -193,30 +203,37 @@
 	padding: 4px 8px 8px;
 	outline: none;
 }
+/* A day or month: 30 px, 11 / 600 --fg3 on its bottom 6 px. */
 .group {
-	padding: 8px 12px 3px;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	display: flex;
+	align-items: flex-end;
+	height: 30px;
+	box-sizing: border-box;
+	padding: 0 10px 6px;
+	color: var(--fg3);
+	font-size: var(--text-11);
 	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
+	letter-spacing: 0.06px;
 }
+/* A row: 44 px, radius 9; --hover under the pointer, --sel when chosen (rule 15: the whole row). */
 .item {
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	min-height: 40px;
-	padding: 0 10px 0 12px;
-	border-radius: 8px;
+	min-height: 44px;
+	padding: 0 6px 0 10px;
+	border-radius: 9px;
 	cursor: default;
 }
 .item:hover {
-	background: var(--segment-hover);
+	background: var(--hover);
 }
 .item[aria-selected='true'] {
 	background: var(--sel); /* spec/appearance#evolution-redesign */
-	box-shadow: inset 0 0 0 1px var(--accent);
+}
+.list:focus-visible .item[aria-selected='true'] {
+	box-shadow: var(--ring-soft-in);
 }
 .itemMain {
 	display: flex;
@@ -224,7 +241,7 @@
 	gap: 10px;
 	flex: 1;
 	min-width: 0;
-	min-height: 40px;
+	min-height: 44px;
 	padding: 0;
 	border: 0;
 	background: transparent;
@@ -244,7 +261,7 @@
 }
 .itemMain > [data-glyph] {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .itemMain > [data-glyph='agent-completed'] {
 	color: var(--fg3);
@@ -261,28 +278,30 @@
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 2px;
 }
 .itemCopy > b {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-size: var(--text-13);
+	line-height: 17px;
 	font-weight: 500;
+	letter-spacing: -0.08px;
 }
 .itemCopy > small {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 5px;
 	min-width: 0;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-11-5);
 	white-space: nowrap;
 }
 .itemCopy > small > code {
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font: var(--text-10) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 }
 /* spec/appearance#evolution-redesign: the project icon (14 px) before the project's name. */
 .dot {
@@ -292,11 +311,11 @@
 .itemWhen {
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	gap: 5px;
 	flex: none;
-	width: 168px;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	width: 156px;
+	color: var(--fg3);
+	font-size: var(--text-11-5);
 	white-space: nowrap;
 }
 .itemWhen > svg {
@@ -305,12 +324,15 @@
 }
 .itemProvider {
 	display: inline-flex;
+	justify-content: center;
+	width: 16px;
 	flex: none;
 	color: var(--fg3);
 }
 .itemRestore {
 	position: relative;
 	z-index: 1;
+	color: var(--fg2);
 }
 /* spec/tasks#archive-window: hidden by opacity, not visibility — Tab still reaches the button of a row that is not selected,
    and it shows with its ring. */
@@ -321,21 +343,23 @@
 	display: grid;
 	place-items: center;
 	height: 100%;
+	padding: 24px;
+	box-sizing: border-box;
 	text-align: center;
-	color: var(--fg2);
-	font-size: var(--text-12);
+	color: var(--fg3);
+	font-size: var(--text-12-5);
 	line-height: 1.6;
 }
 
+/* The preview: 340 px behind a half-pixel hair, 16 / 18 px in; the title 15 / 600, facts on a radius-10 tint. */
 .preview {
 	flex: none;
 	width: 340px;
 	box-sizing: border-box;
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
-	padding: 14px 16px;
-	border-left: 1px solid var(--sep);
+	padding: 16px 18px;
+	box-shadow: inset 0.5px 0 0 var(--hair);
 	overflow: auto;
 }
 .preview > header {
@@ -345,19 +369,22 @@
 }
 .preview > header > h3 {
 	margin: 0;
-	font-size: var(--text-14);
+	font-size: var(--text-15);
+	line-height: 20px;
 	font-weight: 600;
+	letter-spacing: -0.2px;
 	overflow-wrap: anywhere;
 }
 .preview > header > small {
 	color: var(--fg2);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
+	line-height: 17px;
 }
 .prompt {
-	margin: 0;
+	margin: 12px 0 0;
 	color: var(--fg);
-	font-size: var(--text-12);
-	line-height: 1.5;
+	font-size: var(--text-13);
+	line-height: 19px;
 	overflow-wrap: anywhere;
 	display: -webkit-box;
 	-webkit-line-clamp: 8;
@@ -367,35 +394,39 @@
 .facts {
 	display: flex;
 	flex-direction: column;
-	gap: 7px;
-	padding: 10px;
-	border-radius: 8px;
+	margin-top: 12px;
+	padding: 6px 12px;
+	border-radius: 10px;
 	background: var(--tint);
 }
 .fact {
 	display: flex;
 	align-items: flex-start;
-	gap: 8px;
-	font-size: var(--text-12);
-	line-height: 1.4;
+	gap: 9px;
+	min-height: 26px;
+	padding: 4px 0;
+	box-sizing: border-box;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 	color: var(--fg);
 }
 .fact > svg {
 	flex: none;
-	margin-top: 2px;
-	color: var(--fg2);
+	margin-top: 3px;
+	color: var(--fg3);
 }
 .fact[data-kept='true'] > svg {
 	color: var(--amber);
 }
 .fact code {
-	font: var(--text-11) var(--mono-family);
+	font: var(--text-11-5) var(--mono-family);
 }
 .previewActions {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 	margin-top: auto;
+	padding-top: 12px;
 }
 .previewActions > :last-child {
 	margin-left: auto;
@@ -404,22 +435,24 @@
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
 }
 .selection > h3 {
 	margin: 0;
-	font-size: var(--text-14);
+	font-size: var(--text-15);
+	line-height: 20px;
 	font-weight: 600;
+	letter-spacing: -0.2px;
 }
 .selection > ul {
-	margin: 0;
+	margin: 10px 0 0;
 	padding: 0;
 	list-style: none;
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
 	color: var(--fg2);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .selection > ul > li {
 	overflow: hidden;
@@ -427,15 +460,19 @@
 	white-space: nowrap;
 }
 
+/* The foot: 40 px under a half-pixel hair, 11.5 --fg3, Delete all… a red pill. */
 .windowFoot {
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 4px 14px;
-	border-top: 1px solid var(--sep);
-	color: var(--fg2);
-	font-size: var(--text-10);
+	gap: 14px;
+	height: 40px;
+	padding: 0 12px 0 10px;
+	box-sizing: border-box;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	color: var(--fg3);
+	font-size: var(--text-11-5);
+	white-space: nowrap;
 }
 .windowFoot > :nth-last-child(1) {
 	margin-left: auto;
@@ -443,16 +480,28 @@
 	align-items: center;
 	gap: 2px;
 }
+.windowFoot > [data-archive-delete-all] {
+	font-weight: 500;
+}
 
-/* Delete from the archive: the app's dialog with Esc. */
+/* Delete from the archive: the popover glass of radius 14 with Esc; a 44 px head, the foot under a half-pixel hair. */
 .confirm {
 	width: 360px;
 	padding: 0;
-	background: var(--card);
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg);
-	border: 1px solid var(--sep);
-	border-radius: 11px;
-	box-shadow: 0 22px 60px var(--shadow);
+	border: 0;
+	border-radius: 14px;
+	box-shadow: var(--pop-shadow);
+}
+@media (prefers-reduced-transparency: reduce) {
+	.confirm {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
 }
 .confirm::backdrop {
 	background: var(--modal-scrim);
@@ -461,22 +510,26 @@
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 12px 14px 6px;
+	height: 44px;
+	padding: 0 8px 0 16px;
 }
 .confirm > header > h2 {
 	flex: 1;
 	margin: 0;
-	font-size: var(--text-13);
+	font-size: var(--text-13-5);
 	font-weight: 600;
 }
 .confirm > div {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 2px 14px 12px;
+	padding: 0 16px 10px;
+}
+.confirm > div .fact {
+	min-height: 22px;
+	padding: 2px 0;
 }
 .confirm > div .fact > svg {
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .confirm > div .fact[data-loss='true'] > svg {
 	color: var(--red);
@@ -485,8 +538,8 @@
 	display: flex;
 	justify-content: flex-end;
 	gap: 8px;
-	padding: 10px 14px;
-	border-top: 1px solid var(--sep);
+	padding: 12px 14px 14px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
 }
 .previewActions button,
 .stripActions button,
@@ -497,9 +550,11 @@
 }
 
 .screenCount {
-	color: var(--fg2);
+	color: var(--fg3);
+	font-weight: 400;
 	font-variant-numeric: tabular-nums;
 }
+/* The filled popup keeps its own 170 px minimum. */
 .projectPick {
 	flex: none;
 	width: 170px;

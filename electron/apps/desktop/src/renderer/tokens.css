@@ -81,6 +81,11 @@
 	/* A log card that waits for the person: an amber ring instead of the hairline. */
 	--card-wait-ring: color-mix(in srgb, var(--amber) 45%, transparent);
 	--card-wait-shadow: 0 0 0 1px var(--card-wait-ring), 0 8px 22px -10px rgba(0, 0, 0, 0.25);
+	/* spec/projects-and-board#screen-layout: a board column's ground, a card under the pointer, a needs-you card's warm fill and ring. */
+	--board-column: rgba(0, 0, 0, 0.035);
+	--card-hover-shadow: 0 0 0 1px var(--line2), 0 8px 22px -8px rgba(0, 0, 0, 0.22);
+	--card-wait: color-mix(in srgb, var(--amber) 6%, var(--card));
+	--card-wait-line: color-mix(in srgb, var(--amber) 50%, transparent);
 	--glass: rgba(240, 240, 243, 0.76);
 	--glass-solid: #efeff2;
 	--glass-edge: rgba(255, 255, 255, 0.95);
@@ -171,6 +176,10 @@
 	--pop-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 18px 48px -12px rgba(0, 0, 0, 0.75);
 	--card-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 22px -8px rgba(0, 0, 0, 0.7);
 	--card-wait-shadow: 0 0 0 1px var(--card-wait-ring), 0 8px 22px -10px rgba(0, 0, 0, 0.7);
+	--board-column: rgba(255, 255, 255, 0.035);
+	--card-hover-shadow: 0 0 0 1px var(--line2), 0 8px 22px -8px rgba(0, 0, 0, 0.6);
+	--card-wait: color-mix(in srgb, var(--amber) 11%, var(--card));
+	--card-wait-line: color-mix(in srgb, var(--amber) 62%, transparent);
 	--glass: rgba(50, 50, 54, 0.66);
 	--glass-solid: #2b2b2e;
 	--glass-edge: rgba(255, 255, 255, 0.1);
@@ -1073,6 +1082,8 @@ dialog[open]::backdrop {
 		--pop: #ffffff;
 		--line-current: rgba(0, 0, 0, 0.07);
 		--card-wait-ring: var(--amber);
+		--card-wait-line: var(--amber);
+		--board-column: rgba(0, 0, 0, 0.06);
 		--amber-fill: #8a4600;
 		--red-fill: #b3000f;
 		--on-amber: #ffffff;
@@ -1085,6 +1096,8 @@ dialog[open]::backdrop {
 		--pop: #303032;
 		--line-current: rgba(255, 255, 255, 0.08);
 		--card-wait-ring: var(--amber);
+		--card-wait-line: var(--amber);
+		--board-column: rgba(255, 255, 255, 0.07);
 		--amber-fill: #ffb340;
 		--red-fill: #b52a22;
 		--on-amber: rgba(0, 0, 0, 0.85);

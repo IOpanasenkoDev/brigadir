@@ -33,7 +33,7 @@ import { Button, IconButton, Popup, PopupMarks, Segments, StatusGlyph } from './
 import { PopupClose } from './ui/PopupClose';
 import { StateStrip } from './ui/StateStrip';
 import { ChangeCounts } from './ui/ChangeCounts';
-import { toastError } from './ui/Toast';
+import { ToastButton, ToastCard, ToastText, toastError } from './ui/Toast';
 import s from './Archive.module.css';
 import { primaryKey } from './ui/primary-key';
 const key = (task: TaskKey) => ({ projectId: task.projectId, id: task.id });
@@ -64,26 +64,23 @@ export function ArchiveToast({ locale }: { locale: Locale }) {
 	}, [toast?.id]);
 	if (!toast) return null;
 	return (
-		<div key={toast.id} className={s.toast} role="status" data-archive-toast={toast.kind}>
+		<ToastCard key={toast.id} className={s.toast} role="status" data-archive-toast={toast.kind}>
 			<Glyph name={toast.kind === 'complete' ? 'agent-idle' : 'archive-box'} size={14} />
-			<span>
+			<ToastText>
 				{t(
 					locale,
 					toast.kind === 'complete' ? '«{title}» is completed' : '«{title}» is in the archive'
 				).replace('{title}', toast.title)}
-			</span>
-			<Button
-				size="s"
-				appearance="primary"
-				variant="ghost"
+			</ToastText>
+			<ToastButton
 				onClick={() => {
 					useArchiveToast.setState({ toast: null });
 					if (toast.kind === 'complete') reopenTask(toast.task, locale);
 					else restoreTask(toast.task, toast.title, locale);
 				}}>
 				{t(locale, 'Restore')}
-			</Button>
-		</div>
+			</ToastButton>
+		</ToastCard>
 	);
 }
 /** spec/notifications-slack-notes-and-schedules#message-classes: Restore from the toast or the strip; a failure is an error toast with Retry. */
@@ -488,6 +485,7 @@ export function ArchiveWindow({
 					<PopupMarks.Provider value>
 						<Popup
 							chevron
+							filled
 							label={t(locale, 'All projects')}
 							value={project ?? '*'}
 							options={[

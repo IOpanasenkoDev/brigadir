@@ -5,20 +5,28 @@
 	min-height: 0;
 	flex: 1;
 }
+/* spec/projects-and-board#screen-layout: the window header — the project's icon and name, then the main tree, agents and search
+   as the task toolbar's pill row (`data-pill`), on the strip colour over a half-pixel hair. */
 .titlebar {
+	position: relative;
+	z-index: 6;
 	height: var(--strip-h);
 	flex: none;
 	background: var(--strip-bg);
-	border-bottom: 1px solid var(--sep);
-	padding: 0 14px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	padding: 0 10px 0 18px;
 	display: flex;
-	gap: 12px;
+	gap: 4px;
 	align-items: center;
+	font-size: var(--text-13-5);
 	font-weight: 600;
 	-webkit-app-region: drag;
+	--dot-inset: 5px;
+	--dot-ring: var(--strip-bg);
 }
-.titlebar > span {
+.titlebar > span:first-child {
 	flex: 1;
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -26,37 +34,73 @@
 .titlebar button {
 	-webkit-app-region: no-drag;
 }
+/* The project's icon (20 px) 9 px before its name; «All projects» has the board glyph in a 20 px box. */
+.titleName {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+	min-width: 0;
+}
+.titleName > :first-child {
+	flex: none;
+}
+.titleName > svg {
+	width: 20px;
+	color: var(--fg2);
+}
+.titleName > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+/* The 1 × 16 rule between the agents and search, as in the task toolbar. */
+.rule {
+	width: 1px;
+	height: 16px;
+	flex: none;
+	margin: 0 3px;
+	background: var(--line);
+}
 /* spec/architecture-and-platform#window-frame: the OS buttons on Windows and Linux. */
 :root:is([data-platform='win32'], [data-platform='linux']) .titlebar {
 	padding-right: calc(var(--os-controls-right) + 6px);
 }
 .toolbar {
-	/* spec/projects-and-board#pr-mode: one row of tabs and controls, 48 px, its hairline under it; the chosen tab's
-	   accent line lies on it. The tabs' own 10 px padding puts their text on the board's 24 px edge. */
+	/* spec/projects-and-board#pr-mode: one row of the section's name and the controls, 52 px, a half-pixel hairline under it.
+	   The section's name stands on the board's 20 px edge. */
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	height: 48px;
-	padding: 0 24px 0 14px;
-	margin-bottom: 14px;
-	border-bottom: 1px solid var(--hair);
+	gap: 8px;
+	height: 52px;
+	padding: 0 16px 0 20px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	flex: none;
 	box-sizing: border-box;
+	position: relative;
+	z-index: 5;
 }
 /* spec/projects-and-board#screen-layout: the tabs reach over the row's hairline, so the chosen tab's line and a hovered
    tab's grey one lie on it, not a pixel above. */
 .toolbar > [data-underline] {
 	margin-bottom: -1px;
 }
-/* spec/sidebar#section-rail: the section's name and count in place of the tabs, on the board's 24 px edge. */
+/* The row's plain buttons (knowledge, Archive): 500, their glyph --fg2, a count --fg3. */
+.toolbar > button:not([data-appearance='primary']) {
+	font-weight: 500;
+}
+.toolbar > button:not([data-appearance='primary']) > svg {
+	color: var(--fg2);
+}
+/* spec/sidebar#section-rail: the section's name and count in place of the tabs, 15 / 600 with its glyph in --fg2. */
 .sectionTitle {
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 	margin: 0;
-	padding-left: 10px;
-	font-size: var(--text-13);
+	font-size: var(--text-15);
+	line-height: 20px;
 	font-weight: 600;
+	letter-spacing: -0.2px;
 	color: var(--fg);
 	white-space: nowrap;
 }
@@ -64,7 +108,9 @@
 	color: var(--fg2);
 }
 .sectionCount {
+	font-size: var(--text-13);
 	font-weight: 400;
+	letter-spacing: 0;
 	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }
@@ -78,6 +124,7 @@
 	min-width: 0;
 	max-width: 260px;
 }
+/* spec/projects-and-board#screen-layout: three columns 12 px apart, 16 / 20 / 20 px from the screen's edges. */
 .board {
 	display: flex;
 	align-items: stretch;
@@ -85,51 +132,58 @@
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 0 24px 20px;
+	padding: 16px 20px 20px;
 }
 .column {
 	flex: 1;
 	min-width: 248px;
-	background: var(--tint);
-	border-radius: 8px;
+	background: var(--board-column);
+	border-radius: 14px;
 	display: flex;
 	flex-direction: column;
 	transition:
 		background-color var(--motion-fast),
-		border-color var(--motion-fast);
+		outline-color var(--motion-fast);
 }
 .column[data-drop='true'] {
-	outline: 2px dashed var(--accent);
-	outline-offset: -2px;
+	outline: 1.5px dashed var(--accent);
+	outline-offset: -1.5px;
 	background: var(--accent-soft);
 }
+/* A 40 px heading: the name 600 in --fg, the count --fg3, the limit and the column's button at its end. */
 .columnHeading {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	padding: 8px 8px 6px 12px;
-	min-height: 37px;
+	height: 40px;
+	padding: 0 8px 0 14px;
 	flex: none;
+	box-sizing: border-box;
 }
 .columnHeading h2 {
 	flex: 1;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	min-width: 0;
+	font-size: var(--text-12-5);
+	color: var(--fg);
 	font-weight: 600;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
 	display: flex;
 	gap: 6px;
 	line-height: 18px;
 	align-items: center;
+	white-space: nowrap;
 }
 .columnHeading h2 span {
-	font-size: var(--text-10);
 	font-weight: 400;
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
+}
+.columnHeading > button {
+	color: var(--fg2);
 }
 .limit {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	margin-right: 2px;
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
@@ -142,64 +196,74 @@
 	min-height: 0;
 	flex: 1;
 }
+/* A card: --card, radius 12, --card-shadow, 10 / 12 px in; the state line, the title 7 px under it, chips and meta 9 px apart. */
 .card {
+	position: relative;
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 10px;
-	border-radius: 7px;
+	padding: 10px 12px;
+	border-radius: 12px;
 	background: var(--card);
-	border: 1px solid var(--sep);
+	box-shadow: var(--card-shadow);
 	/* spec/projects-and-board#screen-layout: the card's own text is 12; its parts set their sizes. */
 	font-size: var(--text-12);
 	cursor: grab;
 	transition:
-		border-color var(--motion-fast),
 		box-shadow var(--motion-fast),
+		background-color var(--motion-fast),
 		opacity var(--motion-fast);
 }
 .card:active {
 	cursor: grabbing;
 }
-.card:hover,
+.card:hover {
+	box-shadow: var(--card-hover-shadow);
+}
 .card:focus-visible {
 	outline: none;
-	border-color: var(--accent);
-	box-shadow: 0 0 0 3px var(--accent-soft);
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 6px 18px -8px rgba(0, 0, 0, 0.16);
 }
 .card[data-status='needs-you'],
 .card[data-crew-attention='needs-you'] {
-	border-color: var(--amber);
-	/* spec/projects-and-board#screen-layout: an opaque warm card over the column, not the soft amber over its tint. */
-	background: color-mix(in srgb, var(--amber) 9%, var(--card));
+	/* spec/projects-and-board#screen-layout: an opaque warm card over the column, ringed in amber. */
+	background: var(--card-wait);
+	box-shadow:
+		0 0 0 1px var(--card-wait-line),
+		0 6px 18px -8px rgba(0, 0, 0, 0.16);
 }
 .card[data-status='needs-you']:hover,
 .card[data-crew-attention='needs-you']:hover {
-	border-color: var(--amber);
-	box-shadow: 0 0 0 3px var(--amber-soft);
+	box-shadow:
+		0 0 0 1.5px var(--amber),
+		0 8px 22px -8px rgba(0, 0, 0, 0.22);
 }
-.card[data-dragging='true'],
+.card[data-dragging='true'] {
+	opacity: 0.4;
+}
 .card[aria-busy='true'] {
 	opacity: 0.45;
 }
+/* The state line: 18 px, 11.5 --fg2; the state's word 600, in its colour. */
 .state {
 	display: flex;
 	align-items: center;
 	gap: 6px;
+	height: 18px;
 	color: var(--fg2);
-	min-height: 14px;
+	font-size: var(--text-11-5);
+	line-height: 14px;
 	position: relative;
+	min-width: 0;
 }
 .state > span {
 	display: flex;
 	align-items: center;
-	gap: 4px;
-	font-size: var(--text-10);
+	gap: 6px;
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	/* spec/projects-and-board#screen-layout: one line, also in the list's 145 px column. */
+	/* spec/projects-and-board#screen-layout: one line, also in the list's 150 px column. */
 	white-space: nowrap;
 }
 .card[data-status='needs-you'] .state > span {
@@ -216,18 +280,24 @@
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
+	margin-top: 7px;
 }
 .copy h3 {
-	font-size: var(--text-13);
+	font-size: var(--text-13-5);
+	line-height: 18px;
 	font-weight: 500;
-	white-space: nowrap;
+	letter-spacing: -0.1px;
+	color: var(--fg);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
 	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 }
 .copy p {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
-	line-height: 1.35;
+	line-height: 16px;
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
@@ -238,6 +308,7 @@
 	align-items: center;
 	gap: 6px;
 	min-width: 0;
+	margin-top: 9px;
 }
 .options > button {
 	min-width: 0;
@@ -250,26 +321,31 @@
 .options > button > svg {
 	flex: none;
 }
+/* The meta line: 16 px, 11 --fg3; the repo mono 11 --fg2, then the branch, the age at the end. */
 .meta {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font-size: var(--text-10);
-	color: var(--fg2);
-	min-height: 14px;
+	gap: 7px;
+	margin-top: 9px;
+	min-height: 16px;
+	font-size: var(--text-11);
+	color: var(--fg3);
+	white-space: nowrap;
+	min-width: 0;
 }
 .scope {
 	flex: none;
 	max-width: 45%;
 	font-family: var(--mono-family);
+	font-size: var(--text-11);
+	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-/* spec/projects-and-board#screen-layout: on «All projects» the project's name beside its icon is text, 10.5, not a repo in mono. */
+/* spec/projects-and-board#screen-layout: on «All projects» the project's name beside its icon is text, 11, not a repo in mono. */
 .scope[data-project-name] {
 	font-family: inherit;
-	font-size: var(--text-10-5);
 }
 .provider {
 	display: inline-flex;
@@ -281,6 +357,7 @@
 .meta time {
 	margin-left: auto;
 	flex: none;
+	font-variant-numeric: tabular-nums;
 }
 /* spec/appearance#evolution-redesign: the project icon (14 px) before the project's name on an «All projects» card. */
 .dot {
@@ -288,58 +365,114 @@
 }
 .cardAction {
 	position: absolute;
-	right: 0;
-	top: -5px;
+	right: -5px;
+	top: -3px;
 	opacity: 0;
+	color: var(--fg2);
 }
 .card:hover .cardAction,
 .card:focus-within .cardAction {
 	opacity: 1;
 }
+/* An empty column's dashed slot: 56 px, radius 10, 12 --fg3. */
 .placeholder {
-	border: 1px dashed var(--sep);
-	border-radius: 7px;
 	flex: none;
-	padding: 14px 10px;
+	display: grid;
+	place-items: center;
+	height: 56px;
+	padding: 0 10px;
+	border-radius: 10px;
+	outline: 1px dashed var(--line2);
+	outline-offset: -1px;
 	text-align: center;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
+/* spec/projects-and-board#screen-layout: the list — sections 14 px apart, rows of 56 px across, half-pixel hairs between them. */
 .board[data-view='list'] {
 	flex-direction: column;
-	gap: 16px;
+	gap: 14px;
+	padding-top: 10px;
 }
 .board[data-view='list'] .column {
 	flex: none;
 	min-width: 0;
 	background: transparent;
 }
+.board[data-view='list'] .column[data-drop='true'] {
+	background: var(--accent-soft);
+	padding: 0 6px 6px;
+}
+.board[data-view='list'] .columnHeading {
+	padding: 0 4px 0 12px;
+}
 .board[data-view='list'] .cards {
 	overflow: visible;
+	padding: 0;
+	gap: 2px;
 }
 .board[data-view='list'] .card {
 	display: grid;
-	grid-template-columns: 145px minmax(100px, 1fr) minmax(140px, auto) 110px;
+	grid-template-columns: 150px minmax(100px, 1fr) auto 118px;
 	align-items: center;
-	gap: 12px;
-	padding: 7px 10px;
+	gap: 16px;
+	min-height: 56px;
+	padding: 9px 12px;
+	border-radius: 10px;
 	background: transparent;
-	border-color: transparent;
+	box-shadow: none;
+	box-sizing: border-box;
+}
+.board[data-view='list'] .card + .card::before {
+	content: '';
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	top: -1px;
+	height: 0.5px;
+	background: var(--hair);
+}
+.board[data-view='list'] .card:hover,
+.board[data-view='list'] .card:hover + .card::before,
+.board[data-view='list'] .card:focus-visible + .card::before,
+.board[data-view='list'] .card[data-status='needs-you'] + .card::before,
+.board[data-view='list'] .card[data-crew-attention='needs-you'] + .card::before {
+	--hair: transparent;
+}
+.board[data-view='list'] .card:hover {
+	background: var(--hover);
+	box-shadow: inset 0 0 0 1px var(--line);
+}
+.board[data-view='list'] .card:focus-visible {
+	box-shadow: 0 0 0 2px var(--accent);
 }
 .board[data-view='list'] .card[data-status='needs-you'],
 .board[data-view='list'] .card[data-crew-attention='needs-you'] {
-	border-color: var(--amber);
-	background: var(--amber-soft);
+	--hair: transparent;
+	background: var(--card-wait);
+	box-shadow: inset 0 0 0 1px var(--card-wait-line);
 }
-.board[data-view='list'] .card:hover {
-	border-color: var(--accent);
-	background: var(--card);
+.board[data-view='list'] .copy,
+.board[data-view='list'] .options,
+.board[data-view='list'] .meta {
+	margin-top: 0;
+}
+.board[data-view='list'] .copy h3 {
+	-webkit-line-clamp: 1;
 }
 .board[data-view='list'] .copy p {
 	min-height: 0;
+	-webkit-line-clamp: 1;
 }
+/* The list's meta: the repo on the first line, the branch and the age under it. */
 .board[data-view='list'] .meta {
 	flex-wrap: wrap;
+	row-gap: 3px;
+	column-gap: 6px;
+}
+.board[data-view='list'] .meta > .scope {
+	flex-basis: 100%;
+	max-width: 100%;
 }
 .board[data-view='list'] .state {
 	position: relative;
@@ -352,17 +485,17 @@
 }
 /* spec/appearance#loading: the waiting board stands where the board will (ui/Loading draws it; here only its place). */
 .skeleton {
-	padding: 0 24px 20px;
+	padding: 16px 20px 20px;
 }
 @media (max-width: 1050px) {
 	.board[data-view='list'] .card {
-		grid-template-columns: 130px minmax(100px, 1fr) 150px;
+		grid-template-columns: 132px minmax(100px, 1fr) 150px;
 	}
 	.board[data-view='list'] .meta {
 		grid-column: 2/4;
 	}
 	.toolbar {
-		padding-inline: 6px 16px;
+		padding-inline: 16px;
 	}
 	.board,
 	.skeleton {
@@ -370,7 +503,7 @@
 	}
 }
 
-/* spec/projects-and-board#screen-layout: the branch is quiet — `--fg3`, the row's font at 10.5, cut in the middle
+/* spec/projects-and-board#screen-layout: the branch is quiet — `--fg3`, the row's font at 11, cut in the middle
    (`ui/BranchName`, spec/appearance#evolution-redesign) — after its glyph 3 px away. */
 .branch {
 	display: inline-flex;
@@ -379,20 +512,24 @@
 	min-width: 0;
 	max-width: 60%;
 	color: var(--fg3);
-	font-size: var(--text-10-5);
+	font-size: var(--text-11);
 }
 .branch > svg {
 	flex: none;
 }
+/* The New task shortcut: 11, at .72. */
 .toolbar kbd {
+	margin-left: 2px;
 	font-family: inherit;
-	font-size: var(--text-10);
-	opacity: 0.75;
+	font-size: var(--text-11);
+	font-weight: 400;
+	letter-spacing: 0.2px;
+	opacity: 0.72;
 }
 
 .state .unread {
-	width: 5px;
-	height: 5px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background: var(--accent);
 	margin-left: auto;
@@ -400,62 +537,73 @@
 	flex: none;
 }
 
+/* An empty board: the glyph --fg3, the title 15 / 600, a note 12 --fg3, the action 6 px under it. */
 .empty {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 13px;
-	padding: 40px;
+	gap: 8px;
+	padding: 32px 20px;
+	text-align: center;
 }
 .empty > svg {
 	color: var(--fg3);
+	margin-bottom: 2px;
 }
 .empty h1 {
 	font-size: var(--text-15);
+	line-height: 20px;
 	font-weight: 600;
+	letter-spacing: -0.2px;
+	color: var(--fg);
 }
 .empty p {
-	color: var(--fg2);
-	font-size: var(--text-11);
-	line-height: 1.5;
+	color: var(--fg3);
+	font-size: var(--text-12);
+	line-height: 17px;
 	max-width: 320px;
 	text-align: center;
 }
 .empty > div {
+	margin-top: 6px;
 	display: flex;
 	gap: 8px;
 	align-items: center;
 }
 .empty kbd {
 	font-family: inherit;
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	color: var(--fg3);
 }
 
 .board[data-view='list'] .card > [data-relay-links] {
 	grid-column: 2/-1;
 }
+.card > [data-relay-links] {
+	margin-top: 9px;
+}
 
 /* spec/projects-and-board#board: the type glyph; beside a foreman's helmet, how many workers work now. The board puts it in the
-   state line (13 px, 3 px to the number), the list before the title (12 px, gap 5, 2 px to the number). */
+   state line (13 px, 2 px to the number), the list before the title (12 px, gap 6, 2 px to the number). */
 .type {
 	display: inline-flex;
 	flex: none;
 	font-style: normal;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .workers {
 	flex: none;
-	margin-left: -3px;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	margin-left: -4px;
+	font-size: var(--text-11);
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
 }
 .heading {
 	display: flex;
 	align-items: center;
-	gap: 5px;
+	gap: 6px;
 	min-width: 0;
 }
 .heading h3 {
@@ -475,7 +623,7 @@
 	align-items: center;
 	gap: 3px;
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 	font-variant-numeric: tabular-nums;
 }
 .clip svg {

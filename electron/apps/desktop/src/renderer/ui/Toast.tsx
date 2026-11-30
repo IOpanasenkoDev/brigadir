@@ -3,6 +3,7 @@ import {
 	useLayoutEffect,
 	useRef,
 	useState,
+	type ComponentProps,
 	type HTMLAttributes,
 	type ReactNode,
 	type Ref,
@@ -314,6 +315,39 @@ export function ToastRegion({
 	);
 }
 
+/** spec/notifications-slack-notes-and-schedules#toasts: the toast's look — the popover glass of radius 14 with its glyph, text and
+ *  actions. The stack draws it; the archive's own toast at the bottom of the sidebar (spec/tasks#archive) too (rule 17). */
+export function ToastCard({
+	className,
+	children,
+	...props
+}: HTMLAttributes<HTMLDivElement> & { ref?: Ref<HTMLDivElement> | undefined }) {
+	return (
+		<div {...props} className={className ? `${s.toast} ${className}` : s.toast}>
+			{children}
+		</div>
+	);
+}
+/** The toast's text: one or two lines, `strong` 600. */
+export function ToastText({ children }: { children: ReactNode }) {
+	return <span className={s.text}>{children}</span>;
+}
+/** An action of a toast: the shared ghost Button S, primary in --accent-text, or quiet. */
+export function ToastButton({
+	primary = true,
+	...props
+}: Omit<ComponentProps<typeof Button>, 'size' | 'appearance' | 'variant'> & { primary?: boolean }) {
+	return (
+		<Button
+			{...props}
+			size="s"
+			appearance={primary ? 'primary' : 'neutral'}
+			variant="ghost"
+			className={s.action}
+		/>
+	);
+}
+
 /** The drawn toasts with the ones leaving (spec/notifications-slack-notes-and-schedules#toasts). */
 function ToastStack({
 	toasts,
@@ -335,10 +369,9 @@ function ToastStack({
 					inert={leaving || undefined}
 					aria-hidden={leaving || undefined}>
 					<div className={s.cell}>
-						<div
+						<ToastCard
 							data-toast-id={leaving ? undefined : toast.id}
 							data-kind={toast.kind}
-							className={s.toast}
 							role={
 								leaving
 									? undefined
@@ -353,41 +386,35 @@ function ToastStack({
 								close(toast, true);
 							}}>
 							<Glyph name={GLYPH[toast.kind]} size={14} />
-							<span className={s.text}>{body(toast)}</span>
+							<ToastText>{body(toast)}</ToastText>
 							{toast.count > 1 && (
 								<span className={s.count} aria-label={timesCount(locale, toast.count)}>
 									×{toast.count}
 								</span>
 							)}
 							{toast.action && (
-								<Button
-									size="s"
-									appearance="primary"
-									variant="ghost"
-									className={s.action}
+								<ToastButton
 									onClick={() => {
 										const action = toast.action!;
 										close(toast, false);
 										action.run();
 									}}>
 									{toast.action.label}
-								</Button>
+								</ToastButton>
 							)}
 							{toast.secondary && (
-								<Button
-									size="s"
-									variant="ghost"
-									className={s.action}
+								<ToastButton
+									primary={false}
 									onClick={() => {
 										const action = toast.secondary!;
 										close(toast, false);
 										action.run();
 									}}>
 									{toast.secondary.label}
-								</Button>
+								</ToastButton>
 							)}
 							<PopupClose locale={locale} close={() => close(toast, false)} />
-						</div>
+						</ToastCard>
 					</div>
 				</div>
 			))}

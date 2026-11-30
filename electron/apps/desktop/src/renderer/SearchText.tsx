@@ -176,6 +176,7 @@ export function TextOptions({
 				<PopupMarks.Provider value>
 					<Popup
 						size="s"
+						filled
 						label={t(locale, 'Repo')}
 						icon={<Glyph name="search-repo" size={11} />}
 						value={options.repo ?? ''}

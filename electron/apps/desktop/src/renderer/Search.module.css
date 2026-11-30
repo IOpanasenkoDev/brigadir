@@ -5,14 +5,14 @@
 	max-height: calc(100vh - 96px);
 	margin: 64px auto auto;
 	padding: 0;
-	background: var(--card);
+	/* spec/search-menus-and-commands#search-modal: the popover glass, radius 14, --pop-shadow. */
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
 	color: var(--fg);
-	/* The hairline is a ring outside the content: rows keep the full 640. */
 	border: 0;
-	border-radius: 10px;
-	box-shadow:
-		0 0 0 1px var(--sep),
-		0 18px 44px var(--shadow);
+	border-radius: 14px;
+	box-shadow: var(--pop-shadow);
 	overflow: hidden;
 	font-size: var(--text-13);
 	/* spec/appearance#motion-frequency: opened by double Shift many times an hour, so it appears and goes at once, and the
@@ -36,13 +36,23 @@
 .dialog::backdrop {
 	background: var(--modal-scrim);
 }
+@media (prefers-reduced-transparency: reduce) {
+	.dialog {
+		background: var(--card);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+}
+/* A 52 px head: the field 36 high, radius 10, the query 15; Esc follows the row's height. */
 .dialog header {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 8px 12px;
-	border-bottom: 1px solid var(--sep);
+	height: 52px;
+	padding: 0 10px 0 12px;
+	--c-h: 36px;
+	--c-r: 10px;
 }
 .dialog header > svg {
 	flex: none;
@@ -57,29 +67,39 @@
 	align-items: center;
 	gap: 8px;
 	height: var(--c-h);
-	padding: 0 var(--c-px);
+	padding: 0 9px 0 11px;
 	border-radius: var(--c-r);
 	background: var(--tint);
+	font-size: var(--text-15);
+	letter-spacing: -0.2px;
 }
 .query > svg {
 	flex: none;
 	color: var(--fg2);
 }
 .query input[role='combobox'] {
+	font-size: inherit;
+	letter-spacing: inherit;
+}
+.query input[role='combobox'] {
 	flex: 1;
 	min-width: 50px;
 }
 
-/* Tabs under the field: the soft --sel on the chosen one (spec/search-menus-and-commands#search-modal), the segment hover with --fg on the others. */
+/* Tabs under the field: 26 px pills, the soft --sel and --accent on the chosen one (spec/search-menus-and-commands#search-modal),
+   --tint and --fg under the pointer; a half-pixel hair under the row. */
 .tabs {
 	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 2px;
-	padding: 4px 8px;
-	border-bottom: 1px solid var(--sep);
+	padding: 0 10px 8px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	--c-h: 26px;
+	--c-r: 13px;
+	--c-px: 10px;
+	--c-fs: var(--text-12-5);
 }
-/* S tabs (spec/appearance#control-scale): a 24 px target. */
 .tabs button {
 	display: flex;
 	align-items: center;
@@ -91,24 +111,29 @@
 	font-size: var(--c-fs);
 	white-space: nowrap;
 }
-.tabs button[aria-selected='true'] {
-	background-color: var(--sel);
-	color: var(--fg);
-}
 .tabs button:hover,
 .tabs button[data-zero='true']:hover {
+	background-color: var(--tint);
+	background-image: none;
 	color: var(--fg);
+}
+.tabs button[aria-selected='true'] {
+	background-color: var(--sel);
+	color: var(--accent);
+	font-weight: 500;
 }
 .tabs button[data-zero='true']:not([aria-selected='true']) {
 	color: var(--fg3);
 }
 .tabCount {
 	color: var(--fg3);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
+	font-weight: 400;
 	font-variant-numeric: tabular-nums;
 }
 .tabs button[aria-selected='true'] .tabCount {
-	color: var(--fg2);
+	color: inherit;
+	opacity: 0.75;
 }
 
 /* Rows: hover moves the selection (spec/search-menus-and-commands#search-tabs), so the fill is the selection over the whole row. */
@@ -116,11 +141,11 @@
 .results {
 	display: flex;
 	flex-direction: column;
-	gap: 1px;
+	gap: 0;
 	min-height: 0;
 	max-height: min(440px, calc(100vh - 236px));
 	overflow: auto;
-	padding: 2px 6px 6px;
+	padding: 6px;
 }
 /* An empty list (no recent on an empty «All») leaves no strip between the tabs and the footer (rule 15). */
 .results:empty {
@@ -135,14 +160,16 @@
 	width: 100%;
 	min-width: 0;
 	text-align: left;
-	gap: 8px;
-	padding: 5px 8px;
+	gap: 9px;
+	min-height: 28px;
+	padding: 4px 10px 4px 8px;
 	border: 0;
-	border-radius: 5px;
+	border-radius: 8px;
 	background: transparent;
 	background-image: none;
 	color: var(--fg);
 	font-size: var(--text-13);
+	letter-spacing: -0.08px;
 }
 .results > button:hover,
 .results > section > button:hover {
@@ -154,6 +181,7 @@
 }
 .results > button > svg {
 	color: var(--fg2);
+	width: 16px;
 }
 /* spec/appearance#evolution-redesign: the chosen result is the soft --sel under the row's own colours, as a selected list row. */
 .results > button[aria-selected='true'],
@@ -172,45 +200,53 @@
 	font-weight: 700;
 }
 .title[data-mono] {
-	font: var(--text-12) var(--mono-family);
+	font: var(--text-12-5) var(--mono-family);
+	letter-spacing: 0;
 }
+/* The row's end: 11.5 --fg3, a path mono 11; a shortcut 12 --fg3. */
 .results small {
 	flex: none;
 	max-width: 42%;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	padding-left: 12px;
+	color: var(--fg3);
+	font-size: var(--text-11-5);
+	letter-spacing: 0;
 }
 .results small[data-mono] {
 	font-family: var(--mono-family);
+	font-size: var(--text-11);
 }
 .results kbd {
 	flex: none;
-	color: var(--fg2);
+	min-width: 30px;
+	text-align: right;
+	color: var(--fg3);
 	font: inherit;
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	font-variant-numeric: tabular-nums;
-	letter-spacing: 0.02em;
+	letter-spacing: 0.4px;
 }
 .dim {
 	color: var(--fg3);
 }
 .english {
 	color: var(--fg3);
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 }
 .english strong {
 	color: var(--fg);
 }
+/* A repo's chip: 15 px, radius 4, 10 --fg2 in a half-pixel --line2. */
 .chip {
 	flex: none;
 	font-size: var(--text-10);
-	padding: 0 5px;
+	padding: 0 4px;
 	line-height: 15px;
-	border-radius: 3px;
-	box-shadow: inset 0 0 0 1px var(--sep);
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 0.5px var(--line2);
 	color: var(--fg2);
 }
 .column {
@@ -225,6 +261,7 @@
 }
 .results > button[data-two='true'] {
 	align-items: flex-start;
+	min-height: 42px;
 }
 .results > button[data-two='true'] > svg,
 .results > button[data-two='true'] > .prIcon {
@@ -248,14 +285,14 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: pre;
-	font: var(--text-11)/1.45 var(--mono-family);
+	font: var(--text-11-5)/1.45 var(--mono-family);
 	color: var(--fg2);
 }
 .results mark,
 .source mark {
-	background: color-mix(in srgb, var(--accent) 32%, transparent);
-	color: var(--fg);
-	border-radius: 2px;
+	background: color-mix(in srgb, var(--accent) 22%, transparent);
+	color: inherit;
+	border-radius: 3px;
 	padding: 0 1px;
 	font-weight: 600;
 }
@@ -265,10 +302,10 @@
 }
 .state {
 	flex: none;
-	font-size: var(--text-10);
-	padding: 0 6px;
-	line-height: 16px;
-	border-radius: 8px;
+	font-size: var(--text-10-5);
+	padding: 0 7px;
+	line-height: 18px;
+	border-radius: 9px;
 	color: var(--green);
 	background: var(--green-soft);
 }
@@ -291,25 +328,29 @@
 	margin-top: 5px;
 }
 
-/* Group headers of «All», PR and Actions; «More N» has its own hover. */
+/* Group headers of «All», PR and Actions: 26 px, 11 / 600 --fg3; «More N» a 22 px accent pill with its own hover. */
 .group {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	flex: none;
-	min-height: calc(var(--control-h-s) + 4px);
-	padding: 0 8px;
+	height: 26px;
+	padding: 4px 4px 0 8px;
+	box-sizing: border-box;
 	color: var(--fg3);
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	font-weight: 600;
-	letter-spacing: 0.02em;
+	letter-spacing: 0.06px;
+	--c-h: 22px;
+	--c-r: 11px;
+	--c-px: 8px;
+	--c-fs: var(--text-11-5);
 }
 .groupCount {
 	font-weight: 400;
 }
 .more {
 	margin-left: auto;
-	margin-right: -6px;
 	display: flex;
 	align-items: center;
 	gap: var(--c-gap);
@@ -334,38 +375,45 @@
 	animation: var(--motion-spinner);
 }
 
-/* Text: options, progress, the split with the preview. */
+/* Text: a 40 px row of options under a hair, progress, the split with the preview. */
 .options {
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	padding: 4px 10px;
-	border-bottom: 1px solid var(--sep);
+	gap: 5px;
+	height: 40px;
+	padding: 0 12px;
+	box-sizing: border-box;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	--c-r: 7px;
 }
 .toggle {
 	flex: none;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: var(--c-h);
+	min-width: 28px;
 	height: var(--c-h);
+	padding: 0 6px;
 	border-radius: var(--c-r);
-	font: 600 var(--c-fs) var(--mono-family);
+	font: 600 var(--text-12) var(--mono-family);
 	color: var(--fg2);
+}
+.toggle:hover {
+	background-color: var(--tint);
+	background-image: none;
+	color: var(--fg);
 }
 .toggle[aria-pressed='true'] {
 	background-color: var(--sel);
-	color: var(--fg);
-}
-.toggle:hover {
-	color: var(--fg);
+	color: var(--accent);
 }
 .vsep {
 	flex: none;
 	width: 1px;
-	height: 16px;
-	background: var(--sep);
+	height: 14px;
+	margin: 0 3px;
+	background: var(--line);
 }
 .field {
 	composes: frame from './ui/Input.module.css';
@@ -373,10 +421,10 @@
 	align-items: center;
 	gap: var(--c-gap);
 	height: var(--c-h);
-	padding: 0 var(--c-px);
+	padding: 0 6px 0 8px;
 	border-radius: var(--c-r);
 	background: var(--tint);
-	font-size: var(--c-fs);
+	font-size: var(--text-12);
 	color: var(--fg2);
 	box-sizing: border-box;
 }
@@ -396,7 +444,7 @@
 	color: var(--fg3);
 }
 .field svg {
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .repo > div {
 	min-width: 0;
@@ -406,7 +454,6 @@
 	height: 2px;
 	position: relative;
 	overflow: hidden;
-	background: var(--tint);
 }
 .progress i {
 	position: absolute;
@@ -420,49 +467,54 @@
 	display: flex;
 }
 .left {
-	/* 410 inside the hairline. */
-	width: 411px;
+	width: 410px;
 	flex: none;
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	border-right: 1px solid var(--sep);
 }
 .left .results {
 	flex: 1;
 	max-height: none;
 }
+/* A match: 26 px, radius 7, the line number mono 11 --fg3 in 22 px, the code mono 12. */
 .results[data-tab='text'] > button {
-	min-height: var(--control-h-s);
-	padding: 3px 8px 3px 10px;
+	min-height: 26px;
+	padding: 0 8px 0 10px;
 	gap: 8px;
+	border-radius: 7px;
 }
 .line {
 	flex: none;
-	width: 26px;
+	width: 22px;
 	text-align: right;
-	font: var(--text-10) var(--mono-family);
+	font: var(--text-11) var(--mono-family);
 	color: var(--fg3);
 }
 .results[data-tab='text'] .code {
 	flex: 1;
+	font-size: var(--text-12);
 	color: var(--fg);
 }
+/* A file's head: 26 px, its name mono 12 / 600, the folder mono 11 --fg3, the count 11. */
 .fileHead {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 6px;
 	flex: none;
-	padding: 6px 8px 2px;
+	height: 26px;
+	padding: 0 8px;
 	min-width: 0;
-	font-size: var(--text-11);
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
 .fileHead svg {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .fileHead b {
-	font: 600 var(--text-11) var(--mono-family);
+	font: 600 var(--text-12) var(--mono-family);
+	color: var(--fg);
 	white-space: nowrap;
 }
 .fileHead span {
@@ -470,45 +522,54 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: var(--fg2);
-	font: var(--text-10) var(--mono-family);
+	color: var(--fg3);
+	font: var(--text-11) var(--mono-family);
 }
 .fileHead small {
 	margin-left: auto;
 	color: var(--fg3);
+	font-size: var(--text-11);
+	font-variant-numeric: tabular-nums;
 }
 .progressRow {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 6px 10px;
+	min-height: 30px;
+	padding: 0 10px;
 	margin: 0;
-	color: var(--fg2);
-	font-size: var(--text-11);
+	color: var(--fg3);
+	font-size: var(--text-12);
 }
+/* The preview: the window colour behind a half-pixel hair, a 34 px head, lines of 19 px mono 12. */
 .preview {
 	flex: 1;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
-	background: var(--content);
+	background: var(--win);
+	box-shadow: inset 0.5px 0 0 var(--hair);
 }
 .previewHead {
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 7px 12px;
-	border-bottom: 1px solid var(--sep);
+	gap: 6px;
+	height: 34px;
+	padding: 0 12px;
+	box-sizing: border-box;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	font-size: var(--text-11);
+	color: var(--fg3);
 	min-width: 0;
 }
 .previewHead svg {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .previewHead b {
-	font: 600 var(--text-11) var(--mono-family);
+	font: 600 var(--text-12) var(--mono-family);
+	color: var(--fg);
 	white-space: nowrap;
 }
 .previewPath {
@@ -516,21 +577,21 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	color: var(--fg2);
-	font: var(--text-10) var(--mono-family);
+	color: var(--fg3);
+	font: var(--text-11) var(--mono-family);
 }
 .previewWhere {
 	margin-left: auto;
 	flex: none;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	color: var(--fg3);
+	font-size: var(--text-11);
 }
 .source {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 6px 0;
-	font: 11.5px/18px var(--mono-family);
+	padding: 8px 0;
+	font: 12px/19px var(--mono-family);
 	white-space: pre;
 }
 .source > div {
@@ -546,34 +607,46 @@
 	padding-right: 12px;
 	text-align: right;
 	color: var(--fg3);
+	font-size: 11px;
 }
 .source > div[data-hit='true'] .gutter {
 	color: var(--fg);
 }
 
-/* Notes and states. */
+/* Notes and states: a 36 px line 12.5 --fg2, the error 12.5 red, a 30 px tint note of radius 8. */
 .empty {
+	display: flex;
+	align-items: center;
+	min-height: 36px;
 	margin: 0;
-	padding: 12px;
+	padding: 0 16px;
 	color: var(--fg2);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 }
 .error {
+	display: flex;
+	align-items: center;
+	min-height: 26px;
 	margin: 0;
-	padding: 8px 12px 0;
+	padding: 4px 16px 0;
 	color: var(--red);
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 }
 .notice {
 	display: flex;
 	align-items: center;
 	gap: 8px;
+	min-height: 30px;
 	margin: 6px 6px 0;
-	padding: 7px 8px;
-	border-radius: 5px;
+	padding: 0 10px;
+	border-radius: 8px;
 	background: var(--tint);
+	color: var(--fg2);
+	font-size: var(--text-12);
+}
+.notice b {
 	color: var(--fg);
-	font-size: var(--text-11);
+	font-weight: 600;
 }
 .notice svg {
 	flex: none;
@@ -584,27 +657,31 @@
 	flex-direction: column;
 	align-items: center;
 	gap: 6px;
-	padding: 22px 16px 20px;
+	padding: 22px 20px 24px;
 	text-align: center;
 }
 .nothing strong {
 	font-size: var(--text-13);
-	font-weight: 400;
+	font-weight: 600;
 	color: var(--fg);
 }
 .nothing span {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
+/* The foot: 34 px under a half-pixel hair, hints 11 --fg3 12 px apart, the count at the end. */
 .dialog footer {
 	flex: none;
 	display: flex;
 	flex-wrap: wrap;
-	gap: 10px;
-	border-top: 1px solid var(--sep);
-	padding: 7px 12px;
-	color: var(--fg2);
-	font-size: var(--text-10);
+	gap: 4px 12px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	min-height: 34px;
+	box-sizing: border-box;
+	padding: 9px 14px;
+	color: var(--fg3);
+	font-size: var(--text-11);
+	white-space: nowrap;
 	align-items: center;
 }
 .count {
@@ -624,7 +701,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font: var(--text-11) var(--mono-family);
+	font: var(--text-11-5) var(--mono-family);
 	color: var(--fg2);
 }
 /* Without a task only the name dims; the row keeps its fill, glyph and line. */
