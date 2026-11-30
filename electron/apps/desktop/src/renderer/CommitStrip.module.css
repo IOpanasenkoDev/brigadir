@@ -17,6 +17,10 @@
 	padding: 0 12px 0 8px;
 	min-width: 0;
 }
+/* Until the last fitting step the picker keeps its whole text, so an overflowing row is measured (spec/git#commit-strip). */
+.row:not([data-fit='short']) > :first-child {
+	flex-shrink: 0;
+}
 .row > span:empty {
 	flex: 1;
 	min-width: 0;

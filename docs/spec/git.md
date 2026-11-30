@@ -24,8 +24,10 @@ The bottom row of the `Diff` tab of the Changes panel (`CommitStrip`, row size `
 
 | Part | Behavior |
 | --- | --- |
-| Left | Snapshot picker `Current snapshot · N ▾` (`Saved snapshots · N` when the agent is not connected): a ghost pill of the row's height, the `history` glyph and the chevron `--fg3`, the text 11.5 `--fg2`, `--tint2` while open. Opens the same `Compare snapshots` popover as the filter in the Changes header (`ui/DiffOptions`, prop `snapshot`); the snapshot name truncates with "…" in a narrow panel. |
+| Left | Snapshot picker `Current snapshot · N ▾` (`Saved snapshots · N` when the agent is not connected): a ghost pill of the row's height, the `history` glyph and the chevron `--fg3`, the text 11.5 `--fg2`, `--tint2` while open. Opens the same `Compare snapshots` popover as the filter in the Changes header (`ui/DiffOptions`, prop `snapshot`); the snapshot name truncates with "…" only when the steps below are not enough. |
 | Right | `+N −M` — sum over all files in the commit preview of all repos (one row per task in a monorepo) — then `Review…` with the state of the task's review ([Reviews](reviews.md#surfaces); not in the main tree) and the solid primary button `Commit` (key `Commit changes`) with tooltip `Commit… · ⌥⌘K`. It opens the [commit dialog](#commit-dialog). Counts and button never shrink. |
+
+When the row does not fit on one line it gives way in steps, each taken only when the one before still overflows (`ui/fit-row`, measured, not a fixed width — the words differ by language): first `Review…` folds to its glyph — a square ghost icon button of the row's height that keeps its tone and dot, its label the accessible name and tooltip; then the snapshot picker shows `#N` in place of its name (the whole name stays in the tooltip). Until that last step the picker does not shrink.
 
 States:
 

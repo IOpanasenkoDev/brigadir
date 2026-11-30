@@ -3937,6 +3937,11 @@ export function TaskView({
 														? ` · ${changes.checkpoint}`
 														: ''
 												}`}
+												snapshotShort={
+													changes?.checkpoint !== null && changes?.checkpoint !== undefined
+														? `#${changes.checkpoint}`
+														: ''
+												}
 												range={changeRange}
 												timeline={timeline}
 												onRange={(changeRange) => setTask({ changeRange })}

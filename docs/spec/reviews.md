@@ -315,7 +315,8 @@ you`; `review · <point> · did not start`; `review · <point> · changed after 
   and no review. It shows the live review's state: `Review` (spinner) while a round runs, `Fixing · N` while the agent
   fixes, `Your call` (`--amber`) when the person decides, `Reviewed` (`--green`) after a pass, and `Review…` with an
   accent dot when the tree changed after a review. A click expands the strip while a review lives or waits for the
-  person, else opens the launch dialog.
+  person, else opens the launch dialog. In a strip too narrow for its label it folds to its glyph
+  ([Git](git.md#commit-strip)).
 - **Threads.** A reviewer's finding card shows the reviewer's provider glyph and name, the line link and its tag. Under
   it: the agent's reply, the reviewer's reason for `open`, and a footer — `Sent to <agent> · fixing` with `Log`,
   `<reviewer> closed it`, or `Your call` with `Open the review` (expands the strip).

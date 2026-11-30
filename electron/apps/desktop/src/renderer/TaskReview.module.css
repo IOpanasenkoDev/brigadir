@@ -200,7 +200,8 @@
 .button[data-tone='amber'] {
 	color: var(--amber);
 }
-.button[data-dot]::after {
+/* The folded button (an IconButton) draws its own dot. */
+.button[data-dot]:not([data-shape])::after {
 	content: '';
 	position: absolute;
 	top: 2px;
