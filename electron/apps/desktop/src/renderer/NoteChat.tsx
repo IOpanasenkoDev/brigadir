@@ -21,6 +21,7 @@ import { MarkdownStill, markdown } from './MarkdownBlock';
 import { noteLineLinks } from './note-markdown';
 import { useModelCatalogs } from './QuickAsk';
 import { toastError } from './ui/Toast';
+import { chatLogLinkClick, chatMenuMouseDown, openChatMenu } from './chat-menu';
 import s from './NoteChat.module.css';
 /** The note's chat as rows, kept in step with every window by `notes:chat-event`. */
 function useNoteChat(id: string) {
@@ -331,10 +332,19 @@ export function NoteChat({
 					role="log"
 					onClick={(event) => {
 						const button = (event.target as HTMLElement).closest<HTMLElement>('[data-note-lines]');
-						if (!button) return;
+						if (!button) return chatLogLinkClick(event);
 						const [from, to] = button.dataset.noteLines!.split('-').map(Number);
 						onLines(from!, to!);
-					}}>
+					}}
+					onMouseDown={chatMenuMouseDown}
+					onContextMenu={(event) =>
+						void openChatMenu(
+							event,
+							null,
+							() => null,
+							() => toastError(t(locale, 'Could not run the menu action.'))
+						)
+					}>
 					{all.map((turn, index) => (
 						<div key={turn.prompt?.seq ?? `p${index}`} className={s.turn}>
 							{turn.prompt && (

@@ -26,6 +26,7 @@ import { ChatCard } from './ui/ChatCard';
 import { WebLink } from './ui/WebLink';
 import { MarkdownStill, markdown } from './MarkdownBlock';
 import { toastError } from './ui/Toast';
+import { chatLogLinkClick, chatMenuMouseDown, openChatMenu } from './chat-menu';
 import { useBrigadirChat } from './brigadir-data';
 import { useWorkspace } from './store';
 import n from './NoteChat.module.css';
@@ -306,7 +307,20 @@ export function BrigadirChat({
 					</div>
 				</div>
 			) : (
-				<div className={`${n.log} ${s.log}`} ref={log} role="log">
+				<div
+					className={`${n.log} ${s.log}`}
+					ref={log}
+					role="log"
+					onClick={chatLogLinkClick}
+					onMouseDown={chatMenuMouseDown}
+					onContextMenu={(event) =>
+						void openChatMenu(
+							event,
+							null,
+							() => null,
+							() => toastError(t(locale, 'Could not run the menu action.'))
+						)
+					}>
 					<div className={s.column}>
 						{all.map((turn, index) => (
 							<div key={turn.prompt?.seq ?? `p${index}`} className={n.turn}>

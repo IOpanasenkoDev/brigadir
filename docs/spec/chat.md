@@ -259,6 +259,8 @@ A [`context.compacted`](agents-and-providers.md#context-compacted) event is one 
 | Other `http(s)` / `mailto` | System browser / mail client via `links:open`. |
 | Other schemes, relative paths | Nothing. |
 
+- The [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat-entry) and the [note chat](notifications-slack-notes-and-schedules.md#note-chat) have no task: every `http(s)` / `mailto` link there, a card's link included, opens in the system browser.
+
 - The window never navigates: clicks `preventDefault`; `will-navigate` and `setWindowOpenHandler` reject everything. The tooltip is the address.
 - Look (same as a file link): `--accent`, no underline at rest, underline under the cursor over the whole link, `cursor: pointer`, focus ring 1 px `--accent` offset 2 px. A link that arrives in streamed parts re-renders only its block and ends as one link.
 
@@ -363,6 +365,7 @@ Right click (or `Ctrl`+click) in the log opens a native menu built in main (`cha
 - `Copy message` copies one message whole: an agent answer's Markdown source (all its blocks), the person's message (also a held one) with attachments as display text, a thought's text, a subagent's answer.
 - A right press inside the selection keeps it; outside clears it. The macOS select-word-on-right-click is undone, so `Copy` copies what the person selected.
 - Inputs in the log, tool terminals, CodeMirror and surfaces with their own menu (tool diff) keep their own right click.
+- The Brigadir and note chats have the same menu for links, `Copy` and code blocks; with no task, a link is always a web link (`Open link` opens the system browser) and there are no file links or image tiles.
 - Every input of the window without its own menu (composer, search, settings) gets the native edit menu: `Cut`, `Copy`, `Paste` | `Select All` with Electron roles; paste uses the same `paste` path as `⌘V`, so an image from the clipboard becomes an attachment.
 - Each item has its menu glyph (see [Search, menus and commands](search-menus-and-commands.md)).
 - Text in the log is selectable per character (DOM selection); `⌘C` goes through the standard `Edit ▸ Copy`.

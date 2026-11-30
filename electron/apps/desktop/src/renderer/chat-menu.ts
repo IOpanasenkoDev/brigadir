@@ -39,10 +39,23 @@ export function chatMenuMouseDown(event: MouseEvent) {
 	);
 }
 
-/** spec/chat#context-menu: the native menu of the chat log; `message` gives the source text of a `[data-chat-message]` id. */
+/** spec/chat#web-links: a click on a link in a log without a task (the Brigadir and note chats) opens it in the system browser; the window never navigates. */
+export function chatLogLinkClick(event: MouseEvent) {
+	if (event.defaultPrevented) return;
+	const anchor = (event.target as HTMLElement).closest('a');
+	if (!anchor) return;
+	event.preventDefault();
+	const href = externalLink(anchor.getAttribute('href'));
+	if (href) void window.brigadir.openWebLink(href).catch(() => {});
+}
+
+/**
+ * spec/chat#context-menu: the native menu of the chat log; `message` gives the source text of a `[data-chat-message]` id.
+ * A log without a task (the Brigadir and note chats) opens links in the system browser and has no PR or file targets.
+ */
 export async function openChatMenu(
 	event: MouseEvent,
-	task: AgentTask,
+	task: AgentTask | null,
 	message: (id: string) => string | null,
 	onError: (error: unknown) => void
 ) {
@@ -56,17 +69,17 @@ export async function openChatMenu(
 	const selected = Boolean(selection && !selection.isCollapsed && selection.toString().trim());
 	const anchor = node.closest('a'),
 		href = anchor ? externalLink(anchor.getAttribute('href')) : null;
-	const file = href ? null : node.closest<HTMLElement>('[data-file-link]'),
+	const file = href || !task ? null : node.closest<HTMLElement>('[data-file-link]'),
 		path = file?.dataset.filePath,
 		line = Number(file?.dataset.fileLine) || null;
 	const code = node.closest<HTMLElement>('[data-code-block]'),
-		image = node.closest<HTMLElement>('[data-kind="image"][data-attachment-id]');
+		image = task ? node.closest<HTMLElement>('[data-kind="image"][data-attachment-id]') : null;
 	const owner = node.closest<HTMLElement>('[data-chat-message]')?.dataset.chatMessage,
 		text = owner ? message(owner) : null;
 	const state: ChatMenuState = {
 		selection: selected,
 		link: href
-			? pullRequestLink(href) && useWorkspace.getState().appearance.modules.pullRequests
+			? task && pullRequestLink(href) && useWorkspace.getState().appearance.modules.pullRequests
 				? 'pr'
 				: 'web'
 			: path
@@ -81,9 +94,10 @@ export async function openChatMenu(
 	};
 	try {
 		const action = await window.brigadir.chatMenu(state);
-		if (action === 'open-link' && href) openTaskLink(task, href);
-		else if (action === 'open-browser' && href) openTaskLink(task, href, true);
-		else if (action === 'copy-link' && href) await window.brigadir.copyText(href);
+		if ((action === 'open-link' || action === 'open-browser') && href) {
+			if (task) openTaskLink(task, href, action === 'open-browser');
+			else await window.brigadir.openWebLink(href);
+		} else if (action === 'copy-link' && href) await window.brigadir.copyText(href);
 		else if (action === 'open-file') file?.click();
 		else if (action === 'copy-path' && path) await window.brigadir.copyText(path);
 		else if (action === 'copy-line' && path && line)
@@ -93,7 +107,7 @@ export async function openChatMenu(
 				// spec/chat#layout: a diff block draws its rows, so it keeps the fence's raw text for copying.
 				code.dataset.source ?? code.querySelector('pre code')?.textContent ?? ''
 			);
-		else if (action === 'copy-image' && image)
+		else if (action === 'copy-image' && image && task)
 			await window.brigadir.copyAttachmentImage(task, image.dataset.attachmentId!);
 		else if (action === 'copy-message' && text) await window.brigadir.copyText(text);
 	} catch (error) {
