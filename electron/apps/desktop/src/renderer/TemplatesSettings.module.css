@@ -1,22 +1,21 @@
-/* SettingsTemplates (spec/crew-templates-and-editor#template-library): 272 px list with two groups, detail form on the right. */
+/* SettingsTemplates (spec/crew-templates-and-editor#template-library): a 252 px list with two groups on the window colour behind a half-pixel line, the form on the right. */
 .root {
 	flex: 1;
 	min-height: 0;
 	display: flex;
 }
 .list {
-	width: 272px;
+	width: 252px;
 	flex: none;
 	display: flex;
 	flex-direction: column;
-	border-right: 1px solid var(--sep);
-	background: var(--sb);
+	padding: 10px 8px 8px;
+	box-shadow: inset -0.5px 0 0 var(--line);
 }
 .items {
 	flex: 1;
 	min-height: 0;
 	overflow: auto;
-	padding: 8px 8px 4px;
 	display: flex;
 	flex-direction: column;
 }
@@ -24,7 +23,7 @@
 .cards {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 2px;
 }
 .rows {
 	display: flex;
@@ -32,58 +31,71 @@
 	gap: 1px;
 }
 .groupTitle {
-	padding: 4px 8px;
+	flex: none;
+	display: flex;
+	align-items: flex-end;
+	height: 22px;
+	padding: 0 8px 6px;
 	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
+	letter-spacing: 0.06px;
+	color: var(--fg3);
 }
 .cards + .groupTitle {
-	padding-top: 12px;
+	height: 30px;
 }
+/* A crew: a 30 px row of radius 7, --hover, --sel at 500 when chosen; the count 11.5 --fg3 at the end. */
 .item {
 	display: flex;
 	align-items: center;
-	gap: 7px;
+	gap: 6px;
 	width: 100%;
-	height: var(--c-h);
+	height: 30px;
 	padding: 0 8px;
-	border-radius: var(--c-r);
+	border-radius: 7px;
 	background-color: transparent;
-	font-size: var(--c-fs);
+	font-size: var(--text-13);
 	color: var(--fg);
 	text-align: left;
 }
+.item:hover {
+	background-color: var(--hover);
+}
 .item > svg {
 	flex: none;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .item > span {
-	flex: 1;
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 .item small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	margin-left: auto;
+	font-size: var(--text-11-5);
+	font-variant-numeric: tabular-nums;
+	color: var(--fg3);
 }
 .item[data-active='true'] {
-	background-color: var(--accent-fill);
-	color: var(--selfg);
+	background-color: var(--sel);
+	font-weight: 500;
 }
-.item[data-active='true'] > svg,
 .item[data-active='true'] small {
-	color: inherit;
-	opacity: 0.85;
+	font-weight: 400;
+}
+.item:focus-visible {
+	outline: none;
+	box-shadow: var(--ring-soft);
 }
 .listFooter {
+	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 4px;
-	padding: 6px 8px;
-	border-top: 1px solid var(--sep);
+	margin-top: 10px;
+	padding-top: 10px;
+	box-shadow: inset 0 0.5px 0 var(--line);
 }
 .addWrap {
 	position: relative;
@@ -96,10 +108,10 @@
 	flex: 1;
 	min-width: 0;
 	overflow: auto;
-	padding: 14px 16px;
+	padding: 16px 20px 22px;
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 14px;
 }
 /* The models of a role take their own line under the dots: provider glyph and name, side by side. */
 .picks {
@@ -140,56 +152,75 @@
 [data-option-card] .off {
 	flex-basis: 100%;
 }
+/* The form's head: 28 px, the sign --fg2, the name 15 / 600, a 20 px pill tag, the buttons at the end. */
 .head {
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
 	gap: 8px;
+	min-height: 28px;
 }
 .head > svg {
-	color: var(--fg);
+	color: var(--fg2);
 	flex: none;
 }
 .head strong {
-	font-size: var(--text-14);
+	font-size: var(--text-15);
 	font-weight: 600;
+	letter-spacing: -0.2px;
 }
 .head button + button {
 	margin-left: 0;
 }
 .tag {
-	padding: 0 5px;
-	border: 1px solid var(--sep);
-	border-radius: 3px;
-	font-size: var(--text-10);
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 7px;
+	border-radius: 10px;
+	background: var(--tint);
+	font-size: var(--text-11);
+	font-weight: 500;
+	white-space: nowrap;
 	color: var(--fg2);
 }
+/* The form: --tint cards of radius 10, 40 px rows 8 / 12 in, half-pixel separators 12 px in (spec/appearance#settings-form). */
 .group {
 	margin: 0;
 	min-width: 0;
 	padding: 0;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--card);
+	border: none;
+	border-radius: 10px;
+	background: var(--tint);
 }
 .row {
 	composes: switchRow from './ui/Controls.module.css';
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	padding: 5px 12px;
+	padding: 8px 12px;
 	min-height: 40px;
+	font-size: var(--text-13);
 }
 /* spec/settings-modules-and-onboarding#row-hover: the «Rights» switch row fills to the card's corners. */
 .group > .row:first-child {
-	border-top-left-radius: 8px;
-	border-top-right-radius: 8px;
+	border-top-left-radius: 10px;
+	border-top-right-radius: 10px;
 }
 .group > .row:last-child {
-	border-bottom-left-radius: 8px;
-	border-bottom-right-radius: 8px;
+	border-bottom-left-radius: 10px;
+	border-bottom-right-radius: 10px;
 }
-.row + .row {
-	border-top: 1px solid var(--sep);
+.row + .row::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 12px;
+	right: 12px;
+	height: 0.5px;
+	background: var(--line);
+	pointer-events: none;
 }
 /* Canvas 12.6 `.k12-td .tg.dis`: a built-in's Rights read as one dimmed card — the label and the text too, the switch
    not dimmed twice. */
@@ -203,14 +234,10 @@
 .value {
 	font-size: var(--text-12);
 }
-.row [role='switch'] {
-	margin: 0 -6px;
-}
 .label {
-	width: 110px;
+	width: 92px;
 	flex: none;
-	text-align: right;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 }
 .row input[type='text'],
 .row input:not([type]) {
@@ -223,15 +250,14 @@
 	max-width: none;
 }
 .row > div[class*='popupRoot'] {
-	width: 190px;
 	min-width: 0;
 }
 .cap {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .dim {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg3);
 }
 .rights {
@@ -241,32 +267,35 @@
 	min-width: 0;
 }
 .rights span {
-	font-size: var(--text-12);
+	font-size: var(--text-13);
+	font-weight: 500;
+	line-height: 18px;
 }
 .rights small {
-	font-size: var(--text-10);
-	color: var(--fg2);
-	line-height: 1.4;
+	font-size: var(--text-11-5);
+	color: var(--fg3);
+	line-height: 15px;
 }
 .instructionsGroup {
 	flex: 1 0 auto;
 	display: flex;
 	flex-direction: column;
+	padding-bottom: 12px;
 }
 .instructionsGroup .row {
-	padding-bottom: 6px;
+	min-height: 36px;
 }
 /* Canvas 12.6 `.k12-td .ta`: the M field (rule 16) at 1.5 — over the field's own 1.4 — and a built-in's role in --fg2,
    read-only on the field's own fill. */
 .instructionsGroup .instructions {
 	flex: 1;
 	min-height: 120px;
-	margin: 0 12px 12px 132px;
-	line-height: 1.5;
+	margin: 0 12px;
+	line-height: 18px;
 }
 /* The rules of the rights sit under the caption, on the field's left edge. */
 .instructionsGroup .rules {
-	margin: 0 12px 8px 132px;
+	margin: 0 12px 8px;
 }
 .instructionsGroup .instructions:read-only {
 	color: var(--fg2);

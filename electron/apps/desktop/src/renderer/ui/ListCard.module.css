@@ -48,9 +48,16 @@
 .line[data-interactive]:active {
 	background-color: var(--tint2);
 }
+/* The lead mark: a 32 px raised tile of radius 8 (--segment-on, its shadow) with the 16 px glyph in --fg2. */
 .lead {
-	display: inline-flex;
+	display: grid;
+	place-items: center;
 	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: var(--segment-on);
+	box-shadow: var(--segment-on-shadow);
 	color: var(--fg2);
 }
 .line[data-dim] .lead,
@@ -65,9 +72,14 @@
 	gap: 1px;
 	font-size: var(--text-13);
 }
+.line[data-tall] .title {
+	font-weight: 500;
+	line-height: 18px;
+}
 .name small {
 	font-size: var(--text-11-5);
-	color: var(--fg2);
+	line-height: 15px;
+	color: var(--fg3);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;

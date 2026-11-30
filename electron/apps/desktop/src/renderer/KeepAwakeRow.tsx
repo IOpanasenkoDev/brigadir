@@ -46,6 +46,7 @@ export function KeepAwakeRow({
 		<>
 			<SettingsRow
 				label={t(locale, 'Mac sleep')}
+				text={name}
 				hint={
 					<span className={styles.hintLines} data-keep-awake-hint>
 						{working && <span data-keep-awake-status>{working}</span>}
@@ -59,7 +60,7 @@ export function KeepAwakeRow({
 						</span>
 					</span>
 				}>
-				<label className={styles.inline} data-keep-awake>
+				<span className={styles.inline} data-keep-awake>
 					<Switch
 						label={name}
 						checked={settings.agents.keepAwake}
@@ -68,13 +69,13 @@ export function KeepAwakeRow({
 							update({ agents: { ...settings.agents, keepAwake } });
 						}}
 					/>
-					<span>{name}</span>
-				</label>
+				</span>
 			</SettingsRow>
 			<SettingsRow
 				label={t(locale, 'Display')}
+				text={displayName}
 				hint={t(locale, 'While the display is on, the screen does not lock by itself.')}>
-				<label className={styles.inline} data-keep-display-on>
+				<span className={styles.inline} data-keep-display-on>
 					<Switch
 						label={displayName}
 						checked={settings.agents.keepDisplayOn}
@@ -83,8 +84,7 @@ export function KeepAwakeRow({
 							update({ agents: { ...settings.agents, keepDisplayOn } });
 						}}
 					/>
-					<span>{displayName}</span>
-				</label>
+				</span>
 			</SettingsRow>
 		</>
 	);

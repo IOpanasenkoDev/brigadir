@@ -18,6 +18,7 @@ export function OptionCard({
 	onChange,
 	radio = true,
 	mark,
+	list = false,
 	children,
 }: {
 	name: string;
@@ -31,6 +32,8 @@ export function OptionCard({
 	radio?: boolean;
 	/** A sign at the end of the title line: the pencil of an own template. */
 	mark?: ReactNode;
+	/** spec/crew-templates-and-editor#agent-cards: a card of a list — no fill at rest, --hover, --sel when chosen; the sign stands in its own column. */
+	list?: boolean;
 	/** A line under the description: a meter, a hint. */
 	children?: ReactNode;
 }) {
@@ -39,6 +42,7 @@ export function OptionCard({
 			className={s.card}
 			data-checked={checked || undefined}
 			data-disabled={disabled || undefined}
+			data-list={list || undefined}
 			data-option-card>
 			<span className={s.radio} data-size="s" data-hidden={!radio || undefined}>
 				<Choice
@@ -50,9 +54,14 @@ export function OptionCard({
 					onChange={onChange}
 				/>
 			</span>
+			{list && (
+				<span className={s.sign}>
+					<Glyph name={glyph} size={13} />
+				</span>
+			)}
 			<span className={s.copy}>
 				<b>
-					<Glyph name={glyph} size={13} />
+					{!list && <Glyph name={glyph} size={13} />}
 					<span>{title}</span>
 					{mark}
 				</b>

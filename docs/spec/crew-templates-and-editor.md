@@ -356,7 +356,7 @@ Roles and crews are **global, not per project**. Repository-specific knowledge (
 <a id="library-list"></a>
 ### List and actions
 
-- The list is master-detail in two groups, **Roles** and **Crews**, in a 272 px column. Built-ins come first, Foreman among them, then own roles sorted by name, each with the pencil glyph. Roles are cards ([Role cards](#agent-cards)); crews are rows with a tail of the agent count and levels.
+- The list is master-detail in two groups, **Roles** and **Crews**, in a 252 px column on the window colour behind a half-pixel `--line`, 10 / 8 px in; group captions 11 / 600 `--fg3`. The form beside it is 16 / 20 px in: a 28 px head (name 15 / 600, a 20 px pill tag), then `--tint` cards of radius 10 with 40 px rows at size S, labels in a 92 px column. Built-ins come first, Foreman among them, then own roles sorted by name, each with the pencil glyph. Roles are cards ([Role cards](#agent-cards)); crews are 30 px rows of radius 7 (`--hover`; `--sel` at 500 when chosen) with a tail of the agent count and levels in 11.5 `--fg3`.
 - The list footer has only `+ ▾` and `−`. The `+ ▾` menu offers **New role** (developer rights, no When to use, no instructions), **New crew** (the [starter tree](#builtin-templates)), a separator, **Import…**, and **Restore built-in crews** while any built-in crew is hidden.
 - `−` deletes an own role or crew, or hides a built-in crew. It is disabled for built-in roles.
 - Detail header: **Reset** (only on a customized built-in role or an edited built-in crew), **Duplicate** (adds ` 2` to the name), **Edit…** (crews, built-in ones included; disabled while the crew has issues) and **Export…**. A built-in template carries the tag `built-in`.
@@ -366,7 +366,7 @@ Roles and crews are **global, not per project**. Repository-specific knowledge (
 <a id="agent-cards"></a>
 ### Role cards
 
-Every role in the list is a `ui/OptionCard` card without the radio mark, one under another; the group is one radio group, so the arrow keys walk it. The card of the selected role is chosen; pressing a card selects it. Its second line is the role's **When to use**.
+Every role in the list is a `ui/OptionCard` card without the radio mark in its list look (`list`: no fill at rest, `--hover`, `--sel` with an accent glyph when chosen, the glyph in its own 16 px column, radius 9), 2 px apart; the group is one radio group, so the arrow keys walk it. The card of the selected role is chosen; pressing a card selects it. Its second line is the role's **When to use**.
 
 - A **built-in** card is the role guide: the role's glyph and name, its When to use line, three strength dots (`ui/LevelDots`) with a hint for model and effort, and under them the model each enabled provider has for that work: the provider glyph and the model's catalog name. Dots and hints are the app's advice for the role, the [model ladder](crew.md#model-ladder) as a picture; they do not follow a changed provider or model.
 

@@ -75,7 +75,7 @@ Other tokens:
 `Settings ▸ Appearance ▸ Appearance ▸ Accent` sits right under `Theme`.
 
 - `settings.accent`: `'system' | 'blue' | 'indigo' | 'purple' | 'pink' | 'teal' | 'yellow' | 'graphite'`. The default is `'system'`. A file without the field reads as `'system'`. Red, orange and green are not offered: they already mean "needs you", `+N` / Approve and failure / delete.
-- Picker (`ui/AccentPicker`): eight swatches in a `radiogroup`, with one Tab stop. Arrows and Home/End change the choice. Each swatch is a 24 × 24 button with a 20 px dot. The chosen swatch has a 2 px ring in its own colour behind a 2 px gap of `--card`. `system` is a conic gradient with an `--fg2` ring. There is no caption: the colour name is the tooltip and the accessible name. A choice applies at once. Fast arrow presses queue behind the current `settings.json` write, and a failed write restores the saved colour and shows the error.
+- Picker (`ui/AccentPicker`): eight swatches in a `radiogroup`, with one Tab stop. Arrows and Home/End change the choice. Each swatch is a 26 × 26 round button with an 18 px dot, 4 px apart. The chosen swatch has a 2 px ring in its own colour behind a 2 px gap of `--win`. `system` is a conic gradient with an `--fg2` ring. There is no caption: the colour name is the tooltip and the accessible name. A choice applies at once. Fast arrow presses queue behind the current `settings.json` write, and a failed write restores the saved colour and shows the error.
 - Main sends `Appearance.accentColor` next to the OS accent `Appearance.accent` (8-hex). The renderer sets `data-accent` on `<html>`. Named accents come from `tokens.css`. Only `system` sets `--accent` inline from the OS colour.
 
 Accent tokens:
@@ -168,12 +168,13 @@ Accent tokens:
 
 Every Settings tab except `Templates` uses the same parts (`SettingsSection`, `SettingsRow` in `renderer/SettingsForm.tsx`):
 
-- a grey section title, then a card of rows split by thin separators, then an optional line under the card;
-- labels in one right-aligned 132 px column, with the control starting at 154 px; radio options (`Task layout`, `Toolbar labels`) are rows of the same card;
-- popups 200 px wide (long ones 240 px); numbers use the one `Stepper` at the row size;
+- a section title (13 / 600 `--fg`, 7 px above the card), then a `--tint` card of radius 10 whose rows are split by half-pixel `--line` separators 12 px from its sides, then an optional line under the card (12 / 16 `--fg3`, 8 px under it; amber for a warning);
+- a row is 40 px or more, 8 / 12 px in, text 13 / 16 at row size S (`data-size="s"`): the label on the left, the control at the right end, a hint under the label in 11.5 / 15 `--fg3`. A row with a line beside its control (`text`: a switch's sentence, a provider's status) puts the label in a 150 px column, the line and its hint after it, the control still at the right end;
+- radio options (`Task layout`, `Toolbar labels`) are rows of the same card: the 16 px radio, an optional 18 px glyph (accent when chosen), the title 13 / 18 (500 when chosen) and its description in 11.5 `--fg3`, 10 / 12 px in;
+- popups are as wide as their value (at most 280), their menu never narrower than 200; numbers use the one `Stepper` at the row size, a unit after it in 12 `--fg2`; controls on the card are raised (`--segment-on` with its shadow), the agent capsule of `Helper agent` and `Customize per action` too;
 - no static explanations. Under a control or a card there are only statuses, errors and warnings, and warnings are amber.
 
-`ui/Controls` `Stepper` is the only number field. Typed digits stay a draft until Enter or blur, so a partial "1" of "16" is never clamped or saved. Arrow keys and the ▲▼ buttons act at once. Esc cancels the draft without closing the dialog.
+`ui/Controls` `Stepper` is the only number field: the value in a raised field (`--segment-on`, 44 px or more, 8 px in), then − and + (26 px each) in one raised capsule split by a half-pixel `--line`, 6 px apart. Typed digits stay a draft until Enter or blur, so a partial "1" of "16" is never clamped or saved. Arrow keys and the ▲▼ buttons act at once. Esc cancels the draft without closing the dialog.
 
 <a id="i18n"></a>
 ## Languages
@@ -266,7 +267,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 
 - Tokens: `--control-h-*`, `--control-px-*`, `--control-r-*`, `--control-fs-*`, `--control-icon-*`, `--control-gap-*`, `--control-box-*`, `--control-sw-w-*` / `-h-*`, `--control-seg-r-*`. `data-size="s|m|l|xl"` on a control or on a group publishes the working set `--c-h`, `--c-px`, `--c-r`, `--c-fs`, `--c-ic`, `--c-gap`, `--c-box`, `--c-sw-w`, `--c-sw-h`, `--c-seg-r`. No size means M.
 - No control has a local `height`, `min-height`, `padding`, `border-radius` or `font-size` outside these tokens. There is no global `button { min-height }`.
-- Where sizes go: S for actions in list rows (Files tree, tabs, sidebar, terminal, PR rows), counters and clickable chips. M for window, Diff and browser toolbars, the composer footer and its Send, Settings rows, dialogs, panel headers and sheet footers. L for text fields outside a button row (Search Everywhere, task name, commit message). XL for big intro buttons and `ChoiceButton`.
+- Where sizes go: S for actions in list rows (Files tree, tabs, sidebar, terminal, PR rows), Settings rows, counters and clickable chips. M for window, Diff and browser toolbars, the composer footer and its Send, dialogs, panel headers and sheet footers. L for text fields outside a button row (Search Everywhere, task name, commit message). XL for big intro buttons and `ChoiceButton`.
 - API: `Button` `size?: 's'|'m'|'l'|'xl'`, `appearance?`, `variant?`, `disclosure?`, `opensPopover?`. `IconButton` adds `shape?: 'square'|'auto'` (square `h × h` by default; `auto` only for a chevron with caption or a glyph with counter), `hint`, `dot`, `dotAt`, `lost`. There is no `small` prop.
 - A ghost `IconButton` S is a circle (`--c-ghost-r`); from M up it keeps the size radius.
 

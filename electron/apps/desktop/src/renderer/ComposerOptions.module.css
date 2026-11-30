@@ -57,6 +57,17 @@
 .icon[data-kind='fast'] {
 	color: var(--amber);
 }
+/* spec/appearance#settings-form: on a Settings card — the raised field of a popup (--segment-on, its shadow), radius of the row's size, 12.5 --fg. */
+.capsule[data-raised] {
+	border-radius: var(--c-r);
+	background: var(--segment-on);
+	box-shadow: var(--segment-on-shadow);
+	color: var(--fg);
+	font-size: var(--text-12-5);
+}
+.capsule[data-raised] button {
+	border-radius: calc(var(--c-r) - 2px);
+}
 .capsule button {
 	display: inline-flex;
 	align-items: center;

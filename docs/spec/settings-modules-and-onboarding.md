@@ -7,9 +7,9 @@ Related: theme, accent, fonts and the settings form look in [Appearance](appeara
 <a id="settings-window"></a>
 ## Settings window
 
-`LayoutSettings` (renderer) is a modal `<dialog>` opened with `⌘,` (`Settings…`). Its header has the title and `Esc` (`ui/PopupClose`), then a tab row.
+`LayoutSettings` (renderer) is a modal `<dialog>` opened with `⌘,` (`Settings…`). A list of sections on the left (the sidebar's colour) carries the `Settings` title and `Ask Brigadir` at its foot; the page on the right has a header with the section's name and `Esc` (`ui/PopupClose`).
 
-| Tab | Key | Contents |
+| Section | Key | Contents |
 | --- | --- | --- |
 | Appearance | `appearance` | `Appearance` (Theme, Accent), `Toolbar labels`, `Task layout`, `Tasks` ▸ `View`, typography, `Keyboard` ▸ `Keymap` |
 | Editor | `editor` | see [Editor](editor.md), [Code intelligence](editor-code-intelligence.md) |
@@ -19,8 +19,10 @@ Related: theme, accent, fonts and the settings form look in [Appearance](appeara
 | Templates | `templates` | see [Crew templates](crew-templates-and-editor.md) |
 | Modules | `modules` | the module list ([below](#modules)) |
 
-- The window is one size for every tab, 780 × 720 (`min(…, 100vw − 48px)` × `min(…, 100vh − 48px)`), so switching tabs never moves or resizes it; a taller page scrolls. Form tabs are a 588 px column in the middle of the page; `Templates` (list and editor) and `Modules` (the module list) take the whole width. Seven tabs on an 80 px step (76 px each) with a sliding indicator, centred. The tab padding is 4 / 6. Tabs move with Left/Right/Home/End.
-- The header uses `--sb` and styles only its own header (`.dialog > header`). Popovers, the keymap dialog and module popups inside the window keep their own headers.
+- The window is one size for every section, 880 × 720 (`min(…, 100vw − 48px)` × `min(…, 100vh − 48px)`), radius 14 on `--win` with `--pop-shadow`, so switching sections never moves or resizes it; a taller page scrolls. Form sections are a 588 px column in the middle of the page (20 / 24 / 28 px in, sections 22 apart); `Templates` (list and editor) and `Modules` (the module list) take the whole width.
+- The section list is 188 px on `--sb` with a half-pixel `--line` on its right edge, 10 px in: `Settings` (15 / 600) on a 52 px line, then the seven sections as a vertical `tablist` (`aria-orientation="vertical"`): 30 px rows of radius 8, 2 px apart, a 16 px glyph in an 18 px column 9 px before the name (13). Hover `--hover`, pressed `--tint2`; the chosen section sits on a `--sel` indicator that slides between rows (`--motion-travel`) at 500 with an accent glyph. Up/Down (and Left/Right), Home and End move the choice and the focus together; only the chosen section is a Tab stop.
+- `Ask Brigadir` is the list's last row, at its foot: 30 px, radius 8, `--tint` (hover `--tint2`), the helmet glyph in the accent.
+- The page's header is 52 px over a half-pixel `--hair`: the section's name (15 / 600) 28 px in, `Esc` at the right end. It comes first in the window's order, so `Esc` takes the focus when Settings opens; Tab goes on to the chosen section. Popovers, the keymap dialog and module popups inside the window keep their own headers.
 - The window loads the settings on open. While loading it shows skeleton rows. If the read fails it shows `The settings could not be loaded.` and `Retry`. A failed save shows `The settings could not be saved.` inline.
 - While a save is in flight the form is `<fieldset disabled>`. `useKeepFocusWhileBusy` (`ui/keep-focus.ts`) gives focus back to the control that started the save once the form is enabled again, unless focus has moved elsewhere. A `ui/Popover` waits for its disabled trigger before it returns focus. This keeps Tab order and Esc working across saves.
 - Search Everywhere can open Settings at a row: the tab opens, the row (`data-settings-row`) scrolls to the centre and is lit with `--accent-soft` for 1.5 s. `initialTab: 'remote'` opens `Modules` with the remote access popup.
@@ -29,7 +31,7 @@ Related: theme, accent, fonts and the settings form look in [Appearance](appeara
 <a id="no-captions"></a>
 ### No explanatory captions
 
-Settings tabs have no static explanations under cards or controls. Only these are shown:
+Settings sections have no static explanations under cards or controls. Only these are shown:
 
 - **States and statuses**, e.g. `Prettier 3.9.5`, "Prettier not found", the found simulator tools.
 - **Errors and warnings**: a sound that failed to play, a missing font, unreadable formatters, the language restart line. Warnings use amber.
@@ -54,7 +56,7 @@ Why: the removed text repeated the control's name or described mechanics nobody 
 - No abbreviations such as "Off." The answer to `When` is `Never`.
 - A sound plays as soon as it is picked. There is no ▶ button.
 - **Language restart:** the restart line sits inside the language card, under the picker, and only when the chosen language differs from the running one. It reads `The language will change after restart.` with a `Restart` button. A device window never restarts the working machine, so it has no button there.
-- Section headings belong to the group below them: 20 px above, 6 px below.
+- Section headings belong to the group below them: 22 px above, 7 px below.
 - Code font defaults: terminal 13 px × 1.0, diff 11 px × 1.6, editor 12 px × 1.6. Line height is size × multiplier, rounded to a whole pixel. All sizes are 8–24.
 - Fractional steppers (`Line height`, `Scroll speed`) are text fields that use the interface language's decimal separator (`1.0` in English, `1,0` in Ukrainian). Either separator is accepted on input. Integer steppers stay `number` inputs.
 - A popup menu is never narrower than its button (`min-width: max(200px, 100%)` in the shared `Popup`). It is at most 300 px tall and scrolls beyond that.
@@ -66,14 +68,14 @@ A settings row (`SettingsRow`, and the `Rights` row in Templates) whose control 
 
 | State | Look |
 | --- | --- |
-| Hover | `--tint` fill on the whole row, reaching the separator and the card corners (radius 8 on first and last rows) |
-| Pressed | `--segment-press`; toggles on release |
+| Hover | `--hover` fill on the whole row, reaching the separator and the card corners (radius 10 on first and last rows) |
+| Pressed | `--tint2`; toggles on release |
 | Keyboard focus | the global focus ring on the switch plus the row's hover fill; Space toggles |
 | Disabled (e.g. the last enabled provider) | no hover, no press, same look (it does not dim: it is disabled during every save and would flicker) |
 
 - Mechanics: the switch's `::after { inset: 0 }` covers the row. The switch has no hover of its own.
 - Nested buttons (`Check now`, `Sign in…`, `Check`, `How to install`) and the copyable install command sit on top with their own hover. Clicking them does not toggle, and the row underneath stays hovered.
-- Radio options (`SettingsOption`) use the same tokens: hover `--tint`, pressed `--segment-press`.
+- Radio options (`SettingsOption`) use the same tokens: hover `--hover`, pressed `--tint2`.
 - The same pressed style applies to the icon buttons in the PR panel header (`Find PR`, `Refresh`, `Open on GitHub`): hover `--tint` + `--fg`, pressed `--segment-press` + the shared press scale ([motion](appearance.md#motion)). While reading, the `Refresh` glyph spins at `--motion-spin` and finishes its turn after the reply; under reduced motion it turns at 2.4 s.
 
 <a id="agents-tab"></a>
@@ -185,7 +187,7 @@ Why one switch per module: every MCP tool goes into the context of every session
 | --- | --- |
 | `Browser` | `Agents can act on any site without confirmation` (`agents.browserActAnywhere`, off) — "No permission card for actions. Local pages never ask." |
 | `Pull requests` | `PR summary`: `Summarize a PR when its review opens` (`agents.prSummary`, on) |
-| `Remote access` | the whole remote access settings: `This machine · Connect to another` part switch (`Segments` in `tabs` style), overview scheme and facts, switch and password, name, phone, devices, log, `Change password…`, machines, `Forget`. See [Remote access](remote-access-and-mobile.md). |
+| `Remote access` | the whole remote access settings: `This machine · Connect to another` part switch (`Segments`, S, at the start), overview scheme and facts, switch and password, name, phone, devices, log, `Change password…`, machines, `Forget`. See [Remote access](remote-access-and-mobile.md). |
 | `Simulator` | `Local devices` (`agents.simulatorDevices`, 2, `Stepper` 1–8) — "How many simulators run at once." A settings file without the key reads as 2. See [Device cap and memory](browser-and-simulator.md#sim-cap). |
 | `Slack` | see [Slack](notifications-slack-notes-and-schedules.md); section `Agents`: `Agents can post without confirmation` (`agents.slackPostWithoutAsking`, off) — [Agents post as the bot](notifications-slack-notes-and-schedules.md#slack-agent-post) |
 
@@ -271,7 +273,7 @@ A chat with Brigadir itself — the same agent that answers in Slack ([Slack age
 - **Its screen** (the main area): the open chat, with the header — the helmet, the chat's title, the second line `Brigadir` — `Open Settings` and `New chat`. The log is the [note chat](notifications-slack-notes-and-schedules.md#note-chat)'s (the person's bubble, the answer in Markdown, a row per tool call, `Done · 8s`), 680 px wide in the middle, and the cards are `ui/ChatCard`; the composer is the [chat composer](composer.md#chat-composer) without a capsule. A tool row of Brigadir's own tools says what it did (`Changed a setting`, `Asking for a token`); Claude's loader of deferred tools has no row. Leaving for Tasks brings back the task that was open, as Pull requests does.
 - **No chat open** (a new chat, or the section's first opening): the helmet-chat glyph, the title `Brigadir` and six example tiles in a 3 × 2 grid over the composer; a click sends the tile's text as the first message. The examples cover the three kinds of work, with the person's own project names: `Set up a Slack bot for me`, `Make the code font one size bigger`, `Three columns instead of two`, `What is up with my tasks in {project}?`, `How is the main flow built in {project}?` (the open project, else the first; without projects these two are left out), `Turn on access from my laptop`.
 - **Search Everywhere**: the `Brigadir` group, last in `All` and `Actions`, holds one row `Ask Brigadir: «<query>»` for any query that is not empty; `↩` on it closes the search, opens the section in a new chat and sends the query as its first message.
-- **Elsewhere**: the Settings window's header has `Ask Brigadir` beside `Esc` (Settings closes, the section opens); the Slack popup's `Bot` section, while there is no bot, has `Set up with Brigadir` (Settings closes, a new chat starts with `Set up a Slack bot for me`); the Remote access popup, while access is off, has the row `Set up with Brigadir` under the switch (Settings closes, a new chat starts with `Turn on access from my laptop`).
+- **Elsewhere**: the Settings window's section list has `Ask Brigadir` at its foot (Settings closes, the section opens); the Slack popup's `Bot` section, while there is no bot, has `Set up with Brigadir` (Settings closes, a new chat starts with `Set up a Slack bot for me`); the Remote access popup, while access is off, has the row `Set up with Brigadir` under the switch (Settings closes, a new chat starts with `Turn on access from my laptop`).
 - Not persisted in `sidebarSection`: like Notes and Schedules it is a screen of its own.
 
 <a id="brigadir-chat-session"></a>

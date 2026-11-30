@@ -1146,7 +1146,7 @@
 	background-color: color-mix(in srgb, var(--selfg) 22%, transparent);
 }
 
-/* ── Stepper: the value in its own --tint field, then − and + (24 each) in one --tint capsule, 6 apart ───── */
+/* ── Stepper: the value in its own raised field (44 min), then − and + (26 each) in one raised capsule split by a half-pixel line, 6 apart ───── */
 .stepper {
 	height: var(--c-h);
 	display: inline-flex;
@@ -1156,29 +1156,23 @@
 .stepper input[type] {
 	width: 48px;
 	height: 100%;
-	min-width: 0;
-	padding: 0 10px;
+	min-width: 44px;
+	padding: 0 8px;
 	font-size: var(--c-fs);
 	font-variant-numeric: tabular-nums;
 	text-align: center;
 	border: 0;
 	border-radius: var(--c-r);
-	background: var(--tint);
+	background: var(--segment-on);
 	appearance: textfield;
-	box-shadow: none;
+	box-shadow: var(--segment-on-shadow);
 }
 .stepper input[type]:focus {
-	background: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
+	box-shadow: var(--segment-on-shadow), var(--ring-soft);
 }
 /* A text value (Unlimited) takes 100; a fractional step stays a 60 px number (spec/settings-modules-and-onboarding#settings-window). */
 .stepper[data-automatic='true'] input[type] {
 	width: 100px;
-}
-.stepper > span {
-	border-radius: var(--c-r);
-	overflow: hidden;
-	background: var(--tint);
 }
 .stepper input::-webkit-inner-spin-button {
 	appearance: none;
@@ -1186,20 +1180,27 @@
 .stepper > span {
 	display: flex;
 	flex-direction: row;
+	border-radius: var(--c-r);
+	overflow: hidden;
+	background: var(--segment-on);
+	box-shadow: var(--segment-on-shadow);
 }
 .stepper button {
 	display: grid;
 	place-items: center;
-	width: 24px;
+	width: 26px;
 	height: 100%;
 	padding: 0;
 	line-height: 1;
 	border: 0;
 	border-radius: 0;
-	font-size: 15px;
-	font-weight: 500;
+	font-size: 14px;
+	font-weight: 400;
 	color: var(--fg2);
 	background: transparent;
+}
+.stepper button + button {
+	box-shadow: inset 0.5px 0 0 var(--line);
 }
 .stepper[data-disabled='true'] input {
 	color: var(--fg3);
@@ -1421,8 +1422,8 @@ label:hover > .choice:not(:checked):not(:disabled) {
 	white-space: nowrap;
 }
 /* spec/settings-modules-and-onboarding#row-hover: a settings row whose control is a switch is one target (rule 15). The switch's ::after spans the row, so a click
-   on the label column, the text, the explanation or empty space toggles it; the row hovers --tint and presses
-   --segment-press, the switch has no hover of its own. Nested buttons and the install command lie above it with their own
+   on the label column, the text, the explanation or empty space toggles it; the row hovers --hover and presses
+   --tint2, the switch has no hover of its own. Nested buttons and the install command lie above it with their own
    hover; a disabled switch (pointer-events: none) leaves the row inert. Rows compose this class. */
 .switchRow:has([role='switch']) {
 	position: relative;
@@ -1439,10 +1440,10 @@ label:hover > .choice:not(:checked):not(:disabled) {
 }
 .switchRow:has([role='switch']:not(:disabled)):hover,
 .switchRow:has([role='switch']:focus-visible) {
-	background: var(--tint);
+	background: var(--hover);
 }
 .switchRow:has([role='switch']:not(:disabled):active) {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .switchRow:has([role='switch']) :is(button:not([role='switch']), a, input, select, textarea, code) {
 	position: relative;

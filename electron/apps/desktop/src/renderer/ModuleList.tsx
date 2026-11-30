@@ -122,7 +122,7 @@ export function ModuleList({
 						key={module}
 						tall
 						dim={!on}
-						line={{ 'data-module': module }}
+						line={{ 'data-module': module, 'data-size': 's' }}
 						lead={
 							<ListLead>
 								<Glyph name={row.glyph} size={16} />

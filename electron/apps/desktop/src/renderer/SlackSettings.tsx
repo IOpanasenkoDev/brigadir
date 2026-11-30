@@ -506,16 +506,14 @@ function MentionsSection({
 						</span>
 					)
 				}
-				warning={tone === 'warn' || tone === 'error'}>
-				<label className={styles.inline}>
-					<Switch
-						label={t(locale, 'Create tasks from Slack')}
-						checked={mentions.on}
-						disabled={busy}
-						onChange={(on) => set({ on })}
-					/>
-					<span>{t(locale, 'Create tasks from Slack')}</span>
-				</label>
+				warning={tone === 'warn' || tone === 'error'}
+				text={t(locale, 'Create tasks from Slack')}>
+				<Switch
+					label={t(locale, 'Create tasks from Slack')}
+					checked={mentions.on}
+					disabled={busy}
+					onChange={(on) => set({ on })}
+				/>
 			</SettingsRow>
 			<SettingsRow
 				label={t(locale, 'App-level token')}

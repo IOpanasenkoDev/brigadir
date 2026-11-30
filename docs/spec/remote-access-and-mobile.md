@@ -67,7 +67,7 @@ The phase names appear in code comments and test names.
   - Turning the module off drops every connection. The device registry and the log stay on disk and come back with the module.
   - A device cannot turn the module off.
 - **Where the settings live.** The ⚙ of the `Remote access` row in `Settings ▸ Modules` opens the shared module settings popup (`Remote access settings`). There is no separate settings tab. Deep links open `Settings ▸ Modules` with this popup at the right part or dialog. These links come from toasts, notice chips, the Remote menu (`Add device…`, `Settings…`, `Unblock…`, the log) and Search Everywhere. The search path is `Settings ▸ Modules ▸ Remote access ▸ <section>`.
-- **The popup has two parts**, switched by `ui/Segments` M at the top. The chosen part is remembered until the app quits.
+- **The popup has two parts**, switched by `ui/Segments` S at the top left. The chosen part is remembered until the app quits.
 
 | Part | Contents |
 |---|---|

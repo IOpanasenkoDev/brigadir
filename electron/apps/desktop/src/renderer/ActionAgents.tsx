@@ -146,7 +146,7 @@ export function ActionAgentsRows({
 		<>
 			<div
 				className={styles.disclosure}
-				data-size="m"
+				data-size="s"
 				data-open={open || undefined}
 				data-settings-row={t(locale, 'Customize per action')}>
 				<button
@@ -318,7 +318,7 @@ function ActionRow({
 	};
 	if (crew && !agent)
 		return (
-			<div className={styles.action} data-size="m" data-action={action} data-changed data-crew>
+			<div className={styles.action} data-size="s" data-action={action} data-changed data-crew>
 				<span className={styles.name}>
 					<span>{t(locale, actionNames[action])}</span>
 				</span>
@@ -349,7 +349,7 @@ function ActionRow({
 	return (
 		<div
 			className={styles.action}
-			data-size="m"
+			data-size="s"
 			data-action={action}
 			data-changed={agent ? true : undefined}
 			onClick={openCapsule}>
@@ -370,6 +370,7 @@ function ActionRow({
 			)}
 			{/* A save in flight is a pending command, not a lock: the menu stays open on a choice (spec/settings-modules-and-onboarding#module-settings-popup). */}
 			<ComposerOptions
+				raised
 				provider={models.provider}
 				locale={locale}
 				disabled={busy}

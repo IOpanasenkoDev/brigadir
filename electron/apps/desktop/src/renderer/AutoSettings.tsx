@@ -29,21 +29,21 @@ export function AutoSettings({
 					auto.anyModel
 						? 'On: the agent picks a model for a part without asking.'
 						: 'Off: for a model outside the roles the agent asks first.'
-				)}>
-				<label className={styles.inline} data-auto-any-model>
+				)}
+				text={t(locale, 'Any catalog model')}>
+				<span className={styles.inline} data-auto-any-model>
 					<Switch
 						label={t(locale, 'Any catalog model')}
 						checked={auto.anyModel}
 						disabled={busy}
 						onChange={(anyModel) => update({ auto: { ...auto, anyModel } })}
 					/>
-					<span>{t(locale, 'Any catalog model')}</span>
-				</label>
+				</span>
 			</SettingsRow>
 			<SettingsRow
 				label={t(locale, 'Part budget')}
 				hint={t(locale, 'A worker over its budget stops and asks.')}>
-				<span className={styles.inline} data-auto-part-budget data-size="m">
+				<span className={styles.inline} data-auto-part-budget>
 					<Stepper
 						label={t(locale, 'Part budget')}
 						min={minutes.min}
@@ -57,7 +57,7 @@ export function AutoSettings({
 						increaseLabel={`${t(locale, 'Part budget')} · ${t(locale, 'Increase')}`}
 						decreaseLabel={`${t(locale, 'Part budget')} · ${t(locale, 'Decrease')}`}
 					/>
-					<span>{t(locale, 'min (budget)')}</span>
+					<span className={styles.unit}>{t(locale, 'min (budget)')}</span>
 					<Stepper
 						label={t(locale, 'k tokens')}
 						min={tokens.min / 1000}
@@ -73,7 +73,7 @@ export function AutoSettings({
 						increaseLabel={`${t(locale, 'k tokens')} · ${t(locale, 'Increase')}`}
 						decreaseLabel={`${t(locale, 'k tokens')} · ${t(locale, 'Decrease')}`}
 					/>
-					<span>{t(locale, 'k tokens')}</span>
+					<span className={styles.unit}>{t(locale, 'k tokens')}</span>
 				</span>
 			</SettingsRow>
 		</SettingsSection>

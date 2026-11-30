@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import styles from './LayoutSettings.module.css';
-/** spec/appearance#interface-font: every Settings page is built from the same parts — a titled card of rows, labels in one right-aligned column, notes under the card. */
+/** spec/appearance#settings-form: every Settings page is built from the same parts — a titled card of rows, labels on the left, controls at the right end, notes under the card. */
 export function SettingsSection({
 	title,
 	label,
@@ -36,9 +36,12 @@ export function SettingsSection({
 		</section>
 	);
 }
-/** spec/composer-steering-queue-and-ghost#ghost-headless: `inactive` dims the control while another switch keeps it off; `warning` turns the line under it amber (spec/appearance#interface-font). */
+/** spec/composer-steering-queue-and-ghost#ghost-headless: `inactive` dims the control while another switch keeps it off; `warning` turns the line under it amber (spec/appearance#settings-form).
+ *  spec/appearance#settings-form: the label on the left, the control at the right end, the hint under the label. `text` is a line beside the control (a switch's
+ *  sentence, a status): then the label takes a 150 px column, the text and the hint under it follow, the control stays at the right end. */
 export function SettingsRow({
 	label,
+	text,
 	hint,
 	wide = false,
 	inactive = false,
@@ -46,6 +49,7 @@ export function SettingsRow({
 	children,
 }: {
 	label: string;
+	text?: ReactNode;
 	hint?: ReactNode;
 	wide?: boolean;
 	inactive?: boolean;
@@ -53,12 +57,21 @@ export function SettingsRow({
 	children: ReactNode;
 }) {
 	return (
-		<div className={styles.row} data-size="m" data-settings-row={label}>
+		<div
+			className={styles.row}
+			data-size="s"
+			data-settings-row={label}
+			data-text={text !== undefined || undefined}>
 			<span className={styles.label}>{label}</span>
+			{text !== undefined && <span className={styles.text}>{text}</span>}
 			<div className={styles.control} data-wide={wide} data-inactive={inactive || undefined}>
 				{children}
-				{hint && <small data-warning={warning || undefined}>{hint}</small>}
 			</div>
+			{hint && (
+				<small className={styles.hint} data-warning={warning || undefined}>
+					{hint}
+				</small>
+			)}
 		</div>
 	);
 }

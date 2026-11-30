@@ -1,18 +1,27 @@
-/* spec/appearance#evolution-redesign, per-action agents: rows of the Agents card that start at the
-   controls' column (12 + 132 + 10 = 154 px; 132 with the 110 px labels of a narrow window, spec/appearance#interface-font), 40 px high. */
+/* spec/appearance#evolution-redesign, per-action agents: rows of the Agents card (spec/appearance#settings-form) — the disclosure a 40 px row at the
+   card's 12 px edge, the actions 32 px rows 32 px in under 11 / 600 --fg3 group headings, no separators inside the open list. */
 .disclosure,
 .action {
 	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 40px;
-	padding: 5px 12px 5px 154px;
-	font-size: var(--text-12);
 	transition: background-color var(--motion-fast) ease;
 }
 .disclosure {
 	gap: 6px;
+	min-height: 40px;
+	padding: 8px 12px;
+	font-size: var(--text-13);
+}
+.action {
+	min-height: 32px;
+	padding: 4px 12px 4px 32px;
+	font-size: var(--text-13);
+}
+.heading.heading::before,
+.action.action::before {
+	display: none;
 }
 /* Rule 15: the whole row is the toggle and hovers whole; `Reset all` lies above with its own hover. */
 .toggle {
@@ -38,10 +47,10 @@
 .disclosure:has(.toggle:hover),
 .disclosure:has(.toggle:focus-visible),
 .action:hover {
-	background: var(--tint);
+	background: var(--hover);
 }
 .disclosure:has(.toggle:active) {
-	background: var(--segment-press);
+	background: var(--tint2);
 }
 .disclosure > :is(button:not(.toggle), .count) {
 	position: relative;
@@ -60,19 +69,16 @@
 	flex: 1;
 }
 .count {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .heading {
-	padding: 10px 12px 2px 154px;
+	padding: 10px 12px 4px 32px;
 	font-size: var(--text-11);
 	font-weight: 600;
-	color: var(--fg2);
+	letter-spacing: 0.06px;
+	color: var(--fg3);
 	animation: var(--motion-enter);
-}
-/* The group's heading and its first row read as one: no rule between them. */
-.heading + .action {
-	border-top: 0;
 }
 .action {
 	cursor: default;
@@ -87,9 +93,9 @@
 	line-height: 1.35;
 }
 .name > small {
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	line-height: 1.45;
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .reset {
 	margin-right: -4px;
@@ -98,10 +104,12 @@
 .action:not(:hover):not(:focus-within) .reset {
 	visibility: hidden;
 }
-/* The last row's fill reaches the card's corners (the card is 9 with a 1 px border). */
+/* The last row's fill reaches the card's corners; the open list ends 8 px above the card's edge. */
 .action:last-child {
-	border-bottom-left-radius: 8px;
-	border-bottom-right-radius: 8px;
+	margin-bottom: 0;
+	padding-bottom: 12px;
+	border-bottom-left-radius: 10px;
+	border-bottom-right-radius: 10px;
 }
 /* An inheriting action: `Same as …` in --fg2; on its own hover --fg. */
 .action:not([data-changed]) [data-inherit] [data-agent-segments] {
@@ -112,11 +120,4 @@
 	flex: none;
 	color: var(--fg);
 	white-space: nowrap;
-}
-@media (max-width: 560px) {
-	.disclosure,
-	.action,
-	.heading {
-		padding-left: 132px;
-	}
 }

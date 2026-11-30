@@ -87,3 +87,47 @@
 	line-height: 16px;
 	color: var(--fg3);
 }
+/* spec/crew-templates-and-editor#agent-cards: a card of a list (the Templates list) — no fill at rest, --hover under the pointer, --sel when chosen with the sign
+   in the accent; 8 / 8 / 9 in, radius 9, the sign in a 16 px column 9 px before the text, the description 12 / 15 --fg2, the meta 11 --fg3. */
+.card[data-list] {
+	gap: 9px;
+	padding: 8px 8px 9px;
+	border-radius: 9px;
+	background-color: transparent;
+}
+.card[data-list]:hover:not([data-disabled]) {
+	background-image: none;
+	background-color: var(--hover);
+}
+.card[data-list][data-checked] {
+	background-color: var(--sel);
+}
+.card[data-list]:has(:focus-visible) {
+	outline: none;
+	box-shadow: var(--ring-soft);
+}
+.sign {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 16px;
+	height: 18px;
+	color: var(--fg2);
+}
+.card[data-list][data-checked] .sign {
+	color: var(--accent);
+}
+.card[data-list] .copy small {
+	font-size: var(--text-12);
+	line-height: 15px;
+	color: var(--fg2);
+}
+.card[data-list] .meta {
+	margin-top: 2px;
+	gap: 3px 6px;
+	line-height: 15px;
+	color: var(--fg3);
+}
+.card[data-list] .copy b > svg {
+	color: var(--fg3);
+}

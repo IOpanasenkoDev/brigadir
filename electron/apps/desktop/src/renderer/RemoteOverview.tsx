@@ -20,7 +20,7 @@ export function RemoteScheme({
 		<div className={s.pair} data-remote-scheme>
 			<div className={s.node} data-here>
 				<span>
-					<Glyph name="machine" size={22} />
+					<Glyph name="machine" size={18} />
 				</span>
 				<strong title={machine}>{machine}</strong>
 				<small>{t(locale, 'This machine')}</small>
@@ -39,7 +39,7 @@ export function RemoteScheme({
 			</div>
 			<div className={s.node}>
 				<span>
-					<Glyph name="laptop" size={22} />
+					<Glyph name="laptop" size={18} />
 				</span>
 				<strong>{t(locale, 'Another computer')}</strong>
 				<small>macOS, Linux</small>

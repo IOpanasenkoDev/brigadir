@@ -168,6 +168,7 @@ export function HelperAgentRow({
 			<span data-helper-agent>
 				{/* A save in flight is a pending command, not a lock: the menu stays open on a choice (spec/settings-modules-and-onboarding#module-settings-popup). */}
 				<ComposerOptions
+					raised
 					provider={models.provider}
 					locale={locale}
 					disabled={busy}

@@ -33,7 +33,7 @@ export function ReviewSettings({
 			<SettingsRow
 				label={label}
 				hint={t(locale, 'A small task that grows past this gets a mid-task review.')}>
-				<span className={styles.inline} data-small-task-limit data-size="m">
+				<span className={styles.inline} data-small-task-limit>
 					<Stepper
 						label={`${label} · ${t(locale, 'files (limit)')}`}
 						min={smallTaskLimits.files.min}
@@ -45,7 +45,7 @@ export function ReviewSettings({
 						increaseLabel={`${t(locale, 'files (limit)')} · ${t(locale, 'Increase')}`}
 						decreaseLabel={`${t(locale, 'files (limit)')} · ${t(locale, 'Decrease')}`}
 					/>
-					<span>{t(locale, 'files (limit)')}</span>
+					<span className={styles.unit}>{t(locale, 'files (limit)')}</span>
 					<Stepper
 						label={`${label} · ${t(locale, 'lines (limit)')}`}
 						min={smallTaskLimits.lines.min}
@@ -57,13 +57,13 @@ export function ReviewSettings({
 						increaseLabel={`${t(locale, 'lines (limit)')} · ${t(locale, 'Increase')}`}
 						decreaseLabel={`${t(locale, 'lines (limit)')} · ${t(locale, 'Decrease')}`}
 					/>
-					<span>{t(locale, 'lines (limit)')}</span>
+					<span className={styles.unit}>{t(locale, 'lines (limit)')}</span>
 				</span>
 			</SettingsRow>
 			<SettingsRow
 				label={smokeLabel}
 				hint={t(locale, 'At the limit the run stops and the agent reports.')}>
-				<span className={styles.inline} data-smoke-limit data-size="m">
+				<span className={styles.inline} data-smoke-limit>
 					<Stepper
 						label={`${smokeLabel} · ${t(locale, 'min (limit)')}`}
 						min={smokeMinutesLimits.min}
@@ -75,7 +75,7 @@ export function ReviewSettings({
 						increaseLabel={`${t(locale, 'min (limit)')} · ${t(locale, 'Increase')}`}
 						decreaseLabel={`${t(locale, 'min (limit)')} · ${t(locale, 'Decrease')}`}
 					/>
-					<span>{t(locale, 'min (limit)')}</span>
+					<span className={styles.unit}>{t(locale, 'min (limit)')}</span>
 				</span>
 			</SettingsRow>
 		</SettingsSection>

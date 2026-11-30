@@ -1,12 +1,13 @@
 /* spec/settings-modules-and-onboarding#intro-remote: the two machines and the facts — the intro's Remote access step and Settings ▸ Remote. */
+/* The scheme: a --tint card of radius 12, 14 / 18 in — two 150 px machines joined by a --line2 line with the lock in the middle. */
 .pair {
-	align-self: center;
-	width: 100%;
-	max-width: 400px;
+	align-self: stretch;
 	display: grid;
-	grid-template-columns: 1fr 96px 1fr;
+	grid-template-columns: 150px minmax(0, 1fr) 150px;
 	align-items: center;
-	padding: 14px 6px 4px;
+	padding: 14px 18px;
+	border-radius: 12px;
+	background: var(--tint);
 }
 .node {
 	display: flex;
@@ -20,32 +21,28 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 44px;
-	height: 44px;
-	border-radius: 12px;
-	background: var(--tint);
-	color: var(--fg);
+	color: var(--fg2);
 }
 .node[data-here] > span {
-	background: var(--accent-soft);
-	color: var(--accent-text);
+	color: var(--accent);
 }
 .node strong {
 	max-width: 100%;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: var(--text-12);
+	margin-top: 4px;
+	font-size: var(--text-13);
 	font-weight: 600;
 }
 .node small {
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .link {
 	position: relative;
 	align-self: start;
-	height: 44px;
+	height: 18px;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -56,7 +53,7 @@
 	left: -6px;
 	right: -6px;
 	top: 50%;
-	border-top: 1.5px dashed var(--fg3);
+	border-top: 1px solid var(--line2);
 }
 .lock {
 	position: relative;
@@ -66,16 +63,18 @@
 	width: 24px;
 	height: 24px;
 	border-radius: 50%;
-	background: var(--card);
-	border: 1px solid var(--sep);
-	color: var(--fg2);
+	background: var(--win);
+	box-shadow: 0 0 0 0.5px var(--line);
+	color: var(--fg3);
 	transition:
 		color var(--motion-fast) var(--motion-ease),
 		border-color var(--motion-fast) var(--motion-ease);
 }
+.link[data-on]::before {
+	border-top-color: var(--green);
+}
 .link[data-on] .lock {
 	color: var(--green);
-	border-color: color-mix(in srgb, var(--green) 40%, transparent);
 }
 /* The run spans the track and travels by its own width (translate), so no layout runs per frame; the dot is its ::before. */
 .run {
@@ -127,20 +126,21 @@
 .facts {
 	display: flex;
 	flex-direction: column;
-	gap: 7px;
+	gap: 8px;
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 .facts li {
 	display: flex;
-	gap: 8px;
+	gap: 10px;
 	align-items: flex-start;
-	font-size: var(--text-11);
-	line-height: 1.45;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 	color: var(--fg2);
 }
 .facts li > svg {
 	flex: none;
-	margin-top: 1px;
+	margin-top: 2px;
+	color: var(--fg3);
 }

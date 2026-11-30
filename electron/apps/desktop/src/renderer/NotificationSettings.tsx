@@ -191,22 +191,19 @@ export function NotificationSettings({
 				))}
 			</SettingsSection>
 			<SettingsSection label={t(locale, 'Quiet while I am viewing the task')} disabled={busy}>
-				<SettingsRow label="">
-					<label className={styles.inline}>
-						<Switch
-							label={t(locale, 'Quiet while I am viewing the task')}
-							checked={preferences.muteVisibleTask}
-							disabled={busy}
-							onChange={(value) => {
-								void change({ muteVisibleTask: value });
-							}}
-						/>
-						<span>{t(locale, 'Quiet while I am viewing the task')}</span>
-					</label>
+				<SettingsRow label={t(locale, 'Quiet while I am viewing the task')}>
+					<Switch
+						label={t(locale, 'Quiet while I am viewing the task')}
+						checked={preferences.muteVisibleTask}
+						disabled={busy}
+						onChange={(value) => {
+							void change({ muteVisibleTask: value });
+						}}
+					/>
 				</SettingsRow>
 			</SettingsSection>
 			{!denied && openSystem && (
-				<div className={styles.footnote} data-action="true">
+				<div className={styles.footnote} data-action="true" data-size="s">
 					{openSystem}
 				</div>
 			)}

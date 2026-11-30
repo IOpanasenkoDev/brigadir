@@ -103,6 +103,7 @@ export function ComposerOptions({
 	locked = disabled,
 	modeShortcut,
 	models,
+	raised = false,
 	onCommand,
 }: {
 	options?: AgentOption[];
@@ -115,6 +116,7 @@ export function ComposerOptions({
 	modeShortcut?: string | null | undefined;
 	/** The quick question's capsule (spec/composer-steering-queue-and-ghost#quick-question): the model only, chosen among every provider's models. */ models?:
 		CapsuleModels | undefined;
+	/** spec/appearance#settings-form: on a Settings card the capsule is a raised control, as a popup is there. */ raised?: boolean;
 	onCommand?(command: SessionCommand): void;
 }) {
 	const provider = models?.provider ?? taskProvider;
@@ -354,7 +356,11 @@ export function ComposerOptions({
 			data-models-narrow={(models && compact) || undefined}
 			data-inherit={inherit || undefined}
 			data-level={level}>
-			<span className={styles.capsule} data-open={open !== null} data-agent-segments>
+			<span
+				className={styles.capsule}
+				data-open={open !== null}
+				data-raised={raised || undefined}
+				data-agent-segments>
 				{visible.map((entry, index) => (
 					<span key={entry.key} className={styles.entry} data-option-kind={entry.kind}>
 						{index > 0 && (
