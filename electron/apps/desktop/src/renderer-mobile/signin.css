@@ -65,35 +65,51 @@ body {
 	flex: none;
 	height: 20px;
 }
+/* The app icon: the accent falling from a lighter top, a squircle of 22 %, a half-pixel inner light and --card-shadow. */
 .logo {
 	flex: none;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	background: var(--accent);
+	border-radius: 22%;
+	background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent));
 	color: #fff;
-	box-shadow: 0 6px 20px var(--shadow);
+	box-shadow:
+		inset 0 0 0 0.5px rgba(255, 255, 255, 0.25),
+		var(--card-shadow);
 }
 .logo.s72 {
 	width: 72px;
 	height: 72px;
-	border-radius: 17px;
 }
 .logo.s84 {
 	width: 84px;
 	height: 84px;
-	border-radius: 20px;
 }
 .brand {
 	font-size: 28px;
 	font-weight: 700;
+	letter-spacing: -0.6px;
+	line-height: 1.18;
 }
+/* The machine and how it is reached: a 30 px --tint pill, the name in --fg. */
 .where {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	font-size: 16px;
+	gap: 6px;
+	height: 30px;
+	padding: 0 12px 0 10px;
+	border-radius: 15px;
+	background: var(--tint);
+	font-size: 15px;
+	letter-spacing: -0.2px;
 	color: var(--fg2);
+}
+.whereName {
+	color: var(--fg);
+}
+.where > .dot {
+	margin-left: 2px;
 }
 .dot {
 	display: inline-block;
@@ -112,17 +128,19 @@ body {
 	gap: 6px;
 }
 .head h1 {
+	max-width: 330px;
 	margin: 0;
-	font-size: 26px;
+	font-size: 28px;
 	font-weight: 700;
-	letter-spacing: -0.3px;
-	line-height: 1.34;
+	letter-spacing: -0.6px;
+	line-height: 1.18;
 }
 .head p {
 	max-width: 320px;
 	margin: 0;
-	font-size: 15px;
-	line-height: 1.45;
+	font-size: 16px;
+	line-height: 1.38;
+	letter-spacing: -0.3px;
 	color: var(--fg2);
 }
 .cap {
@@ -179,9 +197,10 @@ button {
 }
 .btn.xl {
 	height: 50px;
-	border-radius: 14px;
-	font-size: 16px;
+	border-radius: 25px;
+	font-size: 17px;
 	font-weight: 600;
+	letter-spacing: -0.3px;
 }
 .btn.solid {
 	background: var(--accent);
@@ -221,34 +240,40 @@ button {
 }
 .code8 {
 	display: flex;
-	gap: 5px;
+	gap: 6px;
 	justify-content: center;
 }
 .code8 > span {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 36px;
-	height: 50px;
-	border-radius: 10px;
+	width: 37px;
+	height: 52px;
+	border-radius: 11px;
 	background: var(--tint);
 	font-family: var(--mono-family);
 	font-size: 22px;
 	font-weight: 600;
+	color: var(--fg);
 }
 .code8 > span.f {
-	background: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
+	background: var(--win);
+	box-shadow:
+		inset 0 0 0 2px var(--accent),
+		0 0 0 4px var(--accent-soft);
 }
 .code8.error > span {
-	box-shadow: inset 0 0 0 2px var(--red);
+	background: var(--red-soft);
+	box-shadow: inset 0 0 0 1.5px var(--red);
+	color: var(--red);
 }
 .code8.ok > span {
+	background: var(--green-soft);
 	box-shadow: inset 0 0 0 1.5px var(--green);
 }
 .code8 > i {
 	display: block;
-	width: 10px;
+	width: 6px;
 }
 .caret {
 	display: inline-block;
@@ -275,24 +300,33 @@ button {
 	align-self: stretch;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 8px;
 	margin-top: 6px;
 	text-align: left;
 }
+.nameField > :first-child {
+	padding-left: 16px;
+	font-size: 13px;
+	color: var(--fg2);
+}
 .fld {
-	height: 44px;
-	padding: 0 12px;
+	height: 48px;
+	padding: 0 16px;
 	border: 0;
 	border-radius: 12px;
 	outline: none;
 	background: var(--tint);
 	color: var(--fg);
 	font: inherit;
-	font-size: 16px;
+	font-size: 17px;
+	letter-spacing: -0.3px;
 }
-.fld:focus {
-	background: var(--field);
-	box-shadow: inset 0 0 0 2px var(--accent);
+.fld:focus,
+.fld:focus-visible {
+	outline: none;
+	box-shadow:
+		inset 0 0 0 2px var(--accent),
+		0 0 0 4px var(--accent-soft);
 }
 .badge {
 	flex: none;
@@ -317,19 +351,30 @@ button {
 	margin-top: 8px;
 }
 .srow {
+	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 14px;
-	min-height: 56px;
+	gap: 12px;
+	min-height: 60px;
 	padding: 8px 16px;
 	font-size: 16px;
+	letter-spacing: -0.3px;
 }
-.srow + .srow {
-	box-shadow: inset 0 0.5px 0 var(--sep);
+/* The line starts under the text: 58 after a step's icon, 36 after a check's ring. */
+.srow + .srow::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: 58px;
+	right: 0;
+	height: var(--hairline);
+	background: var(--line);
 }
 .srow.check {
-	min-height: 48px;
-	font-size: 15px;
+	min-height: 50px;
+}
+.srow.check + .srow.check::before {
+	left: 36px;
 }
 .srow.check > i {
 	flex: none;
@@ -347,7 +392,8 @@ button {
 	width: 30px;
 	height: 30px;
 	border-radius: 8px;
-	background: var(--tint);
+	background: var(--card);
+	box-shadow: 0 0 0 0.5px var(--hair);
 	color: var(--fg);
 }
 .ic2.accent {
@@ -355,6 +401,7 @@ button {
 }
 .ic2.mini {
 	background: var(--accent);
+	box-shadow: none;
 	color: #fff;
 }
 .two {
@@ -366,5 +413,6 @@ button {
 }
 .two small {
 	font-size: 13px;
+	letter-spacing: -0.1px;
 	color: var(--fg2);
 }

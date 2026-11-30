@@ -542,9 +542,8 @@ export function Intro({
 											remote?.devices.some((device) => device.connected)
 												? 'var(--green)'
 												: 'var(--fg3)'
-										}
-										dotAt="bottom">
-										<Glyph name="remote" size={16} />
+										}>
+										<Glyph name="machine" size={16} />
 									</IconButton>
 								</span>
 							)}

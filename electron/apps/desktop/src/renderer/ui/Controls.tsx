@@ -130,7 +130,6 @@ export function IconButton({
 	variant = 'ghost',
 	className = '',
 	dot,
-	dotAt = 'top',
 	lost = false,
 	children,
 	onClick,
@@ -139,8 +138,6 @@ export function IconButton({
 	label: string;
 	/** spec/remote-access-and-mobile#remote-button: the link is being restored — an amber spinner on an amber plate in place of the glyph, no dot, no
 	 *  action. `aria-disabled`, not `disabled`, so the hint still shows on hover. */ lost?: boolean;
-	/** Where the dot sits: over the glyph's top-right (a filter) or its bottom-right (a state: Remote, spec/appearance#evolution-redesign). */
-	dotAt?: 'top' | 'bottom';
 	/** Tooltip in place of the label, e.g. with its shortcut; the accessible name stays the label. */ hint?: string;
 	/** Square h × h; `auto` only where the design has a chevron or a caption next to the glyph. */ shape?:
 		'square' | 'auto';
@@ -158,7 +155,6 @@ export function IconButton({
 			title={hint ?? label}
 			data-shape={shape}
 			data-dot={dot === undefined ? undefined : !lost && dot !== null}
-			data-dot-at={dot === undefined || dotAt === 'top' ? undefined : dotAt}
 			data-lost={lost || undefined}
 			aria-disabled={lost || props['aria-disabled']}
 			aria-busy={lost || props['aria-busy']}

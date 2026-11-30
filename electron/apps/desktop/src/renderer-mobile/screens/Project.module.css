@@ -24,8 +24,8 @@
 }
 .line {
 	flex: none;
-	height: 0.5px;
-	background: var(--sep);
+	height: var(--hairline);
+	background: var(--line);
 }
 .search.search {
 	margin-top: 0;

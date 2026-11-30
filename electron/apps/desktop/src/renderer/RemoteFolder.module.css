@@ -39,7 +39,7 @@
 	box-shadow: none;
 	color: var(--fg2);
 	font: inherit;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	white-space: nowrap;
 }
 .crumb[data-last='true'] {
@@ -47,7 +47,8 @@
 	font-weight: 500;
 }
 .crumb:hover {
-	background: var(--tint2);
+	background: var(--hover);
+	box-shadow: inset 0 0 0 40px var(--tint);
 	color: var(--fg);
 }
 .crumb:focus-visible {
@@ -58,20 +59,20 @@
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
-	/* 300 px of rows plus the padding and the hairline. */
-	height: 310px;
+	/* Eight and a half rows of 28: the half row says the list scrolls. */
+	height: 252px;
 	box-sizing: border-box;
 	padding: 4px;
 	overflow-y: auto;
-	border: 1px solid var(--sep);
-	border-radius: 8px;
-	/* The list lies on the dialog's own card. */
-	background: var(--card);
+	border-radius: 10px;
+	/* The list lies on the dialog's own card, inside a half-pixel line. */
+	box-shadow: inset 0 0 0 0.5px var(--line);
 	outline: none;
 }
 .list:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -1px;
+	box-shadow:
+		inset 0 0 0 0.5px var(--line),
+		0 0 0 3px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .row {
 	position: relative;
@@ -81,9 +82,9 @@
 	gap: 8px;
 	min-height: 28px;
 	box-sizing: border-box;
-	padding: 0 8px;
+	padding: 0 6px 0 8px;
 	border-radius: 6px;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 	color: var(--fg);
 	cursor: default;
 	user-select: none;
@@ -93,22 +94,19 @@
 	color: var(--fg2);
 }
 .row[data-git='true'] > svg {
-	color: var(--accent-text);
+	color: var(--accent);
 }
 .row[data-hidden='true'] {
 	color: var(--fg3);
 }
 .row:hover {
-	background: var(--tint);
+	background: var(--hover);
+	box-shadow: inset 0 0 0 40px var(--tint);
 }
+/* The chosen folder: --sel, its text and marks as they are. */
 .row[aria-selected='true'] {
-	background: var(--accent-fill, var(--accent));
-	color: var(--selfg);
-}
-.row[aria-selected='true'] > svg,
-.row[aria-selected='true'] .meta,
-.row[aria-selected='true'] .chevron {
-	color: var(--selfg);
+	background: var(--sel);
+	box-shadow: none;
 }
 .row[data-naming] > span {
 	flex: 1;
@@ -123,7 +121,7 @@
 }
 .meta {
 	flex: none;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	color: var(--fg3);
 	white-space: nowrap;
 }
@@ -138,13 +136,14 @@
 	color: var(--fg2);
 }
 .hint {
-	font-size: var(--text-11);
-	line-height: 1.45;
+	font-size: var(--text-12);
+	line-height: 16px;
 	color: var(--fg2);
 	overflow-wrap: anywhere;
 }
 .path {
 	font-family: var(--mono-family);
+	color: var(--fg);
 }
 .newFolder {
 	color: var(--fg2);

@@ -185,13 +185,13 @@ export function RemoteWindowChip({
 					label={lost ? `${title} · ${t(locale, 'Reconnecting…')}` : title}
 					hint={hint}
 					dot={lost ? null : linkDot[link]}
-					dotAt="bottom"
 					lost={lost}
+					opensPopover={!lost}
 					aria-haspopup={lost ? undefined : 'menu'}
 					aria-expanded={lost ? undefined : open}
 					data-remote-link={lost ? 'lost' : link}
 					onClick={() => setOpen((value) => !value)}>
-					<Glyph name="remote" size={16} />
+					<Glyph name="machine" size={16} />
 				</IconButton>
 				<MenuPopover
 					open={open}
@@ -290,18 +290,18 @@ export function RemoteWindowChip({
 			className={placement === 'rail' ? styles.railChip : styles.chip}
 			data-size={size}
 			data-remote-chip="idle">
-			{/* spec/appearance#evolution-redesign: the icon alone, its state a dot at the glyph's bottom right; the machine in the hint. */}
+			{/* spec/appearance#evolution-redesign: the icon alone, its state a dot over the glyph's top right, like the bell's; open, it keeps its hover --tint; the machine in the hint. */}
 			<IconButton
 				ref={anchor}
 				label={`${status.machineName} · ${state}`}
 				hint={`${status.machineName} · ${state}\n${t(locale, 'Remote access and other machines')}${shortcut}`}
 				dot={connected.length ? 'var(--green)' : 'var(--fg3)'}
-				dotAt="bottom"
+				opensPopover
 				aria-haspopup="menu"
 				aria-expanded={open}
 				data-remote-on={on}
 				onClick={() => setOpen((value) => !value)}>
-				<Glyph name="remote" size={16} />
+				<Glyph name="machine" size={16} />
 			</IconButton>
 			<MenuPopover
 				open={open}
@@ -406,7 +406,7 @@ export function RemoteCover({
 			<div className={styles.drag} />
 			<div className={styles.card}>
 				<span className={styles.coverIcon}>
-					<Glyph name="remote" size={26} />
+					<Glyph name="machine" size={26} />
 				</span>
 				<h1>{fill(locale, 'Controlled from {device}', { device: name })}</h1>
 				<p>

@@ -8,34 +8,40 @@
 	color: inherit;
 }
 .glyph[data-tile] {
-	width: 28px;
-	height: 28px;
-	border-radius: 7px;
-	background: var(--tint);
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+	background: var(--segment-on);
+	box-shadow: var(--segment-on-shadow);
 	color: var(--fg2);
 }
+/* «No machines yet» and «New machine…»: the same plate as a dashed outline. */
 .glyph[data-dashed] {
 	box-sizing: border-box;
-	border: 1px dashed var(--sep);
 	background: transparent;
+	box-shadow: none;
+	outline: 1px dashed var(--line2);
+	outline-offset: -1px;
+	color: var(--fg3);
 }
+/* In a menu row: 7 px at the glyph's bottom right, ringed in the popover. */
 .dot {
 	position: absolute;
-	right: -2px;
-	bottom: -1px;
-	width: 6px;
-	height: 6px;
+	right: -3px;
+	bottom: -2px;
+	width: 7px;
+	height: 7px;
 	border-radius: 50%;
 	background: var(--fg3);
-	box-shadow: 0 0 0 1.5px var(--card);
+	box-shadow: 0 0 0 1.5px var(--machine-ring, var(--card));
 	transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .glyph[data-tile] > .dot {
-	right: -1px;
-	bottom: -1px;
+	right: -2px;
+	bottom: -2px;
 	width: 8px;
 	height: 8px;
-	box-shadow: 0 0 0 2px var(--card);
+	box-shadow: 0 0 0 2px var(--machine-ring, var(--card));
 }
 .dot[data-dot='on'] {
 	background: var(--green);

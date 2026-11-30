@@ -52,7 +52,6 @@ test('pairs a device by code, connects it, covers the machine and revokes it @ar
 		// The Remote icon in the window bar: access is on, nobody is connected — a grey dot, the machine in the hint.
 		await expect(chip).toHaveAttribute('data-remote-on', 'true');
 		await expect(chip).toHaveText('');
-		await expect(chip).toHaveAttribute('data-dot-at', 'bottom');
 		await expect(chip).toHaveAttribute(
 			'title',
 			/^studio · Listening · .*\nRemote access and other machines · /

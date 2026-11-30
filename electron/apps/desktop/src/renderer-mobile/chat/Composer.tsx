@@ -348,32 +348,32 @@ export function Composer({
 						</button>
 					)}
 				</div>
-				{branch && (
-					<button
-						type="button"
-						className={s.branch}
-						data-branch-row
-						onClick={limitMinutes !== null ? openLimit : openChanges}>
-						<Icon name="branch" size={14} />
-						<span className="mono ell">{branch}</span>
-						{limitMinutes === null && counts && (counts.additions > 0 || counts.deletions > 0) && (
-							<Counts additions={counts.additions} deletions={counts.deletions} />
-						)}
-						{limitMinutes === null && base && (
-							<span className={s.base}>{t(locale, 'from {base}').replace('{base}', base)}</span>
-						)}
-						<span className={s.space} />
-						{limitMinutes !== null ? (
-							<span className={s.limit} data-limit-chip>
-								<Icon name="clock" size={14} />
-								{t(locale, 'Limit · {time}').replace('{time}', limitTime(locale, limitMinutes))}
-							</span>
-						) : (
-							<Icon name="chevr" size={14} className={s.chevron} />
-						)}
-					</button>
-				)}
 			</div>
+			{branch && (
+				<button
+					type="button"
+					className={s.branch}
+					data-branch-row
+					onClick={limitMinutes !== null ? openLimit : openChanges}>
+					<Icon name="branch" size={14} />
+					<span className="mono ell">{branch}</span>
+					{limitMinutes === null && counts && (counts.additions > 0 || counts.deletions > 0) && (
+						<Counts additions={counts.additions} deletions={counts.deletions} />
+					)}
+					{limitMinutes === null && base && (
+						<span className={s.base}>{t(locale, 'from {base}').replace('{base}', base)}</span>
+					)}
+					<span className={s.space} />
+					{limitMinutes !== null ? (
+						<span className={s.limit} data-limit-chip>
+							<Icon name="clock" size={14} />
+							{t(locale, 'Limit · {time}').replace('{time}', limitTime(locale, limitMinutes))}
+						</span>
+					) : (
+						<Icon name="chevr" size={14} className={s.chevron} />
+					)}
+				</button>
+			)}
 			{menu && (
 				<>
 					<div className={s.menuScrim} onClick={() => setMenu(null)} aria-hidden="true" />

@@ -496,7 +496,7 @@ function MachineRow({
 			data-add={add || undefined}
 			data-muted={muted || undefined}
 			onClick={onClick}>
-			{/* The shared 28 px machine plate (rule 17); `add` rows are its dashed form. */}
+			{/* The shared 32 px machine plate (rule 17); `add` rows are its dashed form. */}
 			{add ? <MachineGlyph tile dashed glyph={glyph} /> : <MachineGlyph tile reach={dot} />}
 			<span className={styles.two}>
 				<b>{name}</b>

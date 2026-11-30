@@ -39,12 +39,13 @@
 	border-radius: 22px;
 	color: var(--fg2);
 }
+/* A 30 px --tint2 circle in the 44 px target. */
 .close[data-touch]::before {
 	content: '';
 	position: absolute;
-	inset: 8px;
-	border-radius: 14px;
-	background: var(--tint);
+	inset: 7px;
+	border-radius: 15px;
+	background: var(--tint2);
 }
 .close[data-touch] > svg {
 	position: relative;
