@@ -223,7 +223,7 @@ divided by 13 ([Interface font](spec/appearance.md#interface-font)).
 | `--text-12-5` | 12.5 px |
 | `--text-13` | 13 px, the body size |
 | `--text-chat` | 13.5 px, the chat's body |
-| `--text-14`, `--text-14-5`, `--text-15`, `--text-19`, `--text-20` | 14, 14.5, 15, 19, 20 px |
+| `--text-14`, `--text-14-5`, `--text-15`, `--text-19`, `--text-20`, `--text-22` | 14, 14.5, 15, 19, 20, 22 px |
 
 - `--chat-scale` is the chat size divided by 13.5 ([Chat text size](spec/appearance.md#chat-text-size)). Under
   `[data-chat-text]`, `--ui-scale` becomes `--chat-scale`; a popover inside it goes back to `--interface-scale`.

@@ -307,6 +307,7 @@ export function ScheduleEditor({
 									{rule.times.length < 12 && (
 										<Button
 											size="m"
+											appearance="primary"
 											variant="ghost"
 											onClick={() => {
 												const last = clockMinutes(rule.times[rule.times.length - 1] ?? '09:00'),

@@ -1802,6 +1802,7 @@ export function App() {
 												selected={todoRoute.list}
 												onSelect={(id) => openTodo(id)}
 												onMakeTask={(seed) => void todoTask(seed)}
+												onSearch={() => setSearch('search')}
 											/>
 										</SurfaceBoundary>
 									) : slackOpen ? (
@@ -1816,6 +1817,7 @@ export function App() {
 													setSettingsTarget({ module: 'slack' });
 													setSettings('modules');
 												}}
+												onSearch={() => setSearch('search')}
 											/>
 										</SurfaceBoundary>
 									) : brigadirOpen ? (
@@ -1845,6 +1847,7 @@ export function App() {
 												onSelect={(schedule) => openSchedules(schedule)}
 												onOpenTask={(projectId, id) => openScheduleTask(projectId, id)}
 												onNew={() => newSchedule()}
+												onSearch={() => setSearch('search')}
 											/>
 										</SurfaceBoundary>
 									) : notesOpen && workspace ? (

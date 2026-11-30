@@ -133,8 +133,14 @@ pointer travels along the rail. No stripes or borders.
   Schedules, Brigadir, Todo and Slack are screens of their own and are not stored there.
 - Every section's list uses the same look as tasks (one look, one component): a filter row, a 36 px «All …» row where it
   makes sense, project groups under a header, rows with a 14 px glyph and a second line, hover and selection on the whole row.
+  A group that is not a project (`No project`, `Chats`, `Mentions`, `Days`, `Weeks`, `In the archive`) has its glyph on a grey
+  22 px tile in the project icon's place.
   Empty sections show one sentence and one action (`No notes yet` · `New note`, `No schedules` · `New schedule`,
   `No pull requests`). The section's `+` action sits in its filter row.
+- The section's screen opens under a 48 px title strip with the live agents and Search Everywhere at its end, a 1 × 16 rule
+  between them, as the project screen has (Notes, Schedules, Todo, Slack); a list's or a mention's own buttons stand before
+  them behind one more rule. The Brigadir chat's strip ends with `Open Settings` and `New chat`. An empty screen is the
+  section's glyph (22, `--fg3`; the Slack section's on a 44 px `--tint` tile), the title 13 / 600 and its action.
 - Notes has no «All notes» row (the right side always shows one note).
 
 <a id="rail-foot"></a>

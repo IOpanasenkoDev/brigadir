@@ -585,6 +585,8 @@
 	--text-15: calc(15px * var(--ui-scale));
 	--text-19: calc(19px * var(--ui-scale));
 	--text-20: calc(20px * var(--ui-scale));
+	/* The Slack section's day and week counts. */
+	--text-22: calc(22px * var(--ui-scale));
 	--control-fs-s: var(--text-12);
 	--control-fs-m: var(--text-13);
 	--control-fs-l: var(--text-13);

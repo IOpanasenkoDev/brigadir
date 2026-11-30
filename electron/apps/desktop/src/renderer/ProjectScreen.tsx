@@ -1,4 +1,3 @@
-import { AgentsButton } from './LiveAgents';
 import { followBoardFocus } from './board-focus';
 import {
 	crewNeedsYou,
@@ -67,6 +66,7 @@ import {
 	BoardLimit,
 	ProjectTitlebar,
 	ProjectToolbar,
+	TitlebarTools,
 } from './ProjectBoard';
 const labels: Record<BoardColumn, MessageKey> = {
 	backlog: 'Backlog',
@@ -439,11 +439,7 @@ export function ProjectScreen({
 						<Glyph name="editor" size={15} />
 					</IconButton>
 				)}
-				<AgentsButton />
-				<span className={s.rule} aria-hidden="true" />
-				<IconButton label={t(locale, 'Search Everywhere')} onClick={search}>
-					<Glyph name="search" size={15} />
-				</IconButton>
+				<TitlebarTools locale={locale} onSearch={search} />
 			</ProjectTitlebar>
 			{/* spec/sidebar#section-rail: the rail picks Tasks or Pull requests; the row names the section with its count in place of the tabs
 			    (spec/projects-and-board#pr-mode), the rest of the row stays — in Pull requests the filter takes the place of knowledge and archive. */}

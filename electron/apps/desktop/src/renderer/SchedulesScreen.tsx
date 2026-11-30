@@ -23,6 +23,8 @@ import { ScheduleEditor, type ScheduleTiming } from './ui/ScheduleEditor';
 import { showToast, toastError } from './ui/Toast';
 import s from './SchedulesScreen.module.css';
 import { SkeletonText } from './ui/Loading';
+import { EmptyState } from './ui/EmptyState';
+import { ProjectTitlebar, TitlebarTools } from './ProjectBoard';
 
 /** spec/notifications-slack-notes-and-schedules#schedules: every schedule, one shared read kept fresh by `schedules:changed` and a minute's tick; null until the first read. */
 const useScheduleList = create<{ list: ScheduleSummary[] | null }>(() => ({ list: null }));
@@ -124,6 +126,7 @@ export function SchedulesScreen({
 	onSelect,
 	onOpenTask,
 	onNew,
+	onSearch,
 }: {
 	locale: Locale;
 	projects: Project[];
@@ -132,6 +135,7 @@ export function SchedulesScreen({
 	onSelect(schedule: { projectId: string; id: string } | 'all'): void;
 	onOpenTask(projectId: string, id: string): void;
 	onNew(): void;
+	onSearch(): void;
 }) {
 	const schedules = useSchedules();
 	const schedule =
@@ -140,36 +144,70 @@ export function SchedulesScreen({
 			: (schedules?.find(
 					(item) => item.projectId === selected.projectId && item.id === selected.id
 				) ?? null);
-	if (!schedules) return <SkeletonText lines={8} />;
-	if (!schedules.length || (selected !== 'all' && !schedule))
+	// spec/sidebar#section-rail: the section's title strip — its name, the live agents and search — over the schedule or the table.
+	const titlebar = (
+		<ProjectTitlebar title={t(locale, 'Schedules')}>
+			<TitlebarTools locale={locale} onSearch={onSearch} />
+		</ProjectTitlebar>
+	);
+	if (!schedules)
 		return (
-			<div className={s.empty}>
-				<Glyph name="schedule" size={40} />
-				<h1>{t(locale, 'No schedules')}</h1>
-				<Button appearance="primary" onClick={onNew}>
-					<Glyph name="plus" size={13} />
-					{t(locale, 'New schedule')}
-				</Button>
-			</div>
+			<>
+				{titlebar}
+				<SkeletonText lines={8} />
+			</>
+		);
+	if (!schedules.length)
+		return (
+			<>
+				{titlebar}
+				<ScheduleTable
+					locale={locale}
+					schedules={schedules}
+					projects={projects}
+					tasks={tasks}
+					onSelect={onSelect}
+					onNew={onNew}
+				/>
+			</>
+		);
+	if (selected !== 'all' && !schedule)
+		return (
+			<>
+				{titlebar}
+				<EmptyState glyph="schedule" title={t(locale, 'No schedules')}>
+					<Button appearance="primary" onClick={onNew}>
+						<Glyph name="plus" size={13} />
+						{t(locale, 'New schedule')}
+					</Button>
+				</EmptyState>
+			</>
 		);
 	return schedule ? (
-		<ScheduleView
-			key={`${schedule.projectId}/${schedule.id}`}
-			locale={locale}
-			schedule={schedule}
-			projects={projects}
-			tasks={tasks}
-			onOpenTask={onOpenTask}
-			onGone={() => onSelect('all')}
-		/>
+		<>
+			{titlebar}
+			<ScheduleView
+				key={`${schedule.projectId}/${schedule.id}`}
+				locale={locale}
+				schedule={schedule}
+				projects={projects}
+				tasks={tasks}
+				onOpenTask={onOpenTask}
+				onGone={() => onSelect('all')}
+			/>
+		</>
 	) : (
-		<ScheduleTable
-			locale={locale}
-			schedules={schedules}
-			projects={projects}
-			tasks={tasks}
-			onSelect={onSelect}
-		/>
+		<>
+			{titlebar}
+			<ScheduleTable
+				locale={locale}
+				schedules={schedules}
+				projects={projects}
+				tasks={tasks}
+				onSelect={onSelect}
+				onNew={onNew}
+			/>
+		</>
 	);
 }
 
@@ -179,12 +217,14 @@ function ScheduleTable({
 	projects,
 	tasks,
 	onSelect,
+	onNew,
 }: {
 	locale: Locale;
 	schedules: ScheduleSummary[];
 	projects: Project[];
 	tasks: AgentTask[];
 	onSelect(schedule: { projectId: string; id: string }): void;
+	onNew(): void;
 }) {
 	const [filter, setFilter] = useState<'all' | 'active' | 'paused'>('all');
 	const shown = schedules.filter(
@@ -194,91 +234,109 @@ function ScheduleTable({
 	return (
 		<section className={s.screen} aria-label={t(locale, 'All schedules')}>
 			<header className={s.header} data-size="s">
+				<Glyph name="schedule" size={14} />
 				<h1>{t(locale, 'All schedules')}</h1>
 				<span className={s.spacer} />
 				<Segments
 					label={t(locale, 'Filter schedules')}
 					options={[
-						{ value: 'all', label: `${t(locale, 'All')} · ${schedules.length}` },
-						{ value: 'active', label: `${t(locale, 'Active')} · ${active}` },
-						{ value: 'paused', label: `${t(locale, 'Paused')} · ${schedules.length - active}` },
+						{ value: 'all', label: t(locale, 'All'), tail: String(schedules.length) },
+						{ value: 'active', label: t(locale, 'Active'), tail: String(active) },
+						{
+							value: 'paused',
+							label: t(locale, 'Paused'),
+							tail: String(schedules.length - active),
+						},
 					]}
 					value={filter}
 					onChange={(value) => setFilter(value as typeof filter)}
 				/>
 			</header>
-			<div className={s.table} role="table" aria-label={t(locale, 'All schedules')}>
-				<div className={s.th} role="row">
-					<span role="columnheader">{t(locale, 'Name')}</span>
-					<span role="columnheader">{t(locale, 'Repeat (field)')}</span>
-					<span role="columnheader">{t(locale, 'Next run')}</span>
-					<span role="columnheader">{t(locale, 'Last run')}</span>
-					<span role="columnheader">{t(locale, 'On')}</span>
-				</div>
-				{projects
-					.map((project) => ({
-						project,
-						rows: shown.filter((item) => item.projectId === project.id),
-					}))
-					.filter((group) => group.rows.length)
-					.map(({ project, rows }) => (
-						<div key={project.id} role="rowgroup">
-							<div className={s.group}>
-								<ProjectIcon project={project} slot={0} />
-								{project.name}
+			{/* spec/notifications-slack-notes-and-schedules#schedules: no schedule yet — the glyph, the name and New schedule, as the list's own. */}
+			{!schedules.length ? (
+				<EmptyState glyph="schedule" title={t(locale, 'No schedules')}>
+					<Button appearance="primary" onClick={onNew}>
+						<Glyph name="plus" size={13} />
+						{t(locale, 'New schedule')}
+					</Button>
+				</EmptyState>
+			) : (
+				<div className={s.table} role="table" aria-label={t(locale, 'All schedules')}>
+					<div className={s.th} role="row">
+						<span role="columnheader">{t(locale, 'Name')}</span>
+						<span role="columnheader">{t(locale, 'Repeat (field)')}</span>
+						<span role="columnheader">{t(locale, 'Next run')}</span>
+						<span role="columnheader">{t(locale, 'Last run')}</span>
+						<span role="columnheader">{t(locale, 'On')}</span>
+					</div>
+					{projects
+						.map((project) => ({
+							project,
+							rows: shown.filter((item) => item.projectId === project.id),
+						}))
+						.filter((group) => group.rows.length)
+						.map(({ project, rows }) => (
+							<div key={project.id} role="rowgroup">
+								<div className={s.group}>
+									<ProjectIcon project={project} slot={0} size={16} />
+									{project.name}
+								</div>
+								{rows.map((item) => {
+									const state = scheduleState(item, tasks),
+										last = item.lastRun;
+									return (
+										<div
+											key={item.id}
+											className={s.tr}
+											role="row"
+											data-paused={item.paused || undefined}>
+											<button
+												className={s.rowButton}
+												onClick={() => onSelect({ projectId: item.projectId, id: item.id })}>
+												<Glyph name={item.rule.kind === 'once' ? 'clock' : 'schedule'} size={13} />
+												<span>{item.name}</span>
+											</button>
+											<span role="cell">{describeRule(locale, item.rule, item.timeZone)}</span>
+											<small role="cell">
+												{item.paused ? t(locale, 'Paused') : nextText(locale, item)}
+											</small>
+											<span
+												role="cell"
+												className={s.last}
+												style={{ color: stateGlyph[state].tone }}>
+												{last && (
+													<>
+														<Glyph
+															name={
+																stateGlyph[
+																	state === 'scheduled' || state === 'paused' ? 'done' : state
+																].glyph
+															}
+															size={13}
+														/>
+														{formatSlot(locale, last.due, item.timeZone)}
+													</>
+												)}
+											</span>
+											<span role="cell" className={s.raised}>
+												<Switch
+													size="s"
+													label={t(locale, item.paused ? 'Resume (schedule)' : 'Pause')}
+													checked={!item.paused}
+													onChange={(on) =>
+														void window.brigadir
+															.setSchedulePaused(item.projectId, item.id, !on)
+															.catch(() => toastError(t(locale, 'Could not save the schedule.')))
+													}
+												/>
+											</span>
+										</div>
+									);
+								})}
 							</div>
-							{rows.map((item) => {
-								const state = scheduleState(item, tasks),
-									last = item.lastRun;
-								return (
-									<div
-										key={item.id}
-										className={s.tr}
-										role="row"
-										data-paused={item.paused || undefined}>
-										<button
-											className={s.rowButton}
-											onClick={() => onSelect({ projectId: item.projectId, id: item.id })}>
-											<Glyph name={item.rule.kind === 'once' ? 'clock' : 'schedule'} size={13} />
-											<span>{item.name}</span>
-										</button>
-										<span role="cell">{describeRule(locale, item.rule, item.timeZone)}</span>
-										<small role="cell">
-											{item.paused ? t(locale, 'Paused') : nextText(locale, item)}
-										</small>
-										<span role="cell" className={s.last} style={{ color: stateGlyph[state].tone }}>
-											{last && (
-												<>
-													<Glyph
-														name={
-															stateGlyph[
-																state === 'scheduled' || state === 'paused' ? 'done' : state
-															].glyph
-														}
-														size={13}
-													/>
-													{formatSlot(locale, last.due, item.timeZone)}
-												</>
-											)}
-										</span>
-										<span role="cell" className={s.raised}>
-											<Switch
-												size="s"
-												label={t(locale, item.paused ? 'Resume (schedule)' : 'Pause')}
-												checked={!item.paused}
-												onChange={(on) =>
-													void window.brigadir
-														.setSchedulePaused(item.projectId, item.id, !on)
-														.catch(() => toastError(t(locale, 'Could not save the schedule.')))
-												}
-											/>
-										</span>
-									</div>
-								);
-							})}
-						</div>
-					))}
-			</div>
+						))}
+				</div>
+			)}
 		</section>
 	);
 }
@@ -435,31 +493,33 @@ function ScheduleView({
 					</MenuItem>
 				</MenuPopover>
 			</header>
-			{schedule.pendingMissed && (
-				<div className={s.ask} role="alert" data-size="s">
-					<Glyph name="check-skipped" size={14} />
-					<span>{t(locale, 'Missed · needs your answer')}</span>
-					<span className={s.spacer} />
-					<Button onClick={() => act(window.brigadir.resolveScheduleMissed(projectId, id, 'skip'))}>
-						{t(locale, 'Skip')}
-					</Button>
-					<Button
-						appearance="primary"
-						onClick={() => act(window.brigadir.resolveScheduleMissed(projectId, id, 'run'))}>
-						{t(locale, 'Run now')}
-					</Button>
-				</div>
-			)}
 			<div className={s.body}>
 				<div className={s.main}>
+					{schedule.pendingMissed && (
+						<div className={s.ask} role="alert" data-size="s">
+							<Glyph name="check-skipped" size={14} />
+							<span>{t(locale, 'Missed · needs your answer')}</span>
+							<span className={s.spacer} />
+							<Button
+								appearance="warning"
+								onClick={() => act(window.brigadir.resolveScheduleMissed(projectId, id, 'skip'))}>
+								{t(locale, 'Skip')}
+							</Button>
+							<Button
+								appearance="primary"
+								onClick={() => act(window.brigadir.resolveScheduleMissed(projectId, id, 'run'))}>
+								{t(locale, 'Run now')}
+							</Button>
+						</div>
+					)}
 					<div className={s.facts}>
 						<span style={{ color: stateGlyph[state].tone }}>
-							<Glyph name={stateGlyph[state].glyph} size={12} />
+							<Glyph name={stateGlyph[state].glyph} size={13} />
 							{stateText(locale, state, schedule)}
 						</span>
 						{project && (
 							<span>
-								<ProjectIcon project={project} slot={0} />
+								<ProjectIcon project={project} slot={0} size={16} />
 								<b>{project.name}</b>
 							</span>
 						)}
@@ -655,7 +715,7 @@ function RunRow({
 			</span>
 			<time>{time}</time>
 			<span className={s.runText}>
-				{label}
+				<b>{label}</b>
 				{reason && <small>{reason}</small>}
 			</span>
 			<em>
@@ -665,7 +725,10 @@ function RunRow({
 		</>
 	);
 	return (
-		<div className={s.run} data-missed={(run.status !== 'started' && !failed) || undefined}>
+		<div
+			className={s.run}
+			data-missed={(run.status !== 'started' && !failed) || undefined}
+			data-bad={run.status === 'failed-to-start' || undefined}>
 			{task && (
 				<button
 					className={s.runOpen}

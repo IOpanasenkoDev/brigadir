@@ -6,29 +6,49 @@
 	display: flex;
 	flex-direction: column;
 }
+/* The title strip (the Slack section's too): 48 px over a half-pixel hair, the glyph in --fg2, the title 13.5 / 600 and its line
+   12 --fg3, ghost buttons at the end; the strip drags the window. */
 .head {
-	height: 48px;
+	height: var(--strip-h);
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
 	padding: 0 10px 0 18px;
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	box-sizing: border-box;
-	font-size: var(--text-13);
+	font-size: var(--text-13-5);
+	-webkit-app-region: drag;
+}
+.head button,
+.head :global(button) {
+	-webkit-app-region: no-drag;
 }
 .head > svg {
+	flex: none;
+	margin-right: 4px;
 	color: var(--fg2);
 }
 .head strong {
 	font-weight: 600;
+	letter-spacing: -0.1px;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .head small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	color: var(--fg3);
+}
+/* An open chat: its title over `Brigadir`. */
+.titles {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+.titles small {
+	font-size: var(--text-11-5);
+	line-height: 14px;
 }
 .log {
 	flex: 1;
@@ -42,7 +62,7 @@
 	margin: 0 auto;
 	padding-bottom: 20px;
 }
-/* No chat open: the helmet-chat mark, the title and six example tiles. */
+/* No chat open: the helmet-chat mark (48, radius 14), the title 20 / 600 and six example tiles. */
 .empty {
 	flex: 1;
 	min-height: 0;
@@ -50,13 +70,12 @@
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 16px;
-	padding: 24px;
+	padding: 24px 24px 64px;
 }
 .mark {
-	width: 44px;
-	height: 44px;
-	border-radius: 12px;
+	width: 48px;
+	height: 48px;
+	border-radius: 14px;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -64,9 +83,11 @@
 	color: var(--accent);
 }
 .empty h2 {
-	margin: 0;
-	font-size: var(--text-15);
+	margin: 12px 0 20px;
+	font-size: var(--text-20);
+	line-height: 26px;
 	font-weight: 600;
+	letter-spacing: -0.3px;
 }
 .examples {
 	width: min(100%, 680px);
@@ -74,6 +95,7 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 10px;
 }
+/* A tile is a card (--card-shadow, radius 14); hover lays --hover over it and turns its glyph accent. */
 .example {
 	display: flex;
 	flex-direction: column;
@@ -82,39 +104,50 @@
 	min-height: 84px;
 	padding: 12px 14px;
 	border: 0;
-	border-radius: 12px;
+	border-radius: 14px;
 	background: var(--card);
-	box-shadow: 0 0 0 1px var(--sep);
+	box-shadow: var(--card-shadow);
 	font: inherit;
-	font-size: var(--text-12-5);
-	line-height: 1.45;
+	font-size: var(--text-13);
+	line-height: 18px;
 	color: var(--fg);
 	text-align: left;
-	cursor: pointer;
-	transition: box-shadow var(--motion-fast, 120ms) ease;
+	transition: background-color var(--motion-fast) var(--motion-ease);
 }
 .example > svg {
 	color: var(--fg2);
+	transition: color var(--motion-fast) var(--motion-ease);
 }
 .example:hover {
-	box-shadow: 0 0 0 1px var(--fg3);
+	background: linear-gradient(var(--hover), var(--hover)), var(--card);
+}
+.example:hover > svg {
+	color: var(--accent);
+}
+.example:active {
+	background: linear-gradient(var(--tint2), var(--tint2)), var(--card);
 }
 .example:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 2px;
+	outline: none;
+	box-shadow: var(--card-shadow), var(--ring-soft);
 }
-/* A done setting: one row, the check, `old → new`, Undo and Open in Settings. */
+/* Cards span the log's 680 px column, two below the line before them (ui/ChatCard keeps its look). */
+.card {
+	margin: 2px 0 0;
+}
+/* A done setting: one row, the check, `old → new`, Undo and Open in Settings — a card of radius 12, at least 48 tall. */
 .setting {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	/* The inset and gap of ui/ChatCard, so a one-line card lines up with the full ones. */
-	margin: 0 16px 16px;
-	padding: 6px 8px 6px 12px;
+	min-height: 48px;
+	box-sizing: border-box;
+	margin: 2px 0 0;
+	padding: 8px 10px 8px 14px;
 	border-radius: 12px;
 	background: var(--card);
-	box-shadow: var(--lift);
-	font-size: var(--text-12-5);
+	box-shadow: var(--card-shadow);
+	font-size: var(--text-13);
 	min-width: 0;
 }
 .setting > svg {
@@ -125,21 +158,25 @@
 	color: var(--fg3);
 }
 .setting small {
-	font-size: var(--text-11);
+	padding: 2px 7px;
+	border-radius: 6px;
+	background: var(--tint);
+	font-size: var(--text-11-5);
 	color: var(--fg3);
 }
 .settingName {
-	font-weight: 500;
+	font-weight: 600;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	min-width: 0;
 }
 .values {
-	font-family: var(--font-mono, ui-monospace, monospace);
-	font-size: var(--text-11-5);
+	font-family: var(--mono-family);
+	font-size: var(--text-12);
 	color: var(--fg2);
 	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 }
 .values s {
 	color: var(--fg3);
@@ -160,19 +197,18 @@
 	grid-template-columns: 20px minmax(0, 1fr);
 	gap: 0 10px;
 	padding: 0 0 12px;
-	font-size: var(--text-12-5);
+	font-size: var(--text-13);
 	line-height: 20px;
 	color: var(--fg2);
 }
 .steps li::before {
 	content: '';
 	position: absolute;
-	left: 9px;
-	top: 20px;
-	bottom: 0;
-	width: 2px;
-	border-radius: 1px;
-	background: var(--tint2);
+	left: 9.5px;
+	top: 22px;
+	bottom: 2px;
+	width: 1px;
+	background: var(--line);
 }
 .steps li[data-state='done']::before {
 	background: color-mix(in srgb, var(--green) 55%, transparent);
@@ -195,7 +231,7 @@
 }
 .steps small {
 	display: block;
-	font-size: var(--text-11);
+	font-size: var(--text-11-5);
 	line-height: 15px;
 	color: var(--fg3);
 }
@@ -210,7 +246,8 @@
 	font-size: var(--text-10-5);
 	font-weight: 600;
 	color: var(--fg3);
-	box-shadow: inset 0 0 0 1.5px var(--tint2);
+	box-shadow: inset 0 0 0 1px var(--line);
+	font-variant-numeric: tabular-nums;
 }
 li[data-state='done'] > .dot {
 	background: var(--green);
@@ -219,58 +256,95 @@ li[data-state='done'] > .dot {
 }
 li[data-state='current'] > .dot {
 	color: var(--accent);
-	box-shadow: inset 0 0 0 2px var(--accent);
+	background: var(--accent-soft);
+	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
-/* A link a setup built: what it opens and one button. */
+/* A link a setup built, a saved note, an added to-do: what it is over where, and one button — the one-row card, 56 tall. */
 .link {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	margin: 0 16px 16px;
-	padding: 8px 8px 8px 14px;
+	gap: 8px;
+	min-height: 56px;
+	box-sizing: border-box;
+	margin: 2px 0 0;
+	padding: 8px 10px 8px 14px;
 	border-radius: 12px;
 	background: var(--card);
-	box-shadow: var(--lift);
+	box-shadow: var(--card-shadow);
 }
 .link > span {
 	flex: 1;
 	min-width: 0;
 	display: flex;
 	flex-direction: column;
+	gap: 2px;
 	font-size: var(--text-11-5);
-	color: var(--fg2);
+	line-height: 15px;
+	color: var(--fg3);
 }
 .link b {
-	font-size: var(--text-12-5);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--text-13);
+	line-height: 18px;
 	font-weight: 500;
 	color: var(--fg);
 }
+.link small {
+	font-size: var(--text-11-5);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .secret {
+	align-self: stretch;
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	margin: 0 0 8px;
+	margin: 2px 0 3px;
 }
 .secret > :first-child {
 	flex: 1;
 	min-width: 0;
 }
 .sealed {
+	align-self: stretch;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 0 0 8px;
-	font-size: var(--text-12);
-	color: var(--fg2);
+	height: 32px;
+	margin: 2px 0 3px;
+	padding: 0 4px 0 10px;
+	border-radius: 8px;
+	background: var(--tint);
+	font-size: var(--text-13);
+	color: var(--fg);
 }
 .sealed > svg {
 	color: var(--green);
 }
+/* The check's result after a 6 px dot in its tone. */
 .result {
-	display: block;
-	font-size: var(--text-11-5);
-	line-height: 16px;
+	display: flex;
+	align-items: flex-start;
+	gap: 7px;
+	font-size: var(--text-12);
+	line-height: 17px;
 	color: var(--fg2);
+}
+.result::before {
+	content: '';
+	width: 6px;
+	height: 6px;
+	flex: none;
+	margin-top: 5.5px;
+	border-radius: 50%;
+	background: currentColor;
+	opacity: 0.85;
+}
+.result:not([data-tone])::before {
+	background: var(--fg3);
 }
 .result[data-tone='green'] {
 	color: var(--green);
@@ -282,8 +356,16 @@ li[data-state='current'] > .dot {
 	color: var(--red);
 }
 .fix {
-	font-size: var(--text-11-5);
+	font-size: var(--text-12-5);
 	color: var(--accent);
+	text-decoration: none;
+}
+.fix:hover {
+	text-decoration: underline;
+}
+/* An event reads as a line, not a name. */
+.setting[data-brigadir-card='event'] .settingName {
+	font-weight: 400;
 }
 .taskTitle {
 	display: block;

@@ -23,8 +23,11 @@
 .row [data-paused] {
 	color: var(--fg2);
 }
-.row[data-state='ask'] > button {
-	background: var(--ambersoft);
+.row[data-state='ask'] > button:not([aria-pressed='true']) {
+	background: var(--amber-soft);
+}
+.row[data-state='ask'] > button:not([aria-pressed='true']):hover {
+	background: color-mix(in srgb, var(--amber) 18%, transparent);
 }
 .empty {
 	display: flex;
