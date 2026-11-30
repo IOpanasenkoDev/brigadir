@@ -1,34 +1,36 @@
 /* spec/notifications-slack-notes-and-schedules#repo-contention: the contention popover's own rows — the tasks of a repo. The chip, the popover frame and the shared sections
    (lede, repo row, count) are ui/NoticeChip (spec/notifications-slack-notes-and-schedules#notice-chips). */
+/* A task of the repo: 26 px, 12.5 --fg, 6 px into the content's margin so the hover reaches past the text; `this task` 11.5 --fg3,
+   another task a button with a --fg2 chevron and a --hover fill. */
 .task {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	width: 100%;
+	gap: 7px;
+	width: calc(100% + 12px);
 	box-sizing: border-box;
-	height: 28px;
-	min-height: 28px;
-	margin: 0;
-	padding: 0 8px;
+	height: 26px;
+	min-height: 26px;
+	margin: 0 -6px;
+	padding: 0 6px;
 	border: 0;
-	border-radius: 6px;
+	border-radius: 7px;
 	background: transparent;
 	color: var(--fg);
 	font: inherit;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
 	text-align: left;
 }
 .task > svg {
 	flex: none;
-	color: var(--fg3);
+	color: var(--fg2);
 }
 .task small {
 	flex: none;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 button.task:hover {
-	background: var(--segment-hover);
+	background: var(--hover);
 	background-image: none;
 }
 button.task:active {

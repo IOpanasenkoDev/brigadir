@@ -96,7 +96,7 @@ export function NoticeChip({
 				data-notice-popover={opened ?? undefined}
 				focusOnOpen={opened === 'click'}
 				closeOnScroll={placement === 'repo'}>
-				{children(close)}
+				<div className={styles.content}>{children(close)}</div>
 				{(note || opened === 'auto') && (
 					<footer data-size="m">
 						<span>{note}</span>

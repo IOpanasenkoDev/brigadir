@@ -385,7 +385,7 @@ function ToastStack({
 								event.stopPropagation();
 								close(toast, true);
 							}}>
-							<Glyph name={GLYPH[toast.kind]} size={14} />
+							<Glyph name={GLYPH[toast.kind]} size={16} />
 							<ToastText>{body(toast)}</ToastText>
 							{toast.count > 1 && (
 								<span className={s.count} aria-label={timesCount(locale, toast.count)}>

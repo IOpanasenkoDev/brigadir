@@ -1,8 +1,9 @@
 /* spec/notifications-slack-notes-and-schedules#notice-chips: popover bodies of the class S chips (read-only change, unavailable repos, limit, sign-in). The chip, the
    popover frame and the shared sections (lede, repo row, count) are ui/NoticeChip (spec/notifications-slack-notes-and-schedules#notice-chips); here only the own rows. */
+/* Paths and repos: mono 11.5/19 in --fg2, 12 in; a repo's name 600 --fg, its folder 11 --fg3 10 px after it. */
 .paths {
 	margin: 0;
-	padding: 0 8px;
+	padding: 0 0 0 12px;
 	list-style: none;
 	display: flex;
 	flex-direction: column;
@@ -10,14 +11,14 @@
 .paths li {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	min-height: 24px;
+	gap: 6px;
+	min-height: 19px;
 	font-family: var(--mono-family);
-	font-size: var(--text-11);
-	color: var(--fg);
+	font-size: var(--text-11-5);
+	line-height: 19px;
+	color: var(--fg2);
 }
-/* A long path keeps its file name: it is cut from the left. */
-.paths li > span {
+.paths li > span:first-child {
 	flex: 1;
 	min-width: 0;
 	overflow: hidden;
@@ -26,27 +27,25 @@
 	direction: rtl;
 	text-align: left;
 }
-.fresh {
-	flex: none;
-	padding: 0 5px;
-	border-radius: 4px;
-	background: var(--amber-hover);
-	color: var(--amber-text);
-	font: 600 var(--text-10)/14px var(--ui-family);
+.paths li > span:first-child:has(+ *) {
+	flex: 0 1 auto;
 }
 .more {
-	color: var(--fg2) !important;
+	color: var(--fg3) !important;
+}
+.paths li:has(> .where) {
+	gap: 10px;
 }
 .where {
-	flex: none;
-	max-width: 55%;
+	flex: 0 1 auto;
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	direction: rtl;
-	font-size: var(--text-10);
-	color: var(--fg2);
+	font-size: var(--text-11);
+	color: var(--fg3);
 }
 .cardBody {
-	padding: 0 8px 2px;
+	padding: 0;
 }
