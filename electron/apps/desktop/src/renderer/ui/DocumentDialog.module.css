@@ -1,7 +1,9 @@
-/* The preview's text inside the divided ModalDialog; the shell is ModalDialog's. */
+/* The preview's text inside the divided ModalDialog (canvas v4 17.4): 12.5/18, 14 18 16 in (the body's 16 18 18 less 2 at the ends);
+   code and the request line mono 12/18, headings 12/600 --fg2. The shell is ModalDialog's. */
 .content {
-	font-size: var(--text-12);
-	line-height: 1.5;
+	margin: -2px 0;
+	font-size: var(--text-12-5);
+	line-height: 18px;
 }
 .content img {
 	display: block;
@@ -10,16 +12,24 @@
 	margin: auto;
 }
 .content pre {
+	margin: 0;
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
-	font: var(--text-12)/1.5 var(--mono-family);
+	font: var(--text-12) / 18px var(--mono-family);
+	color: var(--fg);
 }
 .content p {
+	margin: 0 0 4px;
 	padding: 0;
 	overflow-wrap: anywhere;
+}
+.content > p:first-child {
+	font-family: var(--mono-family);
+	font-size: var(--text-12);
 }
 .content h3 {
 	font-size: var(--text-12);
 	font-weight: 600;
+	color: var(--fg2);
 	margin: 12px 0 6px;
 }

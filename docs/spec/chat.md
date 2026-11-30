@@ -340,7 +340,7 @@ A code-lines pill (`Progress.tsx:61-68 · new` from a diff, `src/a.ts:12-20` fro
 ### Full-window viewer
 
 - Click, `Enter` or Space on a thumbnail opens `ui/ImageViewer` over the whole window: `--win` at 93 % with blur; 48 px header with name, pixel size, counter `{index} of {count}` centred and `Esc` (`ui/PopupClose`) on the right; the image fits the rest without upscaling.
-- Several images of the message: 36 px side arrows and `←` / `→`; a 44 px thumbnail strip, current one with a 2 px `--accent` border; first/last disable the arrows.
+- Several images of the message: 40 px round side arrows and `←` / `→`; a 44 px thumbnail strip, the current one framed 2 px `--accent`; first/last disable the arrows ([dialogs](appearance.md#dialogs) has the numbers).
 - An image that fails shows the card `The image could not be opened` with `The attachment file is gone from the task data or has changed.`
 - `Esc` closes and returns focus to the tile. Text attachments open in `DocumentDialog`, closed by `Esc` (`ui/PopupClose`).
 

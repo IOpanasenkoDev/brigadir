@@ -1,5 +1,5 @@
 /* spec/appearance#dialogs, spec/git#main-tree-branches: a popover's glass as a modal confirm — --pop, radius 14, --pop-shadow; a 44 header,
-   the body 0 16 10, a footer 12 14 14 under a hairline. */
+   the body 0 16 10 at 12.5/18, a footer 12 14 14 under a hairline. */
 .dialog {
 	width: min(320px, calc(100vw - 48px));
 	inset: 150px auto auto 50%;
@@ -42,7 +42,7 @@
 }
 .body {
 	padding: 0 16px 10px;
-	font-size: var(--text-13);
+	font-size: var(--text-12-5);
 	line-height: 18px;
 	color: var(--fg);
 }
@@ -54,11 +54,12 @@
 	padding: 1px 4px;
 	border-radius: 4px;
 	background: var(--tint);
-	font: var(--text-11) var(--mono-family);
+	font: var(--text-11-5) var(--mono-family);
 }
 .error {
 	margin: 0 16px 10px;
 	font-size: var(--text-12);
+	line-height: 16px;
 	color: var(--red);
 }
 .footer {

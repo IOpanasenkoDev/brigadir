@@ -61,7 +61,7 @@ its size from the [control scale](#control-scale), never from a local `height`, 
 | `--hover` | `rgba(0,0,0,.045)` | `rgba(255,255,255,.055)` | neutral row hover |
 | `--tray` | `--win` at 70 % | `rgba(0,0,0,.22)` | lighter tray inside a card |
 | `--code` | `rgba(0,0,0,.04)` | `rgba(255,255,255,.05)` | code block surface |
-| `--term` | `#ffffff` | `#1e1e1e` | terminal and image viewer surface — the window's own tone |
+| `--term` | `#ffffff` | `#1e1e1e` | terminal surface — the window's own tone |
 | `--knob` | `#ffffff` | `#ffffff` | switch knob on any fill |
 | `--knob-shadow` | `0 1px 2px rgba(0,0,0,.25)` | the same | the knob's lift |
 | `--modal-scrim` | `rgba(0,0,0,.42)` | `rgba(0,0,0,.42)` | modal backdrop |
@@ -188,10 +188,13 @@ on its group to place the sliding indicator.
 | `--comp-shadow` | `0 0 0 .5px rgba(0,0,0,.1), 0 12px 32px -12px rgba(0,0,0,.2), 0 2px 6px -2px rgba(0,0,0,.06)` | `0 0 0 .5px rgba(255,255,255,.1), 0 14px 36px -12px rgba(0,0,0,.7)` |
 | `--glass-shadow` | `0 0 0 .5px rgba(0,0,0,.09), 0 12px 32px -14px rgba(0,0,0,.18)` | `0 0 0 .5px rgba(0,0,0,.7), 0 12px 32px -14px rgba(0,0,0,.7)` |
 | `--cap-shadow` | `0 0 0 .5px rgba(0,0,0,.11), 0 1px 2px rgba(0,0,0,.06)` | `inset 0 .5px 0 rgba(255,255,255,.08), 0 0 0 .5px rgba(0,0,0,.5)` |
+| `--viewer-image-shadow` | `0 10px 40px -6px rgba(0,0,0,.35), 0 0 0 .5px var(--line)` | the same |
+| `--viewer-arrow-shadow` | `0 0 0 .5px var(--line2), 0 4px 12px -4px rgba(0,0,0,.2)` | the same |
 
 Every surface over the window — menus and popovers (`--shadow-menu`), modals and sheets (`--shadow-modal`), toasts and
 floating panels (`--shadow-float`) — lifts with `--pop-shadow`; `--card-shadow` (`--lift`) is a card in the log or a
-floating card, `--comp-shadow` the composer island, `--glass-shadow` a glass strip, `--cap-shadow` the toolbar capsule.
+floating card, `--comp-shadow` the composer island, `--glass-shadow` a glass strip, `--cap-shadow` the toolbar capsule;
+`--viewer-image-shadow` and `--viewer-arrow-shadow` lift the picture and the round arrows of the image viewer.
 
 ## Typography
 
