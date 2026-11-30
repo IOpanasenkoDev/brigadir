@@ -36,6 +36,7 @@ import {
 	type BrigadirChatRow,
 	type BrigadirChatState,
 	type BrigadirSecretKind,
+	brigadirSecretPage,
 	type BrigadirSetupKind,
 	type BrigadirSetupState,
 	type BrigadirStep,
@@ -997,6 +998,7 @@ export class BrigadirChats {
 			id: randomUUID(),
 			kind,
 			state: 'waiting',
+			page: brigadirSecretPage(kind, (await this.readSetups()).slack?.appId),
 		};
 		await this.card(chat, card);
 		for (;;) {

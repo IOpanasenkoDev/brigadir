@@ -402,3 +402,27 @@ li[data-state='current'] > .dot {
 	color: var(--fg2);
 	flex: none;
 }
+/* spec/settings-modules-and-onboarding#secret-guide: what the token is, then how to get it, above the field. */
+.guide {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: var(--text-12-5);
+	line-height: 18px;
+	color: var(--fg2);
+}
+.guide p {
+	margin: 0;
+	color: var(--fg);
+}
+.guide ol {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0;
+	padding-left: 18px;
+}
+.guide li::marker {
+	color: var(--fg3);
+	font-variant-numeric: tabular-nums;
+}

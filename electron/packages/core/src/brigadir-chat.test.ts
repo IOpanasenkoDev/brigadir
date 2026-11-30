@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
 	brigadirCards,
 	brigadirChatTitle,
+	brigadirSecretGuides,
+	brigadirSecretPage,
+	brigadirSecretScopes,
 	isBrigadirChatRow,
 	isBrigadirSetupLink,
 	missingSlackScopes,
@@ -9,6 +12,8 @@ import {
 	slackManifestLink,
 	type BrigadirChatRow,
 } from './brigadir-chat';
+import { slackUserScopes } from './slack-inbox';
+import { t } from './messages';
 
 describe('Brigadir chat (spec/settings-modules-and-onboarding#brigadir-chat)', () => {
 	it('keeps the latest state of each card in the order cards came', () => {
@@ -89,5 +94,20 @@ describe('Brigadir chat attachments (spec/composer#chat-composer)', () => {
 		expect(isBrigadirChatRow({ ...row, attachments: [item] })).toBe(true);
 		expect(isBrigadirChatRow({ ...row, attachments: Array(11).fill(item) })).toBe(false);
 		expect(isBrigadirChatRow({ ...row, attachments: 'x' })).toBe(false);
+	});
+});
+
+describe('Secret card guide (spec/settings-modules-and-onboarding#secret-guide)', () => {
+	it("links the page of the person's app where each token is made", () => {
+		expect(brigadirSecretPage('slackUserToken', 'A1')).toBe('https://api.slack.com/apps/A1/oauth');
+		expect(brigadirSecretPage('slackBotToken', 'A1')).toBe('https://api.slack.com/apps/A1/oauth');
+		expect(brigadirSecretPage('slackAppToken', 'A1')).toBe('https://api.slack.com/apps/A1/general');
+		expect(brigadirSecretPage('slackUserToken', null)).toBe('https://api.slack.com/apps');
+	});
+	it('names the user scopes and says every step in both languages', () => {
+		expect(brigadirSecretScopes('slackUserToken')).toBe(slackUserScopes.join(', '));
+		expect(brigadirSecretScopes('slackBotToken')).toBe('');
+		for (const guide of Object.values(brigadirSecretGuides))
+			for (const key of [guide.what, ...guide.steps]) expect(t('uk', key)).not.toBe(key);
 	});
 });

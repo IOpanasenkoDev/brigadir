@@ -2512,6 +2512,27 @@ const uk = {
 	'Goes to the Keychain, not to the agent.':
 		'Зберігається в системному сховищі ключів. Агент не отримує значення.',
 	'Checking with Slack…': 'Перевірка в Slack…',
+	// spec/settings-modules-and-onboarding#secret-guide: what a secret card's token is and how to get it; Slack's own names stay English.
+	"The bot's token: Brigadir posts and hears mentions as the bot.":
+		'Токен бота: від імені бота Бригадир пише в Slack і чує згадки.',
+	'The app-level token: it keeps Brigadir connected to Slack (Socket Mode).':
+		'Токен рівня застосунку: тримає зʼєднання Бригадира зі Slack (Socket Mode).',
+	'Your own Slack token: Brigadir reads your mentions with it.':
+		'Твій власний токен Slack: з ним Бригадир читає згадки про тебе.',
+	'Open {page} in your Slack app.': 'Відкрий {page} у своєму Slack-застосунку.',
+	'Open {page} in your Slack app: pick the app first.':
+		'Відкрий {page} у своєму Slack-застосунку: спершу вибери застосунок.',
+	'Press Install to Workspace, then Allow.': 'Натисни Install to Workspace, потім Allow.',
+	'Copy the Bot User OAuth Token (xoxb-…) and paste it here.':
+		'Скопіюй Bot User OAuth Token (xoxb-…) і встав сюди.',
+	'Under App-Level Tokens, press Generate Token and Scopes, add connections:write and press Generate.':
+		'У розділі App-Level Tokens натисни Generate Token and Scopes, додай connections:write і натисни Generate.',
+	'Copy the token (xapp-…) and paste it here.': 'Скопіюй токен (xapp-…) і встав сюди.',
+	'Under User Token Scopes, add the ones that are missing: {scopes}.':
+		'У User Token Scopes додай ті, яких бракує: {scopes}.',
+	'Press Reinstall to Workspace, then Allow.': 'Натисни Reinstall to Workspace, потім Allow.',
+	'Copy the User OAuth Token (xoxp-…) and paste it here.':
+		'Скопіюй User OAuth Token (xoxp-…) і встав сюди.',
 	'Connected as {who}': 'Підключено як {who}',
 	'Missing scopes: {scopes}': 'Бракує scopes: {scopes}',
 	'Add them in OAuth & Permissions, then Reinstall to Workspace.':

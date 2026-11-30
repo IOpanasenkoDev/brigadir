@@ -53,7 +53,7 @@ export const brigadirChatTools: readonly Tool[] = [
 		'secret_request',
 		'Show a secret field in the chat for the person to paste a token into. The value goes from the field to Brigadir and the system key store; you never see it. kind: "slackBotToken" (xoxb-…), "slackAppToken" (xapp-…) or "slackUserToken" (xoxp-…, the person\'s own User OAuth Token for the Slack section). Waits until the person pastes it or closes the card, then returns the check: connected as @bot, the scopes that are missing, or Slack\'s error.',
 		{ kind: z.enum(['slackBotToken', 'slackAppToken', 'slackUserToken']) },
-		'Never ask the person to paste a token, key or password into the chat itself: use this card.'
+		"Never ask the person to paste a token, key or password into the chat itself: use this card. Before it, say in a sentence what the token is for; the card itself shows the steps to get it with a link to the Slack app's page. A user token needs the person's own Slack app: unless you know Slack is set up, call setup_start kind slack first, which says which tokens are connected."
 	),
 	tool(
 		'open_link',

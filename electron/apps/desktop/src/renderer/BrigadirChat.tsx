@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	brigadirCards,
+	brigadirSecretGuides,
+	brigadirSecretPage,
+	brigadirSecretScopes,
 	mcpCall,
 	mcpVerb,
 	settingEdit,
@@ -8,6 +11,7 @@ import {
 	t,
 	type BrigadirCard,
 	type BrigadirChatRow,
+	type BrigadirSecretKind,
 	type Locale,
 	type MessageKey,
 	type SettingsTab,
@@ -19,6 +23,7 @@ import { TextArea, TextInput } from './ui/Input';
 import { ChatComposer, useChatSlash, type ChatMentions } from './ChatComposer';
 import { PromptText } from './ui/PromptText';
 import { ChatCard } from './ui/ChatCard';
+import { WebLink } from './ui/WebLink';
 import { MarkdownStill, markdown } from './MarkdownBlock';
 import { toastError } from './ui/Toast';
 import { useBrigadirChat } from './brigadir-data';
@@ -590,6 +595,45 @@ function BrigadirCardView({
 	);
 }
 
+/**
+ * spec/settings-modules-and-onboarding#secret-guide: what the token is and how to get it, so the card explains itself whatever the agent
+ * wrote. The first step links the app's page (or the list of the person's apps while the app's id is unknown).
+ */
+function SecretGuide({
+	kind,
+	page,
+	locale,
+}: {
+	kind: BrigadirSecretKind;
+	page: string | undefined;
+	locale: Locale;
+}) {
+	const guide = brigadirSecretGuides[kind];
+	const href = page ?? brigadirSecretPage(kind, null);
+	const known = href !== brigadirSecretPage(kind, null);
+	const [before, after = ''] = t(
+		locale,
+		known ? 'Open {page} in your Slack app.' : 'Open {page} in your Slack app: pick the app first.'
+	).split('{page}');
+	return (
+		<div className={s.guide} data-secret-guide>
+			<p>{t(locale, guide.what)}</p>
+			<ol>
+				<li>
+					{before}
+					<WebLink href={href} data-secret-page>
+						{guide.pageName}
+					</WebLink>
+					{after}
+				</li>
+				{guide.steps.map((step) => (
+					<li key={step}>{t(locale, step).replace('{scopes}', brigadirSecretScopes(kind))}</li>
+				))}
+			</ol>
+		</div>
+	);
+}
+
 /** The secret field: the value goes from here to main and the key store; the log keeps only the check's result. */
 function SecretCard({
 	card,
@@ -639,6 +683,9 @@ function SecretCard({
 			aside={t(locale, 'Secret')}
 			waiting={card.state === 'waiting'}
 			data-brigadir-card="secret">
+			{(card.state === 'waiting' || card.state === 'error') && (
+				<SecretGuide kind={card.kind} page={card.page} locale={locale} />
+			)}
 			{open ? (
 				<form
 					className={s.secret}

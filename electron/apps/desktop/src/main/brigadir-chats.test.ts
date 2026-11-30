@@ -162,6 +162,8 @@ it('takes a secret from its card, never through the agent, and tells the agent o
 	const call = test.tool('secret_request', { kind: 'slackBotToken' });
 	await test.until(async () => (await test.cards()).some((card) => card.type === 'secret'));
 	const secret = () => test.cards().then((cards) => cards.find((card) => card.type === 'secret')!);
+	// spec/settings-modules-and-onboarding#secret-guide: before the app's id is known, the guide links the list of the person's apps.
+	expect(await secret()).toMatchObject({ page: 'https://api.slack.com/apps' });
 	test.chats.answer(test.chat.id, (await secret()).id, 'secret', 'bad');
 	await test.until(
 		async () =>
@@ -179,6 +181,14 @@ it('takes a secret from its card, never through the agent, and tells the agent o
 	});
 	const rows = JSON.stringify((await test.chats.read(test.chat.id)).rows);
 	expect(rows).not.toContain('"few"');
+	// The bot token told Brigadir the app's id: the next card links that app's page.
+	const user = test.tool('secret_request', { kind: 'slackUserToken' });
+	const userCard = async () =>
+		(await test.cards()).find((card) => card.type === 'secret' && card.kind === 'slackUserToken');
+	await test.until(async () => Boolean(await userCard()));
+	expect(await userCard()).toMatchObject({ page: 'https://api.slack.com/apps/A1/oauth' });
+	test.chats.answer(test.chat.id, (await userCard())!.id, 'close');
+	expect(await user).toBe('The person closed the field without a token.');
 });
 
 it('walks the Slack setup and proposes tasks the person starts or declines', async () => {

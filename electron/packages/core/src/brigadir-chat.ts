@@ -1,5 +1,5 @@
 import type { AgentEvent, AgentProvider } from './agent';
-import type { Locale } from './messages';
+import type { Locale, MessageKey } from './messages';
 import { isAttachmentList, type PromptAttachment } from './attachments';
 import { slackUserEvents, slackUserScopes } from './slack-inbox';
 
@@ -33,6 +33,8 @@ export type BrigadirCard =
 			result?: string;
 			/** A link that fixes what the check found (the app's OAuth page). */
 			link?: string;
+			/** spec/settings-modules-and-onboarding#secret-guide: the app's page where the token is made; `api.slack.com/apps` while the app's id is unknown. */
+			page?: string;
 	  }
 	| {
 			type: 'link';
@@ -76,6 +78,56 @@ export type BrigadirCard =
 	  };
 export type BrigadirSetupKind = 'slack' | 'remoteAccess';
 export type BrigadirSecretKind = 'slackBotToken' | 'slackAppToken' | 'slackUserToken';
+/**
+ * spec/settings-modules-and-onboarding#secret-guide: what a secret card's token is and how to get it — catalog keys (rule 8). `{page}` in
+ * the first step is the link to the app's page, `{scopes}` the scopes the token needs.
+ */
+export const brigadirSecretGuides: Record<
+	BrigadirSecretKind,
+	{ what: MessageKey; page: 'oauth' | 'general'; pageName: string; steps: MessageKey[] }
+> = {
+	slackBotToken: {
+		what: "The bot's token: Brigadir posts and hears mentions as the bot.",
+		page: 'oauth',
+		pageName: 'OAuth & Permissions',
+		steps: [
+			'Press Install to Workspace, then Allow.',
+			'Copy the Bot User OAuth Token (xoxb-…) and paste it here.',
+		],
+	},
+	slackAppToken: {
+		what: 'The app-level token: it keeps Brigadir connected to Slack (Socket Mode).',
+		page: 'general',
+		pageName: 'Basic Information',
+		steps: [
+			'Under App-Level Tokens, press Generate Token and Scopes, add connections:write and press Generate.',
+			'Copy the token (xapp-…) and paste it here.',
+		],
+	},
+	slackUserToken: {
+		what: 'Your own Slack token: Brigadir reads your mentions with it.',
+		page: 'oauth',
+		pageName: 'OAuth & Permissions',
+		steps: [
+			'Under User Token Scopes, add the ones that are missing: {scopes}.',
+			'Press Reinstall to Workspace, then Allow.',
+			'Copy the User OAuth Token (xoxp-…) and paste it here.',
+		],
+	},
+};
+/** The page of the person's Slack app where a token is made; the list of their apps while the app's id is unknown. */
+export function brigadirSecretPage(
+	kind: BrigadirSecretKind,
+	appId: string | null | undefined
+): string {
+	return appId
+		? `https://api.slack.com/apps/${appId}/${brigadirSecretGuides[kind].page}`
+		: 'https://api.slack.com/apps';
+}
+/** The scopes a secret card names: the Slack section's user scopes for a user token. */
+export function brigadirSecretScopes(kind: BrigadirSecretKind): string {
+	return kind === 'slackUserToken' ? slackUserScopes.join(', ') : '';
+}
 export type BrigadirStep = { name: string; detail: string; done: boolean };
 export type BrigadirChatEntry =
 	/** `attachments`: the files and images the message carries; their tokens stand in `text` (spec/composer#chat-composer). */

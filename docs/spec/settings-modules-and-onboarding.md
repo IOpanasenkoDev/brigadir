@@ -304,7 +304,7 @@ One typed list in `core/settings-registry.ts` describes every setting a person c
 | `settings_set {key, value}` | validates and saves; `confirm` entries first show a card with `Apply` · `Cancel` | the new value, or the refusal and its reason |
 | `settings_open {key}` | opens Settings at the row, lit as from Search Everywhere | `opened` |
 | `setup_start {kind}` | starts a guided setup (`slack`, `remoteAccess`) and shows its steps card | the steps and which are done |
-| `secret_request {kind}` | shows a secret card (`slackBotToken`, `slackAppToken`, `slackUserToken`); the value goes from the field to main and the key store | the check's result: `connected as @<bot>` (the person's name for a user token), missing scopes, or Slack's error — never the value |
+| `secret_request {kind}` | shows a [secret card](#secret-guide) (`slackBotToken`, `slackAppToken`, `slackUserToken`) with what the token is and how to get it; the value goes from the field to main and the key store. Before it the agent says in a sentence what the token is for; a user token without a Slack app starts with `setup_start {kind: "slack"}` | the check's result: `connected as @<bot>` (the person's name for a user token), missing scopes, or Slack's error — never the value |
 | `open_link {url}` | opens a link the setup built (Slack's app pages) in the browser, after the person clicks it | `opened` |
 | `create_task {projects, title, prompt, base}` | the [agent-created task](tasks.md#agent-created-tasks) card in the chat, `Start` · `Decline`; `base` as in [Slack](notifications-slack-notes-and-schedules.md#slack-agent) | the task's id, or `declined` |
 | `send_to_task {task, text}` | the message goes to that task's agent, as a steer from the person | `sent` or the refusal (gone, archived, busy) |
@@ -326,7 +326,13 @@ One typed list in `core/settings-registry.ts` describes every setting a person c
 - **Setting changed**: one row — a green tick, the setting's place (`Editor ▸ Size`), `<old> → <new>`, `Undo` and `Open in Settings` (the row, lit). `Undo` puts the old value back while the setting still has the new one; after another change it fails with `The setting changed since. Undo is off.` Undone, the row shows the old value and `Undone`.
 - **Confirm**: `<label> · <old> → <new>`, the [module consequence](#module-off) or the network fact as one line, `Apply` · `Cancel`. Nothing changes until `Apply`.
 - **Setup steps**: the steps top to bottom, joined by a line — done green with a tick, the current one ringed in the accent, the rest numbered; the header says `1 of 5` or `Done`. It updates as steps finish and stays in the chat as the record.
-- **Secret**: the field (`type=password`), `Connect`, and the result line of the check; `Replace…` once connected. It goes to the key store, never to the agent.
+- **Secret**: <a id="secret-guide"></a>what the token is (one line) and how to get it (numbered steps), then the field (`type=password`), `Connect`, and the result line of the check; `Replace…` once connected. The line and the steps show while the field waits or after Slack refused the token, so the card explains itself whatever the agent wrote. The first step links the page of the person's Slack app where the token is made: `https://api.slack.com/apps/<app id>/oauth` or `…/general` once Brigadir knows the app's id (from the bot token), else `https://api.slack.com/apps` with «pick your app». It goes to the key store, never to the agent.
+
+  | Kind | What it is | Steps |
+  | --- | --- | --- |
+  | `slackBotToken` | The bot's token: Brigadir posts and hears mentions as the bot. | `OAuth & Permissions` ▸ `Install to Workspace` ▸ `Allow` ▸ copy `Bot User OAuth Token` (`xoxb-…`) |
+  | `slackAppToken` | The app-level token: it keeps Brigadir connected to Slack (Socket Mode). | `Basic Information` ▸ `App-Level Tokens` ▸ `Generate Token and Scopes` with `connections:write` ▸ copy (`xapp-…`) |
+  | `slackUserToken` | Your own Slack token: Brigadir reads your mentions with it. | `OAuth & Permissions` ▸ `User Token Scopes` has the [Slack section's](todo-and-slack-inbox.md#slack-inbox-source) scopes ▸ `Reinstall to Workspace` ▸ `Allow` ▸ copy `User OAuth Token` (`xoxp-…`) |
 - **Link**: the button the setup built (`Create in Slack`, `Open App-Level Tokens`), opened only on a click.
 - **Note saved**: `Note saved`, the note's title and `Open note` (opens it in Notes).
 - **Event**: a dot in the event's tone (green `CI passed`, `PR merged`, `Task completed`; red `CI failed`; amber `CI cancelled`; accent `Turn ended`), the task's title, the GitHub link when there is one and `Open task`.
