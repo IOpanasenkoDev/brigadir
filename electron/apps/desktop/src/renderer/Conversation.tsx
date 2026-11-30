@@ -1758,11 +1758,13 @@ export function Conversation({
 						}}
 					/>
 				) : (
-					<div className={styles.resolved}>
-						{worktreeCardName(e.request.tool) !== null
-							? t(locale, worktreeCard.title).replace('{name}', worktreeCardName(e.request.tool)!)
-							: e.request.tool.title}{' '}
-						· {t(locale, 'Resolved')}
+					<div className={styles.resolved} data-call>
+						{worktreeCardName(e.request.tool) !== null ? (
+							t(locale, worktreeCard.title).replace('{name}', worktreeCardName(e.request.tool)!)
+						) : (
+							<code title={e.request.tool.title}>{e.request.tool.title}</code>
+						)}
+						<span>{t(locale, 'Resolved')}</span>
 					</div>
 				);
 			// spec/chat-turns-plans-and-questions#plan-row: the checklist opens the plan it follows, in place.

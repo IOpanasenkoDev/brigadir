@@ -145,6 +145,35 @@
 	font-size: calc(12.5px * var(--ui-scale));
 	overflow-wrap: anywhere;
 }
+/* spec/chat-turns-plans-and-questions#question-card: a decided permission call is a --tint plate (radius 10, 9 / 14 px in) with its command in
+   mono 11.5 --fg2, up to three lines, and the state 11.5 --fg3 in the interface font at the right end. */
+.resolved[data-call] {
+	align-items: baseline;
+	gap: 12px;
+	padding: 9px 14px;
+	border-radius: 10px;
+	background: var(--tint);
+	box-shadow: none;
+}
+.resolved[data-call] code {
+	flex: 0 1 auto;
+	min-width: 0;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	overflow: hidden;
+	white-space: pre-wrap;
+	font: calc(11.5px * var(--ui-scale)) / 18px var(--mono-family);
+	font-feature-settings: var(--editor-features, normal);
+	color: var(--fg2);
+}
+.resolved[data-call] > span {
+	flex: none;
+	margin-left: auto;
+	font-size: calc(11.5px * var(--ui-scale));
+	color: var(--fg3);
+	white-space: nowrap;
+}
 .answer {
 	margin: 5px 16px;
 	padding: 10px;
