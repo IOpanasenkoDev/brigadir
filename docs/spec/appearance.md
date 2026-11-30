@@ -302,7 +302,7 @@ One size sets the height, padding, radius, font, icon, gap, box and switch of ev
 | Focus-visible | 2 px `--accent` outline, offset 2 (fields: 2 px `--accent` inset) |
 | Disabled | `opacity: .4` (`--control-disabled`) and `pointer-events: none`; no own colours |
 | Selected (`aria-pressed`, `aria-checked`, `aria-selected`, `data-selected`) | `--accent-soft` fill, `--accent` text |
-| Opens a popover (`opensPopover`) | open stays neutral (`--tint`), not selected |
+| Opens a popover (`opensPopover`) | open is pressed and neutral (`--tint2` over the `--tint` hover), not selected |
 | Disclosure (`disclosure`) | open keeps the rest look; only the chevron turns |
 
 <a id="fields"></a>
@@ -502,7 +502,7 @@ Tooltips are the OS tooltip (`title`). There is no custom tooltip component. `Ic
 - `ListCard`: a `--tint` card, radius 10, no border; rows 40 high (8 12), 12 apart inside, split by a half-pixel `--line` 12 from the sides; a row that toggles whole hovers `--hover` and presses `--tint2`; the second line 11.5 `--fg2`.
 - `OptionCard`: `--tint`, radius 10, padding 10 12; hover the `--hover` layer; chosen `--accent-soft`; the title 13/500, the description 11.5 `--fg3`.
 
-- Quota button in the sidebar footer: the row's size (M 28), with no `size` of its own. It is ghost, and its hover and open state are both `--tint` (`opensPopover`). Its popover has an `arrow` (see [Sidebar](sidebar.md)).
+- Quota tile in the rail: ghost, hover `--tint`, open `--tint2` (`opensPopover`), like the bell and Remote beside it. Its popover has an `arrow` (see [Sidebar](sidebar.md)).
 - The countdown in a limit card is 11 px `--fg2` with tabular figures and does not shrink.
 - `Details` in the sign-in card is a disclosure: only the chevron changes. `Sign in…` in Settings, in the intro and in the chat card share one handler and one error toast, `The sign-in could not start.`
 - Agent state text is built by one function in core. An install command shows on `--code` with a `--hair` inset edge, mono 11.

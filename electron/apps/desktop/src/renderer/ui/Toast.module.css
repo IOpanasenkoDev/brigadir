@@ -121,19 +121,6 @@
 .text strong {
 	font-weight: 600;
 }
-.count {
-	flex: none;
-	display: inline-flex;
-	align-items: center;
-	height: 20px;
-	padding: 0 6px;
-	border-radius: 10px;
-	background: var(--tint);
-	color: var(--fg2);
-	font-size: var(--text-11-5);
-	font-weight: 600;
-	font-variant-numeric: tabular-nums;
-}
 /* spec/notifications-slack-notes-and-schedules#message-classes, spec/notifications-slack-notes-and-schedules#notice-chips: the shared ghost primary Button S, its text --accent-text (lighter on the dark theme). */
 .toast .action {
 	--ap-text: var(--accent-text);

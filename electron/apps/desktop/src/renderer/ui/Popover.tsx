@@ -291,7 +291,7 @@ export function Popover({
 						{ width: element.offsetWidth, height: element.scrollHeight },
 						side,
 						align,
-						arrow ? 12 : 6
+						arrow || side === 'right' ? 12 : 6
 					)
 				);
 		};

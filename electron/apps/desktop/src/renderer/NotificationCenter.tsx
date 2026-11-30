@@ -21,6 +21,7 @@ import { Button, IconButton, Segments } from './ui/Controls';
 import { Glyph, type GlyphName } from './ui/Glyph';
 import { Popover } from './ui/Popover';
 import { ProjectIcon } from './ui/ProjectIcon';
+import { RepeatCount } from './ui/RepeatCount';
 import { setToastLogger, type ToastAction } from './ui/Toast';
 import { useWorkspace } from './store';
 import s from './NotificationCenter.module.css';
@@ -189,11 +190,11 @@ export function NotificationBell({
 	const sections: ReactNode[] = [];
 	if (live.length)
 		sections.push(
-			<section key="needs" aria-label={t(locale, 'Needs you')}>
+			<section key="needs" className={s.needs} aria-label={t(locale, 'Needs you')}>
 				<h3 className={s.section}>
 					{t(locale, 'Needs you')} · <b>{live.length}</b>
 				</h3>
-				<ul className={s.needs}>
+				<ul className={s.rows}>
 					{live.map((item) => (
 						<LiveRow key={item.id} item={item} locale={locale} close={close} />
 					))}
@@ -228,6 +229,7 @@ export function NotificationBell({
 				dot={dot}
 				aria-haspopup="dialog"
 				aria-expanded={open}
+				opensPopover
 				data-notice-bell={pending.length ? 'needs' : unread ? 'unread' : 'idle'}
 				onClick={() => useNoticeCenter.setState({ open: !open })}>
 				<Glyph name="bell" size={16} />
@@ -250,7 +252,6 @@ export function NotificationBell({
 				headerExtra={
 					<Segments
 						label={t(locale, 'Notifications')}
-						tabs
 						options={[
 							{ value: 'all', label: t(locale, 'All') },
 							{ value: 'unread', label: t(locale, 'Unread') },
@@ -298,7 +299,7 @@ export function NotificationBell({
 								new CustomEvent('brigadir:open-settings', { detail: 'notifications' })
 							);
 						}}>
-						<Glyph name="search-setting" size={14} />
+						<Glyph name="settings" size={14} />
 					</IconButton>
 				</footer>
 			</Popover>
@@ -312,13 +313,17 @@ function Lines({
 	color,
 	title,
 	body,
+	count = 1,
 	projectId,
+	locale,
 }: {
 	glyph: GlyphName;
 	color: string;
 	title: string;
 	body: string;
+	/** The same toast again: a ×N pill after the text. */ count?: number;
 	projectId: string | null;
+	locale: Locale;
 }) {
 	const projects = useWorkspace((state) => state.workspace?.projects),
 		project = projectId ? projects?.find((item) => item.id === projectId) : undefined,
@@ -330,10 +335,13 @@ function Lines({
 			</span>
 			<span className={s.lines}>
 				<span className={s.title}>
-					{project && <ProjectIcon project={project} slot={slot} size={14} />}
+					{project && <ProjectIcon project={project} slot={slot} size={16} />}
 					<span className={s.name}>{title}</span>
 				</span>
-				<span className={s.body}>{body}</span>
+				<span className={s.second}>
+					<span className={s.body}>{body}</span>
+					{count > 1 && <RepeatCount count={count} locale={locale} size="s" />}
+				</span>
 			</span>
 		</>
 	);
@@ -358,6 +366,7 @@ function LiveRow({ item, locale, close }: { item: PendingNotice; locale: Locale;
 					title={item.title}
 					body={item.body}
 					projectId={item.task.projectId}
+					locale={locale}
 				/>
 			</button>
 			<span className={s.actions} data-size="s" data-always>
@@ -371,7 +380,7 @@ function LiveRow({ item, locale, close }: { item: PendingNotice; locale: Locale;
 						</Button>
 						<Button
 							appearance="primary"
-							variant="soft"
+							variant="ghost"
 							onClick={() => act({ kind: 'answer', id: item.id, option: 'allow' })}>
 							{t(locale, 'Run once')}
 						</Button>
@@ -388,7 +397,7 @@ function LiveRow({ item, locale, close }: { item: PendingNotice; locale: Locale;
 						{item.allow ? (
 							<Button
 								appearance="primary"
-								variant="soft"
+								variant="ghost"
 								onClick={() => act({ kind: 'answer', id: item.id, option: 'allow' })}>
 								{t(locale, 'Allow')}
 							</Button>
@@ -399,7 +408,7 @@ function LiveRow({ item, locale, close }: { item: PendingNotice; locale: Locale;
 				) : item.kind === 'question' || item.kind === 'worker' ? (
 					<Button
 						appearance="primary"
-						variant="soft"
+						variant="ghost"
 						onClick={() => {
 							close();
 							act({ kind: 'open', id: item.id });
@@ -417,7 +426,7 @@ function OpenButton({ id, locale, close }: { id: string; locale: Locale; close()
 	return (
 		<Button
 			appearance="primary"
-			variant="soft"
+			variant="ghost"
 			onClick={() => {
 				close();
 				act({ kind: 'open', id });
@@ -447,7 +456,7 @@ function EntryRow({
 	const action = toast ? (
 		<Button
 			appearance="primary"
-			variant="soft"
+			variant="ghost"
 			onClick={() => {
 				close();
 				act({ kind: 'read', ids: [entry.id] });
@@ -456,7 +465,7 @@ function EntryRow({
 			{toast.label}
 		</Button>
 	) : entry.target ? (
-		<Button appearance="primary" variant="soft" onClick={open}>
+		<Button appearance="primary" variant="ghost" onClick={open}>
 			{t(locale, entry.target.kind === 'run' ? 'Open the run' : 'Open')}
 		</Button>
 	) : null;
@@ -472,12 +481,14 @@ function EntryRow({
 					glyph={glyph}
 					color={color}
 					title={entry.title || t(locale, 'Brigadir')}
-					body={entry.count > 1 ? `${entry.body} ×${entry.count}` : entry.body}
+					body={entry.body}
+					count={entry.count}
 					projectId={
 						entry.target?.kind === 'task'
 							? entry.target.task.projectId
 							: (entry.target?.watch.projectId ?? null)
 					}
+					locale={locale}
 				/>
 			</button>
 			<span className={s.tail} aria-hidden>

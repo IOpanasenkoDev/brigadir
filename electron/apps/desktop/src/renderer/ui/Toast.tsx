@@ -9,11 +9,12 @@ import {
 	type Ref,
 } from 'react';
 import { create } from 'zustand';
-import { t, timesCount, type Locale } from '@brigadir/core';
+import { t, type Locale } from '@brigadir/core';
 import { Button } from './Controls';
 import { Glyph } from './Glyph';
 import { motionTime } from './motion';
 import { PopupClose } from './PopupClose';
+import { RepeatCount } from './RepeatCount';
 import s from './Toast.module.css';
 
 /** spec/notifications-slack-notes-and-schedules#message-classes: class T toasts — a passing failure of the person's action or of a background read, a summary of an action.
@@ -387,11 +388,7 @@ function ToastStack({
 							}}>
 							<Glyph name={GLYPH[toast.kind]} size={16} />
 							<ToastText>{body(toast)}</ToastText>
-							{toast.count > 1 && (
-								<span className={s.count} aria-label={timesCount(locale, toast.count)}>
-									×{toast.count}
-								</span>
-							)}
+							{toast.count > 1 && <RepeatCount count={toast.count} locale={locale} />}
 							{toast.action && (
 								<ToastButton
 									onClick={() => {

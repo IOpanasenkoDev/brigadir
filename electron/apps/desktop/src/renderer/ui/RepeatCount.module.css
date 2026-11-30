@@ -1,0 +1,20 @@
+/* spec/notifications-slack-notes-and-schedules#message-classes: a --tint pill, 600 --fg2 tabular digits; M 20 / 11.5, S 16 / 10.5. */
+.count {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 6px;
+	border-radius: 10px;
+	background: var(--tint);
+	color: var(--fg2);
+	font-size: var(--text-11-5);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.count[data-size='s'] {
+	height: 16px;
+	padding: 0 5px;
+	border-radius: 8px;
+	font-size: var(--text-10-5);
+}

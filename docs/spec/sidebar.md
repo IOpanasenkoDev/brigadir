@@ -147,7 +147,7 @@ pointer travels along the rail. No stripes or borders.
 | Limits | one taller tile: per provider a 30 px ring with the provider glyph inside and the shown window's percent under it (10 / 600; `--amber` < 25 %, `--red` < 10 %, else `--fg2`). Claude: 5-hour ring outside, weekly inside; Codex: one ring. Click opens the quota popover to the right; see [Usage and quota](agents-and-providers.md) |
 | `Settings` | gear glyph `settings`, opens Settings (`⌘,`) |
 
-Popovers from the foot open with `Popover side="right"`.
+Popovers from the foot open with `Popover side="right"`: 12 px right of the tile (8 past the rail's edge), their bottom on the tile's; the tile stays pressed (`--tint2`) while its popover is open.
 
 <a id="tasks-section"></a>
 ## Tasks section

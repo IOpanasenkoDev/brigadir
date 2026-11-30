@@ -132,10 +132,10 @@
 	background-color: var(--ap-soft, var(--tint));
 	color: var(--ap-text, var(--fg));
 }
-/* spec/appearance#component-details (spec/sidebar#project-groups): a ghost button that opens a popover (the quota rings) holds its hover look while the
-   popover is open — --tint, not the selected accent-soft; a press still adds its layer. */
+/* spec/appearance#component-details (spec/sidebar#rail-foot): a ghost button that opens a popover (the bell, Remote, the quota rings) stays pressed
+   while the popover is open — --tint2, a step over its --tint hover, not the selected accent-soft. */
 .button.button[data-opens-popover][data-variant='ghost'][aria-expanded='true']:not(:disabled) {
-	background-color: var(--ap-soft, var(--tint));
+	background-color: var(--tint2);
 	color: var(--ap-text, var(--fg));
 }
 .button svg {

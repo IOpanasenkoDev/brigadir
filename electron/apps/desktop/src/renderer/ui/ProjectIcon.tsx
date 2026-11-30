@@ -6,6 +6,7 @@ import {
 	type ProjectIconColor,
 } from '@brigadir/core';
 import { useLucide } from '../project-icons';
+import { Glyph, type GlyphName } from './Glyph';
 import s from './ProjectIcon.module.css';
 
 /** A Lucide icon from the vendored set (spec/appearance#evolution-redesign), drawn from its nodes; empty until the set has loaded. */
@@ -41,6 +42,7 @@ export function LucideIcon({
 /** Tile size → corner radius, glyph and stroke, monogram letters (22 in the sidebar, 36 and 48 in the picker). */
 const metrics = {
 	14: { radius: 4, glyph: 10, stroke: 2.2, letters: 9 },
+	16: { radius: 4, glyph: 10, stroke: 2.2, letters: 9 },
 	18: { radius: 5, glyph: 12, stroke: 2.1, letters: 8.5 },
 	20: { radius: 6, glyph: 13, stroke: 2.1, letters: 9.5 },
 	22: { radius: 6, glyph: 14, stroke: 2.1, letters: 10 },
@@ -102,6 +104,28 @@ export function ProjectIcon({
 					{size === 14 ? [...projectMonogram(project.name)][0] : projectMonogram(project.name)}
 				</span>
 			)}
+		</span>
+	);
+}
+/** spec/notifications-slack-notes-and-schedules#notes-entry: a group that is not a project (`No project` in Notes) — the project tile's look with
+ *  one of the app's own glyphs, grey by default. */
+export function GlyphTile({
+	glyph,
+	color = 'gray',
+	size = 22,
+}: {
+	glyph: GlyphName;
+	color?: ProjectIconColor;
+	size?: ProjectIconSize;
+}) {
+	const style = {
+		'--icon-tone': `var(--icon-${color})`,
+		'--icon-size': `${size}px`,
+		'--icon-radius': `${metrics[size].radius}px`,
+	} as CSSProperties;
+	return (
+		<span className={s.tile} style={style} data-project-icon="glyph" aria-hidden="true">
+			<Glyph name={glyph} size={metrics[size].glyph} />
 		</span>
 	);
 }
