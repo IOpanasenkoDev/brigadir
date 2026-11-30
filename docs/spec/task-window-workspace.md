@@ -414,8 +414,9 @@ at most 760 wide.
 <a id="two-columns-controls"></a>
 ### Controls in two columns
 
-- `Layout` is one button showing the current layout glyph, plus `▾`. Both open the menu. The glyph is `layout-two-panel`
-  (panel column filled) when the panel is open and `layout-two` when it is hidden.
+- `Layout` is one switch showing the current layout glyph, plus `▾`. The glyph toggles the panel, like `⌘3`; `▾` opens
+  the menu. The glyph is `layout-two-panel` (panel column filled) when the panel is open and `layout-two` when it is
+  hidden.
 - Menu: `Two columns` / `Three columns`, separator, `Panel ⌘3` (check item; its glyph follows the panel state), separator,
   `Reset column widths`. `View ▸ Layout` mirrors this and keeps Chat, Work area and Show all hidden with their keys
   working (`acceleratorWorksWhenHidden`).

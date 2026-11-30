@@ -20,8 +20,9 @@ const columnNames = { two: 'Two columns', three: 'Three columns' } as const;
  * capsule, the state is the glyph's fill), and ▾ with the same three, Show all and Reset column widths. Every switch
  * turns off, all three too (the task then shows its empty state); a hidden work area carries its tab count
  * (amber with an unsaved tab, as spec/task-window#layout-overview). spec/task-window-workspace#empty-work-area: a task's empty work area is off, and turning it on opens Tools.
- * spec/task-window-workspace#two-columns: in two columns it is one glyph of the current layout (the panel's column filled while the panel shows) and
- * ▾; both open the menu — Two / Three columns, Panel ⌘3, Reset column widths. Three columns' ▾ gets the same radios.
+ * spec/task-window-workspace#two-columns-controls: in two columns it is one switch with the glyph of the current layout (the panel's column filled
+ * while the panel shows) that toggles the panel, and ▾ with Two / Three columns, Panel ⌘3, Reset column widths. Three
+ * columns' ▾ gets the same radios.
  */
 export function LayoutSwitch({
 	locale,
@@ -50,8 +51,7 @@ export function LayoutSwitch({
 	onColumns(value: TaskColumns): void;
 }) {
 	const [open, setOpen] = useState(false),
-		menu = useRef<HTMLButtonElement>(null),
-		capsule = useRef<HTMLDivElement>(null);
+		menu = useRef<HTMLButtonElement>(null);
 	const two = taskColumns === 'two';
 	const hint = (column: LayoutColumn) => {
 		const [, hide, show] = names[column],
@@ -67,16 +67,15 @@ export function LayoutSwitch({
 		<>
 			<Switches
 				label={t(locale, 'Layout')}
-				rootRef={capsule}
 				onToggle={(value) => onToggle(value as LayoutColumn)}
 				options={
 					two
 						? [
 								{
-									value: 'layout',
-									label: `${t(locale, 'Layout')} · ${t(locale, columnNames.two)}`,
-									checked: true,
-									opensMenu: true,
+									value: 'panel',
+									label: t(locale, names.panel[0]),
+									hint: hint('panel'),
+									checked: layout.panel,
 									icon: twoGlyph(16),
 								},
 							]
@@ -112,8 +111,7 @@ export function LayoutSwitch({
 			<MenuPopover
 				open={open}
 				onClose={() => setOpen(false)}
-				// Two columns: the glyph opens the menu too, so a press anywhere on the capsule toggles it.
-				anchor={two ? capsule : menu}
+				anchor={menu}
 				align="end"
 				width={248}
 				label={t(locale, 'Layout')}

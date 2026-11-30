@@ -531,8 +531,6 @@ export type SwitchOption = {
 	checked: boolean;
 	hint?: string;
 	/** A count beside the glyph (a hidden work area's tabs, spec/task-window-workspace#layout-switch). */ tail?: ReactNode;
-	/** spec/task-window-workspace#two-columns: the glyph shows the state and opens the capsule's ▾ menu instead of switching (two columns' Layout). */
-	opensMenu?: boolean;
 };
 export function Switches({
 	label,
@@ -540,7 +538,6 @@ export function Switches({
 	onToggle,
 	menu,
 	size,
-	rootRef,
 }: {
 	label: string;
 	options: SwitchOption[];
@@ -553,11 +550,9 @@ export function Switches({
 		ref?: Ref<HTMLButtonElement>;
 	};
 	size?: ControlSize;
-	/** The capsule itself — the menu's anchor when a glyph opens it too (`opensMenu`). */ rootRef?: Ref<HTMLDivElement>;
 }) {
 	return (
 		<div
-			ref={rootRef}
 			className={`${s.capsule} ${s.switches}`}
 			role="group"
 			aria-label={label}
@@ -567,13 +562,12 @@ export function Switches({
 				<button
 					key={option.value}
 					type="button"
-					{...(option.opensMenu && menu
-						? { 'aria-haspopup': 'menu' as const, 'aria-expanded': menu.expanded }
-						: { role: 'switch', 'aria-checked': option.checked })}
+					role="switch"
+					aria-checked={option.checked}
 					aria-label={option.label}
 					data-switch={option.value}
 					title={option.hint ?? option.label}
-					onClick={() => (option.opensMenu && menu ? menu.onClick() : onToggle(option.value))}>
+					onClick={() => onToggle(option.value)}>
 					{option.icon}
 					{option.tail !== undefined && <span className={s.switchTail}>{option.tail}</span>}
 				</button>
