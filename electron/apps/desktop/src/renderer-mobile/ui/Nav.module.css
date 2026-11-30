@@ -16,11 +16,21 @@
 	backdrop-filter: blur(30px) saturate(180%);
 	box-shadow: inset 0 -0.5px 0 var(--line);
 }
-/* Centred between the back label (17 pt) and the icons. */
+/* «back» on one side, the icons on the other: each a slot of its content's width. */
+.slot {
+	flex: none;
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+.slot:empty {
+	display: none;
+}
+/* Centred, clear of both slots by the wider one's width (NavBar measures them); it ellipsizes in what is left. */
 .title {
 	position: absolute;
-	left: 104px;
-	right: 104px;
+	left: calc(5px + var(--nav-side) + 4px);
+	right: calc(5px + var(--nav-side) + 4px);
 	top: 0;
 	bottom: 0;
 	display: flex;
@@ -103,8 +113,8 @@
 	color: var(--fg);
 }
 :global(html[data-platform='android']) .title {
-	left: 56px;
-	right: 96px;
+	left: calc(5px + var(--nav-start, 48px) + 4px);
+	right: calc(5px + var(--nav-end, 88px) + 4px);
 	align-items: flex-start;
 	text-align: left;
 }
