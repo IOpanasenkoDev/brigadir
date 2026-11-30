@@ -11,6 +11,7 @@ import {
 	type NoteDocument,
 } from '@brigadir/core';
 import { Button, IconButton } from './ui/Controls';
+import { ChatCard } from './ui/ChatCard';
 import { Glyph } from './ui/Glyph';
 import { TextArea } from './ui/Input';
 import { ChatComposer, useChatSlash, type ChatComposerHandle } from './ChatComposer';
@@ -146,14 +147,40 @@ function EditCard({
 			.map((text) => ({ kind: 'add' as const, text })),
 	].slice(0, 12);
 	return (
-		<section className={s.edit} data-note-edit={row.seq}>
-			<header data-size="s">
-				<Glyph name="edit" size={13} />
-				<b>{t(locale, 'Edited the note')}</b>
+		<ChatCard
+			className={s.edit}
+			data-note-edit={String(row.seq)}
+			glyph="edit"
+			plainGlyph
+			title={t(locale, 'Edited the note')}
+			aside={
 				<span className={s.delta}>
 					<span data-sign="add">+{row.added}</span> <span data-sign="del">−{row.removed}</span>
 				</span>
-			</header>
+			}
+			note={
+				undone ? (
+					t(locale, 'Undone. The note is as before the answer.')
+				) : undoable ? (
+					<span className={s.saved}>
+						<Glyph name="tick" size={12} />
+						{t(locale, 'Saved to the note')}
+					</span>
+				) : (
+					<span className={s.stale}>
+						{t(locale, 'You edited the note after the answer. Undo is off.')}
+					</span>
+				)
+			}
+			noteWraps
+			actions={
+				undoable && !undone ? (
+					<Button size="s" onClick={onUndo}>
+						<Glyph name="undo" size={12} />
+						{t(locale, 'Undo')}
+					</Button>
+				) : undefined
+			}>
 			<div className={s.lines}>
 				{lines.map((line, i) => (
 					<div key={i} data-line={line.kind}>
@@ -162,28 +189,7 @@ function EditCard({
 					</div>
 				))}
 			</div>
-			<footer data-size="s">
-				{undone ? (
-					<span>{t(locale, 'Undone. The note is as before the answer.')}</span>
-				) : undoable ? (
-					<>
-						<span className={s.saved}>
-							<Glyph name="tick" size={12} />
-							{t(locale, 'Saved to the note')}
-						</span>
-						<span className={s.gap} />
-						<Button size="s" onClick={onUndo}>
-							<Glyph name="undo" size={12} />
-							{t(locale, 'Undo')}
-						</Button>
-					</>
-				) : (
-					<span className={s.stale}>
-						{t(locale, 'You edited the note after the answer. Undo is off.')}
-					</span>
-				)}
-			</footer>
-		</section>
+		</ChatCard>
 	);
 }
 /**
@@ -315,7 +321,7 @@ export function NoteChat({
 			</header>
 			{rows && !rows.length ? (
 				<div className={s.empty}>
-					<Glyph name="chat" size={30} />
+					<Glyph name="chat" size={18} />
 					<h2>{t(locale, 'Chat about this note')}</h2>
 				</div>
 			) : (
@@ -387,8 +393,11 @@ export function NoteChat({
 									</div>
 								) : part.row.kind === 'done' ? (
 									<div key={part.key} className={s.foot}>
-										{t(locale, part.row.stopped ? 'Stopped' : 'Done')} ·{' '}
-										{seconds(part.row.milliseconds)}
+										<Glyph name={part.row.stopped ? 'agent-stopped' : 'turn-done'} size={14} />
+										<span>
+											{t(locale, part.row.stopped ? 'Stopped' : 'Done')} ·{' '}
+											{seconds(part.row.milliseconds)}
+										</span>
 									</div>
 								) : part.row.kind === 'failed' ? (
 									<div key={part.key} className={s.failed} role="alert">

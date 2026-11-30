@@ -17,8 +17,8 @@
 	gap: 5px;
 	height: 22px;
 	max-width: 100%;
-	padding: 0 8px 0 6px;
-	border-radius: 6px;
+	padding: 0 8px 0 7px;
+	border-radius: 11px;
 	background: var(--tint);
 	font-family: var(--ui-family);
 	font-size: var(--text-11-5);
@@ -41,7 +41,14 @@
 }
 .chip i {
 	font-style: normal;
-	color: var(--fg2);
+	color: var(--fg3);
+}
+.chip[data-status='working'] i,
+.chip[data-status='preparing'] i {
+	color: var(--accent);
+}
+.chip[data-status='needs-you'] i {
+	color: var(--amber);
 }
 .chip[data-status='gone'] {
 	color: var(--fg2);
@@ -77,10 +84,10 @@
 /* spec/notifications-slack-notes-and-schedules#note-markdown: Markdown in a note — marks coloured like code (syntax tokens), checkboxes and radios drawn as controls. */
 .mount :global(.cm-note-heading) {
 	color: var(--syntaxKeyword);
-	font-weight: 700;
+	font-weight: 600;
 }
 .mount :global(.cm-note-bullet) {
-	color: var(--syntaxKeyword);
+	color: var(--fg3);
 }
 .mount :global(.cm-note-code) {
 	color: var(--syntaxString);
@@ -92,10 +99,11 @@
 	font-style: italic;
 }
 .mount :global(.cm-note-link) {
-	color: var(--syntaxFunction);
+	color: var(--accent);
 }
 .mount :global(.cm-note-quote) {
 	color: var(--syntaxComment);
+	font-style: italic;
 }
 .mount :global(.cm-note-done) {
 	color: var(--fg3);
@@ -111,8 +119,9 @@
 	height: 14px;
 	margin: 0 3px 0 1px;
 	vertical-align: -2px;
-	border: 1.5px solid var(--fg3);
-	background: var(--content, var(--win));
+	border: 0;
+	box-shadow: inset 0 0 0 1px var(--line2);
+	background: var(--card);
 	cursor: default;
 }
 .mount :global(.cm-note-check) {
@@ -122,18 +131,17 @@
 	border-radius: 50%;
 }
 .mount :global(.cm-note-mark:hover) {
-	border-color: var(--accent);
+	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .mount :global(.cm-note-check[data-checked='true']) {
-	border-color: var(--accent);
+	box-shadow: none;
 	background: var(--accent)
 		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2l2.2 2.2 4.8-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
 		center / 12px no-repeat;
 }
 .mount :global(.cm-note-radio[data-checked='true']) {
-	border-color: var(--accent);
-	box-shadow: inset 0 0 0 3px var(--content, var(--win));
-	background: var(--accent);
+	box-shadow: none;
+	background: radial-gradient(circle, var(--selfg) 0 3px, var(--accent) 3.5px);
 }
 /* spec/notifications-slack-notes-and-schedules#notes: the lines an answer names, flashed once (as the editor's spec/editor#markdown-views flash). */
 .flash {

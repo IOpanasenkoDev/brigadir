@@ -1080,6 +1080,10 @@
 .task[aria-pressed='true'] > .noteGlyph {
 	color: var(--accent);
 }
+/* spec/notifications-slack-notes-and-schedules#notes-entry: a chosen note keeps its grey glyph on the selection. */
+.task[data-sidebar-note][aria-pressed='true'] > .noteGlyph {
+	color: var(--fg2);
+}
 .prLine {
 	font-size: var(--text-11);
 	line-height: 14px;

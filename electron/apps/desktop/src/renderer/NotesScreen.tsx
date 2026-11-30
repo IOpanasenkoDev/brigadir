@@ -423,9 +423,9 @@ export function NotesBody({
 			)}
 			{notes && !notes.some((item) => inScope(item, scope)) ? (
 				<div className={s.empty}>
-					<Glyph name="note" size={40} />
+					<Glyph name="note" size={28} />
 					<h1>{t(locale, 'No notes yet')}</h1>
-					<Button appearance="primary" onClick={() => void create()}>
+					<Button size="l" appearance="primary" onClick={() => void create()}>
 						<Glyph name="plus" size={13} />
 						{t(locale, 'New note')}
 					</Button>
@@ -435,8 +435,8 @@ export function NotesBody({
 					<section className={s.note} aria-label={title} ref={noteRef}>
 						<header className={s.noteHead} data-size="s">
 							<span className={s.noteTitle}>{title}</span>
-							<button
-								type="button"
+							<Button
+								size="s"
 								className={s.pick}
 								data-none={!owner || undefined}
 								title={t(locale, 'Note project')}
@@ -445,8 +445,8 @@ export function NotesBody({
 									<ProjectIcon project={owner} slot={colors.get(owner.id) ?? 0} size={14} />
 								)}
 								<span>{owner?.name ?? t(locale, 'No project')}</span>
-								<Glyph name="chevron-down" size={8} />
-							</button>
+								<Glyph name="chevron-down" size={10} />
+							</Button>
 							<span className={s.saved} role="status">
 								{note.save === 'saving'
 									? t(locale, 'Saving…')
@@ -621,7 +621,14 @@ export function NotesBody({
 					)}
 				</>
 			) : (
-				<div className={s.empty}>{notes && <p>{t(locale, 'Select a note')}</p>}</div>
+				<div className={s.empty}>
+					{notes && (
+						<>
+							<Glyph name="note" size={28} />
+							<h1>{t(locale, 'Select a note')}</h1>
+						</>
+					)}
+				</div>
 			)}
 			{deleting && (
 				<ConfirmDialog
