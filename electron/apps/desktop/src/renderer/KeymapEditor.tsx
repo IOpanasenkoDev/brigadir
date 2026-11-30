@@ -38,11 +38,13 @@ export function KeymapEditor({
 	disabled = false,
 	onChange,
 	initialQuery = '',
+	card = false,
 }: {
 	keymap: KeymapSettings;
 	locale: Locale;
 	disabled?: boolean;
 	onChange(keymap: KeymapSettings): void;
+	/** spec/settings-modules-and-onboarding#intro: the intro's step card lays the list on a --tint card of radius 10, its chips --tint2. */ card?: boolean;
 	/** spec/search-menus-and-commands#search-tabs: ⌘↩ on an action opens the list on it. */ initialQuery?:
 		string | undefined;
 }) {
@@ -126,7 +128,7 @@ export function KeymapEditor({
 					.replace('{name}', t(locale, c.name as MessageKey));
 	};
 	return (
-		<div className={styles.editor} data-size="s" data-keymap-editor>
+		<div className={styles.editor} data-size="s" data-keymap-editor data-card={card || undefined}>
 			<div className={styles.presetRow}>
 				<span>{t(locale, 'Keymap')}</span>
 				<Segments

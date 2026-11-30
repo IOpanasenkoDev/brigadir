@@ -52,9 +52,10 @@ import { useEnvironment } from './use-environment';
 import { useNotificationPermission } from './use-notification-permission';
 import { KeymapEditor } from './KeymapEditor';
 import { AccentPicker, accentNames } from './ui/AccentPicker';
-import { Button, IconButton, Popup, Segments, Switch } from './ui/Controls';
+import { Button, IconButton, Popup, Segments, Stepper, Switch } from './ui/Controls';
+import { SegmentGroup, SegmentPart } from './ui/SegmentGroup';
 import { Glyph } from './ui/Glyph';
-import { ListCard, ListLead, ListRow } from './ui/ListCard';
+import { ListCard, ListRow } from './ui/ListCard';
 import { TextInput } from './ui/Input';
 import { ModuleList } from './ModuleList';
 import { RemoteFacts, RemoteScheme } from './RemoteOverview';
@@ -382,6 +383,8 @@ export function Intro({
 											: step === 'project'
 												? refs.projects
 												: null;
+	// spec/settings-modules-and-onboarding#intro: a column the step changes is lit as it stands, under the scrim's edge; a smaller part gets the accent ring 4 px out.
+	const column = target === refs.chat || target === refs.editor || target === refs.changes;
 	const [spot, setSpot] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 	useLayoutEffect(() => {
 		const measure = () => {
@@ -392,8 +395,14 @@ export function Intro({
 				return;
 			}
 			const a = node.getBoundingClientRect(),
-				b = root.getBoundingClientRect();
-			setSpot({ x: a.left - b.left - 4, y: a.top - b.top - 4, w: a.width + 8, h: a.height + 8 });
+				b = root.getBoundingClientRect(),
+				out = column ? 0 : 4;
+			setSpot({
+				x: a.left - b.left - out,
+				y: a.top - b.top - out,
+				w: a.width + out * 2,
+				h: a.height + out * 2,
+			});
 		};
 		measure();
 		const timer = setTimeout(measure, 700);
@@ -615,15 +624,18 @@ export function Intro({
 								{showModules && (
 									<span className={s.toolbarTools}>
 										{draft.modules.commands && (
-											<span ref={refs.commands} className={s.command}>
-												<b>
-													<Glyph name="command-idle" size={14} />
-													dev
-													<Glyph name="chevron-down" size={10} />
-												</b>
-												<i>
-													<Glyph name="command-play" size={14} />
-												</i>
+											<span ref={refs.commands} className={s.command} data-size="m">
+												{/* spec/task-window#toolbar (rule 17): the toolbar's command capsule, `dev ▾ │ ▶`. */}
+												<SegmentGroup>
+													<SegmentPart wide>
+														<Glyph name="command-play" size={10} />
+														<b>dev</b>
+														<Glyph name="chevron-down" size={9} />
+													</SegmentPart>
+													<SegmentPart data-run>
+														<Glyph name="command-play" size={12} />
+													</SegmentPart>
+												</SegmentGroup>
 											</span>
 										)}
 										<span className={s.toolMenu}>
@@ -642,23 +654,27 @@ export function Intro({
 										providers={crewProviders}
 										locale={lang}
 										tr={tr}
-										tabbed={columns === 'two'}
+										tabbed={columns !== 3}
 									/>
 								</div>
 								<div ref={refs.editor} className={s.column} data-editor>
 									<h4>
-										{tr('Editor')}
-										<code>date-time.ts</code>
+										{/* The work area's tab strip: the file, then the browser and simulator tabs. */}
+										<code className={s.tab} data-on>
+											<Glyph name="code" size={13} />
+											date-time.ts
+											<Glyph name="close" size={9} />
+										</code>
 										{/* spec/settings-modules-and-onboarding#intro-remote: the browser and the simulator open as tabs of the work area. */}
 										{showModules && draft.modules.browser && (
 											<code ref={refs.browser} className={s.tab}>
-												<Glyph name="browser" size={11} />
+												<Glyph name="browser" size={13} />
 												localhost:5173
 											</code>
 										)}
 										{showModules && draft.modules.simulator && (
 											<code ref={refs.simulator} className={s.tab}>
-												<Glyph name="simulator" size={11} />
+												<Glyph name="simulator" size={13} />
 												iPhone 17
 											</code>
 										)}
@@ -717,11 +733,12 @@ export function Intro({
 			<div
 				className={s.spot}
 				data-on={Boolean(spot)}
+				data-ring={!column}
 				style={spot ? { left: spot.x, top: spot.y, width: spot.w, height: spot.h } : undefined}
 			/>
 			{/* Hello: the helmet drops, the name rises letter by letter. */}
 			<section className={s.hello} data-open={step === 'hello'} aria-hidden={step !== 'hello'}>
-				<Button variant="ghost" className={s.escape} onClick={skip}>
+				<Button variant="ghost" data-pill className={s.escape} onClick={skip}>
 					{tr('Skip')}
 					<kbd>esc</kbd>
 				</Button>
@@ -737,7 +754,12 @@ export function Intro({
 						</span>
 					))}
 				</h1>
-				<Button size="xl" appearance="primary" className={s.start} onClick={() => go('look')}>
+				<Button
+					size="xl"
+					appearance="primary"
+					data-pill
+					className={s.start}
+					onClick={() => go('look')}>
 					{tr('Get started')}
 				</Button>
 				<div className={s.language}>
@@ -767,7 +789,7 @@ export function Intro({
 							<i key={item} data-on={item === step} data-done={i + 1 < index} />
 						))}
 					</div>
-					<Button variant="ghost" className={s.escape} onClick={skip}>
+					<Button variant="ghost" data-pill className={s.escape} onClick={skip}>
 						{tr('Skip')}
 						<kbd>esc</kbd>
 					</Button>
@@ -795,32 +817,35 @@ export function Intro({
 									))}
 								</div>
 							</Field>
-							<Field label={tr('Accent')} value={tr(accentNames[draft.accent])}>
-								<AccentPicker
-									locale={lang}
-									value={draft.accent}
-									onChange={(accent) => {
-										if (accentColors.includes(accent)) update({ accent });
-									}}
-								/>
-							</Field>
-							<Field label={tr('Text size')}>
-								<SizeStepper
-									label={tr('Text size')}
-									min={interfaceFontSize.min}
-									max={interfaceFontSize.max}
-									value={draft.interfaceFont.size}
-									// spec/appearance#chat-text-size: the intro's text size moves the interface and the chat together; the chat's own size is set later in Settings.
-									onChange={(size) =>
-										update({
-											interfaceFont: { ...draft.interfaceFont, size },
-											chatFont: { size: null },
-										})
-									}
-									increaseLabel={tr('Larger')}
-									decreaseLabel={tr('Smaller')}
-								/>
-							</Field>
+							{/* Accent and Text size side by side. */}
+							<div className={s.pair}>
+								<Field label={tr('Accent')} value={tr(accentNames[draft.accent])}>
+									<AccentPicker
+										locale={lang}
+										value={draft.accent}
+										onChange={(accent) => {
+											if (accentColors.includes(accent)) update({ accent });
+										}}
+									/>
+								</Field>
+								<Field label={tr('Text size')}>
+									<SizeStepper
+										label={tr('Text size')}
+										min={interfaceFontSize.min}
+										max={interfaceFontSize.max}
+										value={draft.interfaceFont.size}
+										// spec/appearance#chat-text-size: the intro's text size moves the interface and the chat together; the chat's own size is set later in Settings.
+										onChange={(size) =>
+											update({
+												interfaceFont: { ...draft.interfaceFont, size },
+												chatFont: { size: null },
+											})
+										}
+										increaseLabel={tr('Larger')}
+										decreaseLabel={tr('Smaller')}
+									/>
+								</Field>
+							</div>
 							{/* spec/task-window-workspace#two-columns: two or three columns as cards with their Layout glyphs; the window shows the choice. */}
 							<Field label={tr('Task layout')}>
 								<div className={s.cards}>
@@ -969,7 +994,7 @@ export function Intro({
 								</Field>
 							</div>
 							{unchecked && (
-								<div className={s.warn} role="alert" data-env-failed>
+								<div className={s.warn} role="alert" data-env-failed data-size="s">
 									<Glyph name="env-warn" size={16} />
 									<span>
 										{tr('Check again. You can also set up the agents later in Settings ▸ Agents.')}
@@ -983,7 +1008,7 @@ export function Intro({
 								</div>
 							)}
 							{noAgents && !unchecked && (
-								<div className={s.warn} role="alert">
+								<div className={s.warn} role="alert" data-size="s">
 									<Glyph name="env-warn" size={16} />
 									<span>
 										{tr(
@@ -1128,6 +1153,7 @@ export function Intro({
 							</ListCard>
 							<Field label={tr('Diff base')} wide>
 								<Seg
+									stretch
 									label={tr('Diff base')}
 									value={draft.editor.diffBase}
 									options={diffBases.map((value) => ({
@@ -1154,6 +1180,7 @@ export function Intro({
 							</Field>
 							<Field label={tr('Isolation for CLI tasks')} wide>
 								<Seg
+									stretch
 									label={tr('Isolation for CLI tasks')}
 									value={draft.agents.isolation}
 									options={[
@@ -1486,6 +1513,7 @@ export function Intro({
 							title={tr('Keyboard shortcuts')}
 							sub={tr('Choose a keymap and change any shortcut. You see conflicts at once.')}>
 							<KeymapEditor
+								card
 								keymap={draft.keymap}
 								locale={lang}
 								onChange={(keymap) => update({ keymap })}
@@ -1646,12 +1674,12 @@ export function Intro({
 				</p>
 				{restartNeeded && <p className={s.note}>{tr('The language will change after restart.')}</p>}
 				<div>
-					<Button size="xl" variant="ghost" onClick={() => go('look')}>
+					<Button size="l" variant="ghost" onClick={() => go('look')}>
 						{tr('Go through again')}
 					</Button>
 					{restartNeeded && (
 						<Button
-							size="xl"
+							size="l"
 							onClick={() => {
 								void finish().then(() => window.brigadir.restartApp());
 							}}>
@@ -1659,7 +1687,7 @@ export function Intro({
 						</Button>
 					)}
 					<Button
-						size="xl"
+						size="l"
 						appearance="primary"
 						onClick={() => {
 							void finish(true);
@@ -1678,11 +1706,13 @@ function Seg({
 	label,
 	value,
 	options,
+	stretch = false,
 	onChange,
 }: {
 	label: string;
 	value: string;
 	options: { value: string; label: string; icon?: ReactNode; disabled?: boolean }[];
+	/** A wide field: the group takes the card's width and splits it evenly. */ stretch?: boolean;
 	onChange(value: string): void;
 }) {
 	const box = useRef<HTMLSpanElement>(null);
@@ -1697,6 +1727,7 @@ function Seg({
 				label={label}
 				value={value}
 				options={options}
+				stretch={stretch}
 				onChange={(next) => {
 					if (!options.find((option) => option.value === next)?.disabled) onChange(next);
 				}}
@@ -1704,7 +1735,7 @@ function Seg({
 		</span>
 	);
 }
-/** spec/settings-modules-and-onboarding#intro: every font size in the intro is a «− N +» stepper within 8–24 px: two M icon buttons round the number. */
+/** spec/settings-modules-and-onboarding#intro: every font size in the intro is the shared «N − +» `Stepper` S within 8–24 px, in a group named by the size. */
 function SizeStepper({
 	label,
 	value,
@@ -1724,19 +1755,16 @@ function SizeStepper({
 }) {
 	return (
 		<div className={s.size} role="group" aria-label={label}>
-			<IconButton
-				label={decreaseLabel}
-				disabled={value <= min}
-				onClick={() => onChange(Math.max(min, value - 1))}>
-				−
-			</IconButton>
-			<output aria-live="polite">{value}</output>
-			<IconButton
-				label={increaseLabel}
-				disabled={value >= max}
-				onClick={() => onChange(Math.min(max, value + 1))}>
-				+
-			</IconButton>
+			<Stepper
+				size="s"
+				label={label}
+				value={value}
+				min={min}
+				max={max}
+				onChange={onChange}
+				increaseLabel={increaseLabel}
+				decreaseLabel={decreaseLabel}
+			/>
 		</div>
 	);
 }
@@ -1802,16 +1830,12 @@ function RemoteStep({
 	};
 	return (
 		<>
-			<RemoteScheme locale={locale} machine={status?.machineName ?? ''} on={on} />
+			<RemoteScheme tiles locale={locale} machine={status?.machineName ?? ''} on={on} />
 			<ListCard>
 				<ListRow
 					tall
 					wrap
-					lead={
-						<ListLead>
-							<Glyph name="remote" size={16} />
-						</ListLead>
-					}
+					lead={<Glyph name="remote" size={16} />}
 					title={label}
 					detail={tr('Needs a password and a one-time pairing of each device.')}
 					line={{ 'data-remote-switch': true }}
@@ -2307,11 +2331,14 @@ function Chat({
 			{tabbed ? (
 				<h4 data-tabbed>
 					<code className={s.tab} data-on>
-						<Glyph name={terminal ? 'console' : 'chat'} size={11} />
+						<Glyph name={terminal ? 'console' : 'chat'} size={13} />
 						{terminal ? 'CLI' : tr('Chat')}
 					</code>
 					<i className={s.tabSep} aria-hidden="true" />
-					<code>date-time.ts</code>
+					<code className={s.tab}>
+						<Glyph name="code" size={13} />
+						date-time.ts
+					</code>
 				</h4>
 			) : (
 				<h4>{terminal && !crew ? 'CLI' : tr('Chat')}</h4>
@@ -2331,12 +2358,12 @@ function Chat({
 				<p>{tr('I will look at how the orders table is built now.')}</p>
 				<div className={s.tools}>
 					<p className={s.tool}>
-						<i />
-						Read <code>orders/OrdersTable.tsx</code>
+						<Glyph name="file" size={14} />
+						<b>Read</b> <code>orders/OrdersTable.tsx</code>
 					</p>
 					<p className={s.tool}>
-						<i />
-						Edit <code>orders/export.ts</code>
+						<Glyph name="edit" size={14} />
+						<b>Edit</b> <code>orders/export.ts</code>
 						<ins>+42</ins>
 						<del>−3</del>
 					</p>
@@ -2432,19 +2459,25 @@ function Changes({
 			)}
 			<div className={s.diff} data-dim={crew}>
 				<p className={s.file}>
-					orders/export.ts<ins>+42</ins>
+					<b>orders/export.ts</b>
+					<ins>+42</ins>
 					<del>−3</del>
 				</p>
-				<p data-kind="del">- // TODO: export</p>
-				<p data-kind="add">+ export function ordersToCsv(rows) {'{'}</p>
-				<p data-kind="add">+ const head = ['id', 'total'].join(',');</p>
-				<p data-kind="add">+ return [head, ...rows.map(toLine)];</p>
-				<p data-kind="add">+ {'}'}</p>
+				<div className={s.hunk}>
+					<p data-kind="del">- // TODO: export</p>
+					<p data-kind="add">+ export function ordersToCsv(rows) {'{'}</p>
+					<p data-kind="add">+ const head = ['id', 'total'].join(',');</p>
+					<p data-kind="add">+ return [head, ...rows.map(toLine)];</p>
+					<p data-kind="add">+ {'}'}</p>
+				</div>
 				<p className={s.file}>
-					orders/OrdersTable.tsx<ins>+6</ins>
+					<b>orders/OrdersTable.tsx</b>
+					<ins>+6</ins>
 					<del>−0</del>
 				</p>
-				<p data-kind="add">+ &lt;ExportButton rows={'{rows}'} /&gt;</p>
+				<div className={s.hunk}>
+					<p data-kind="add">+ &lt;ExportButton rows={'{rows}'} /&gt;</p>
+				</div>
 			</div>
 		</>
 	);

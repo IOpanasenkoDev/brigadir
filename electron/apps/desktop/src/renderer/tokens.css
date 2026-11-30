@@ -105,6 +105,10 @@
 	--line-current: rgba(0, 0, 0, 0.035);
 	/* A solid fill's hover: a light layer over the accent, amber or red. */
 	--solid-hover: rgba(255, 255, 255, 0.12);
+	/* spec/settings-modules-and-onboarding#intro: the intro's spotlight dims the rest of the sample window, lighter than a modal's scrim. */
+	--spot-scrim: rgba(0, 0, 0, 0.2);
+	/* A node of the intro's crew tree on the step card: the card's white in light, a --tint plate in dark. */
+	--crew-node: var(--card);
 	color-scheme: light;
 }
 :root[data-theme='dark'],
@@ -194,6 +198,8 @@
 	--hunk: rgba(255, 255, 255, 0.035);
 	--line-current: rgba(255, 255, 255, 0.04);
 	--solid-hover: rgba(255, 255, 255, 0.12);
+	--spot-scrim: rgba(0, 0, 0, 0.5);
+	--crew-node: var(--tint);
 	color-scheme: dark;
 }
 
@@ -1088,6 +1094,7 @@ dialog[open]::backdrop {
 		--red-fill: #b3000f;
 		--on-amber: #ffffff;
 		--on-red: #ffffff;
+		--spot-scrim: rgba(0, 0, 0, 0.36);
 	}
 	:root[data-theme='dark'],
 	[data-palette='dark'] {
@@ -1102,6 +1109,7 @@ dialog[open]::backdrop {
 		--red-fill: #b52a22;
 		--on-amber: rgba(0, 0, 0, 0.85);
 		--on-red: #ffffff;
+		--spot-scrim: rgba(0, 0, 0, 0.66);
 	}
 }
 

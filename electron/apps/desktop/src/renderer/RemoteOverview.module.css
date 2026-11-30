@@ -76,6 +76,30 @@
 .link[data-on] .lock {
 	color: var(--green);
 }
+/* The intro's look (`tiles`): no card, 4 / 10 / 16 in, 130 px machines, each glyph on a 40 px --tint tile of radius 12 (this machine's
+   --accent-soft), the line dashed across the tiles' middle. */
+.pair[data-tiles] {
+	grid-template-columns: 130px minmax(0, 1fr) 130px;
+	padding: 4px 10px 16px;
+	background: none;
+}
+.pair[data-tiles] .node > span {
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	background: var(--tint);
+}
+.pair[data-tiles] .node[data-here] > span {
+	background: var(--accent-soft);
+}
+.pair[data-tiles] .link {
+	height: 40px;
+}
+.pair[data-tiles] .link::before {
+	left: -36px;
+	right: -36px;
+	border-top-style: dashed;
+}
 /* The run spans the track and travels by its own width (translate), so no layout runs per frame; the dot is its ::before. */
 .run {
 	position: absolute;

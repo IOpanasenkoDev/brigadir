@@ -34,7 +34,7 @@
 	display: flex;
 	flex-direction: column;
 	background: var(--sb);
-	border-right: 1px solid var(--sep);
+	box-shadow: inset -0.5px 0 0 var(--line);
 	transition:
 		transform 0.8s var(--motion-ease),
 		opacity 0.6s ease,
@@ -51,7 +51,7 @@
 	transform: translateX(-60px);
 	opacity: 0;
 }
-/* spec/sidebar#section-rail: the sidebar's part of the one strip over the rail and the list — the toggle at its end, the --sep line under
+/* spec/sidebar#section-rail: the sidebar's part of the one strip over the rail and the list — the toggle at its end, a half-pixel --hair under
    it on the line of the rail's. */
 .traffic {
 	height: var(--strip-h);
@@ -61,80 +61,85 @@
 	justify-content: flex-end;
 	gap: 4px;
 	padding: 0 10px;
-	border-bottom: 1px solid var(--sep);
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 	color: var(--fg2);
 }
 .projectsArea {
 	display: flex;
 	flex-direction: column;
 	min-height: 292px;
-	margin: 0 10px;
+	margin: 0 8px;
 }
 .allProjects {
-	margin: 6px 2px 10px;
-	padding: 8px;
-	border-radius: 6px;
-	border: 1px solid transparent;
+	height: 36px;
+	margin: 2px 0 10px;
+	padding: 0 6px 0 7px;
+	border-radius: 8px;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	font-size: var(--text-13);
-	font-weight: 600;
-	transition:
-		background-color 0.4s ease,
-		border-color 0.4s ease;
+	gap: 10px;
+	font-size: var(--text-13-5);
+	font-weight: 500;
+	letter-spacing: -0.1px;
+	transition: background-color 0.4s ease;
 }
 .allProjects > span {
 	flex: 1;
 }
 .allProjects > svg:last-child {
 	color: var(--fg2);
+	margin-right: 4px;
+}
+.allProjects > svg:first-child {
+	color: var(--fg2);
 }
 .allProjects[data-active='true'] {
-	background: var(--accent-soft);
-	border-color: var(--accent-line, var(--accent));
+	background: var(--sel);
 }
 .projects {
 	display: flex;
 	flex-direction: column;
 }
 .addProject {
-	padding: 2px 10px;
-	font-size: var(--text-12);
+	height: 30px;
+	padding: 0 9px;
+	border-radius: 8px;
+	font-size: var(--text-13);
 	color: var(--accent);
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 8px;
 }
 .projectName {
+	height: 32px;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 6px 10px 4px;
-	font-size: var(--text-13);
+	padding: 0 10px;
+	font-size: var(--text-13-5);
 	font-weight: 600;
 	animation: slide 0.56s var(--motion-ease) both;
 }
 .projectName small {
 	margin-left: auto;
 	font-weight: 400;
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .repo {
-	margin: 0 2px;
+	height: 28px;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 5px 8px;
-	border-radius: 6px;
+	padding: 0 10px 0 14px;
+	border-radius: 7px;
 	font-size: var(--text-12);
 	font-family: var(--mono-family);
 	color: var(--fg);
 	animation: slide 0.56s var(--motion-ease) both;
 }
 .repo > svg {
-	color: var(--fg2);
+	color: var(--fg3);
 }
 /* Content */
 .content {
@@ -156,24 +161,22 @@
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 0 18px;
-	border-bottom: 1px solid var(--sep);
+	gap: 8px;
+	padding: 0 10px 0 18px;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
 }
 .toolbar strong {
 	font-size: var(--text-13);
 	font-weight: 600;
 }
 .toolbar span {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
 }
 .grid {
 	flex: 1;
 	min-height: 0;
-	margin: 14px;
 	display: grid;
-	gap: 10px;
 	grid-template-columns: 1fr 0fr 0.85fr;
 	transition: grid-template-columns 0.7s var(--motion-ease);
 }
@@ -188,11 +191,13 @@
 	position: relative;
 	min-width: 0;
 	overflow: hidden;
-	border: 1px solid var(--sep);
-	border-radius: 9px;
 	display: flex;
 	flex-direction: column;
 	transition: opacity 0.5s ease;
+}
+/* The columns meet at a half-pixel --line, as the task window's chat, work area and panel do. */
+.column + .column {
+	box-shadow: inset 0.5px 0 0 var(--line);
 }
 /* spec/task-window-workspace#two-columns: two columns — the chat is the work area's first tab, so the window shows it wide and the panel beside it. */
 .grid[data-columns='two'] {
@@ -202,47 +207,69 @@
 .grid[data-columns='two'] .column[data-editor],
 .grid[data-columns='crew'] .column[data-editor] {
 	opacity: 0;
-	border-width: 0;
 }
 .column h4 {
-	height: 34px;
+	height: 38px;
 	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0 14px;
+	gap: 2px;
+	padding: 0 6px 0 7px;
 	margin: 0;
-	font-size: var(--text-11);
-	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
+	box-shadow: inset 0 -0.5px 0 var(--hair);
+	font-size: var(--text-12);
+	font-weight: 500;
+	color: var(--fg);
 }
 .column h4 code {
-	padding: 2px 8px;
-	border-radius: 5px;
-	background: var(--tint);
+	height: 26px;
+	padding: 0 8px;
+	border-radius: 7px;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 	font-weight: 400;
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	color: var(--fg2);
-	font-family: var(--mono-family);
+	font-family: var(--ui-family);
+}
+/* The chosen tab: --tint2, 500, --fg; its × in --fg3. */
+.column h4 code[data-on] {
+	background: var(--tint2);
+	font-weight: 500;
+	color: var(--fg);
+}
+.column h4 code > svg {
+	flex: none;
+	color: var(--fg2);
+}
+.column h4 code > svg:last-child:not(:first-child) {
+	margin: 0 -1px 0 4px;
+	color: var(--fg3);
+}
+/* spec/task-window-workspace#two-columns: in three columns the chat column has no strip — the conversation starts at the top. */
+.column:first-child > h4:not([data-tabbed]) {
+	display: none;
 }
 /* Chat: GUI, CLI or the foreman's chat */
 .gui,
 .cli,
 .crewChat {
 	position: absolute;
-	top: 34px;
+	top: 0;
 	left: 0;
 	right: 0;
 	bottom: 0;
-	padding: 4px 14px 14px;
+	padding: 18px 18px 10px;
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
 	transition:
 		opacity 0.45s ease,
 		transform 0.55s var(--motion-ease),
 		filter 0.45s ease;
+}
+.column > h4[data-tabbed] ~ :is(.gui, .cli, .crewChat) {
+	top: 38px;
 }
 .gui[data-hidden='true'],
 .crewChat[data-hidden='true'] {
@@ -261,38 +288,62 @@
 .cli p,
 .crewChat p {
 	margin: 0;
-	font-size: var(--text-12);
-	line-height: 1.5;
+	font-size: var(--text-13);
+	line-height: 20px;
 }
 .ask {
 	align-self: flex-end;
-	max-width: 80%;
-	padding: 7px 12px;
-	border-radius: 14px 14px 4px 14px;
-	background: var(--accent-soft);
+	max-width: 240px;
+	padding: 9px 14px;
+	border-radius: 18px 18px 6px 18px;
+	background: var(--bubble);
+	line-height: 19px !important;
+	flex: none;
+}
+/* The conversation's rhythm: the answer 12 under the bubble, the tool rows 6 under it, the last line 8 under them. */
+.gui > p:not(.ask) {
+	margin-top: 12px;
+}
+.gui > .tools + p {
+	margin-top: 8px;
 }
 .tools {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	margin-top: 6px;
 }
 .tool {
+	height: 26px;
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font-size: var(--text-11) !important;
+	gap: 8px;
+	color: var(--fg2);
+	font-size: var(--text-13) !important;
 	line-height: normal !important;
 }
 .tool i {
-	width: 6px;
-	height: 6px;
-	border-radius: 50%;
-	background: var(--green);
+	display: none;
+}
+.tool > svg {
 	flex: none;
+	width: 16px;
+	color: var(--fg3);
+}
+.tool b {
+	font-weight: 500;
+	color: var(--fg);
+}
+.tool ins {
+	margin-left: auto;
 }
 .tool code {
 	color: var(--fg2);
 	font-family: var(--mono-family);
+	font-size: var(--text-12);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 ins {
 	color: var(--green);
@@ -306,7 +357,7 @@ del {
 }
 /* spec/settings-modules-and-onboarding#intro-steps: the chat's island (ui/ComposerIsland) at the bottom of the sample chat; the look is the island's own. */
 .composer {
-	margin-top: auto;
+	margin: auto -6px 0;
 	flex: none;
 }
 /* The capsule rolls in when the Agents step changes the provider. */
@@ -348,10 +399,11 @@ del {
 }
 .cli {
 	font-family: var(--mono-family);
-	gap: 3px;
+	padding: 16px 18px 14px;
 }
 .cli p {
-	font-size: 11.5px;
+	font-size: var(--text-12) !important;
+	line-height: 19px !important;
 }
 .cli em {
 	color: var(--accent);
@@ -368,8 +420,8 @@ del {
 }
 .prompt {
 	margin-top: auto !important;
-	border-top: 1px solid var(--sep);
-	padding-top: 8px;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+	padding-top: 10px;
 	display: flex;
 	gap: 6px;
 }
@@ -380,15 +432,15 @@ del {
 	animation: breath 1.6s ease-in-out infinite;
 }
 .cli .prompt + .dim {
-	font-size: 10.5px;
+	font-size: var(--text-10-5) !important;
 	color: var(--fg3);
 }
 /* Editor column and the sample in the card: line numbers, then code */
 .code {
-	padding: 6px 12px 12px 8px;
+	padding: 12px 12px 12px 0;
 	font-family: var(--editor-family, var(--mono-family));
 	font-size: var(--editor-size, 12px);
-	line-height: 1.6;
+	line-height: 1.66;
 	overflow: hidden;
 	font-variant-ligatures: none;
 	font-feature-settings:
@@ -401,7 +453,7 @@ del {
 	white-space: pre;
 }
 .code > div > span {
-	min-width: 1ch;
+	width: 26px;
 	text-align: right;
 	color: var(--fg3);
 	user-select: none;
@@ -422,9 +474,13 @@ del {
 	position: relative;
 	flex: 1;
 	height: 16px;
+	margin-left: 6px;
 	overflow: hidden;
 	font-weight: 400;
 	color: var(--fg2);
+}
+.column > h4:has(> .roll) {
+	padding: 0 8px 0 14px;
 }
 .roll b {
 	position: absolute;
@@ -446,10 +502,9 @@ del {
 	opacity: 0;
 }
 .diff {
-	padding: 0 10px;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	padding: 10px 0 4px;
 	transition: opacity 0.5s ease;
 }
 .diff[data-dim='true'] {
@@ -457,11 +512,10 @@ del {
 }
 .diff p {
 	margin: 0;
-	padding: 0 6px;
-	border-radius: 3px;
+	padding: 0 8px;
 	font-family: var(--mono-family);
-	font-size: 10.5px;
-	line-height: 1.7;
+	font-size: var(--text-11);
+	line-height: 20px;
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -473,17 +527,34 @@ del {
 	background: var(--diffRemovedBg);
 }
 .diff .file {
+	height: 24px;
 	display: flex;
+	align-items: center;
 	gap: 6px;
-	padding: 4px 4px 6px;
-	font-size: var(--text-11);
+	padding: 0 14px;
+	font-size: var(--text-12);
+	line-height: 24px;
 	background: none;
 }
 .diff .file ~ .file {
-	padding-top: 12px;
+	margin-top: 14px;
 }
 .diff .file ins {
 	margin-left: auto;
+}
+.diff .file b {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--text-11-5);
+	font-weight: 500;
+}
+/* A file's hunk: rows on a radius-8 block 10 in, a half-pixel --hair round it. */
+.hunk {
+	margin: 4px 10px 0;
+	border-radius: 8px;
+	overflow: hidden;
+	box-shadow: inset 0 0 0 0.5px var(--hair);
 }
 /* All projects: board or list (spec/projects-and-board#board) on the project screen's own parts (ProjectBoard, spec/settings-modules-and-onboarding#intro-steps); the overlay slides in. */
 .board {
@@ -508,15 +579,17 @@ del {
 .banner {
 	position: absolute;
 	z-index: 3;
-	right: 14px;
+	right: 16px;
 	top: 14px;
-	width: 344px;
-	padding: 12px;
+	width: 352px;
+	padding: 10px 12px;
 	border-radius: 16px;
-	background: var(--card);
-	border: 0.5px solid var(--sep);
-	box-shadow: 0 10px 30px var(--shadow);
+	background: var(--pop);
+	-webkit-backdrop-filter: blur(30px) saturate(180%);
+	backdrop-filter: blur(30px) saturate(180%);
+	box-shadow: var(--pop-shadow);
 	display: flex;
+	align-items: flex-start;
 	gap: 10px;
 	opacity: 0;
 	transform: translateX(24px);
@@ -529,8 +602,8 @@ del {
 	transform: none;
 }
 .banner img {
-	width: 30px;
-	height: 30px;
+	width: 32px;
+	height: 32px;
 	flex: none;
 }
 .banner > span {
@@ -538,22 +611,27 @@ del {
 	min-width: 0;
 	display: grid;
 	grid-template-columns: 1fr auto;
-	gap: 2px;
-	font-size: var(--text-12);
+	gap: 1px 8px;
+	font-size: var(--text-12-5);
+	line-height: 16px;
 }
 .banner strong {
 	font-weight: 600;
 }
 .banner small {
-	color: var(--fg2);
+	color: var(--fg3);
 	font-size: var(--text-11);
 }
 .banner > span > span {
 	grid-column: 1/-1;
 }
 .banner[data-mode='off'] {
-	background: transparent;
-	border: 1px dashed var(--fg3);
+	min-height: 52px;
+	padding: 8px 14px;
+	background: var(--win);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	border: 1px dashed var(--line2);
 	box-shadow: none;
 	align-items: center;
 }
@@ -562,7 +640,12 @@ del {
 	align-items: center;
 	gap: 10px;
 	color: var(--fg2);
-	font-size: var(--text-11) !important;
+	font-size: var(--text-12) !important;
+	line-height: 16px;
+}
+.bannerNever > svg {
+	flex: none;
+	color: var(--fg3);
 }
 /* Spotlight */
 .spot {
@@ -584,8 +667,13 @@ del {
 }
 .spot[data-on='true'] {
 	box-shadow:
-		0 0 0 1.5px var(--accent-line, var(--accent)),
-		0 0 0 9999px var(--modal-scrim);
+		0 0 0 0 transparent,
+		0 0 0 9999px var(--spot-scrim);
+}
+.spot[data-on='true'][data-ring='true'] {
+	box-shadow:
+		0 0 0 2px var(--accent),
+		0 0 0 9999px var(--spot-scrim);
 }
 /* Hello */
 .hello {
@@ -609,7 +697,7 @@ del {
 }
 .hello > .escape {
 	position: absolute;
-	top: 12px;
+	top: 11px;
 	right: 12px;
 }
 /* spec/architecture-and-platform#window-frame: on Windows and Linux the OS buttons lie over the right end of the top strip. Skip keeps clear of them
@@ -628,8 +716,8 @@ del {
 }
 .helmet {
 	position: relative;
-	width: 150px;
-	height: 150px;
+	width: 160px;
+	height: 160px;
 	animation: drop 1.1s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 .helmet img {
@@ -668,11 +756,11 @@ del {
 	animation: glint 1.5s 1s cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 .word {
-	margin: 18px 0 0;
-	font-size: 44px;
-	font-weight: 650;
-	letter-spacing: -0.02em;
-	line-height: 1.1;
+	margin: 14px 0 0;
+	font-size: 28px;
+	font-weight: 700;
+	letter-spacing: -0.6px;
+	line-height: 34px;
 }
 .word span {
 	display: inline-block;
@@ -680,40 +768,58 @@ del {
 	animation-delay: calc(0.35s + var(--i) * 45ms);
 }
 .start {
-	margin-top: 30px;
+	margin-top: 26px;
+	min-width: 140px;
+	padding: 0 24px;
+	font-size: var(--text-15);
+	letter-spacing: -0.2px;
 	animation: rise 0.62s 1.15s var(--motion-ease) both;
 }
 .language {
 	position: absolute;
-	bottom: 30px;
+	bottom: 40px;
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	font-size: var(--text-11);
+	gap: 8px;
+	font-size: var(--text-12);
 	color: var(--fg2);
 	animation: fade 0.52s 1.4s ease both;
 }
+.language > svg {
+	color: var(--fg3);
+}
 /* Skip is a ghost button; the hint key inside it keeps its own frame, as a key cap. */
+/* Skip is a ghost capsule; the hint key inside it is a 16 px key cap on a half-pixel --line2. */
 .escape kbd,
 .next kbd {
-	font-family: var(--mono-family);
-	font-size: var(--text-10);
-	padding: 1px 5px;
-	border-radius: 4px;
-	border: 1px solid var(--sep);
-	color: var(--fg2);
+	height: 16px;
+	display: inline-flex;
+	align-items: center;
+	padding: 0 5px;
+	border-radius: 5px;
+	box-shadow: inset 0 0 0 0.5px var(--line2);
+	font-family: var(--ui-family);
+	font-size: var(--text-10-5);
+	line-height: 1;
+	color: var(--fg3);
+}
+.escape {
+	gap: 7px;
+	padding: 0 7px 0 10px;
+	font-size: var(--text-13);
 }
 .next {
 	min-width: 80px;
 }
 .done button kbd {
-	font-family: var(--mono-family);
-	font-size: var(--text-10);
+	margin-left: 6px;
+	font-family: var(--ui-family);
+	font-size: var(--text-11-5);
 	opacity: 0.75;
-	margin-left: 4px;
 }
 /* Controls */
 /* Card */
+/* The step card: --glass-c-solid, radius 18, --pop-shadow, 16 / 22 / 18 in. */
 .card {
 	position: absolute;
 	z-index: 4;
@@ -721,12 +827,12 @@ del {
 	max-height: calc(100vh - 40px);
 	display: flex;
 	flex-direction: column;
-	border-radius: 14px;
-	background: var(--card);
-	border: 1px solid var(--sep);
-	box-shadow: 0 24px 70px var(--shadow);
-	left: calc(50% - 80px);
-	top: calc(50% - 186px);
+	padding: 16px 22px 18px;
+	border-radius: 18px;
+	background: var(--glass-c-solid);
+	box-shadow: var(--pop-shadow);
+	left: calc(50% - 210px);
+	top: calc(50% - 236px);
 	transition:
 		left 0.75s var(--motion-ease),
 		top 0.75s var(--motion-ease),
@@ -741,15 +847,15 @@ del {
 	pointer-events: none;
 }
 .card[data-step='agents'] {
-	left: calc(100% - 444px);
-	top: 72px;
+	left: calc(100% - 436px);
+	top: 64px;
 }
 .card[data-step='crew'] {
-	left: calc(100% - 444px);
+	left: calc(100% - 436px);
 	top: 40px;
 }
 .card[data-step='git'] {
-	left: 300px;
+	left: calc(var(--rail-w, 48px) + 304px);
 	top: calc(50% - 186px);
 }
 /* Below the window's traffic lights, which sit over the sidebar's top-left corner. */
@@ -760,8 +866,8 @@ del {
 	max-height: calc(100vh - 64px);
 }
 .card[data-step='tasks'] {
-	left: calc(100% - 444px);
-	top: calc(100% - 396px);
+	left: calc(100% - 436px);
+	top: calc(100% - 312px);
 }
 .card[data-step='notify'] {
 	left: calc(50% - 120px);
@@ -773,49 +879,58 @@ del {
 	width: 472px;
 }
 .card[data-step='modules'] {
-	left: 300px;
+	left: calc(var(--rail-w, 48px) + 304px);
 	top: 112px;
 }
 .card[data-step='remote'] {
-	left: 300px;
+	left: calc(var(--rail-w, 48px) + 304px);
 	top: 40px;
 	width: 440px;
 }
 .card[data-step='project'] {
-	left: 300px;
+	left: calc(var(--rail-w, 48px) + 304px);
 	top: 60px;
 }
 .card header {
+	height: 26px;
+	flex: none;
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	padding: 14px 14px 0 20px;
+	margin-right: -8px;
 }
 .card header .escape {
 	margin-left: auto;
 }
 .dots {
 	display: flex;
+	align-items: center;
 	gap: 5px;
 }
 .dots i {
 	height: 5px;
 	width: 5px;
+	flex: none;
 	border-radius: 3px;
 	background: var(--fg3);
+	opacity: 0.5;
 	transition:
 		width 0.4s var(--motion-ease),
-		background-color 0.4s ease;
+		background-color 0.4s ease,
+		opacity 0.4s ease;
 }
 .dots i[data-done='true'] {
 	background: var(--fg2);
+	opacity: 1;
 }
 .dots i[data-on='true'] {
 	width: 18px;
-	background: var(--accent-fill, var(--accent));
+	background: var(--accent);
+	opacity: 1;
 }
 .body {
-	padding: 10px 20px 0;
+	margin: 0 -22px;
+	padding: 0 22px;
 	overflow-y: auto;
 	min-height: 0;
 }
@@ -829,39 +944,56 @@ del {
 	animation-delay: 120ms;
 }
 .card footer {
+	flex: none;
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 16px 14px 14px 12px;
+	gap: 10px;
+	margin-top: 24px;
+}
+/* Back is a ghost L 12 in, its text on the card's edge. */
+.card footer > button:first-child {
+	margin-left: -6px;
+	padding: 0 12px;
 }
 .card footer > span {
 	flex: 1;
 }
 .card footer > small {
+	flex: 1;
+	min-width: 0;
+	text-align: right;
 	color: var(--red);
-	font-size: var(--text-11);
+	font-size: var(--text-12);
+	line-height: 16px;
 }
 .title {
-	margin: 0;
-	font-size: 18px;
-	font-weight: 650;
+	margin: 16px 0 0;
+	font-size: 22px;
+	line-height: 28px;
+	font-weight: 700;
+	letter-spacing: -0.45px;
 }
 .sub {
-	margin: 3px 0 16px;
-	font-size: var(--text-11);
+	margin: 4px 0 0;
+	font-size: var(--text-13);
+	line-height: 18px;
 	color: var(--fg2);
-	line-height: 1.45;
 }
 .title + .fields {
-	margin-top: 16px;
+	margin-top: 20px;
 }
 .fields {
+	margin-top: 20px;
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 20px;
 }
 .fields > * {
 	animation: rise 0.62s var(--motion-ease) both;
+}
+/* Two notes in a row read as one caption block, 2 apart. */
+.field:has(> .note:last-child) + .note {
+	margin-top: -18px;
 }
 .fields > :nth-child(2) {
 	animation-delay: 70ms;
@@ -877,25 +1009,29 @@ del {
 }
 .card[data-step='editor'] .fields,
 .card[data-step='notify'] .fields {
-	gap: 14px;
+	gap: 18px;
 }
 .field {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
 	gap: 8px;
+	min-width: 0;
 }
+/* A field's label: 13 / 16 600 --fg, 8 over its control; the value beside it 12 --fg2. */
 .field > span {
 	display: flex;
 	align-items: baseline;
 	gap: 8px;
-	font-size: var(--text-11);
+	margin-left: 1px;
+	font-size: var(--text-13);
+	line-height: 16px;
 	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
+	letter-spacing: -0.08px;
+	color: var(--fg);
 }
 .field > span small {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	font-weight: 400;
 	letter-spacing: 0;
 	color: var(--fg2);
@@ -910,6 +1046,7 @@ del {
 .field[data-inline='true'] {
 	flex-direction: row;
 	align-items: center;
+	gap: 10px;
 }
 .inline {
 	display: flex;
@@ -918,37 +1055,42 @@ del {
 }
 .pair {
 	display: flex;
-	gap: 24px;
+	gap: 20px;
 	flex-wrap: wrap;
 }
 .cards {
 	display: flex;
-	gap: 10px;
+	gap: 12px;
 }
 .themeCard {
 	flex: 1;
 	min-width: 0;
+	height: auto;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 6px;
+	gap: 7px;
 	padding: 0;
+	border-radius: 10px;
+	background: none;
 	font-size: var(--text-12);
+	color: var(--fg);
 }
+/* spec/settings-modules-and-onboarding#intro-steps: a choice tile — the preview on a half-pixel --line2, a 1 px --fg3 frame under the pointer,
+   the chosen one a 2 px accent ring behind a 2 px --win gap with its caption 500. */
 .preview {
 	position: relative;
 	width: 100%;
 	height: 64px;
-	border-radius: 8px;
-	border: 1.5px solid var(--sep);
+	border-radius: 10px;
+	box-shadow: 0 0 0 0.5px var(--line2);
 	overflow: hidden;
-	transition:
-		border-color 0.26s ease,
-		box-shadow 0.26s ease;
+	transition: box-shadow 0.26s ease;
 }
 .themeCard[aria-pressed='true'] .preview {
-	border-color: var(--accent-fill, var(--accent));
-	box-shadow: 0 0 0 3px var(--accent-soft);
+	box-shadow:
+		0 0 0 2px var(--win),
+		0 0 0 4px var(--accent);
 }
 /* spec/settings-modules-and-onboarding#intro-steps: a card with a preview hovers by its frame in --fg3, without the shared button layer, which would fill
    the caption under the preview too; the chosen card keeps its accent frame. */
@@ -958,7 +1100,26 @@ del {
 }
 .themeCard:hover:not([aria-pressed='true']) .preview,
 .layoutCard:hover:not([aria-pressed='true']) {
-	border-color: var(--fg3);
+	box-shadow: 0 0 0 1px var(--fg3);
+}
+.layoutCard:hover:not([aria-pressed='true']) {
+	box-shadow: inset 0 0 0 1px var(--fg3);
+}
+:is(.themeCard, .theme, .view)[aria-pressed='true'] {
+	font-weight: 500;
+}
+:is(.themeCard, .theme, .view, .layoutCard):focus-visible {
+	outline: none;
+}
+.themeCard:focus-visible .preview,
+.theme:focus-visible > [data-swatches],
+.view:focus-visible > .viewMini {
+	outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+	outline-offset: 5px;
+}
+.layoutCard:focus-visible {
+	outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+	outline-offset: 2px;
 }
 .mini {
 	position: absolute;
@@ -967,57 +1128,70 @@ del {
 	background: var(--win);
 }
 .mini > i {
-	width: 32%;
+	width: 30%;
 	background: var(--sb);
-	border-right: 1px solid var(--sep);
+	box-shadow: inset -1px 0 0 var(--sep);
 }
 .mini > span {
 	flex: 1;
-	padding: 8px;
+	padding: 12px 0 0 10%;
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: 6px;
 }
 .mini b {
 	height: 4px;
-	width: 60%;
+	width: 57%;
 	border-radius: 2px;
-	background: var(--fg2);
+	background: var(--fg3);
 }
 .mini b + b {
 	width: 40%;
-	background: var(--fg3);
+}
+/* The lower bar: a 10 px --tint2 block at the foot of the preview. */
+.mini > span::after {
+	content: '';
+	margin-top: 10px;
+	width: 66%;
+	height: 10px;
+	border-radius: 4px;
+	background: var(--tint2);
 }
 .mini[data-half='true'] {
-	clip-path: polygon(62% 0, 100% 0, 100% 100%, 38% 100%);
+	clip-path: polygon(58% 0, 100% 0, 100% 100%, 30% 100%);
 }
 .mini[data-half='true'] > i {
-	border-right: 0;
+	box-shadow: none;
 }
 .mini[data-half='true'] b {
-	display: none;
+	display: block;
 }
+/* A task layout card: --tint, radius 11, 9 / 10 in, the glyph on a 34 px --card tile; chosen — --accent-soft in a 1.5 px accent ring. */
 .layoutCard {
 	flex: 1;
 	min-width: 0;
+	height: auto;
 	display: flex;
 	align-items: center;
+	justify-content: flex-start;
 	gap: 10px;
-	padding: 8px;
-	border-radius: 9px;
-	border: 1.5px solid var(--sep);
-	background: var(--card);
+	padding: 9px 10px;
+	border-radius: 11px;
+	background: var(--tint);
 	text-align: left;
 	transition:
-		border-color 0.26s ease,
+		background-color 0.26s ease,
 		box-shadow 0.26s ease;
 }
 .layoutCard[aria-pressed='true'],
 .theme[aria-pressed='true'],
 .view[aria-pressed='true'],
 .option[aria-pressed='true'] {
-	border-color: var(--accent-fill, var(--accent));
-	box-shadow: 0 0 0 3px var(--accent-soft);
+	box-shadow: none;
+}
+.layoutCard[aria-pressed='true'] {
+	background: var(--accent-soft);
+	box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .layoutCard > span:last-child {
 	display: flex;
@@ -1026,64 +1200,32 @@ del {
 	min-width: 0;
 }
 .layoutCard strong {
-	font-size: var(--text-12);
-	font-weight: 400;
+	font-size: var(--text-13);
+	line-height: 17px;
+	font-weight: 600;
+	color: var(--fg);
 }
 .layoutCard small {
-	font-size: var(--text-11);
+	font-size: var(--text-12);
+	line-height: 15px;
 	color: var(--fg2);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.layoutMini {
-	width: 54px;
-	height: 34px;
-	flex: none;
-	padding: 3px;
-	display: flex;
-	gap: 2px;
-	border-radius: 5px;
-	background: var(--win);
-	border: 1px solid var(--sep);
-}
-.layoutMini i {
-	flex: 0.9;
-	border-radius: 2px;
-	background: var(--tint);
-}
-.layoutMini i:first-child {
-	flex: 1;
-	background: var(--accent-soft);
-}
-.layoutMini[data-columns='3'] i:nth-child(2) {
-	flex: 1.7;
-	border: 1px solid var(--sep);
-}
-/* «− N +»: the tinted track of a segment group round two M icon buttons. */
+/* A size: the shared Stepper in its named group. */
 .size {
 	display: inline-flex;
-	align-items: center;
-	padding: 2px;
-	gap: 2px;
-	border-radius: var(--c-r);
-	background: var(--tint);
-}
-.size output {
-	min-width: 28px;
-	text-align: center;
-	font-size: var(--c-fs);
-	font-variant-numeric: tabular-nums;
 }
 .hint {
 	display: block;
 	margin: -2px 12px 10px 64px;
-	padding: 7px 10px;
-	border-radius: 6px;
-	/* spec/appearance#component-details: the install command looks as in Settings — code background, a hairline inside, mono 11. */
-	background: var(--code);
-	box-shadow: inset 0 0 0 1px var(--hair);
-	font-size: var(--text-11);
+	padding: 0 10px;
+	height: 28px;
+	line-height: 28px;
+	border-radius: 7px;
+	background: var(--tint);
+	font-size: var(--text-11-5);
 	font-family: var(--mono-family);
 	user-select: text;
 	animation: rise 0.62s var(--motion-ease) both;
@@ -1119,55 +1261,81 @@ del {
 	animation: spin 0.9s linear infinite;
 }
 .note {
-	margin: 0;
-	font-size: var(--text-11);
-	line-height: 1.45;
-	color: var(--fg2);
+	margin: 0 1px;
+	font-size: var(--text-12);
+	line-height: 16px;
+	color: var(--fg3);
 }
+/* The agents' warning: a radius-10 --amber-soft band, its line 12 / 16 --fg, Check S at its end. */
 .warn {
 	display: flex;
 	gap: 10px;
 	align-items: center;
-	padding: 9px 12px;
-	border-radius: 9px;
-	background: var(--tint);
+	min-height: 44px;
+	padding: 8px 8px 8px 12px;
+	border-radius: 10px;
+	background: var(--amber-soft);
 	color: var(--amber);
 }
 .warn > span {
 	flex: 1;
-	font-size: var(--text-11);
-	line-height: 1.45;
+	font-size: var(--text-12);
+	line-height: 16px;
 	color: var(--fg);
 }
 /* Editor step */
 .themes {
 	display: flex;
-	gap: 8px;
+	gap: 12px;
 }
 .theme,
 .view {
 	flex: 1;
 	min-width: 0;
+	height: auto;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 8px 10px;
-	border-radius: 9px;
-	border: 1.5px solid var(--sep);
-	background: var(--card);
+	align-items: center;
+	gap: 7px;
+	padding: 0;
+	border-radius: 10px;
+	background: none;
 	font-size: var(--text-12);
-	text-align: left;
-	transition:
-		border-color 0.26s ease,
-		box-shadow 0.26s ease;
+	color: var(--fg);
+}
+.theme:is(:hover, :active),
+.view:is(:hover, :active) {
+	background-image: none;
+}
+/* The tile of a code theme or a task view: a half-pixel --line2 frame, --fg3 under the pointer, the accent ring behind a --win gap when chosen. */
+.theme > [data-swatches],
+.view > .viewMini {
+	width: 100%;
+	border-radius: 10px;
+	box-shadow: 0 0 0 0.5px var(--line2);
+	transition: box-shadow 0.26s ease;
+}
+.theme:hover:not([aria-pressed='true']) > [data-swatches],
+.view:hover:not([aria-pressed='true']) > .viewMini {
+	box-shadow: 0 0 0 1px var(--fg3);
+}
+.theme[aria-pressed='true'] > [data-swatches],
+.view[aria-pressed='true'] > .viewMini {
+	box-shadow:
+		0 0 0 2px var(--win),
+		0 0 0 4px var(--accent);
 }
 [data-swatches] {
+	height: 46px;
 	display: flex;
-	gap: 3px;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	background: var(--tint);
 }
 [data-swatches] i {
-	width: 10px;
-	height: 10px;
+	width: 11px;
+	height: 11px;
 	border-radius: 3px;
 }
 [data-swatches='brigadir'] i:nth-child(1) {
@@ -1216,81 +1384,121 @@ del {
 	background: var(--codeSwatch-intellij-5);
 }
 .sample {
-	border: 1px solid var(--sep);
-	border-radius: 9px;
-	background: var(--win);
-	padding: 6px 0 0;
+	border-radius: 10px;
+	background: var(--tint);
+	overflow: hidden;
+}
+.sample > .code {
+	padding: 10px 12px 10px 0;
 }
 /* Tasks step */
 .views {
 	display: flex;
-	gap: 10px;
+	gap: 12px;
 }
 .view {
-	padding: 10px;
-	gap: 8px;
+	gap: 7px;
 }
 .viewMini {
-	height: 54px;
-	border-radius: 6px;
+	height: 70px;
+	overflow: hidden;
 	background: var(--win);
-	border: 1px solid var(--sep);
-	padding: 5px;
+	padding: 10px;
 	display: flex;
-	gap: 4px;
+	gap: 6px;
 }
 .viewMini > span {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	gap: 3px;
+	gap: 5px;
 }
 .viewMini i {
-	height: 9px;
-	border-radius: 2px;
-	background: var(--tint);
+	height: 12px;
+	border-radius: 3px;
+	background: var(--tint2);
 }
 .viewMini i[data-on] {
 	background: var(--accent-soft);
 }
 .viewMini[data-view='list'] i {
 	height: 7px;
+	border-radius: 2px;
+}
+.viewMini[data-view='list'] {
+	padding: 10px 12px;
 }
 .viewMini b {
 	height: 4px;
-	width: 30%;
+	width: 34%;
 	border-radius: 2px;
 	background: var(--fg3);
 }
 /* Notifications step */
+/* The «When» choice: a --tint card of radio rows, as Settings draws its options; rows 10 / 12 in behind half-pixel --line separators. */
 .options {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	border-radius: 10px;
+	background: var(--tint);
 }
 .option {
+	position: relative;
+	height: auto;
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
+	justify-content: flex-start;
 	gap: 10px;
-	padding: 8px 12px;
-	border-radius: 9px;
-	border: 1.5px solid var(--sep);
-	background: var(--card);
+	padding: 10px 12px;
+	border-radius: 0;
+	background: none;
 	text-align: left;
-	transition:
-		border-color 0.26s ease,
-		box-shadow 0.26s ease;
+}
+.option:first-child {
+	border-radius: 10px 10px 0 0;
+}
+.option:last-child {
+	border-radius: 0 0 10px 10px;
+}
+.option + .option::before {
+	content: '';
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	top: 0;
+	height: 0.5px;
+	background: var(--line);
+}
+.option:is(:hover, :active) {
+	background-image: none;
+	background-color: var(--hover);
+}
+.option:active {
+	background-color: var(--tint2);
 }
 .option > i {
-	width: var(--c-box);
-	height: var(--c-box);
+	width: 16px;
+	height: 16px;
+	margin-top: 1px;
 	border-radius: 50%;
-	border: 1px solid var(--fg3);
 	flex: none;
-	transition: border 0.2s ease;
+	display: grid;
+	place-items: center;
+	background: var(--card);
+	box-shadow: inset 0 0 0 1px var(--line2);
+	transition:
+		background-color 0.2s ease,
+		box-shadow 0.2s ease;
 }
 .option[aria-pressed='true'] > i {
-	border: 4px solid var(--accent-fill, var(--accent));
+	background: var(--accent);
+	box-shadow: none;
+}
+.option[aria-pressed='true'] > i::after {
+	content: '';
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
 	background: var(--selfg);
 }
 .option span {
@@ -1301,42 +1509,61 @@ del {
 }
 .option strong {
 	font-size: var(--text-13);
+	line-height: 18px;
 	font-weight: 400;
+	color: var(--fg);
+}
+.option[aria-pressed='true'] strong {
+	font-weight: 500;
 }
 .option small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	line-height: 15px;
+	color: var(--fg3);
 }
 /* First project */
 .drop {
-	height: 120px;
-	border-radius: 9px;
-	border: 1.5px dashed var(--fg3);
+	border-radius: 14px;
+	border: 1.5px dashed var(--line2);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 10px;
-	font-size: var(--text-11);
+	padding: 22px 20px 20px;
+	font-size: var(--text-12-5);
+	line-height: 17px;
 	color: var(--fg2);
 	text-align: center;
-	padding: 0 20px;
 	transition:
 		border-color 0.26s ease,
 		background-color 0.26s ease;
+}
+.drop > svg {
+	color: var(--fg3);
+}
+.drop > button {
+	margin-top: 2px;
 }
 .drop[data-over='true'] {
 	border-color: var(--accent);
 	background: var(--accent-soft);
 }
+.drop[data-over='true'] > svg {
+	color: var(--accent);
+}
+/* The chosen folder: a --tint card row — the folder in --fg2, the name 600, the path mono 11.5 --fg3, Another folder… S at the end. */
 .picked {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	padding: 10px 12px;
-	border-radius: 9px;
-	background: var(--card);
-	border: 1px solid var(--sep);
+	padding: 9px 10px 9px 12px;
+	border-radius: 10px;
+	background: var(--tint);
+}
+.picked > svg {
+	flex: none;
+	color: var(--fg2);
 }
 .picked > span {
 	flex: 1;
@@ -1347,10 +1574,12 @@ del {
 }
 .picked strong {
 	font-size: var(--text-13);
+	line-height: 17px;
+	font-weight: 600;
 }
 .picked small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 	font-family: var(--mono-family);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1362,32 +1591,37 @@ del {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	padding-left: 6px;
+	margin-top: -6px;
 }
 .repoRow {
+	height: 28px;
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 6px 8px;
-	font-size: var(--text-12);
+	gap: 9px;
+	padding: 0 12px;
+	font-size: var(--text-12-5);
 	font-family: var(--mono-family);
 	animation: slide 0.56s var(--motion-ease) both;
 }
 .repoRow > svg {
-	color: var(--fg2);
+	color: var(--fg3);
 }
 .repoRow small {
-	padding: 1px 6px;
-	border-radius: 4px;
+	height: 18px;
+	display: inline-flex;
+	align-items: center;
+	padding: 0 7px;
+	border-radius: 5px;
 	background: var(--tint);
 	color: var(--fg2);
+	font-size: var(--text-11);
 	font-family: var(--ui-family);
 }
 /* Done */
 .done {
 	position: absolute;
 	z-index: 4;
-	left: 280px;
+	left: calc(var(--rail-w, 48px) + 280px);
 	right: 0;
 	top: var(--strip-h);
 	bottom: 0;
@@ -1395,7 +1629,6 @@ del {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 10px;
 	background: var(--win);
 	transition: opacity 0.5s ease;
 }
@@ -1405,29 +1638,40 @@ del {
 }
 .done h2 {
 	margin: 0;
-	font-size: 24px;
-	font-weight: 650;
+	font-size: 34px;
+	line-height: 40px;
+	font-weight: 700;
+	letter-spacing: -0.6px;
 	animation: rise 0.62s 0.2s var(--motion-ease) both;
 }
 .done p {
-	margin: 0;
-	font-size: var(--text-13);
+	margin: 10px 0 0;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--text-14);
 	color: var(--fg2);
 }
 .done p.note {
-	font-size: var(--text-11);
+	margin-top: 4px;
+	font-size: var(--text-12);
+	color: var(--fg3);
 }
 .done p kbd {
-	font-family: var(--mono-family);
-	font-size: var(--text-10);
-	padding: 1px 5px;
-	border-radius: 4px;
-	border: 1px solid var(--sep);
+	height: 18px;
+	display: inline-flex;
+	align-items: center;
+	padding: 0 6px;
+	border-radius: 5px;
+	box-shadow: inset 0 0 0 0.5px var(--line2);
+	font-family: var(--ui-family);
+	font-size: var(--text-12);
 }
 .done > div {
 	display: flex;
+	align-items: center;
 	gap: 10px;
-	margin-top: 12px;
+	margin-top: 28px;
 }
 /* spec/settings-modules-and-onboarding#intro-crew: the Crew step. The Brigadir card in the sidebar (spec/sidebar#layout, spec/crew-templates-and-editor#after-launch) is the sidebar's own CrewCard (spec/settings-modules-and-onboarding#intro-steps):
    the wrapper lays it over the sample's projects, under All projects, and brings it in; the workers slide in after it. */
@@ -1472,20 +1716,22 @@ del {
 /* The crew tree: nodes, edges, and the work running on them. */
 .tree {
 	position: relative;
-	width: 380px;
-	height: 162px;
+	width: 376px;
+	height: 150px;
+	align-self: center;
 }
+/* A node: --crew-node radius 10 on a half-pixel --line2, the name 12.5 / 16 600, the role 11 / 14 --fg2. */
 .node {
 	position: absolute;
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
 	gap: 1px;
-	padding: 6px 8px;
-	border-radius: 8px;
-	border: 1px solid var(--sep);
-	background: var(--win);
-	top: 84px;
+	padding: 0 10px;
+	border-radius: 10px;
+	background: var(--crew-node);
+	box-shadow: 0 0 0 0.5px var(--line2);
+	top: 74px;
 	width: 112px;
 	height: 44px;
 	animation: glowDev 6s ease infinite;
@@ -1494,64 +1740,68 @@ del {
 	display: flex;
 	align-items: center;
 	gap: 6px;
-	font-size: var(--text-12);
+	font-size: var(--text-12-5);
+	line-height: 16px;
 	font-weight: 600;
 	white-space: nowrap;
 }
 .node small {
-	font-size: 10.5px;
+	font-size: var(--text-11);
+	line-height: 14px;
 	color: var(--fg2);
 	white-space: nowrap;
 }
 .node[data-node='root'] {
 	top: 0;
-	left: 115px;
+	left: 113px;
 	width: 150px;
 	height: 40px;
-	border-color: var(--accent-line, var(--accent));
+	box-shadow:
+		0 0 0 1.5px var(--accent),
+		0 0 0 5px var(--accent-soft);
 	animation-name: glowRoot;
 }
 .node[data-node='a'] {
 	left: 0;
 }
 .node[data-node='b'] {
-	left: 134px;
+	left: 132px;
 }
 .node[data-node='c'] {
-	left: 268px;
+	left: 264px;
 	animation-name: glowRev;
 }
 .edge {
 	position: absolute;
-	background: var(--fg3);
+	background: var(--line2);
 }
 .edge[data-edge='root'] {
-	left: 189.5px;
+	left: 187.5px;
 	top: 40px;
 	width: 1px;
-	height: 22px;
+	height: 17px;
 }
 .edge[data-edge='bus'] {
 	left: 56px;
-	top: 62px;
-	width: 268px;
+	top: 57px;
+	width: 264px;
 	height: 1px;
 }
 .edge[data-edge='a'],
 .edge[data-edge='b'],
 .edge[data-edge='c'] {
-	top: 62px;
+	top: 57px;
 	width: 1px;
-	height: 22px;
+	height: 17px;
 }
 .edge[data-edge='a'] {
 	left: 55.5px;
 }
 .edge[data-edge='b'] {
-	left: 189.5px;
+	left: 187.5px;
 }
 .edge[data-edge='c'] {
-	left: 323.5px;
+	left: 319.5px;
 }
 .check {
 	position: absolute;
@@ -1561,30 +1811,33 @@ del {
 .check[data-edge='a'],
 .check[data-edge='b'],
 .check[data-edge='c'] {
-	top: 128px;
-	height: 16px;
+	top: 118px;
+	height: 12px;
 	border-left-width: 1px;
 }
 .check[data-edge='a'] {
 	left: 55.5px;
 }
 .check[data-edge='b'] {
-	left: 189.5px;
+	left: 187.5px;
 }
 .check[data-edge='c'] {
-	left: 323.5px;
+	left: 319.5px;
 }
 .check[data-edge='bus'] {
 	left: 56px;
-	top: 144px;
-	width: 268px;
+	top: 130px;
+	width: 264px;
 	border-top-width: 1px;
 }
 .checkLabel {
 	position: absolute;
-	left: 228px;
-	top: 148px;
-	font-size: var(--text-10);
+	left: 0;
+	right: 0;
+	top: 132px;
+	text-align: center;
+	font-size: var(--text-11);
+	line-height: 14px;
 	color: var(--amber);
 }
 .dot {
@@ -1610,69 +1863,69 @@ del {
 	animation-name: crewUp;
 }
 .dot[data-run='down-a'] {
-	--ax: 190px;
+	--ax: 188px;
 	--ay: 40px;
-	--bx: 190px;
-	--by: 62px;
+	--bx: 188px;
+	--by: 57px;
 	--cx: 56px;
-	--cy: 62px;
+	--cy: 57px;
 	--dx: 56px;
-	--dy: 84px;
+	--dy: 74px;
 }
 .dot[data-run='down-b'] {
-	--ax: 190px;
+	--ax: 188px;
 	--ay: 40px;
-	--bx: 190px;
-	--by: 50px;
-	--cx: 190px;
-	--cy: 62px;
-	--dx: 190px;
-	--dy: 84px;
+	--bx: 188px;
+	--by: 48px;
+	--cx: 188px;
+	--cy: 57px;
+	--dx: 188px;
+	--dy: 74px;
 }
 .dot[data-run='check-a'] {
 	--ax: 56px;
-	--ay: 128px;
+	--ay: 118px;
 	--bx: 56px;
-	--by: 144px;
-	--cx: 324px;
-	--cy: 144px;
-	--dx: 324px;
-	--dy: 128px;
+	--by: 130px;
+	--cx: 320px;
+	--cy: 130px;
+	--dx: 320px;
+	--dy: 118px;
 }
 .dot[data-run='check-b'] {
-	--ax: 190px;
-	--ay: 128px;
-	--bx: 190px;
-	--by: 144px;
-	--cx: 324px;
-	--cy: 144px;
-	--dx: 324px;
-	--dy: 128px;
+	--ax: 188px;
+	--ay: 118px;
+	--bx: 188px;
+	--by: 130px;
+	--cx: 320px;
+	--cy: 130px;
+	--dx: 320px;
+	--dy: 118px;
 }
 .dot[data-run='up-a'] {
 	--ax: 56px;
-	--ay: 84px;
+	--ay: 74px;
 	--bx: 56px;
-	--by: 62px;
-	--cx: 190px;
-	--cy: 62px;
-	--dx: 190px;
+	--by: 57px;
+	--cx: 188px;
+	--cy: 57px;
+	--dx: 188px;
 	--dy: 40px;
 }
 .dot[data-run='up-b'] {
-	--ax: 190px;
-	--ay: 84px;
-	--bx: 190px;
-	--by: 72px;
-	--cx: 190px;
-	--cy: 62px;
-	--dx: 190px;
+	--ax: 188px;
+	--ay: 74px;
+	--bx: 188px;
+	--by: 66px;
+	--cx: 188px;
+	--cy: 57px;
+	--dx: 188px;
 	--dy: 40px;
 }
 .legend {
 	display: flex;
-	gap: 16px;
-	font-size: var(--text-11);
+	gap: 18px;
+	font-size: var(--text-11-5);
 	color: var(--fg2);
 }
 .legend span {
@@ -1683,7 +1936,7 @@ del {
 .legend i {
 	width: 16px;
 	height: 1px;
-	background: var(--fg2);
+	background: var(--fg3);
 }
 .legend [data-kind='check'] i {
 	height: 0;
@@ -1769,12 +2022,13 @@ del {
 	17%,
 	30%,
 	100% {
-		box-shadow: 0 0 0 0 transparent;
+		box-shadow: 0 0 0 0.5px var(--line2);
 	}
 	21%,
 	25% {
-		box-shadow: 0 0 0 3px var(--accent-soft);
-		border-color: var(--accent-line, var(--accent));
+		box-shadow:
+			0 0 0 1.5px var(--accent),
+			0 0 0 5px var(--accent-soft);
 	}
 }
 @keyframes glowRev {
@@ -1782,12 +2036,13 @@ del {
 	44%,
 	56%,
 	100% {
-		box-shadow: 0 0 0 0 transparent;
+		box-shadow: 0 0 0 0.5px var(--line2);
 	}
 	47%,
 	52% {
-		box-shadow: 0 0 0 3px var(--amber-soft);
-		border-color: var(--amber);
+		box-shadow:
+			0 0 0 1.5px var(--amber),
+			0 0 0 5px var(--amber-soft);
 	}
 }
 @keyframes glowRoot {
@@ -1795,12 +2050,15 @@ del {
 	72%,
 	86%,
 	100% {
-		box-shadow: 0 0 0 0 transparent;
+		box-shadow:
+			0 0 0 1.5px var(--accent),
+			0 0 0 5px var(--accent-soft);
 	}
 	75%,
 	82% {
-		box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent);
-		border-color: var(--green);
+		box-shadow:
+			0 0 0 1.5px var(--green),
+			0 0 0 5px color-mix(in srgb, var(--green) 18%, transparent);
 	}
 }
 @keyframes spin {
@@ -1964,11 +2222,6 @@ del {
 }
 .field[data-wide='true'] > .seg > [role='radiogroup'] {
 	align-self: stretch;
-	display: flex;
-}
-.field[data-wide='true'] > .seg > [role='radiogroup'] > button {
-	flex: 1;
-	justify-content: center;
 }
 /* spec/settings-modules-and-onboarding#intro-remote: the modules in the window from the Modules step on — the project command and «Tools» in the toolbar,
    the browser and simulator tabs beside the file, Files · Changes · PR over the changes. */
@@ -1977,37 +2230,31 @@ del {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 	color: var(--fg);
 }
 .toolbar .command {
 	display: inline-flex;
-	font-size: var(--text-12);
-	color: var(--fg);
-	align-items: center;
-	height: 28px;
-	border-radius: 7px;
-	background: var(--tint);
 	animation: rise 0.5s var(--motion-ease) both;
 }
 .toolbar .command > b {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	height: 28px;
-	padding: 0 8px 0 10px;
-	font-weight: 500;
+	display: none;
 }
 .toolbar .command > b > svg {
 	color: var(--fg2);
 }
 .toolbar .command > i {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 28px;
-	height: 28px;
-	border-left: 1px solid var(--sep);
+	display: none;
+}
+/* spec/task-window#toolbar: the command's own marks, as ProjectCommands draws them — the name 500, the chevron --fg3, Run green. */
+.toolbar .command b {
+	font-weight: 500;
+	color: var(--fg);
+}
+.toolbar .command [data-glyph='chevron-down'] {
+	color: var(--fg3);
+}
+.toolbar .command [data-run] {
 	color: var(--green);
 }
 .toolbar .toolMenu {
@@ -2015,34 +2262,30 @@ del {
 	align-items: center;
 	gap: 3px;
 	height: 28px;
-	padding: 0 6px;
+	padding: 0 8px;
+	border-radius: 14px;
 	color: var(--fg2);
 }
 .toolbar .toolMenu > svg:last-child {
 	color: var(--fg3);
 }
 .column h4 code.tab {
-	display: inline-flex;
-	align-items: center;
-	gap: 5px;
 	flex: none;
 	white-space: nowrap;
 	animation: rise 0.5s var(--motion-ease) both;
 }
 /* spec/task-window-workspace#two-columns: the pinned Chat tab of two columns — the chosen tab in the text colour, a divider before the file tabs. */
 .column h4 code.tab[data-on] {
-	color: var(--fg);
-	font-family: var(--ui-family);
+	animation: none;
 }
 .column h4[data-tabbed] {
 	gap: 6px;
-	padding: 0 8px;
 }
 .tabSep {
 	flex: none;
 	width: 1px;
 	height: 14px;
-	background: var(--sep);
+	background: var(--line);
 }
 /* The Layout glyph of a «Task layout» card. */
 .layoutGlyph {
@@ -2051,25 +2294,32 @@ del {
 	place-items: center;
 	width: 34px;
 	height: 34px;
-	border-radius: 6px;
-	background: var(--win);
-	border: 1px solid var(--sep);
+	border-radius: 9px;
+	background: var(--card);
+	box-shadow: 0 0 0 0.5px var(--line);
 	color: var(--fg2);
 }
 .layoutCard[aria-pressed='true'] .layoutGlyph {
 	color: var(--accent);
 }
+/* The panel's Files · Changes · PR in the sample: the stretched capsule of the task panel, 24 px segments in a 2 px --tint track. */
 .panelSeg {
-	display: inline-flex;
-	gap: 1px;
+	flex: 1;
+	display: flex;
+	gap: 2px;
 	padding: 2px;
-	border-radius: 6px;
+	border-radius: 9px;
 	background: var(--tint);
 	letter-spacing: 0;
 }
 .panelSeg b {
-	padding: 1px 7px;
-	border-radius: 4px;
+	flex: 1;
+	height: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 7px;
+	font-size: var(--text-12);
 	font-weight: 500;
 	color: var(--fg2);
 }
@@ -2079,8 +2329,9 @@ del {
 	box-shadow: var(--segment-on-shadow);
 }
 .sum {
+	margin-left: 8px;
 	font-weight: 400;
-	font-size: var(--text-10);
+	font-size: var(--text-11);
 	color: var(--fg2);
 	letter-spacing: 0;
 }
@@ -2098,32 +2349,44 @@ del {
 	animation: rise 0.6s var(--motion-ease) both;
 }
 /* spec/settings-modules-and-onboarding#intro-remote: the password under the switch row — two fields in a row, the count or the mismatch, `Turn on`. */
+/* spec/settings-modules-and-onboarding#intro-remote: the password under the switch row behind a half-pixel --line 12 in — two fields in a row,
+   the count or the mismatch, `Turn on` at the end. */
 .remoteForm {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
 	padding: 10px 12px 12px;
-	border-top: 1px solid var(--sep);
 	animation: rise 0.5s var(--motion-ease) both;
+}
+.remoteForm::before,
+.remoteState::before {
+	content: '';
+	position: absolute;
+	left: 12px;
+	right: 12px;
+	top: 0;
+	height: 0.5px;
+	background: var(--line);
 }
 .remoteFields {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 10px;
+	gap: 12px;
 }
 .remoteFields label {
 	display: flex;
 	flex-direction: column;
 	gap: 5px;
 	min-width: 0;
-	font-size: var(--text-11);
+	font-size: var(--text-12);
 	font-weight: 600;
-	color: var(--fg2);
-	letter-spacing: 0.02em;
+	color: var(--fg);
 }
 .remoteForm small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-12);
+	line-height: 16px;
+	color: var(--fg3);
 }
 .remoteForm small[data-error] {
 	color: var(--red);
@@ -2134,12 +2397,12 @@ del {
 	gap: 8px;
 }
 .remoteState {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: 10px;
 	min-height: 52px;
 	padding: 8px 12px;
-	border-top: 1px solid var(--sep);
 }
 .remoteState > span:last-child {
 	flex: 1;
@@ -2150,11 +2413,11 @@ del {
 }
 .remoteState b {
 	font-weight: 400;
-	font-size: var(--text-12);
+	font-size: var(--text-13);
 }
 .remoteState small {
-	font-size: var(--text-11);
-	color: var(--fg2);
+	font-size: var(--text-11-5);
+	color: var(--fg3);
 }
 .mono {
 	font-family: inherit;

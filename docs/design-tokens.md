@@ -64,6 +64,8 @@ its size from the [control scale](#control-scale), never from a local `height`, 
 | `--knob` | `#ffffff` | `#ffffff` | switch knob on any fill |
 | `--knob-shadow` | `0 1px 2px rgba(0,0,0,.25)` | the same | the knob's lift |
 | `--modal-scrim` | `rgba(0,0,0,.42)` | `rgba(0,0,0,.42)` | modal backdrop |
+| `--spot-scrim` | `rgba(0,0,0,.2)` | `rgba(0,0,0,.5)` | the intro spotlight's dimming (High Contrast `.36` / `.66`) |
+| `--crew-node` | `--card` | `--tint` | a node of the intro's crew tree |
 
 `:root` also sets `color-scheme` to `light` or `dark`, `font-family: var(--ui-family)`, `font-size: var(--text-13)`,
 `color: var(--fg)` and `background: var(--win)`.
