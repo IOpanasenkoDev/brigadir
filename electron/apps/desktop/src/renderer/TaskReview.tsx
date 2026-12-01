@@ -436,9 +436,11 @@ export function ReviewEventRow({
 						{e.reviewers.join(', ')}
 						{e.hired
 							? ` · ${t(locale, 'after the hired parts')}`
-							: e.reason
-								? ` · ${t(locale, 'after {reason}').replace('{reason}', e.reason)}`
-								: ''}
+							: e.pr
+								? ` · ${t(locale, 'after PR #{n}').replace('{n}', String(e.pr))}`
+								: e.reason
+									? ` · ${t(locale, 'after {reason}').replace('{reason}', e.reason)}`
+									: ''}
 					</span>
 					<small>{t(locale, 'started')}</small>
 				</Row>

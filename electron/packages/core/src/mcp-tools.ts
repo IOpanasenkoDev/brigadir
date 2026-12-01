@@ -114,6 +114,7 @@ const verbs = {
 	propose_review: ['Offering a review', 'Offered a review', 'Could not offer a review'],
 	review_reply: ['Answering a reviewer', 'Answered a reviewer', 'Could not answer the reviewer'],
 	request_review: ['Asking for a review', 'Asked for a review', 'Could not ask for a review'],
+	review_before_pr: ['Asking for a review', 'Asked for a review', 'Could not ask for a review'],
 	save_source: ['Saving a source', 'Saved a source', 'Could not save the source'],
 	set_task_class: ['Setting the task class', 'Set the task class', 'Could not set the task class'],
 	smoke_start: ['Starting the smoke run', 'Started the smoke run', 'Could not start the smoke run'],
@@ -281,6 +282,7 @@ export function mcpModule(tool: string): McpModule {
 		tool === 'task_send' ||
 		tool === 'propose_review' ||
 		tool === 'request_review' ||
+		tool === 'review_before_pr' ||
 		tool === 'review_reply' ||
 		tool === 'set_task_class' ||
 		tool === 'smoke_start' ||
@@ -813,6 +815,12 @@ export function mcpRow(
 		case 'request_review': {
 			detail = plain(r.started === false ? str(r.reason) : str(r.reviewer));
 			text = str(a.reason);
+			break;
+		}
+		// spec/reviews#before-pr-tool: what was done, and the host's answer.
+		case 'review_before_pr': {
+			detail = plain(r.started === false ? str(r.reason) : str(r.reviewer));
+			text = str(a.summary);
 			break;
 		}
 		case 'ask_user': {

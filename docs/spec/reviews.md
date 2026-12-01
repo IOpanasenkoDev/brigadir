@@ -13,7 +13,7 @@ files link here.
 | ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
 | The plan, before approval | `plan`   | the host, when the plan is presented ([The plan review](#plan-start)); the person again from the strip                | `Plan review`      |
 | Mid-task                  | `mid`    | the agent ([`request_review`](#request-tool)); the host: the [tripwire](#tripwire) and a Large task's [hired parts](#large-review) | `Mid-task review`  |
-| Before the pull request   | `pre-pr` | the person (the strip, `Review…`, the proposal), or the host when the person presses `Create PR` ([gate](#before-pr)) | `Review before PR` |
+| Before the pull request   | `pre-pr` | the person (the strip, `Review…`, the proposal); the agent before it opens a pull request itself ([`review_before_pr`](#before-pr-tool)); the host: the person presses `Create PR`, or a pull request the app did not open appears ([gate](#before-pr)) | `Review before PR` |
 
 - **A review targets a task.** A solo task, an [Auto](crew.md#auto) task, a hired part and a crew worker's part are
   covered the same way: a part is a task, and its review runs in the worker's own host. A worker's review carries the part number and the part's prompt and acceptance
@@ -95,7 +95,10 @@ provider's own option catalog.
   list's tail, and `Auto · Codex · gpt-5.5` on the closed popup; `What`'s caption is `From the task start · N files`, or `Changed since the review · N files` for `Since the last review`) and
   `Remember for code reviews` (action `taskReview`). `Starting…` on the button; a failure keeps the dialog with `Could
 not start the review: …` and `Retry`.
-- **The host** starts a `pre-pr` review when the person presses `Create PR` ([gate](#before-pr)), a `plan` review when a plan is
+- **The agent** that opens the pull request itself first asks for the review before it with
+  [`review_before_pr`](#before-pr-tool).
+- **The host** starts a `pre-pr` review when the person presses `Create PR` or a pull request the app did not open
+  appears on the task ([gate](#before-pr)), a `plan` review when a plan is
   presented ([The plan review](#plan-start)), and a `mid` review when a small task outgrows its limit ([tripwire](#tripwire))
   or a Large task's hired parts are back ([Large](#large-review)).
 - **The agent proposes** a review before the PR with MCP `propose_review(summary?)` (person tool, `whenToUse`: after
@@ -125,6 +128,31 @@ what was just finished, e.g. `the data layer`; it shows in the chat row (`mid-ta
   review's snapshot (`Nothing changed since the last review.`), or no reviewer is available (the review is then
   recorded as `failed`).
 
+<a id="before-pr-tool"></a>
+
+### `review_before_pr`
+
+MCP `review_before_pr(summary?)` — a person tool of the solo, Auto and foreman agents. The agent calls it instead of
+opening the pull request itself (`gh pr create` or any other way); the person's `Create PR` has its own
+[gate](#before-pr). `summary` (≤ 500 characters) is what was done; it shows in the chat row
+(`before PR · Codex · after <summary>`).
+
+- `whenToUse` (English, rule 12): when the work is done and the agent's own checks passed, and it is about to open the
+  pull request itself; never after small steps or while a review runs.
+- The description tells the agent to end its turn after the call: the reviewer reads the task's state when the turn
+  ends; findings arrive as a review batch; when the review passes, or the person accepts its open findings, Brigadir
+  tells the agent to open the pull request.
+- The host takes a checkpoint first, then answers at once: `{ started: true, reviewer: "Codex" }`, or
+  `{ started: false, reason }` when a review of the task runs (`A review of this task is already running.`), the task
+  has no changes (`Nothing changed since the task start.`), the last review before the PR covers the task's current
+  trees (`The review before the pull request already covers these changes. Open the pull request.`), or no reviewer is
+  available (the review is recorded as `failed`; the reason adds `Open the pull request and say that it was not
+  reviewed.`, as the person's dialog opens when no reviewer is available).
+- **The end.** A review before the PR the agent started that ends `passed` or `accepted` while the agent waits prompts it
+  once: `The review before the pull request passed. Open the pull request now, or push to it if it is open.` (or `The
+person accepted the open findings of the review before the pull request. Open the pull request now, or push to it if
+it is open.`). A review that ends `stopped` prompts nothing: the person stopped it.
+
 <a id="loop"></a>
 
 ## The loop
@@ -145,7 +173,9 @@ instructions, then: read with`read_report`/`read_diff`, leave only real, demonst
 2. **Fix once or object.** The findings go to the task's agent as one batch (marker `review`, the
    [Sending a review](diff-and-review.md#send-review) format with each finding's id), headed `<reviewer> left N
 findings in the <point name>. Fix each one once, or object to it with review_reply(commentId, reason); <reviewer>
-then checks only whether each finding is closed.` and, for a `mid` review, `Then continue the task.` A finding the
+then checks only whether each finding is closed.` and, for a `mid` review, `Then continue the task.`; for a `pre-pr`
+   review while the task has an open pull request, `The pull request is open: commit and push your fixes to its
+branch.` A finding the
    agent does not fix as asked gets MCP `review_reply(commentId, text)` (the task's own agent only); the reply joins
    the finding's thread.
 3. **Check closure once.** The turn that took the batch ends → the host opens a closure check from the new snapshot. A
@@ -344,6 +374,13 @@ you`; `review · <point> · did not start`; `review · <point> · changed after 
   `passed`, `accepted` or `stopped`. When the review cannot start (no reviewer), the dialog opens at once and the strip
   says `Review did not start`. While any review runs or waits for the person, mid-task included, `Create PR` expands
   the strip.
+- <a id="agent-pr"></a>**A pull request the app did not open.** When the task's running host records a new open pull
+  request through the forge refresh (a number the task did not have in that repo) — the agent opened it itself without
+  [`review_before_pr`](#before-pr-tool), or someone did outside the app — and no review before the PR covers the
+  task's changes and no review runs, the host starts a `pre-pr` review (`startedBy: host`, the event's `pr: N`; the chat
+  row `before PR · Codex · after PR #6`). It waits for the agent's turn like any review before the
+  PR, and its findings ask the agent to push the fixes to the pull request's branch ([The loop](#loop)). The pull
+  request the person creates in the New PR dialog starts none: the person chose there.
 - After the review passes or is accepted, the strip's `Create PR` opens the dialog.
 - **The New PR sheet** shows a row above `Title`; `Create PR` in the sheet stays available in every state:
 
@@ -686,7 +723,7 @@ outdated`, `round` (runs opened: 1 = the read, then closure checks), `passes` (a
 - Code findings are review comments in the task's `review.json` with `review` = `{reviewId, round, reviewer, open?, closed?,
 introduced?, accepted?}` (`disputed` of older files reads as `open`).
 - Journal events (rule 2), each with `id` and `point`: `task-review.started` (`startedBy`, `reviewers`, `reason?`,
-  `threshold?` — `{files, lines}` of a tripwire start, `hired?` — a Large task's hired-parts start),
+  `threshold?` — `{files, lines}` of a tripwire start, `hired?` — a Large task's hired-parts start, `pr?` — the number of a [pull request the app did not open](#agent-pr)),
   `task-review.findings` (`findings`, `reviewers`, `gaps?` for a plan), `task-review.answered` (`fixed`, `answered`: the findings of the
   pass the agent answered with `review_reply`, the rest count as fixed until the closure check),
   `task-review.verified` (`closed`, `open`, `introduced`), `task-review.decided` (`decision` ∈ `fix | accept`,

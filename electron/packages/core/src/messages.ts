@@ -2769,6 +2769,7 @@ const uk = {
 	'hires workers': 'наймає воркерів',
 	'more than a small task': 'більше за малу задачу',
 	'after the hired parts': 'після виконання доручених частин',
+	'after PR #{n}': 'після PR #{n}',
 	'plan mode': 'режим плану',
 	'for a Medium task': 'для середньої задачі',
 	'for a Large task': 'для великої задачі',

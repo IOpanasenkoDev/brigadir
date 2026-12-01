@@ -931,7 +931,7 @@ export class ForgeActions {
 						),
 					});
 				await this.sessions
-					.command(key, { kind: 'recordPullRequest', scopeId: draft.scopeId, pr })
+					.command(key, { kind: 'recordPullRequest', scopeId: draft.scopeId, pr, fromApp: true })
 					.catch(() => {});
 			}
 			this.drafts.delete(id);

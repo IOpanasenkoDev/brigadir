@@ -303,6 +303,7 @@ const checks: Record<string, Check> = {
 			reason: text,
 			threshold: object({ files: number, lines: number }),
 			hired: (v) => v === true,
+			pr: (v) => Number.isInteger(v) && (v as number) > 0,
 		}
 	),
 	'task.class': object(

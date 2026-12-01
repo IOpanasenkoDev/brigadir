@@ -15,6 +15,8 @@ import {
 	readTaskReviewDocument,
 	reviewLoop,
 	reviewPointPrompt,
+	taskReviewAt,
+	taskReviewCovers,
 	taskReviewLive,
 	taskReviewReasonLimit,
 	taskReviewSummaryLimit,
@@ -61,7 +63,12 @@ const cut = (value: string) =>
 
 export type StartReview = Extract<SessionCommand, { kind: 'startReview' }>;
 /** spec/reviews#tripwire, spec/reviews#large-review: what a host start of a mid-task review carries into its `task-review.started`. */
-export type ReviewTrigger = { threshold?: { files: number; lines: number }; hired?: boolean };
+export type ReviewTrigger = {
+	threshold?: { files: number; lines: number };
+	hired?: boolean;
+	/** spec/reviews#agent-pr: the pull request that appeared without a review. */
+	pr?: number;
+};
 type ReviewRequest = {
 	point: ReviewPoint;
 	startedBy: TaskReviewStarter;
@@ -124,6 +131,8 @@ export type TaskReviewDeps = {
 	checkpoint(): Promise<void>;
 	/** A service prompt to the task's agent (spec/reviews#loop: a mid-task review that ended while the agent waits). */
 	prompt(text: string): Promise<void>;
+	/** spec/reviews#loop: the task has an open pull request — the fixes of a review before the PR are pushed to it. */
+	openPullRequest?(): Promise<boolean>;
 	/** The task's prompt and, for a crew worker, its part: what every reviewer reads (spec/reviews#reviewer-sessions). */
 	brief(): Promise<string>;
 	/** spec/reviews#points: a crew worker's part number. */
@@ -317,6 +326,7 @@ export class TaskReviewLife {
 			...(review.reason ? { reason: review.reason } : {}),
 			...(trigger.threshold ? { threshold: trigger.threshold } : {}),
 			...(trigger.hired ? { hired: true } : {}),
+			...(trigger.pr ? { pr: trigger.pr } : {}),
 		});
 	}
 	/**
@@ -341,7 +351,14 @@ export class TaskReviewLife {
 				return refuse('A review of this task is already running.');
 			// The agent may have written through its own shell since the last checkpoint: look at the files now.
 			await this.deps.checkpoint().catch(() => {});
-			if (!(await this.deps.changes()) || !(await this.changedSinceLast()))
+			if (input.point === 'pre-pr') {
+				// spec/reviews#before-pr-tool: only a review before the PR covers the changes for the pull request.
+				if (!(await this.deps.changes())) return refuse('Nothing changed since the task start.');
+				if (taskReviewCovers(taskReviewAt(this.doc, 'pre-pr'), await this.currentTrees()))
+					return refuse(
+						'The review before the pull request already covers these changes. Open the pull request.'
+					);
+			} else if (!(await this.deps.changes()) || !(await this.changedSinceLast()))
 				return refuse('Nothing changed since the last review.');
 			const resolved = await this.deps.resolve(input.point);
 			if ('off' in resolved) return refuse('Reviews are off.');
@@ -366,13 +383,21 @@ export class TaskReviewLife {
 				{
 					...(input.threshold ? { threshold: input.threshold } : {}),
 					...(input.hired ? { hired: true } : {}),
+					...(input.pr ? { pr: input.pr } : {}),
 				}
 			);
 			return {
 				answer:
 					review.reviewers.length && !('failure' in resolved)
 						? { started: true, reviewer: review.reviewers.join(', ') }
-						: { started: false, reason: 'failure' in resolved ? resolved.failure : '' },
+						: {
+								started: false,
+								reason: `${'failure' in resolved ? resolved.failure : ''}${
+									input.point === 'pre-pr'
+										? ' Open the pull request and say that it was not reviewed.'
+										: ''
+								}`.trim(),
+							},
 				recorded: true,
 			};
 		}
@@ -470,7 +495,7 @@ export class TaskReviewLife {
 				pass = review.passes + 1,
 				batch = findingBatch(`${review.id}/${pass}`, open);
 			await this.update({ passes: pass, batch: batch.id });
-			await this.deps.submitReview(
+			await this.deliver(
 				`The person asks you to fix ${open.length} ${open.length === 1 ? 'finding' : 'findings'} of the ${reviewPointPrompt[review.point]} that ${open.length === 1 ? 'is' : 'are'} still open. Fix each one, or object to it with review_reply(commentId, reason); ${names} then ${open.length === 1 ? 'checks' : 'check'} only whether each finding is closed.\n\n${findingsText(open, true)}`,
 				batch,
 				Math.max(1, review.round)
@@ -568,6 +593,33 @@ export class TaskReviewLife {
 		});
 		// spec/reviews#reviewer-sessions: the ended review's reviewers give up their worktrees and branches.
 		void this.host?.dropReviewers?.().catch(() => {});
+		// spec/reviews#before-pr-tool: the agent asked for the review to open the pull request itself; now it may.
+		if (
+			review.point === 'pre-pr' &&
+			review.startedBy === 'agent' &&
+			(state === 'passed' || state === 'accepted') &&
+			!this.deps.busy()
+		)
+			await this.deps
+				.prompt(
+					state === 'passed'
+						? 'The review before the pull request passed. Open the pull request now, or push to it if it is open.'
+						: 'The person accepted the open findings of the review before the pull request. Open the pull request now, or push to it if it is open.'
+				)
+				.catch(() => {});
+	}
+	/** spec/reviews#loop: a batch of findings to the task's agent; a review before the PR with the pull request open asks for a push. */
+	private async deliver(text: string, batch: ReviewBatch, round: number) {
+		const open =
+			this.doc.review?.point === 'pre-pr' &&
+			(await this.deps.openPullRequest?.().catch(() => false));
+		const note = ' The pull request is open: commit and push your fixes to its branch.',
+			at = text.indexOf('\n\n');
+		await this.deps.submitReview(
+			!open ? text : at < 0 ? `${text}${note}` : `${text.slice(0, at)}${note}${text.slice(at)}`,
+			batch,
+			round
+		);
 	}
 	// ── the plan review (spec/reviews#plan-review) ─────────────────────────────
 
@@ -980,7 +1032,7 @@ export class TaskReviewLife {
 			smoke: () => this.deps.smoke?.() ?? '',
 			submitReview: async (text, batch) => {
 				await this.update({ batch: batch.id, passes: (this.doc.review?.passes ?? 0) + 1 });
-				await this.deps.submitReview(text, batch, Math.max(1, this.doc.review?.round ?? 1));
+				await this.deliver(text, batch, Math.max(1, this.doc.review?.round ?? 1));
 			},
 			// Not through `serial`: a round opens from inside a serial step (`read`, `turnEnded`), and the crew host calls back before it returns.
 			round: (run, state) => this.onRound(run, state),

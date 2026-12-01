@@ -343,6 +343,10 @@ export async function startHost(config: HostConfig) {
 				.then((value) => value.files.length)
 				.catch(() => 0),
 		checkpoint: () => checkpoint('tools'),
+		openPullRequest: async () =>
+			Object.values((await store.task(config.key)).pullRequests ?? {}).some(
+				(pr) => pr.state === 'OPEN'
+			),
 		planWaiting,
 		// spec/reviews#plan-loop: the findings answer the waiting plan — its reject option (else it is cancelled), or the foreman's propose_plan — and run after the turn.
 		planFeedback: async (text, review, round) => {
@@ -458,6 +462,9 @@ export async function startHost(config: HostConfig) {
 			return crewHost;
 		},
 	});
+	/** spec/reviews#agent-pr: the agent that opens the task's pull requests — solo, Auto or foreman — writing code outside the main tree. */
+	const reviewsOwnPullRequests =
+		humanToolsAllowed(crew?.role ?? null) && task.readOnlyAgent !== true && !isMainTree(config.key);
 	/** spec/reviews#classes: a solo task or an Auto agent that writes code has a class; a foreman, a worker and a reviewer have none. */
 	const classTask =
 		(!crew || crew.role === 'auto') && task.readOnlyAgent !== true && !isMainTree(config.key);
@@ -2595,6 +2602,20 @@ export async function startHost(config: HostConfig) {
 		)
 			await turnFinished;
 	}
+	/**
+	 * spec/reviews#agent-pr: a new open pull request the app did not open, on a repo the task changed, starts the review before the PR when none
+	 * covers the changes — the agent opened it without `review_before_pr`.
+	 */
+	async function reviewAgentPullRequest(scopeId: string, number: number) {
+		if (!reviewsOwnPullRequests) return;
+		const changed = await readChanges(store, config.key)
+			.then((value) => value.files.some((file) => file.scopeId === scopeId))
+			.catch(() => false);
+		if (!changed || stopping) return;
+		await taskReview
+			.requestByHost({ point: 'pre-pr', startedBy: 'host', reason: '', pr: number })
+			.catch(() => false);
+	}
 	function knownPullRequest(scopeId: string) {
 		for (let i = records.length - 1; i >= 0; i--) {
 			const event = records[i]!.event;
@@ -2640,7 +2661,10 @@ export async function startHost(config: HostConfig) {
 			await saveFinished;
 			if (!snapshots?.current.scopes.some((scope) => scope.id === c.scopeId))
 				throw new Error('Repo is unavailable');
+			const known = knownPullRequest(c.scopeId);
 			await emit({ kind: 'pull-request.changed', scopeId: c.scopeId, pr: c.pr });
+			if (!c.fromApp && c.pr.state === 'OPEN' && known?.number !== c.pr.number)
+				void reviewAgentPullRequest(c.scopeId, c.pr.number);
 			return;
 		}
 		// spec/tasks#agent-worktrees: the host's own scope change (a worktree joins or leaves) is short; a command waits for it.
@@ -3476,6 +3500,15 @@ export async function startHost(config: HostConfig) {
 				point: 'mid',
 				startedBy: 'agent',
 				reason: isRecord(params) && typeof params.reason === 'string' ? params.reason : '',
+			});
+		}
+		// spec/reviews#before-pr-tool: the agent opens the pull request itself; the review before it runs first.
+		if (method === 'review_before_pr') {
+			if (task.readOnlyAgent === true) throw new Error('This task changes no code to review.');
+			return taskReview.request({
+				point: 'pre-pr',
+				startedBy: 'agent',
+				reason: isRecord(params) && typeof params.summary === 'string' ? params.summary : '',
 			});
 		}
 		// spec/reviews#start: the proposal card; the call does not wait for the person.

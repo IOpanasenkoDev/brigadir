@@ -555,6 +555,84 @@ describe('the agent asks for a review (spec/reviews#request-tool)', () => {
 	});
 });
 
+describe('the agent opens the pull request itself (spec/reviews#before-pr-tool, spec/reviews#agent-pr)', () => {
+	const before = { point: 'pre-pr' as const, startedBy: 'agent' as const, reason: 'the screen' };
+	it('the review waits for the turn, and its pass tells the agent to open the pull request; covered changes start none', async () => {
+		const h = await setup();
+		h.state.busy = true;
+		expect(await h.life.request(before)).toEqual({ started: true, reviewer: 'Codex' });
+		expect(h.doc().review).toMatchObject({ point: 'pre-pr', startedBy: 'agent', state: 'waiting' });
+		h.state.busy = false;
+		await h.life.turnEnded();
+		await h.verdict(1, 'approved');
+		expect(h.doc().review!.state).toBe('passed');
+		expect(h.prompts).toEqual([
+			'The review before the pull request passed. Open the pull request now, or push to it if it is open.',
+		]);
+		expect(await h.life.request(before)).toEqual({
+			started: false,
+			reason:
+				'The review before the pull request already covers these changes. Open the pull request.',
+		});
+		// A mid-task review of the same trees does not cover the pull request.
+		const mid = await setup();
+		await mid.life.request({ point: 'mid', startedBy: 'agent', reason: 'the data layer' });
+		await mid.verdict(1, 'approved');
+		expect(await mid.life.request(before)).toEqual({ started: true, reviewer: 'Codex' });
+	});
+	it('accepted findings tell the agent too; a task without changes or without a reviewer gets an answer it can act on', async () => {
+		const h = await setup();
+		await h.life.request(before);
+		await h.firstRead(1);
+		await h.answer();
+		await h.findings([{ review: { open: 2 } as never }]);
+		await h.verdict(2, 'disputed');
+		await h.life.decide('accept');
+		expect(h.prompts).toEqual([
+			'The person accepted the open findings of the review before the pull request. Open the pull request now, or push to it if it is open.',
+		]);
+		const empty = await setup({ changes: async () => 0 });
+		expect(await empty.life.request(before)).toEqual({
+			started: false,
+			reason: 'Nothing changed since the task start.',
+		});
+		const nobody = await setup({
+			resolve: async () => ({ failure: 'No reviewer is available: no agent is signed in.' }),
+		});
+		expect(await nobody.life.request(before)).toEqual({
+			started: false,
+			reason:
+				'No reviewer is available: no agent is signed in. Open the pull request and say that it was not reviewed.',
+		});
+	});
+	it('the host’s review of an open pull request asks to push the fixes and prompts nothing at its end', async () => {
+		const h = await setup({ openPullRequest: async () => true });
+		expect(
+			await h.life.requestByHost({ point: 'pre-pr', startedBy: 'host', reason: '', pr: 6 })
+		).toBe(true);
+		expect(h.records[0]!.event).toEqual({
+			kind: 'task-review.started',
+			id: h.doc().review!.id,
+			point: 'pre-pr',
+			startedBy: 'host',
+			reviewers: ['Codex'],
+			pr: 6,
+		});
+		await h.firstRead(1);
+		expect(h.batches[0]!.text).toBe(
+			'batch of 1 The pull request is open: commit and push your fixes to its branch.'
+		);
+		await h.answer();
+		await h.verdict(2, 'approved');
+		expect(h.doc().review!.state).toBe('passed');
+		expect(h.prompts).toEqual([]);
+		// A covered pull request starts nothing.
+		expect(
+			await h.life.requestByHost({ point: 'pre-pr', startedBy: 'host', reason: '', pr: 7 })
+		).toBe(false);
+	});
+});
+
 describe('an older task (spec/reviews#data, rule 2)', () => {
 	it('replays a journal with the review.* kinds and reads its version-1 review document', async () => {
 		const h = await setup();

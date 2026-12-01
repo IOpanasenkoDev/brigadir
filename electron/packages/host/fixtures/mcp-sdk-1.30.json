@@ -416,7 +416,7 @@
     },
     {
      "name": "propose_review",
-     "description": "Offer the person a review of this task's changes by another agent before the pull request. The person sees a card and starts the review or dismisses it; the call does not wait. When the person starts it, the reviewer reads your changes once and its findings come back to you as a review batch: fix each one once, or object to it with review_reply; the reviewer then checks only whether each finding is closed. summary: one or two sentences on what was done and what the reviewer should look at. Returns proposed: true, or the reason it was refused. Call it once the work of this task is done and your own checks passed, before the person creates a pull request. Do not call it while a review runs, after a small question, or for work that is not finished.",
+     "description": "Offer the person a review of this task's changes by another agent before the pull request. The person sees a card and starts the review or dismisses it; the call does not wait. When the person starts it, the reviewer reads your changes once and its findings come back to you as a review batch: fix each one once, or object to it with review_reply; the reviewer then checks only whether each finding is closed. summary: one or two sentences on what was done and what the reviewer should look at. Returns proposed: true, or the reason it was refused. Call it once the work of this task is done and your own checks passed, before the person creates a pull request. Do not call it while a review runs, after a small question, or for work that is not finished. When you are going to open the pull request yourself, call review_before_pr instead.",
      "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -425,6 +425,24 @@
         "default": "",
         "type": "string",
         "maxLength": 4000
+       }
+      }
+     },
+     "execution": {
+      "taskSupport": "forbidden"
+     }
+    },
+    {
+     "name": "review_before_pr",
+     "description": "Ask Brigadir for the review of this task's changes by another agent before you open a pull request yourself. Call it instead of opening the pull request, then end your turn: the reviewer reads the task's state when your turn ends. Its findings arrive as a review batch: fix each one once, or object to it with review_reply. When the review passes, or the person accepts its open findings, Brigadir tells you to open the pull request. Brigadir refuses while a review of the task runs, when the task has no changes, or when the last review before the pull request already covers the changes (then open the pull request). summary: one or two sentences on what was done. Returns started: true with the reviewer, or started: false with the reason and what to do. Call it when the work of this task is done, your own checks passed and you are about to open a pull request yourself (gh pr create or any other way): call it instead of opening the pull request, and open it only when Brigadir tells you to. Do not call it after small steps or while a review runs.",
+     "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+       "summary": {
+        "default": "",
+        "type": "string",
+        "maxLength": 500
        }
       }
      },
@@ -1980,7 +1998,7 @@
     },
     {
      "name": "propose_review",
-     "description": "Offer the person a review of this task's changes by another agent before the pull request. The person sees a card and starts the review or dismisses it; the call does not wait. When the person starts it, the reviewer reads your changes once and its findings come back to you as a review batch: fix each one once, or object to it with review_reply; the reviewer then checks only whether each finding is closed. summary: one or two sentences on what was done and what the reviewer should look at. Returns proposed: true, or the reason it was refused. Call it once the work of this task is done and your own checks passed, before the person creates a pull request. Do not call it while a review runs, after a small question, or for work that is not finished.",
+     "description": "Offer the person a review of this task's changes by another agent before the pull request. The person sees a card and starts the review or dismisses it; the call does not wait. When the person starts it, the reviewer reads your changes once and its findings come back to you as a review batch: fix each one once, or object to it with review_reply; the reviewer then checks only whether each finding is closed. summary: one or two sentences on what was done and what the reviewer should look at. Returns proposed: true, or the reason it was refused. Call it once the work of this task is done and your own checks passed, before the person creates a pull request. Do not call it while a review runs, after a small question, or for work that is not finished. When you are going to open the pull request yourself, call review_before_pr instead.",
      "inputSchema": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
@@ -1989,6 +2007,24 @@
         "default": "",
         "type": "string",
         "maxLength": 4000
+       }
+      }
+     },
+     "execution": {
+      "taskSupport": "forbidden"
+     }
+    },
+    {
+     "name": "review_before_pr",
+     "description": "Ask Brigadir for the review of this task's changes by another agent before you open a pull request yourself. Call it instead of opening the pull request, then end your turn: the reviewer reads the task's state when your turn ends. Its findings arrive as a review batch: fix each one once, or object to it with review_reply. When the review passes, or the person accepts its open findings, Brigadir tells you to open the pull request. Brigadir refuses while a review of the task runs, when the task has no changes, or when the last review before the pull request already covers the changes (then open the pull request). summary: one or two sentences on what was done. Returns started: true with the reviewer, or started: false with the reason and what to do. Call it when the work of this task is done, your own checks passed and you are about to open a pull request yourself (gh pr create or any other way): call it instead of opening the pull request, and open it only when Brigadir tells you to. Do not call it after small steps or while a review runs.",
+     "inputSchema": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+       "summary": {
+        "default": "",
+        "type": "string",
+        "maxLength": 500
        }
       }
      },

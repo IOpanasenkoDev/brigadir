@@ -143,6 +143,8 @@ export type SessionEvent =
 			threshold?: { files: number; lines: number };
 			/** spec/reviews#large-review: the host started it because a Large task's hired parts are back. */
 			hired?: boolean;
+			/** spec/reviews#agent-pr: the host started it because this pull request appeared without a review. */
+			pr?: number;
 	  }
 	| {
 			kind: 'task-review.findings';
@@ -347,7 +349,8 @@ export type SessionEvent =
 export type EventRecord = { schemaVersion: 1; seq: number; at: string; event: SessionEvent };
 export type SessionCommand =
 	| AgentCommand
-	| { kind: 'recordPullRequest'; scopeId: string; pr: PRRef }
+	/** `fromApp`: the person created it in the New PR dialog (spec/reviews#agent-pr: such a pull request starts no review). */
+	| { kind: 'recordPullRequest'; scopeId: string; pr: PRRef; fromApp?: true }
 	/** spec/browser-and-simulator#sim-chat-row: main journals the task's device row; never sent by a window. */
 	| { kind: 'recordDevice'; device: string; metroPort: number | null; lowMemory: boolean }
 	| { kind: 'setScope'; update: ScopeUpdate }
@@ -586,7 +589,12 @@ export function isSessionCommand(v: unknown): v is SessionCommand {
 	if (!isRecord(v)) return false;
 	switch (v.kind) {
 		case 'recordPullRequest':
-			return typeof v.scopeId === 'string' && /^[a-f0-9]{16}$/.test(v.scopeId) && isPRRef(v.pr);
+			return (
+				typeof v.scopeId === 'string' &&
+				/^[a-f0-9]{16}$/.test(v.scopeId) &&
+				isPRRef(v.pr) &&
+				(v.fromApp === undefined || v.fromApp === true)
+			);
 		case 'recordDevice':
 			return (
 				Object.keys(v).length === 4 &&
