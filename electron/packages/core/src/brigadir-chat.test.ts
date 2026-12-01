@@ -78,7 +78,7 @@ describe('Brigadir chat (spec/settings-modules-and-onboarding#brigadir-chat)', (
 	});
 	it('names the scopes a token lacks', () => {
 		expect(missingSlackScopes('chat:write,users:read')).toContain('im:history');
-		expect(missingSlackScopes(null)).toHaveLength(8);
+		expect(missingSlackScopes(null)).toHaveLength(9);
 	});
 });
 
