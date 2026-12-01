@@ -331,7 +331,8 @@ export type ShortcutScope =
 	| 'simulator'
 	| 'pullRequests'
 	| 'files'
-	| 'todo';
+	| 'todo'
+	| 'slack';
 /** Where a shortcut acts. Two commands conflict only in the same scope or when one of them is global. */
 export function shortcutScope(command: MenuCommand): ShortcutScope {
 	if (command.channel === 'editor') return command.group === 'Navigate' ? 'global' : 'editor';
@@ -339,6 +340,8 @@ export function shortcutScope(command: MenuCommand): ShortcutScope {
 	if (command.when === 'fileTree') return 'files';
 	if (command.when === 'todo' || command.when === 'todoList' || command.when === 'todoItem')
 		return 'todo';
+	// spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section's ⌘F and ⌘↩ act only there.
+	if (['slack', 'slackList', 'slackItem', 'slackReply'].includes(command.when)) return 'slack';
 	if (command.when === 'composerFormat') return 'composer';
 	if (command.group === 'Diff') return 'diff';
 	if (command.group === 'Browser') return 'browser';
@@ -364,6 +367,8 @@ export function shortcutScope(command: MenuCommand): ShortcutScope {
 const exclusive = (a: MenuCommand, b: MenuCommand) =>
 	(shortcutScope(a) === 'todo' && b.when === 'project') ||
 	(shortcutScope(b) === 'todo' && a.when === 'project') ||
+	(shortcutScope(a) === 'slack' && b.when === 'project') ||
+	(shortcutScope(b) === 'slack' && a.when === 'project') ||
 	(a.when === 'composerFormat' && b.when === 'askAgent') ||
 	(b.when === 'composerFormat' && a.when === 'askAgent') ||
 	(a.when === 'composerQueue' && ['review', 'permission'].includes(b.when)) ||

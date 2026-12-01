@@ -60,6 +60,14 @@ export const menuContextKeys = [
 	'todo',
 	'todoList',
 	'todoItem',
+	/**
+	 * spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section is open (`⌘F`); `slackList` — and the focus is not in a field (↑↓, `R`);
+	 * `slackItem` — and a conversation it can change is open (`E`, `T`, `S`); `slackReply` — the focus is in its reply field (`⌘↩`).
+	 */
+	'slack',
+	'slackList',
+	'slackItem',
+	'slackReply',
 ] as const;
 export type MenuContext = Record<(typeof menuContextKeys)[number], boolean>;
 export const emptyMenuContext = Object.fromEntries(
@@ -100,6 +108,17 @@ const todo = (
 	fixed = false
 ): Command => ({
 	...workspace(group, label, action, accelerator, when),
+	...(fixed ? { fixed: true as const } : {}),
+});
+/** spec/todo-and-slack-inbox#slack-inbox-keys: a key of the Slack section, an `Edit` item; `fixed` — a plain key the section itself acts on. */
+const slack = (
+	label: MessageKey,
+	action: WorkspaceAction,
+	accelerator: string,
+	when: 'slack' | 'slackList' | 'slackItem' | 'slackReply',
+	fixed = false
+): Command => ({
+	...workspace('Edit', label, action, accelerator, when),
 	...(fixed ? { fixed: true as const } : {}),
 });
 const editor = (label: MessageKey, action: EditorAction, accelerator?: string): Command => ({
@@ -364,6 +383,15 @@ export const menuCommands: readonly Command[] = [
 	todo('Edit', 'Delete to-do', 'todo-delete', 'Backspace', 'todoItem', true),
 	todo('Edit', 'Move up', 'todo-move-up', 'CmdOrCtrl+Alt+Up', 'todoItem'),
 	todo('Edit', 'Move down', 'todo-move-down', 'CmdOrCtrl+Alt+Down', 'todoItem'),
+	// spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section's keys (rule 11); a letter does nothing while a field has the focus.
+	slack('Previous conversation', 'slack-previous', 'Up', 'slackList', true),
+	slack('Next conversation', 'slack-next', 'Down', 'slackList', true),
+	slack('Mark done', 'slack-done', 'E', 'slackItem', true),
+	slack('Add to Todo', 'slack-todo', 'T', 'slackItem', true),
+	slack('Snooze…', 'slack-snooze', 'S', 'slackItem', true),
+	slack('Reply (Slack)', 'slack-reply', 'R', 'slackList', true),
+	slack('Send reply', 'slack-send', 'CmdOrCtrl+Enter', 'slackReply'),
+	slack('Filter conversations', 'slack-filter', 'CmdOrCtrl+F', 'slack'),
 ];
 /** spec/search-menus-and-commands#menu-glyphs: the glyph of every menu-bar command; next/previous pairs show their object with the arrow. A test keeps it whole. */
 export const menuCommandIcons: Readonly<Record<string, MenuIcon>> = {
@@ -464,6 +492,14 @@ export const menuCommandIcons: Readonly<Record<string, MenuIcon>> = {
 	'todo-move-up': 'back',
 	'todo-move-down': 'forward',
 	'section-slack': 'slack',
+	'slack-previous': 'turn-previous',
+	'slack-next': 'turn-next',
+	'slack-done': 'check-pass',
+	'slack-todo': 'todo',
+	'slack-snooze': 'clock',
+	'slack-reply': 'chat',
+	'slack-send': 'send',
+	'slack-filter': 'filter',
 	notes: 'note',
 	'note-new': 'note',
 	schedules: 'schedule',
@@ -582,6 +618,7 @@ export const menuGroupStarts: ReadonlySet<string> = new Set([
 	'pull-requests-refresh',
 	'review-send',
 	'todo-add',
+	'slack-previous',
 ]);
 /** Puts a separator before each group start that has items above it; hidden modules never leave two in a row. */
 export function withGroupSeparators<T extends { id?: string; type?: string }>(

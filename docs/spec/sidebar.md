@@ -116,7 +116,7 @@ pointer travels along the rail. No stripes or borders.
 | `Schedules` | `schedule` | Schedules screen and list, see [Schedules](notifications-slack-notes-and-schedules.md) | dot: red — last run failed, amber — missed run waits, accent — a run is working | `⌃⌘4` · `Alt+4` |
 | `Brigadir` | `helmet-chat` | the Brigadir chat and its list of setups and recent changes, see [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat-entry) | accent dot: a setup is left unfinished | `⌃⌘5` · `Alt+5` |
 | `Todo` | `todo` | to-do lists and the open list, see [Todo](todo-and-slack-inbox.md#todo-entry) | none | `⌃⌘6` · `Alt+6` |
-| `Slack` | `slack` | mentions, day and week summaries, see [Slack section](todo-and-slack-inbox.md#slack-inbox-entry) | amber pill: mentions waiting for an answer | `⌃⌘7` · `Alt+7` |
+| `Slack` | `slack` | Slack conversations by folder, day and week summaries, see [Slack section](todo-and-slack-inbox.md#slack-inbox-entry) | amber pill: conversations in `Needs reply` | `⌃⌘7` · `Alt+7` |
 
 - Count pill: 14 px high, 3 px from the tile's top and 2 px from its right edge, 9 / 700, ringed 2 px in the rail colour;
   amber is `--amber-fill` under `--on-amber`, accent is `--accent-fill` under `--selfg`; above 9 it reads `9+`.
@@ -133,12 +133,12 @@ pointer travels along the rail. No stripes or borders.
   Schedules, Brigadir, Todo and Slack are screens of their own and are not stored there.
 - Every section's list uses the same look as tasks (one look, one component): a filter row, a 36 px «All …» row where it
   makes sense, project groups under a header, rows with a 14 px glyph and a second line, hover and selection on the whole row.
-  A group that is not a project (`No project`, `Chats`, `Mentions`, `Days`, `Weeks`, `In the archive`) has its glyph on a grey
+  A group that is not a project (`No project`, `Chats`, `Inbox`, `People`, `In the archive`) has its glyph on a grey
   22 px tile in the project icon's place.
   Empty sections show one sentence and one action (`No notes yet` · `New note`, `No schedules` · `New schedule`,
   `No pull requests`). The section's `+` action sits in its filter row.
 - The section's screen opens under a 48 px title strip with the live agents and Search Everywhere at its end, a 1 × 16 rule
-  between them, as the project screen has (Notes, Schedules, Todo, Slack); a list's or a mention's own buttons stand before
+  between them, as the project screen has (Notes, Schedules, Todo, Slack); a list's or a conversation's own buttons stand before
   them behind one more rule. The Brigadir chat's strip ends with `Open Settings` and `New chat`. An empty screen is the
   section's glyph (22, `--fg3`; the Slack section's on a 44 px `--tint` tile), the title 13 / 600 and its action.
 - Notes has no «All notes» row (the right side always shows one note).

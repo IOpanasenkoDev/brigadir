@@ -22,6 +22,7 @@ const olenaTs = ts(at(14, 20)),
 function fakeApi() {
 	const calls: { method: string; body: Record<string, unknown> }[] = [];
 	const search: Record<string, unknown[]> = {};
+	const history: { channel: string; user: string; ts: string; text: string }[] = [];
 	const api = async (method: string, body: Record<string, unknown>) => {
 		calls.push({ method, body });
 		switch (method) {
@@ -41,7 +42,11 @@ function fakeApi() {
 						}
 					: { ok: true, messages: [] };
 			case 'conversations.history':
-				return { ok: true, messages: [] };
+				return { ok: true, messages: history.filter((item) => item.channel === body.channel) };
+			case 'chat.postMessage':
+				return { ok: true, ts: ts(at(16)) };
+			case 'chat.delete':
+				return { ok: true };
 			case 'users.info':
 				return {
 					ok: true,
@@ -75,7 +80,7 @@ function fakeApi() {
 				throw new Error(`unexpected ${method}`);
 		}
 	};
-	return { api, calls, search };
+	return { api, calls, search, history };
 }
 function fakeTodo() {
 	const added: Parameters<SlackInboxTodo['addTodo']>[0][] = [],
@@ -101,11 +106,15 @@ function fakeTodo() {
 	return { todo, added, removed };
 }
 async function setup(
-	options: { todo?: boolean; agent?: (prompt: string) => SlackInboxAgentResult } = {}
+	options: {
+		todo?: boolean;
+		reply?: boolean;
+		agent?: (prompt: string) => SlackInboxAgentResult;
+	} = {}
 ) {
 	const root = await mkdtemp(join(tmpdir(), 'brigadir-slack-inbox-'));
 	roots.push(root);
-	const { api, calls, search } = fakeApi(),
+	const { api, calls, search, history } = fakeApi(),
 		todos = fakeTodo(),
 		prompts: string[] = [],
 		views: number[] = [];
@@ -113,22 +122,24 @@ async function setup(
 	const agent =
 		options.agent ??
 		((prompt: string): SlackInboxAgentResult =>
-			prompt.startsWith('Someone mentioned')
+			prompt.startsWith('Here is a Slack conversation')
 				? {
 						kind: 'text',
-						text: '{"ask": "Нові ATT-тексти до пʼятниці", "due": "2026-11-21", "fyi": false, "summary": "Нові ATT-тексти", "todo": {"title": "Оновити ATT-тексти", "description": "uk, en, pl"}, "list": "Release 1.15"}',
+						text: '{"ask": "Нові ATT-тексти до пʼятниці", "due": "2026-11-21", "fyi": false, "summary": "Нові ATT-тексти", "open": "you", "promised": false, "draft": "Так, до пʼятниці", "todo": {"title": "Оновити ATT-тексти", "description": "uk, en, pl"}, "list": "Release 1.15"}',
 					}
-				: prompt.startsWith("Summarize the person's day")
-					? {
-							kind: 'text',
-							text: `{"asks": [{"id": "C1/${olenaTs}", "line": "ATT texts"}], "did": ["Answered Ihor"], "worth": ["Release tomorrow"]}`,
-						}
-					: { kind: 'text', text: '{"lines": ["A calm week"]}' });
+				: prompt.startsWith('Write a short reply')
+					? { kind: 'text', text: 'Зроблю до четверга' }
+					: prompt.startsWith("Summarize the person's day")
+						? {
+								kind: 'text',
+								text: `{"asks": [{"id": "C1/${rootTs}", "line": "ATT texts"}], "did": ["Answered Ihor"], "worth": ["Release tomorrow"]}`,
+							}
+						: { kind: 'text', text: '{"lines": ["A calm week"]}' });
 	const make = () =>
 		new SlackInbox({
 			dataRoot: async () => root,
 			api,
-			account: () => ({ user: 'UME', team: 'acme' }),
+			account: () => ({ user: 'UME', team: 'acme', reply: options.reply ?? true }),
 			botUser: () => 'UBOT',
 			countHere: () => false,
 			locale: () => 'uk',
@@ -143,6 +154,7 @@ async function setup(
 			changed: (view) => views.push(view.waiting),
 			now: () => now,
 			summaryDelayMs: 10,
+			quietMs: 5,
 		});
 	const inbox = make();
 	disposers.push(() => inbox.dispose());
@@ -156,6 +168,7 @@ async function setup(
 		inbox,
 		calls,
 		search,
+		history,
 		prompts,
 		views,
 		event,
@@ -170,37 +183,46 @@ async function setup(
 }
 
 describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
-	it('keeps a mention with its thread, names and the agent’s answer; the person’s reply answers it', async () => {
+	const olena = {
+		channel: 'C1',
+		user: 'UOLENA',
+		ts: olenaTs,
+		thread_ts: rootTs,
+		text: '<@UME> нові тексти до пʼятниці?',
+		channel_type: 'channel',
+	};
+	const key = `C1/${rootTs}`;
+	it('folds a mention into its thread’s conversation, with names and the agent’s answer; the person’s reply moves it on', async () => {
 		const test = await setup();
-		await test.event({
-			channel: 'C1',
-			user: 'UOLENA',
-			ts: olenaTs,
-			thread_ts: rootTs,
-			text: '<@UME> нові тексти до пʼятниці?',
-			channel_type: 'channel',
-		});
+		await test.event(olena);
 		await test.settle();
 		let view = await test.inbox.view();
-		expect(view.mentions).toHaveLength(1);
-		const [mention] = view.mentions;
-		expect(mention).toMatchObject({
-			id: `C1/${olenaTs}`,
+		expect(view.conversations).toHaveLength(1);
+		const [conversation] = view.conversations;
+		expect(conversation).toMatchObject({
+			key,
+			type: 'thread',
 			channelName: 'b2c',
-			kind: 'member',
-			thread: rootTs,
-			status: 'waiting',
+			author: 'UOLENA',
+			folder: 'reply',
 			agentState: 'done',
+			draft: 'Так, до пʼятниці',
+			unread: 1,
+			mention: `C1/${olenaTs}`,
 			permalink: `https://acme.slack.com/archives/C1/p${olenaTs.replace('.', '')}`,
 		});
-		expect(mention!.context.map((item) => item.user)).toEqual(['UIHOR', 'UOLENA']);
-		expect(mention!.agent?.list).toBeNull();
+		expect(conversation!.agent?.list).toBeNull();
 		expect(view.people.UOLENA).toBe('Olena Kovalenko');
 		expect(view.waiting).toBe(1);
-		// The prompt is English and names the person by name, the thread marked.
+		expect(view.canReply).toBe(true);
+		// The prompt is English, names people by name and reads the whole thread.
 		expect(test.prompts[0]).toContain('Write ask, summary and todo in Ukrainian.');
-		expect(test.prompts[0]).toContain('>> Olena Kovalenko: @Andy нові тексти');
-		// The person writes in the thread: answered, and it is a day's own message.
+		expect(test.prompts[0]).toContain('Ihor Romaniuk: Банер мигає на 1.14.2');
+		expect(test.prompts[0]).toContain('Olena Kovalenko: @Andy нові тексти');
+		// Opened: no longer new.
+		await test.inbox.seen(key);
+		expect((await test.inbox.view()).conversations[0]!.unread).toBe(0);
+		// The person writes in the thread: answered, a day's own message, and the agent reads it again.
 		await test.event({
 			channel: 'C1',
 			user: 'UME',
@@ -210,21 +232,46 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 		});
 		await test.settle();
 		view = await test.inbox.view();
-		expect(view.mentions[0]!.status).toBe('answered');
+		expect(view.conversations[0]!.answered).toBe(true);
+		expect(view.conversations[0]!.folder).toBe('done');
 		expect(view.days[0]).toMatchObject({
 			day: '2026-11-20',
-			mentions: 1,
+			conversations: 1,
 			waiting: 0,
+			answered: 1,
 			wrote: 1,
-			threads: 1,
 		});
-		// The journal is appended, never rewritten; a new inbox reads the latest state.
-		const lines = (await readFile(join(test.root, 'slack-inbox', 'mentions.jsonl'), 'utf8'))
-			.trim()
-			.split('\n');
-		expect(lines.length).toBeGreaterThanOrEqual(3);
-		expect((await test.make().view()).mentions[0]!.answered).toBe('reply');
-		expect(await readdir(join(test.root, 'slack-inbox', 'days'))).toEqual(['2026-11-20.json']);
+		// Both journals are appended; a new inbox reads the latest state.
+		for (const name of ['mentions.jsonl', 'conversations.jsonl'])
+			expect(
+				(await readFile(join(test.root, 'slack-inbox', name), 'utf8')).trim().split('\n').length
+			).toBeGreaterThanOrEqual(2);
+		const again = (await test.make().view()).conversations[0]!;
+		expect([again.answered, again.unread, again.agentState]).toEqual([true, 0, 'done']);
+	});
+	it('a DM’s day is one conversation; a burst gets one call of the agent', async () => {
+		const test = await setup();
+		for (const [minute, text] of [
+			[1, 'привіт'],
+			[2, 'глянь PR з цінами'],
+			[3, 'до пʼятниці'],
+		] as const)
+			await test.event({
+				channel: 'D1',
+				user: 'UMAKS',
+				ts: ts(at(15, minute)),
+				text,
+				channel_type: 'im',
+			});
+		await test.settle();
+		const view = await test.inbox.view();
+		expect(view.conversations.map((item) => [item.key, item.type, item.count])).toEqual([
+			['D1/2026-11-20', 'dm', 3],
+		]);
+		expect(
+			test.prompts.filter((prompt) => prompt.startsWith('Here is a Slack conversation'))
+		).toHaveLength(1);
+		expect(test.calls.some((call) => call.method === 'conversations.history')).toBe(true);
 	});
 	it('a reply in a thread the person wrote in counts; a DM of the bot does not', async () => {
 		const test = await setup();
@@ -256,8 +303,8 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 		await test.event({ channel: 'C2', user: 'UBOT', ts: ts(at(15, 8)), text: '<@UME> CI passed' });
 		await test.settle();
 		const view = await test.inbox.view();
-		expect(view.mentions.map((mention) => [mention.channel, mention.kind])).toEqual([
-			['C2', 'group'],
+		expect(view.conversations.map((item) => [item.channel, item.type])).toEqual([
+			['C2', 'mention'],
 			['D1', 'dm'],
 			['C1', 'thread'],
 		]);
@@ -302,13 +349,11 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 			'from:me after:2026-11-13',
 		]);
 		const view = await test.inbox.view();
-		expect(view.mentions.map((mention) => [mention.channel, mention.kind, mention.status])).toEqual(
-			[
-				['C1', 'member', 'answered'],
-				['D1', 'dm', 'waiting'],
-			]
-		);
-		expect(view.mentions[0]!.permalink).toBe(
+		expect(view.conversations.map((item) => [item.key, item.type, item.answered])).toEqual([
+			[key, 'thread', true],
+			['D1/2026-11-20', 'dm', false],
+		]);
+		expect(view.conversations[0]!.permalink).toBe(
 			`https://acme.slack.com/archives/C1/p1?thread_ts=${rootTs}`
 		);
 		const state = JSON.parse(await readFile(join(test.root, 'slack-inbox', 'state.json'), 'utf8'));
@@ -330,55 +375,42 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 			agent: (prompt) =>
 				quota
 					? { kind: 'quota' }
-					: prompt.startsWith('Someone mentioned')
+					: prompt.startsWith('Here is a Slack conversation')
 						? {
 								kind: 'text',
-								text: '{"ask": "texts", "fyi": false, "summary": "texts", "due": null, "todo": null, "list": null}',
+								text: '{"ask": "texts", "fyi": false, "summary": "texts", "open": "you", "due": null, "todo": null, "list": null}',
 							}
 						: {
 								kind: 'text',
-								text: `{"asks": [{"id": "C1/${olenaTs}", "line": "ATT texts"}], "did": ["Answered Ihor"], "worth": ["Release tomorrow"]}`,
+								text: `{"asks": [{"id": "${key}", "line": "ATT texts"}], "did": ["Answered Ihor"], "worth": ["Release tomorrow"]}`,
 							},
 		});
-		await test.event({
-			channel: 'C1',
-			user: 'UOLENA',
-			ts: olenaTs,
-			thread_ts: rootTs,
-			text: '<@UME> тексти',
-		});
+		await test.event(olena);
 		await test.settle();
 		await test.inbox.refresh({ kind: 'day', day: '2026-11-20' });
 		let day = (await test.inbox.view()).days[0]!;
 		expect(day.file).toMatchObject({
 			state: 'ready',
 			summary: {
-				asks: [{ id: `C1/${olenaTs}`, line: 'ATT texts' }],
+				asks: [{ id: key, line: 'ATT texts' }],
 				did: ['Answered Ihor'],
 				worth: ['Release tomorrow'],
 			},
 		});
-		expect(
-			test.prompts.some((prompt) => prompt.includes(`[C1/${olenaTs}] Olena Kovalenko in #b2c`))
-		).toBe(true);
+		expect(test.prompts.some((prompt) => prompt.includes(`[${key}] Olena Kovalenko in #b2c`))).toBe(
+			true
+		);
 		quota = true;
 		await test.inbox.refresh(null);
 		day = (await test.inbox.view()).days[0]!;
 		expect(day.file?.state).toBe('quota');
-		// The summary made before stays readable.
+		// The summary made before stays readable, and so does the conversation's verdict.
 		expect(day.file?.summary?.did).toEqual(['Answered Ihor']);
-		const mention = (await test.inbox.view()).mentions[0]!;
-		expect(mention.status).toBe('waiting');
+		expect((await test.inbox.view()).conversations[0]!.folder).toBe('reply');
 	});
 	it('on the first opening of a day summarizes yesterday and, in a new week, last week', async () => {
 		const test = await setup();
-		await test.event({
-			channel: 'C1',
-			user: 'UOLENA',
-			ts: olenaTs,
-			thread_ts: rootTs,
-			text: '<@UME> тексти',
-		});
+		await test.event(olena);
 		await test.settle();
 		// Monday, Nov 23.
 		test.setNow(new Date(2026, 10, 23, 9).getTime());
@@ -393,22 +425,17 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 		const before = test.prompts.length;
 		await test.inbox.opened(false);
 		await test.inbox.opened(true);
+		await test.settle();
 		expect(test.prompts.length).toBe(before);
 	});
 	it('Add to Todo puts the to-do in the channel’s project and the agent’s list; Undo takes it back', async () => {
 		const test = await setup({ todo: true });
-		await test.event({
-			channel: 'C1',
-			user: 'UOLENA',
-			ts: olenaTs,
-			thread_ts: rootTs,
-			text: '<@UME> тексти',
-		});
+		await test.event(olena);
 		await test.settle();
-		let mention = (await test.inbox.view()).mentions[0]!;
-		expect(mention.agent?.list).toBe('Release 1.15');
-		expect(mention.target).toEqual({ project: 'b2c', list: 'Release 1.15' });
-		const ref = await test.inbox.addTodo(mention.id);
+		let conversation = (await test.inbox.view()).conversations[0]!;
+		expect(conversation.agent?.list).toBe('Release 1.15');
+		expect(conversation.target).toEqual({ project: 'b2c', list: 'Release 1.15' });
+		const ref = await test.inbox.addTodo(key);
 		expect(ref).toEqual({
 			listId: 'todo-1',
 			listName: 'Release 1.15',
@@ -422,42 +449,76 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 			description: 'uk, en, pl',
 			source: {
 				kind: 'slack',
-				permalink: mention.permalink,
+				permalink: conversation.permalink,
 				channel: '#b2c',
 				author: 'Olena Kovalenko',
 				ts: olenaTs,
-				mention: mention.id,
+				mention: `C1/${olenaTs}`,
 			},
 		});
-		mention = (await test.inbox.view()).mentions[0]!;
-		expect(mention.todo).toEqual(ref);
-		expect(mention.target).toBeNull();
-		await test.inbox.undoTodo(mention.id);
+		conversation = (await test.inbox.view()).conversations[0]!;
+		expect(conversation.todo).toEqual(ref);
+		expect(conversation.target).toBeNull();
+		await test.inbox.undoTodo(key);
 		expect(test.todos.removed).toEqual(['i1']);
-		expect((await test.inbox.view()).mentions[0]!.todo).toBeNull();
+		expect((await test.inbox.view()).conversations[0]!.todo).toBeNull();
 	});
-	it('Done answers without a reply; a dismissed suggestion stays dismissed; without Todo there is no Add', async () => {
+	it('Done, Snooze and Dismiss stay; a new message takes it out of Done; without Todo there is no Add', async () => {
 		const test = await setup();
-		await test.event({
-			channel: 'C1',
-			user: 'UOLENA',
-			ts: olenaTs,
-			thread_ts: rootTs,
-			text: '<@UME> тексти',
-		});
+		await test.event(olena);
 		await test.settle();
-		const id = `C1/${olenaTs}`;
-		await test.inbox.done(id);
-		await test.inbox.dismiss(id);
-		const view = await test.make().view();
+		await test.inbox.done(key, true);
+		await test.inbox.dismiss(key);
+		let view = await test.make().view();
 		expect(view.todo).toBe(false);
-		expect(view.mentions[0]).toMatchObject({
-			answered: 'done',
-			status: 'answered',
+		expect(view.conversations[0]).toMatchObject({
+			folder: 'done',
 			suggestion: 'dismissed',
 			target: null,
 		});
-		await expect(test.inbox.addTodo(id)).rejects.toThrow('Todo is off');
+		await expect(test.inbox.addTodo(key)).rejects.toThrow('Todo is off');
+		await test.inbox.done(key, false);
+		await test.inbox.snooze(key, new Date(at(20)).toISOString());
+		expect((await test.inbox.view()).conversations[0]!.folder).toBe('snoozed');
+		test.setNow(at(21));
+		expect((await test.inbox.view()).conversations[0]!.folder).toBe('reply');
+		await test.inbox.done(key, true);
+		await test.event({ ...olena, user: 'UIHOR', ts: ts(at(21, 5)), text: '<@UME> і ще одне' });
+		await test.settle();
+		view = await test.inbox.view();
+		expect(view.conversations[0]!.folder).toBe('reply');
+	});
+	it('Reply sends as the person into the thread; Undo deletes it; Rewrite makes a new draft', async () => {
+		const test = await setup();
+		await test.event(olena);
+		await test.settle();
+		const { ts: sent } = await test.inbox.reply(key, 'Так, до пʼятниці');
+		const post = test.calls.find((call) => call.method === 'chat.postMessage')!;
+		expect(post.body).toEqual({ channel: 'C1', text: 'Так, до пʼятниці', thread_ts: rootTs });
+		let view = await test.inbox.view();
+		expect(view.conversations[0]!.answered).toBe(true);
+		expect(view.days[0]!.wrote).toBe(1);
+		await test.inbox.unsend(key, sent);
+		expect(test.calls.find((call) => call.method === 'chat.delete')!.body).toEqual({
+			channel: 'C1',
+			ts: sent,
+		});
+		view = await test.inbox.view();
+		expect(view.days[0]!.wrote).toBe(0);
+		expect(await test.inbox.draft(key)).toBe('Зроблю до четверга');
+		expect((await test.inbox.view()).conversations[0]!.draft).toBe('Зроблю до четверга');
+		expect(test.prompts.at(-1)).toContain('Make it different from this draft:\nТак, до пʼятниці');
+	});
+	it('without chat:write there is no reply; VIPs are kept', async () => {
+		const test = await setup({ reply: false });
+		await test.event(olena);
+		await test.settle();
+		expect((await test.inbox.view()).canReply).toBe(false);
+		await expect(test.inbox.reply(key, 'так')).rejects.toThrow('chat:write');
+		await test.inbox.vip('UOLENA', true);
+		expect((await test.make().view()).vip).toEqual(['UOLENA']);
+		await test.inbox.vip('UOLENA', false);
+		expect((await test.inbox.view()).vip).toEqual([]);
 	});
 });
 
@@ -557,7 +618,14 @@ describe('Slack with the person’s token (spec/todo-and-slack-inbox#slack-inbox
 			state: 'on',
 			user: 'andy',
 			team: 'acme',
-			missing: ['groups:history', 'im:history', 'mpim:history', 'usergroups:read', 'search:read'],
+			missing: [
+				'groups:history',
+				'im:history',
+				'mpim:history',
+				'usergroups:read',
+				'search:read',
+				'chat:write',
+			],
 		});
 		const sealed = JSON.parse(await readFile(join(root, 'slack', 'user-token.json'), 'utf8'));
 		expect(sealed).toEqual({
@@ -584,7 +652,7 @@ describe('Slack with the person’s token (spec/todo-and-slack-inbox#slack-inbox
 					channel: 'D1',
 					channel_type: 'im',
 					user: 'UMAKS',
-					ts: '1793354600.000200',
+					ts: `${Math.floor(Date.now() / 1000)}.000200`,
 					text: 'ліміт API?',
 				},
 			},
@@ -592,7 +660,7 @@ describe('Slack with the person’s token (spec/todo-and-slack-inbox#slack-inbox
 		await new Promise((resolve) => setTimeout(resolve, 80));
 		await slack.inbox!.settled();
 		const view = await slack.inbox!.view();
-		expect(view.mentions.map((mention) => [mention.channel, mention.kind])).toEqual([['D1', 'dm']]);
+		expect(view.conversations.map((item) => [item.channel, item.type])).toEqual([['D1', 'dm']]);
 		// The section's reads go with the person's token; the bot never answered the DM.
 		expect(
 			calls

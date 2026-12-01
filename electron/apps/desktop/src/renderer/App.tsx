@@ -111,7 +111,7 @@ import {
 	type ReadIssue,
 } from '@brigadir/core';
 import { readIssueLine, readIssuesReport } from './read-issues';
-import { useWorkspace } from './store';
+import { slackHome, useWorkspace } from './store';
 import { useCommandShortcut } from './ui/use-command-shortcut';
 import { TaskView } from './TaskView';
 import { NewTask } from './NewTask';
@@ -1163,7 +1163,7 @@ export function App() {
 					if (useWorkspace.getState().slack) setSidebarHidden((value) => !value);
 					else {
 						setSidebarHidden(false);
-						useWorkspace.getState().openSlack(null);
+						useWorkspace.getState().openSlack(slackHome);
 					}
 				}
 				if (action === 'sidebar-toggle') {
@@ -1378,7 +1378,7 @@ export function App() {
 											if (slackOpen) setSidebarHidden((value) => !value);
 											else {
 												setSidebarHidden(false);
-												openSlack(null);
+												openSlack(slackHome);
 											}
 										} else openSection(id);
 									}}
@@ -1419,8 +1419,9 @@ export function App() {
 										<SidebarSlack
 											locale={locale}
 											view={slackInbox.view}
-											selected={slackRoute.target}
-											onOpen={(target) => openSlack(target)}
+											place={slackRoute.place}
+											filterRef={filterInput}
+											onPlace={(place) => openSlack(place)}
 										/>
 									) : brigadirOpen ? (
 										<SidebarBrigadir
@@ -1811,8 +1812,10 @@ export function App() {
 												locale={locale}
 												view={slackInbox.view}
 												error={slackInbox.error}
-												target={slackRoute.target}
-												onOpen={(target) => openSlack(target)}
+												place={slackRoute.place}
+												open={slackRoute.open}
+												onPlace={(place, open) => openSlack(place, open)}
+												onOpen={(open) => openSlack(undefined, open)}
 												onOpenSettings={() => {
 													setSettingsTarget({ module: 'slack' });
 													setSettings('modules');

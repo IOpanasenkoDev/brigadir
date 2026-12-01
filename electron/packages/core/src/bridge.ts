@@ -838,21 +838,36 @@ export type DesktopBridge = {
 	/** spec/todo-and-slack-inbox#slack-inbox-source: the person's own token (`xoxp-…`); sealed after `auth.test`, never read back. */
 	connectSlackUser(token: string): Promise<import('./slack').SlackState>;
 	disconnectSlackUser(): Promise<import('./slack').SlackState>;
-	/** spec/todo-and-slack-inbox#slack-inbox: the Slack section — mentions, days, weeks, the archive's months; the token never comes here. */
+	/** spec/todo-and-slack-inbox#slack-inbox: the Slack section — conversations, days, weeks, the archive's months; the token never comes here. */
 	readSlackInbox(): Promise<import('./slack-inbox').SlackInboxView>;
 	/** The section opened (summaries of past days and of last week are made on the first opening) or closed. */
 	slackInboxOpened(open: boolean): Promise<void>;
-	/** `Refresh`: Slack is read again; the open day or week (or today) is summarized again. */
+	/** `Refresh`: Slack is read again; the open day, week or conversation (else today) is made again. */
 	refreshSlackInbox(target: import('./slack-inbox').SlackInboxTarget | null): Promise<void>;
-	/** The open mention's thread, read again from Slack (≤ 20 messages around it). */
-	slackInboxThread(id: string): Promise<import('./slack-inbox').SlackInboxMessage[]>;
+	/** spec/todo-and-slack-inbox#slack-inbox-conversation: the open conversation's messages, read again from Slack (≤ 60). */
+	slackInboxMessages(key: string): Promise<import('./slack-inbox').SlackInboxMessage[]>;
+	/** The conversation was opened: its messages so far are read. */
+	slackInboxSeen(key: string): Promise<void>;
 	/** A month of the archive, read-only. */
-	slackInboxMonth(month: string): Promise<import('./slack-inbox').SlackMentionRow[]>;
-	slackInboxDone(id: string): Promise<void>;
-	slackInboxDismiss(id: string): Promise<void>;
+	slackInboxMonth(month: string): Promise<import('./slack-inbox').SlackConversationRow[]>;
+	/** `Done`, and its `Undo`. */
+	slackInboxDone(key: string, done: boolean): Promise<void>;
+	/** spec/todo-and-slack-inbox#slack-inbox-mention: `Snooze` until a time (ISO); null wakes it. */
+	slackInboxSnooze(key: string, until: string | null): Promise<void>;
+	slackInboxDismiss(key: string): Promise<void>;
 	/** spec/todo-and-slack-inbox#slack-inbox-to-todo: the to-do made and where it went. */
-	slackInboxTodo(id: string): Promise<import('./slack-inbox').SlackTodoRef>;
-	slackInboxUndoTodo(id: string): Promise<void>;
+	slackInboxTodo(key: string): Promise<import('./slack-inbox').SlackTodoRef>;
+	slackInboxUndoTodo(key: string): Promise<void>;
+	/** spec/todo-and-slack-inbox#slack-inbox-reply: sends as the person; the message's `ts` (for `Undo`). */
+	slackInboxReply(key: string, text: string): Promise<{ ts: string }>;
+	/** `Undo` of a sent reply: deleted from Slack. */
+	slackInboxUnsend(key: string, ts: string): Promise<void>;
+	/** `Rewrite`: a new draft. */
+	slackInboxDraft(key: string): Promise<string | null>;
+	/** `Mark as VIP` / `Remove from VIP`. */
+	slackInboxVip(user: string, on: boolean): Promise<void>;
+	/** spec/todo-and-slack-inbox#slack-inbox-entry: a person's row menu — `Mark as VIP` or `Remove from VIP` (`vip`: the person is one). */
+	slackInboxPersonMenu(vip: boolean): Promise<'vip' | 'unvip' | null>;
 	onSlackInbox(listener: (view: import('./slack-inbox').SlackInboxView) => void): () => void;
 	saveSettings(settings: AppSettings): Promise<SettingsSnapshot>;
 	/** spec/appearance#evolution-redesign: `Remember for …` of the in-place capsule and `Reset` of Customize per action — one action's agent; null

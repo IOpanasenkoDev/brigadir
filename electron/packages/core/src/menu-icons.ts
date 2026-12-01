@@ -149,6 +149,7 @@ export const menuIconNames = [
 	'split-move-down',
 	'split-move-right',
 	'split-right',
+	'star',
 	'stop',
 	'symbol',
 	'tab-close-all',
@@ -294,6 +295,11 @@ export const todoListMenuIcons = {
 	rename: 'edit',
 	project: 'folder',
 	delete: 'trash',
+} as const satisfies Record<string, MenuIcon>;
+/** spec/todo-and-slack-inbox#slack-inbox-entry: a person's row menu in the Slack section. */
+export const slackPersonMenuIcons = {
+	vip: 'star',
+	unvip: 'star',
 } as const satisfies Record<string, MenuIcon>;
 export const todoItemMenuIcons = {
 	edit: 'edit',

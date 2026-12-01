@@ -2898,9 +2898,7 @@ const uk = {
 		'Без картки дозволу перед повідомленням агента. Повідомлення все одно видно в чаті.',
 	// spec/todo-and-slack-inbox#slack-inbox: the Slack section.
 	'Slack: summaries': 'Slack: підсумки',
-	'Filter mentions': 'Фільтр згадок',
 	Mentions: 'Згадки',
-	Weeks: 'Тижні',
 	'This week (row)': 'Цей тиждень',
 	'Last week': 'Минулий тиждень',
 	'Direct message (mention)': 'Особисте повідомлення',
@@ -2913,12 +2911,10 @@ const uk = {
 	'Made at {time}': 'Зроблено о {time}',
 	'Add to Todo': 'Додати в Todo',
 	'In Todo · {target}': 'У Todo · {target}',
-	Answered: 'Відповів',
 	FYI: 'До відома',
 	'What they want': 'Чого хочуть',
 	'Nothing — for your information': 'Нічого — до відома',
 	'By {date}': 'До {date}',
-	'Thread (Slack)': 'Тред',
 	'Suggested to-do': 'Пропонована справа',
 	'Added to {target}': 'Додано в {target}',
 	'Undo (Slack)': 'Скасувати',
@@ -2930,10 +2926,8 @@ const uk = {
 	'Could not make the summary.': 'Не вдалося зробити підсумок.',
 	'Making the summary…': 'Створення підсумку…',
 	'No summary yet': 'Підсумку ще немає',
-	'No mentions': 'Немає згадок',
 	'Could not add to Todo.': 'Не вдалося додати в Todo.',
 	'Could not read Slack.': 'Не вдалося прочитати Slack.',
-	'Could not change the mention.': 'Не вдалося змінити згадку.',
 	'Your account': 'Твій акаунт',
 	'User token': 'Токен користувача',
 	'The Slack section: your mentions and day summaries. OAuth & Permissions ▸ User OAuth Token':
@@ -2942,6 +2936,69 @@ const uk = {
 	'Count @here and @channel': 'Рахувати @here і @channel',
 	'User token (field)': 'Токен користувача',
 	'Slack (section)': 'Slack',
+	// spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section's folders, list, reader and keys.
+	'Filter conversations': 'Фільтр розмов',
+	'Needs reply': 'Чекають відповіді',
+	'Waiting on them': 'Чекаєш на них',
+	Snoozed: 'Відкладені',
+	'Done (folder)': 'Готові',
+	'Mark as VIP': 'Позначити як VIP',
+	'Remove from VIP': 'Прибрати з VIP',
+	VIP: 'VIP',
+	Sort: 'Сортування',
+	Newest: 'Найновіші',
+	'Longest waiting': 'Найдовше чекають',
+	'Person (sort)': 'Людина',
+	'Channel (sort)': 'Канал',
+	'Group by day': 'Групувати за днями',
+	'30 days': '30 днів',
+	'Pick a day': 'Вибрати день',
+	'Previous month': 'Попередній місяць',
+	'Next month': 'Наступний місяць',
+	DMs: 'Особисті',
+	Threads: 'Треди',
+	Groups: 'Групи',
+	'Conversation types': 'Типи розмов',
+	Period: 'Період',
+	Conversations: 'Розмови',
+	'{channel} thread': 'тред {channel}',
+	'Group: {names}': 'Група: {names}',
+	'You promised': 'Ти пообіцяв',
+	'Select a conversation': 'Вибери розмову',
+	'Nothing to answer': 'Немає на що відповідати',
+	'Nothing snoozed': 'Нічого не відкладено',
+	'Nothing here': 'Тут нічого немає',
+	Snooze: 'Відкласти',
+	'Archived · read-only': 'В архіві · лише читання',
+	'{count} today': '{count} сьогодні',
+	'Reply to {name}…': 'Відповідь для {name}…',
+	'Reply in thread…': 'Відповідь у треді…',
+	'Reply (field)': 'Відповідь',
+	'Draft by Brigadir': 'Чернетка Бригадира',
+	'Use (draft)': 'Узяти',
+	Rewrite: 'Переписати',
+	'Sent · moved to {folder}': 'Надіслано · тепер у «{folder}»',
+	'Could not send to Slack.': 'Не вдалося надіслати в Slack.',
+	'Could not write a draft.': 'Не вдалося написати чернетку.',
+	'Replying needs the chat:write permission.': 'Для відповіді потрібен дозвіл chat:write.',
+	'Reinstall Slack app': 'Перевстановити Slack-застосунок',
+	'Later today': 'Пізніше сьогодні',
+	Tomorrow: 'Завтра',
+	'Monday (snooze)': 'У понеділок',
+	'Pick a date…': 'Вибрати дату…',
+	'Snoozed till {time}': 'Відкладено до {time}',
+	'Snoozed till tomorrow {time}': 'Відкладено до завтра, {time}',
+	'Snoozed till Monday {time}': 'Відкладено до понеділка, {time}',
+	'Snoozed till {date} {time}': 'Відкладено до {date}, {time}',
+	'Marked done': 'Позначено як готове',
+	'Could not change the conversation.': 'Не вдалося змінити розмову.',
+	'Still waiting': 'Досі чекають',
+	'Previous conversation': 'Попередня розмова',
+	'Next conversation': 'Наступна розмова',
+	'Mark done': 'Позначити як готове',
+	'Snooze…': 'Відкласти…',
+	'Reply (Slack)': 'Відповісти',
+	'Send reply': 'Надіслати відповідь',
 	'Checking the simulator': 'Перевіряє симулятор',
 	'Checked the simulator': 'Перевірив симулятор',
 	'Could not check the simulator': 'Симулятор не перевірено',
@@ -5325,9 +5382,15 @@ const english: Partial<Record<MessageKey, string>> = {
 	'Direct message (mention)': 'Direct message',
 	'People (Slack)': 'People',
 	'Undo (Slack)': 'Undo',
-	'Thread (Slack)': 'Thread',
 	'User token (field)': 'User token',
 	'Slack (section)': 'Slack',
+	'Done (folder)': 'Done',
+	'Person (sort)': 'Person',
+	'Channel (sort)': 'Channel',
+	'Reply (field)': 'Reply',
+	'Use (draft)': 'Use',
+	'Monday (snooze)': 'Monday',
+	'Reply (Slack)': 'Reply',
 	'Settings (rail)': 'Settings',
 	'Open (column)': 'Open',
 	'In review (column)': 'In review',
@@ -5401,20 +5464,74 @@ export function changedActionCount(locale: Locale, count: number): string {
 	return `${new Intl.NumberFormat(locale).format(count)} ${forms[form as keyof typeof forms] ?? forms.other}`;
 }
 /**
- * spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section's counts — `5 mentions`, `2 waiting`, `14 you wrote`, `5 threads`; four forms for uk
+ * spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section's counts — `15 conversations`, `4 waiting`, `9 answered`, `21 you wrote`, `12 messages`,
+ * `4 replies`, `12 new`, `3 short replies`; four forms for uk
  * (rule 9). `word` alone is the label under a number.
  */
 export function slackInboxCount(
 	locale: Locale,
-	kind: 'mention' | 'waiting' | 'wrote' | 'thread',
+	kind:
+		| 'conversation'
+		| 'waiting'
+		| 'answered'
+		| 'wrote'
+		| 'message'
+		| 'reply'
+		| 'new'
+		| 'ack'
+		| 'mention'
+		| 'thread',
 	count: number
 ): { number: string; word: string; text: string } {
 	const form = new Intl.PluralRules(locale).select(count) as 'one' | 'few' | 'many' | 'other';
 	const forms = {
+		conversation:
+			locale === 'uk'
+				? { one: 'розмова', few: 'розмови', many: 'розмов', other: 'розмови' }
+				: {
+						one: 'conversation',
+						few: 'conversations',
+						many: 'conversations',
+						other: 'conversations',
+					},
+		answered:
+			locale === 'uk'
+				? { one: 'з відповіддю', few: 'з відповіддю', many: 'з відповіддю', other: 'з відповіддю' }
+				: { one: 'answered', few: 'answered', many: 'answered', other: 'answered' },
+		message:
+			locale === 'uk'
+				? { one: 'повідомлення', few: 'повідомлення', many: 'повідомлень', other: 'повідомлення' }
+				: { one: 'message', few: 'messages', many: 'messages', other: 'messages' },
+		reply:
+			locale === 'uk'
+				? { one: 'відповідь', few: 'відповіді', many: 'відповідей', other: 'відповіді' }
+				: { one: 'reply', few: 'replies', many: 'replies', other: 'replies' },
+		new:
+			locale === 'uk'
+				? { one: 'нове', few: 'нові', many: 'нових', other: 'нового' }
+				: { one: 'new', few: 'new', many: 'new', other: 'new' },
+		ack:
+			locale === 'uk'
+				? {
+						one: 'коротка відповідь',
+						few: 'короткі відповіді',
+						many: 'коротких відповідей',
+						other: 'короткої відповіді',
+					}
+				: {
+						one: 'short reply',
+						few: 'short replies',
+						many: 'short replies',
+						other: 'short replies',
+					},
 		mention:
 			locale === 'uk'
 				? { one: 'згадка', few: 'згадки', many: 'згадок', other: 'згадки' }
 				: { one: 'mention', few: 'mentions', many: 'mentions', other: 'mentions' },
+		thread:
+			locale === 'uk'
+				? { one: 'тред', few: 'треди', many: 'тредів', other: 'треду' }
+				: { one: 'thread', few: 'threads', many: 'threads', other: 'threads' },
 		waiting:
 			locale === 'uk'
 				? { one: 'чекає', few: 'чекають', many: 'чекають', other: 'чекають' }
@@ -5423,10 +5540,6 @@ export function slackInboxCount(
 			locale === 'uk'
 				? { one: 'твоє', few: 'твої', many: 'твоїх', other: 'твого' }
 				: { one: 'you wrote', few: 'you wrote', many: 'you wrote', other: 'you wrote' },
-		thread:
-			locale === 'uk'
-				? { one: 'тред', few: 'треди', many: 'тредів', other: 'треду' }
-				: { one: 'thread', few: 'threads', many: 'threads', other: 'threads' },
 	}[kind];
 	const number = new Intl.NumberFormat(locale).format(count),
 		word = forms[form] ?? forms.other;

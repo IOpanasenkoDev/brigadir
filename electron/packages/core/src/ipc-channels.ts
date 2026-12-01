@@ -41,7 +41,7 @@ import { isReviewPoint, isTaskReviewChoice } from './task-review';
 import { isScheduleDraft, isScheduleId } from './schedules';
 import { noteChatLimits } from './note-chat';
 import { brigadirChatLimits } from './brigadir-chat';
-import { isSlackInboxTarget, isSlackMentionId } from './slack-inbox';
+import { isSlackConversationKey, isSlackInboxTarget, isSlackUserId } from './slack-inbox';
 import type { TaskSheet } from './bridge';
 import { isLaunchInput } from './launch';
 import { isTaskSurface, isSurfaceDraft } from './surface';
@@ -3741,7 +3741,7 @@ export const ipcTable = {
 		arity: 0,
 		validate: noArgs,
 	},
-	// spec/todo-and-slack-inbox#slack-inbox: the Slack section — its list, the open mention's thread, a month of the archive, its actions.
+	// spec/todo-and-slack-inbox#slack-inbox: the Slack section — its conversations, the open one's messages, a month of the archive, its actions.
 	readSlackInbox: {
 		kind: 'invoke',
 		channel: 'slack-inbox:read',
@@ -3763,12 +3763,19 @@ export const ipcTable = {
 		arity: 1,
 		validate: (a) => a.length === 1 && (a[0] === null || isSlackInboxTarget(a[0])),
 	},
-	slackInboxThread: {
+	slackInboxMessages: {
 		kind: 'invoke',
-		channel: 'slack-inbox:thread',
+		channel: 'slack-inbox:messages',
 		class: 'remote',
 		arity: 1,
-		validate: (a) => a.length === 1 && isSlackMentionId(a[0]),
+		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
+	},
+	slackInboxSeen: {
+		kind: 'invoke',
+		channel: 'slack-inbox:seen',
+		class: 'remote',
+		arity: 1,
+		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
 	},
 	slackInboxMonth: {
 		kind: 'invoke',
@@ -3781,29 +3788,83 @@ export const ipcTable = {
 		kind: 'invoke',
 		channel: 'slack-inbox:done',
 		class: 'remote',
-		arity: 1,
-		validate: (a) => a.length === 1 && isSlackMentionId(a[0]),
+		arity: 2,
+		validate: (a) => a.length === 2 && isSlackConversationKey(a[0]) && typeof a[1] === 'boolean',
+	},
+	slackInboxSnooze: {
+		kind: 'invoke',
+		channel: 'slack-inbox:snooze',
+		class: 'remote',
+		arity: 2,
+		validate: (a) =>
+			a.length === 2 &&
+			isSlackConversationKey(a[0]) &&
+			(a[1] === null || (typeof a[1] === 'string' && !Number.isNaN(Date.parse(a[1])))),
 	},
 	slackInboxDismiss: {
 		kind: 'invoke',
 		channel: 'slack-inbox:dismiss',
 		class: 'remote',
 		arity: 1,
-		validate: (a) => a.length === 1 && isSlackMentionId(a[0]),
+		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
 	},
 	slackInboxTodo: {
 		kind: 'invoke',
 		channel: 'slack-inbox:todo',
 		class: 'remote',
 		arity: 1,
-		validate: (a) => a.length === 1 && isSlackMentionId(a[0]),
+		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
 	},
 	slackInboxUndoTodo: {
 		kind: 'invoke',
 		channel: 'slack-inbox:untodo',
 		class: 'remote',
 		arity: 1,
-		validate: (a) => a.length === 1 && isSlackMentionId(a[0]),
+		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
+	},
+	slackInboxReply: {
+		kind: 'invoke',
+		channel: 'slack-inbox:reply',
+		class: 'remote',
+		arity: 2,
+		validate: (a) =>
+			a.length === 2 &&
+			isSlackConversationKey(a[0]) &&
+			typeof a[1] === 'string' &&
+			a[1].trim() !== '' &&
+			a[1].length <= 40_000,
+	},
+	slackInboxUnsend: {
+		kind: 'invoke',
+		channel: 'slack-inbox:unsend',
+		class: 'remote',
+		arity: 2,
+		validate: (a) =>
+			a.length === 2 &&
+			isSlackConversationKey(a[0]) &&
+			typeof a[1] === 'string' &&
+			/^\d+\.\d+$/.test(a[1]),
+	},
+	slackInboxDraft: {
+		kind: 'invoke',
+		channel: 'slack-inbox:draft',
+		class: 'remote',
+		arity: 1,
+		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
+	},
+	slackInboxVip: {
+		kind: 'invoke',
+		channel: 'slack-inbox:vip',
+		class: 'remote',
+		arity: 2,
+		validate: (a) => a.length === 2 && isSlackUserId(a[0]) && typeof a[1] === 'boolean',
+	},
+	slackInboxPersonMenu: {
+		kind: 'invoke',
+		channel: 'slack-inbox:person-menu',
+		class: 'client',
+		arity: 1,
+		validate: (a) => a.length === 1 && typeof a[0] === 'boolean',
 	},
 	onSlackInbox: { kind: 'subscribe', channel: 'slack-inbox:changed', class: 'remote' },
 	// spec/remote-access-and-mobile#architecture, spec/remote-access-and-mobile#module-and-settings: a remote client saves settings but never switches the `remoteAccess` module.
