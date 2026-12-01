@@ -51,11 +51,13 @@ function fakeApi() {
 				return {
 					ok: true,
 					user: {
+						is_bot: body.user === 'UAPP',
 						real_name: {
 							UOLENA: 'Olena Kovalenko',
 							UIHOR: 'Ihor Romaniuk',
 							UMAKS: 'Maksym Shevchuk',
 							UME: 'Andy',
+							UAPP: 'Brigadir',
 						}[String(body.user)],
 					},
 				};
@@ -272,6 +274,30 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 			test.prompts.filter((prompt) => prompt.startsWith('Here is a Slack conversation'))
 		).toHaveLength(1);
 		expect(test.calls.some((call) => call.method === 'conversations.history')).toBe(true);
+	});
+	it('an app’s message never counts, from an event or from search', async () => {
+		const test = await setup();
+		await test.event({
+			channel: 'D7',
+			user: 'UAPP',
+			ts: ts(at(15, 1)),
+			text: 'Resolve the pending plan approvals',
+			channel_type: 'im',
+		});
+		test.search.to = [
+			{
+				ts: ts(at(15, 2)),
+				user: 'UAPP',
+				text: 'Plan ready',
+				permalink: 'https://x/p9',
+				channel: { id: 'D7', is_im: true },
+			},
+		];
+		await test.inbox.catchUp();
+		await test.settle();
+		const view = await test.inbox.view();
+		expect(view.conversations).toEqual([]);
+		expect(view.people.UAPP).toBe('Brigadir');
 	});
 	it('a reply in a thread the person wrote in counts; a DM of the bot does not', async () => {
 		const test = await setup();

@@ -117,7 +117,8 @@ type InboxState = {
 	/** spec/todo-and-slack-inbox#slack-inbox-entry: the VIPs' member IDs. */
 	vip: string[];
 };
-type Person = { name: string; at: number };
+/** `bot` — `users.info` says it is a bot or an app: its messages never count. */
+type Person = { name: string; at: number; bot?: boolean };
 const threadLimit = 500,
 	contextLimit = 20,
 	messageLimit = 60,
@@ -265,7 +266,11 @@ export class SlackInbox {
 			if (isRecord(value.people))
 				for (const [id, person] of Object.entries(value.people))
 					if (isRecord(person) && typeof person.name === 'string' && typeof person.at === 'number')
-						this.people.set(id, { name: person.name, at: person.at });
+						this.people.set(id, {
+							name: person.name,
+							at: person.at,
+							...(typeof person.bot === 'boolean' ? { bot: person.bot } : {}),
+						});
 		} catch {
 			/* No file yet. */
 		}
@@ -389,8 +394,12 @@ export class SlackInbox {
 				for (const item of list) if (item.user === me) add(key, item.ts);
 		return newest;
 	}
+	/** spec/todo-and-slack-inbox#slack-inbox-source: the messages that count — never a bot's or an app's, whatever brought them in. */
+	private counted(): SlackMention[] {
+		return [...this.mentions.values()].filter((mention) => !this.people.get(mention.author)?.bot);
+	}
 	private all(now = this.now()): SlackConversation[] {
-		return slackConversations([...this.mentions.values()], this.convs, this.ownNewest(), now);
+		return slackConversations(this.counted(), this.convs, this.ownNewest(), now);
 	}
 	async view(): Promise<SlackInboxView> {
 		await this.load();
@@ -403,9 +412,7 @@ export class SlackInbox {
 			live = all.filter((item) => !slackArchived(item.ts, now)),
 			rows: SlackConversationRow[] = [];
 		for (const item of live) rows.push(await this.row(item, lists, projects));
-		const liveMentions = [...this.mentions.values()].filter(
-			(mention) => !slackArchived(mention.ts, now)
-		);
+		const liveMentions = this.counted().filter((mention) => !slackArchived(mention.ts, now));
 		const days = slackDayRows(rows, liveMentions, this.days, now);
 		return {
 			connected: !!account,
@@ -600,6 +607,8 @@ export class SlackInbox {
 			...mention.context.map((item) => item.user),
 			...(me ? [me] : []),
 		]);
+		// A bot's message (an app's DM, a search result without `bot_id`) is not the person's mention.
+		if (this.people.get(mention.author)?.bot) return;
 		await this.put(mention);
 		const key = slackConversationKey(mention);
 		this.messages.delete(key);
@@ -671,7 +680,7 @@ export class SlackInbox {
 		let changed = false;
 		for (const id of new Set(ids)) {
 			const known = this.people.get(id);
-			if (known && now - known.at < peopleMs) continue;
+			if (known && now - known.at < peopleMs && known.bot !== undefined) continue;
 			try {
 				const value = await this.deps.api('users.info', { user: id }),
 					user = isRecord(value.user) ? value.user : {},
@@ -680,7 +689,11 @@ export class SlackInbox {
 						(item): item is string => typeof item === 'string' && item.trim() !== ''
 					);
 				if (name) {
-					this.people.set(id, { name: name.trim(), at: now });
+					this.people.set(id, {
+						name: name.trim(),
+						at: now,
+						bot: user.is_bot === true || user.is_app_user === true,
+					});
 					changed = true;
 				}
 			} catch {
@@ -760,6 +773,7 @@ export class SlackInbox {
 						ts,
 						channel: id,
 						user: text(match.user) || undefined,
+						bot_id: text(match.bot_id) || undefined,
 						text: text(match.text),
 						thread_ts: permalinkThread(permalink) ?? undefined,
 						channel_type: channel.is_im ? 'im' : channel.is_mpim ? 'mpim' : undefined,
@@ -963,9 +977,7 @@ export class SlackInbox {
 		this.changed();
 		try {
 			await this.call(async () => {
-				const ofDay = [...this.mentions.values()].filter(
-						(mention) => dayKey(slackTsMs(mention.ts)) === day
-					),
+				const ofDay = this.counted().filter((mention) => dayKey(slackTsMs(mention.ts)) === day),
 					keys = new Set(ofDay.map((mention) => slackConversationKey(mention))),
 					conversations = this.all().filter((item) => keys.has(item.key)),
 					file = this.days.get(day) ?? emptyDay(day);
@@ -1075,6 +1087,10 @@ export class SlackInbox {
 		if (!open) return;
 		await this.load();
 		if (!this.deps.account()) return;
+		// Authors kept before bots were told apart are asked once who they are.
+		void this.names([...new Set([...this.mentions.values()].map((mention) => mention.author))])
+			.then(() => this.changed())
+			.catch(() => {});
 		const today = dayKey(this.now()),
 			last = this.state.opened;
 		const work: Promise<void>[] = [];
