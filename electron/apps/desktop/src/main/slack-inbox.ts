@@ -2,20 +2,28 @@ import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
 import {
 	addDays,
 	dayKey,
+	dayStart,
 	isRecord,
+	isSlackConversationState,
 	isSlackMention,
 	slackAnswers,
 	slackArchiveRows,
 	slackArchived,
+	slackConversationAnswer,
+	slackConversationDay,
+	slackConversationKey,
+	slackConversationPrompt,
+	slackConversations,
 	slackDayAnswer,
 	slackDayPrompt,
 	slackDayRows,
+	slackDraftAnswer,
+	slackDraftPrompt,
+	slackEmptyConversationState,
 	slackIsOwn,
+	slackLatestConversationStates,
 	slackLatestMentions,
-	slackMentionAnswer,
 	slackMentionKind,
-	slackMentionPrompt,
-	slackMentionStatus,
 	slackNamedProject,
 	slackPlain,
 	slackThreadKey,
@@ -27,13 +35,15 @@ import {
 	slackWeekRows,
 	weekDays,
 	weekKey,
+	type SlackConversation,
+	type SlackConversationRow,
+	type SlackConversationState,
 	type SlackDayFile,
 	type SlackInboxKind,
 	type SlackInboxMessage,
 	type SlackInboxTarget,
 	type SlackInboxView,
 	type SlackMention,
-	type SlackMentionRow,
 	type SlackOwnMessage,
 	type SlackRawMessage,
 	type SlackTodoRef,
@@ -73,8 +83,8 @@ export type SlackInboxDeps = {
 		method: string,
 		body: Record<string, string | number | boolean>
 	): Promise<Record<string, unknown>>;
-	/** The person behind the token (`auth.test`); null — no token. */
-	account(): { user: string; team: string } | null;
+	/** The person behind the token (`auth.test`); null — no token. `reply` — it has `chat:write`. */
+	account(): { user: string; team: string; reply: boolean } | null;
 	botUser(): string | null;
 	countHere(): boolean;
 	locale(): 'en' | 'uk';
@@ -91,6 +101,8 @@ export type SlackInboxDeps = {
 	now?(): number;
 	/** How long a new mention waits before today's summary is made again while the section is open. */
 	summaryDelayMs?: number;
+	/** spec/todo-and-slack-inbox#slack-inbox-agent: how long a conversation stays quiet before the agent reads it (2 min). */
+	quietMs?: number;
 };
 type InboxState = {
 	/** The last event's time. */
@@ -102,10 +114,14 @@ type InboxState = {
 	/** `<channel>/<thread>` of threads the person wrote in, newest last. */
 	threads: string[];
 	groups: { ids: string[]; at: string } | null;
+	/** spec/todo-and-slack-inbox#slack-inbox-entry: the VIPs' member IDs. */
+	vip: string[];
 };
 type Person = { name: string; at: number };
 const threadLimit = 500,
 	contextLimit = 20,
+	messageLimit = 60,
+	recentCalls = 40,
 	peopleMs = 24 * 3_600_000,
 	groupsMs = 24 * 3_600_000;
 const emptyState = (): InboxState => ({
@@ -114,6 +130,7 @@ const emptyState = (): InboxState => ({
 	opened: null,
 	threads: [],
 	groups: null,
+	vip: [],
 });
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 /** `thread_ts` of a search result's permalink (`…/p1700000000123456?thread_ts=1700000000.000100`). */
@@ -123,12 +140,17 @@ function permalinkThread(permalink: string): string | null {
 }
 
 /**
- * spec/todo-and-slack-inbox#slack-inbox: the Slack section in main. Mentions come from the user events of Socket Mode and, after a start, from
- * `search.messages`; they live in `~/.brigadir/slack-inbox/` (`mentions.jsonl` append-only, `days/`, `weeks/`, `people.json`, `state.json`).
- * Every mention, day and week gets a one-shot of `Slack: summaries`. The token stays with `Slack`; this class only calls `api`.
+ * spec/todo-and-slack-inbox#slack-inbox: the Slack section in main. Messages that count come from the user events of Socket Mode and, after a
+ * start, from `search.messages`; they fold into conversations (spec/todo-and-slack-inbox#slack-inbox-conversation) and live in
+ * `~/.brigadir/slack-inbox/` (`mentions.jsonl` and `conversations.jsonl` append-only, `days/`, `weeks/`, `people.json`, `state.json`). Every
+ * conversation, day and week gets a one-shot of `Slack: summaries`. The token stays with `Slack`; this class only calls `api`.
  */
 export class SlackInbox {
 	private mentions = new Map<string, SlackMention>();
+	private convs = new Map<string, SlackConversationState>();
+	/** The open conversations' messages as Slack last gave them (not kept on disk). */
+	private messages = new Map<string, SlackInboxMessage[]>();
+	private quiet = new Map<string, ReturnType<typeof setTimeout>>();
 	private days = new Map<string, SlackDayFile>();
 	private weeks = new Map<string, SlackWeekFile>();
 	private people = new Map<string, Person>();
@@ -195,6 +217,29 @@ export class SlackInbox {
 		} catch {
 			// No file yet.
 		}
+		try {
+			const raw = await readFile(await this.path('conversations.jsonl'), 'utf8');
+			const lines = raw
+				.split('\n')
+				.filter(Boolean)
+				.flatMap((line) => {
+					try {
+						return [JSON.parse(line) as unknown];
+					} catch {
+						return [];
+					}
+				});
+			this.convs = slackLatestConversationStates(lines);
+			if (lines.length > this.convs.size * 3 + 200)
+				await this.write(async () =>
+					atomicText(
+						await this.path('conversations.jsonl'),
+						[...this.convs.values()].map((state) => JSON.stringify(state)).join('\n') + '\n'
+					)
+				);
+		} catch {
+			// No file yet.
+		}
 		for (const [folder, map, valid] of [
 			['days', this.days, isDayFile],
 			['weeks', this.weeks, isWeekFile],
@@ -242,6 +287,9 @@ export class SlackInbox {
 								at: value.groups.at,
 							}
 						: null,
+				vip: Array.isArray(value.vip)
+					? value.vip.filter((item): item is string => typeof item === 'string')
+					: [],
 			};
 		} catch {
 			/* No file yet. */
@@ -267,6 +315,18 @@ export class SlackInbox {
 		return this.write(async () => {
 			await this.folder();
 			await appendFile(await this.path('mentions.jsonl'), `${JSON.stringify(mention)}\n`, {
+				mode: 0o600,
+			});
+		});
+	}
+	private conv(key: string): SlackConversationState {
+		return this.convs.get(key) ?? slackEmptyConversationState(key);
+	}
+	private putConv(state: SlackConversationState) {
+		this.convs.set(state.key, state);
+		return this.write(async () => {
+			await this.folder();
+			await appendFile(await this.path('conversations.jsonl'), `${JSON.stringify(state)}\n`, {
 				mode: 0o600,
 			});
 		});
@@ -299,6 +359,39 @@ export class SlackInbox {
 	}
 
 	/* ——— the view ——— */
+	/** Channels of DMs and group DMs: their conversations are keyed by day. */
+	private dmChannels() {
+		return new Set(
+			[...this.mentions.values()].filter((item) => item.dm).map((item) => item.channel)
+		);
+	}
+	/** The person's newest message per conversation key, from the days' `wrote` and the messages read. */
+	private ownNewest(): Map<string, string> {
+		const me = this.deps.account()?.user,
+			dms = this.dmChannels(),
+			newest = new Map<string, string>();
+		const add = (key: string, ts: string) => {
+			if (Number(ts) > Number(newest.get(key) ?? 0)) newest.set(key, ts);
+		};
+		for (const file of this.days.values())
+			for (const item of file.wrote)
+				add(
+					slackConversationKey({
+						channel: item.channel,
+						ts: item.ts,
+						thread: item.thread,
+						dm: dms.has(item.channel),
+					}),
+					item.ts
+				);
+		if (me)
+			for (const [key, list] of this.messages)
+				for (const item of list) if (item.user === me) add(key, item.ts);
+		return newest;
+	}
+	private all(now = this.now()): SlackConversation[] {
+		return slackConversations([...this.mentions.values()], this.convs, this.ownNewest(), now);
+	}
 	async view(): Promise<SlackInboxView> {
 		await this.load();
 		const now = this.now(),
@@ -306,62 +399,68 @@ export class SlackInbox {
 		const todo = this.deps.todo();
 		const lists = todo ? await todo.todoLists().catch(() => null) : null;
 		const projects = await this.deps.projects().catch(() => []);
-		const all = [...this.mentions.values()].sort((a, b) => Number(b.ts) - Number(a.ts));
-		const live = all.filter((mention) => !slackArchived(mention.ts, now)),
-			rows: SlackMentionRow[] = [];
-		for (const mention of live) rows.push(await this.row(mention, now, lists, projects));
-		const days = slackDayRows(rows, this.days, now);
+		const all = this.all(now),
+			live = all.filter((item) => !slackArchived(item.ts, now)),
+			rows: SlackConversationRow[] = [];
+		for (const item of live) rows.push(await this.row(item, lists, projects));
+		const liveMentions = [...this.mentions.values()].filter(
+			(mention) => !slackArchived(mention.ts, now)
+		);
+		const days = slackDayRows(rows, liveMentions, this.days, now);
 		return {
 			connected: !!account,
 			me: account?.user ?? null,
 			todo: !!todo,
-			mentions: rows,
+			canReply: !!account?.reply,
+			conversations: rows,
 			days,
-			weeks: slackWeekRows(days, this.weeks, now),
-			archive: slackArchiveRows(all.filter((mention) => slackArchived(mention.ts, now))),
+			weeks: slackWeekRows(days, rows, this.weeks, now),
+			archive: slackArchiveRows(all.filter((item) => slackArchived(item.ts, now))),
 			people: Object.fromEntries([...this.people].map(([id, person]) => [id, person.name])),
-			waiting: rows.filter((row) => row.status === 'waiting').length,
+			vip: [...this.state.vip],
+			waiting: rows.filter((row) => row.folder === 'reply').length,
 			building: [...this.building],
 		};
 	}
 	private async row(
-		mention: SlackMention,
-		now: number,
+		item: SlackConversation,
 		lists: { name: string; project: string | null; updatedAt: string }[] | null,
 		projects: { id: string; name: string }[]
-	): Promise<SlackMentionRow> {
-		const status = slackMentionStatus(mention, now);
-		let target: SlackMentionRow['target'] = null;
-		if (lists && !mention.todo) {
-			const project = await this.projectOf(mention, projects);
+	): Promise<SlackConversationRow> {
+		let target: SlackConversationRow['target'] = null;
+		if (lists && !item.todo) {
+			const project = await this.projectOf(item, projects);
 			target = {
-				project: projects.find((item) => item.id === project)?.name ?? null,
-				list: slackTodoList(project, mention.agent?.list ?? null, lists, this.deps.inboxName?.()),
+				project: projects.find((entry) => entry.id === project)?.name ?? null,
+				list: slackTodoList(project, item.agent?.list ?? null, lists, this.deps.inboxName?.()),
 			};
 		}
-		return { ...mention, status, target };
+		return { ...item, target };
 	}
 	/** spec/todo-and-slack-inbox#slack-inbox-to-todo: the channel's project, else a project the text names, else none. */
 	private async projectOf(
-		mention: Pick<SlackMention, 'channel' | 'text'>,
+		item: Pick<SlackConversation, 'channel' | 'text'>,
 		projects: { id: string; name: string }[]
 	): Promise<string | null> {
 		return (
-			(await this.deps.channelProject(mention.channel).catch(() => null)) ??
-			slackNamedProject(slackPlain(mention.text), projects)
+			(await this.deps.channelProject(item.channel).catch(() => null)) ??
+			slackNamedProject(slackPlain(item.text), projects)
 		);
 	}
 	/** A month of the archive, read-only. */
-	async month(month: string): Promise<SlackMentionRow[]> {
+	async month(month: string): Promise<SlackConversationRow[]> {
 		await this.load();
 		const now = this.now();
-		return [...this.mentions.values()]
+		return this.all(now)
 			.filter(
-				(mention) =>
-					slackArchived(mention.ts, now) && dayKey(slackTsMs(mention.ts)).startsWith(`${month}-`)
+				(item) => slackArchived(item.ts, now) && dayKey(slackTsMs(item.ts)).startsWith(`${month}-`)
 			)
-			.sort((a, b) => Number(b.ts) - Number(a.ts))
-			.map((mention) => ({ ...mention, status: slackMentionStatus(mention, now), target: null }));
+			.map((item) => ({ ...item, target: null }));
+	}
+	private find(key: string): SlackConversation {
+		const found = this.all().find((item) => item.key === key);
+		if (!found) throw new Error('The conversation is gone.');
+		return found;
 	}
 
 	/* ——— reading Slack ——— */
@@ -427,12 +526,20 @@ export class SlackInbox {
 			await this.putDay({ ...file, wrote: [...file.wrote, item] });
 		}
 		// spec/todo-and-slack-inbox#slack-inbox-source: the person wrote after a mention in its thread (a DM: in that DM).
+		const touched = new Set<string>();
 		for (const mention of this.mentions.values())
 			if (
 				!mention.answered &&
 				slackAnswers(mention, { channel: message.channel, ts: message.ts, thread })
-			)
+			) {
 				await this.put({ ...mention, answered: 'reply' });
+				touched.add(slackConversationKey(mention));
+			}
+		// spec/todo-and-slack-inbox#slack-inbox-agent: the person wrote in it — the agent reads it again once it is quiet.
+		for (const key of touched) {
+			this.messages.delete(key);
+			this.soon(key);
+		}
 		this.changed();
 	}
 	private async mention(
@@ -467,9 +574,12 @@ export class SlackInbox {
 			todo: null,
 			context: [],
 		};
-		mention.context = await this.context(mention).catch(() => [
-			{ ts: mention.ts, user: mention.author, text: mention.text },
-		]);
+		// A DM's day is read whole when it opens; a channel message keeps its thread around it.
+		mention.context = dm
+			? [{ ts: mention.ts, user: mention.author, text: mention.text }]
+			: await this.context(mention).catch(() => [
+					{ ts: mention.ts, user: mention.author, text: mention.text },
+				]);
 		// The person may already have answered in the thread.
 		const me = this.deps.account()?.user;
 		if (
@@ -491,8 +601,10 @@ export class SlackInbox {
 			...(me ? [me] : []),
 		]);
 		await this.put(mention);
+		const key = slackConversationKey(mention);
+		this.messages.delete(key);
 		this.changed();
-		void this.understand(id).catch(() => {});
+		this.soon(key);
 		if (this.open > 0 && dayKey(slackTsMs(mention.ts)) === dayKey(this.now())) this.soonToday();
 	}
 	private async permalink(channel: string, ts: string): Promise<string | null> {
@@ -673,45 +785,166 @@ export class SlackInbox {
 	}
 
 	/* ——— the agent ——— */
-	/** spec/todo-and-slack-inbox#slack-inbox-agent: the per-mention call — what it wants, a date, a to-do and its list. */
-	private async understand(id: string, force = false) {
+	/** spec/todo-and-slack-inbox#slack-inbox-agent: the agent reads a conversation once it has been quiet for two minutes. */
+	private soon(key: string) {
+		const before = this.quiet.get(key);
+		if (before) clearTimeout(before);
+		const timer = setTimeout(() => {
+			this.quiet.delete(key);
+			void this.understand(key).catch(() => {});
+		}, this.deps.quietMs ?? 120_000);
+		timer.unref?.();
+		this.quiet.set(key, timer);
+	}
+	/**
+	 * spec/todo-and-slack-inbox#slack-inbox-conversation: a conversation's messages from Slack — the DM's day or the thread, at most 60;
+	 * without Slack, what the messages that count kept. Mentions the person answered in them are marked.
+	 */
+	private async messagesOf(key: string, fresh: boolean): Promise<SlackInboxMessage[]> {
+		const cached = this.messages.get(key);
+		if (cached && !fresh) return cached;
+		const [channel, rest] = key.split('/') as [string, string];
+		const day = slackConversationDay(key);
+		const found = new Map<string, SlackInboxMessage>();
+		const add = (value: unknown) => {
+			for (const item of Array.isArray(value) ? value : [])
+				if (isRecord(item) && typeof item.ts === 'string' && typeof item.user === 'string')
+					found.set(item.ts, {
+						ts: item.ts,
+						user: item.user,
+						text: [...text(item.text)].slice(0, 4000).join(''),
+					});
+		};
+		for (const mention of this.mentions.values())
+			if (slackConversationKey(mention) === key) add(mention.context);
+		let reached = false;
+		if (this.deps.account())
+			try {
+				if (day) {
+					const from = dayStart(day);
+					add(
+						(
+							await this.deps.api('conversations.history', {
+								channel,
+								oldest: (from / 1000).toFixed(6),
+								latest: ((from + 86_400_000) / 1000).toFixed(6),
+								inclusive: true,
+								limit: 100,
+							})
+						).messages
+					);
+				} else
+					add(
+						(await this.deps.api('conversations.replies', { channel, ts: rest, limit: 100 }))
+							.messages
+					);
+				reached = true;
+			} catch {
+				/* Kept to what the mentions have. */
+			}
+		const list = [...found.values()]
+			.sort((a, b) => Number(a.ts) - Number(b.ts))
+			.slice(-messageLimit);
+		await this.names(list.map((item) => item.user));
+		if (reached) {
+			this.messages.set(key, list);
+			await this.answeredBy(key, list);
+		}
+		return list;
+	}
+	/**
+	 * The person's own messages in a conversation read anew: the mentions before them are answered. Only `Undo` of a sent reply takes an
+	 * answer back (`undo`): a read may miss old messages of a long thread.
+	 */
+	private async answeredBy(key: string, list: readonly SlackInboxMessage[], undo = false) {
+		const me = this.deps.account()?.user;
+		if (!me) return;
+		const own = list.filter((item) => item.user === me);
+		let changed = false;
+		for (const mention of [...this.mentions.values()])
+			if (slackConversationKey(mention) === key && mention.answered !== 'done') {
+				const answered = own.some((item) =>
+					slackAnswers(mention, {
+						channel: mention.channel,
+						ts: item.ts,
+						thread: mention.dm ? null : (mention.thread ?? mention.ts),
+					})
+				);
+				if (answered !== (mention.answered === 'reply') && (answered || undo)) {
+					await this.put({ ...mention, answered: answered ? 'reply' : null });
+					changed = true;
+				}
+			}
+		if (changed) this.changed();
+	}
+	private where(item: Pick<SlackConversation, 'type' | 'channelName' | 'channel'>) {
+		return item.type === 'dm'
+			? 'a direct message'
+			: item.type === 'group'
+				? 'a group direct message'
+				: `#${item.channelName ?? item.channel}`;
+	}
+	private lines(list: readonly SlackInboxMessage[]) {
+		const me = this.deps.account()?.user;
+		return list.map((item) => ({
+			author: this.name(item.user),
+			text: this.plain(item.text),
+			mine: item.user === me,
+			time: new Date(slackTsMs(item.ts)).toISOString().slice(0, 16).replace('T', ' '),
+		}));
+	}
+	/** spec/todo-and-slack-inbox#slack-inbox-agent: the per-conversation call — what is asked, whose move, a draft, a to-do and its list. */
+	private async understand(key: string, force = false) {
 		await this.call(async () => {
-			const mention = this.mentions.get(id);
-			if (!mention || (mention.agentState === 'done' && !force)) return;
+			const before = this.all().find((item) => item.key === key);
+			if (!before) return;
+			const list = await this.messagesOf(key, true).catch(() => []);
+			const newest = list.length ? list[list.length - 1]!.ts : before.ts,
+				state = this.conv(key);
+			if (!force && state.agentState === 'done' && Number(state.agentSaw ?? 0) >= Number(newest))
+				return;
 			const projects = await this.deps.projects().catch(() => []),
-				project = await this.projectOf(mention, projects),
+				project = await this.projectOf(before, projects),
 				todo = this.deps.todo(),
 				lists = todo
 					? (await todo.todoLists().catch(() => []))
-							.filter((list) => list.project === project)
-							.map((list) => list.name)
+							.filter((entry) => entry.project === project)
+							.map((entry) => entry.name)
 					: [];
-			const prompt = slackMentionPrompt({
+			const prompt = slackConversationPrompt({
 				locale: this.deps.locale(),
 				today: dayKey(this.now()),
-				author: this.name(mention.author),
-				where: mention.dm ? 'a direct message' : `#${mention.channelName ?? mention.channel}`,
-				text: this.plain(mention.text),
-				thread: mention.context.map((item) => ({
-					author: this.name(item.user),
-					text: this.plain(item.text),
-					mention: item.ts === mention.ts,
-				})),
+				where: this.where(before),
+				messages: this.lines(list),
 				lists,
 			});
 			const result = await this.deps.agent(prompt, 4000).catch(() => ({ kind: 'failed' }) as const);
-			const latest = this.mentions.get(id) ?? mention;
+			const latest = this.conv(key);
 			if (result.kind === 'text') {
-				const agent = slackMentionAnswer(result.text, lists);
-				await this.put({
-					...latest,
-					agent: agent ?? latest.agent,
-					agentState: agent ? 'done' : 'failed',
-				});
+				const agent = slackConversationAnswer(result.text, lists);
+				await this.putConv(
+					agent
+						? { ...latest, agent, agentState: 'done', agentSaw: newest, draft: null }
+						: { ...latest, agentState: 'failed' }
+				);
 			} else
-				await this.put({ ...latest, agentState: result.kind === 'quota' ? 'quota' : 'failed' });
+				await this.putConv({ ...latest, agentState: result.kind === 'quota' ? 'quota' : 'failed' });
 			this.changed();
 		});
+	}
+	/** On opening the section: the conversations of the last 7 days the agent has not seen, the newest first. */
+	private understandRecent() {
+		const from = addDays(dayKey(this.now()), -6);
+		const due = this.all()
+			.filter(
+				(item) =>
+					dayKey(slackTsMs(item.ts)) >= from &&
+					item.folder !== 'done' &&
+					(item.agentState === 'pending' ||
+						Number(this.conv(item.key).agentSaw ?? 0) < Number(item.ts))
+			)
+			.slice(0, recentCalls);
+		for (const item of due) void this.understand(item.key).catch(() => {});
 	}
 	private name(id: string) {
 		return this.people.get(id)?.name ?? id;
@@ -730,19 +963,25 @@ export class SlackInbox {
 		this.changed();
 		try {
 			await this.call(async () => {
-				const mentions = [...this.mentions.values()]
-						.filter((mention) => dayKey(slackTsMs(mention.ts)) === day)
-						.sort((a, b) => Number(a.ts) - Number(b.ts)),
+				const ofDay = [...this.mentions.values()].filter(
+						(mention) => dayKey(slackTsMs(mention.ts)) === day
+					),
+					keys = new Set(ofDay.map((mention) => slackConversationKey(mention))),
+					conversations = this.all().filter((item) => keys.has(item.key)),
 					file = this.days.get(day) ?? emptyDay(day);
 				const prompt = slackDayPrompt({
 					locale: this.deps.locale(),
 					day,
-					mentions: mentions.map((mention) => ({
-						id: mention.id,
-						author: this.name(mention.author),
-						where: mention.dm ? 'a direct message' : `#${mention.channelName ?? mention.channel}`,
-						text: this.plain(mention.text),
-						ask: mention.agent?.ask ?? null,
+					mentions: conversations.map((item) => ({
+						id: item.key,
+						author: item.authors.map((id) => this.name(id)).join(', '),
+						where: this.where(item),
+						text: ofDay
+							.filter((mention) => slackConversationKey(mention) === item.key)
+							.sort((a, b) => Number(a.ts) - Number(b.ts))
+							.map((mention) => `${this.name(mention.author)}: ${this.plain(mention.text)}`)
+							.join('\n'),
+						ask: item.agent?.ask ?? null,
 					})),
 					wrote: file.wrote.map((item) => ({
 						where: item.channelName ? `#${item.channelName}` : 'a direct message',
@@ -758,7 +997,7 @@ export class SlackInbox {
 						result.kind === 'text'
 							? slackDayAnswer(
 									result.text,
-									mentions.map((mention) => mention.id)
+									conversations.map((item) => item.key)
 								)
 							: null;
 				await this.putDay(
@@ -788,19 +1027,17 @@ export class SlackInbox {
 				const { from, to } = weekDays(week),
 					days = [];
 				for (let day = from; day <= to; day = addDays(day, 1)) {
-					const mentions = [...this.mentions.values()].filter(
-							(mention) => dayKey(slackTsMs(mention.ts)) === day
-						),
+					const ofDay = this.all().filter((item) => dayKey(slackTsMs(item.ts)) === day),
 						summary = this.days.get(day)?.summary;
-					if (!mentions.length && !summary) continue;
+					if (!ofDay.length && !summary) continue;
 					days.push({
 						day,
-						mentions: mentions.length,
+						conversations: ofDay.length,
 						did: summary?.did ?? [],
 						worth: summary?.worth ?? [],
 						asks:
 							summary?.asks.map((item) => item.line) ??
-							mentions.flatMap((mention) => (mention.agent?.ask ? [mention.agent.ask] : [])),
+							ofDay.flatMap((item) => (item.agent?.ask ? [item.agent.ask] : [])),
 					});
 				}
 				const result = await this.deps
@@ -854,6 +1091,7 @@ export class SlackInbox {
 			}
 		}
 		if (this.stale(today)) work.push(this.summarizeDay(today));
+		this.understandRecent();
 		await Promise.all(work.map((item) => item.catch(() => {})));
 	}
 	/** A day with a mention or a message of the person after its summary was made (or with none made). */
@@ -874,115 +1112,205 @@ export class SlackInbox {
 		await this.load();
 		if (!this.deps.account()) return;
 		await this.catchUp().catch(() => {});
-		// A mention the agent could not do (no quota, nothing usable) gets another call.
-		for (const mention of this.mentions.values())
-			if (mention.agentState === 'quota' || mention.agentState === 'failed')
-				void this.understand(mention.id, true).catch(() => {});
+		// A conversation the agent could not do (no quota, nothing usable) gets another call.
+		for (const state of this.convs.values())
+			if (state.agentState === 'quota' || state.agentState === 'failed')
+				void this.understand(state.key, true).catch(() => {});
+		this.understandRecent();
 		if (!target || target.kind === 'day')
 			await this.summarizeDay(target?.day ?? dayKey(this.now()));
 		else if (target.kind === 'week') await this.summarizeWeek(target.week);
-		else if (target.kind === 'mention') {
-			await this.thread(target.id).catch(() => []);
-			await this.understand(target.id, true);
-		}
+		else if (target.kind === 'conversation') await this.understand(target.key, true);
 	}
 
 	/* ——— actions ——— */
-	/** The open mention's thread, read again. */
-	async thread(id: string): Promise<SlackInboxMessage[]> {
+	/** spec/todo-and-slack-inbox#slack-inbox-conversation: the open conversation's messages, read again; unseen ones get the agent. */
+	async conversation(key: string): Promise<SlackInboxMessage[]> {
 		await this.load();
-		const mention = this.mentions.get(id);
-		if (!mention) throw new Error('The mention is gone.');
-		if (!this.deps.account()) return mention.context;
-		const context = await this.context(mention);
-		await this.names(context.map((item) => item.user));
-		if (JSON.stringify(context) !== JSON.stringify(mention.context)) {
-			const me = this.deps.account()?.user,
-				answered =
-					mention.answered ??
-					(me &&
-					context.some(
-						(item) =>
-							item.user === me &&
-							slackAnswers(mention, {
-								channel: mention.channel,
-								ts: item.ts,
-								thread: mention.thread ?? mention.ts,
-							})
-					)
-						? ('reply' as const)
-						: null);
-			await this.put({ ...(this.mentions.get(id) ?? mention), context, answered });
-			this.changed();
-		}
-		return context;
+		this.find(key);
+		const list = await this.messagesOf(key, true);
+		const newest = list.length ? list[list.length - 1]!.ts : null,
+			state = this.conv(key);
+		if (newest && Number(state.agentSaw ?? 0) < Number(newest) && !this.quiet.has(key))
+			void this.understand(key).catch(() => {});
+		return list;
 	}
-	/** `Done`: answered without a reply. */
-	async done(id: string): Promise<void> {
+	/** The conversation opened: its messages so far are read (no longer `N new`). */
+	async seen(key: string): Promise<void> {
 		await this.load();
-		const mention = this.mentions.get(id);
-		if (!mention || mention.answered) return;
-		await this.put({ ...mention, answered: 'done' });
+		const item = this.find(key),
+			state = this.conv(key);
+		if (state.seen && Number(state.seen) >= Number(item.ts)) return;
+		await this.putConv({ ...state, seen: item.ts });
 		this.changed();
+	}
+	/** `Done` (at its newest message from others), and `Undo`. */
+	async done(key: string, on: boolean): Promise<void> {
+		await this.load();
+		const item = this.find(key);
+		await this.putConv({ ...this.conv(key), done: on ? item.ts : null });
+		this.changed();
+	}
+	/** spec/todo-and-slack-inbox#slack-inbox-mention: `Snooze` until a time; null wakes it. It wakes by itself: the view is read again then. */
+	async snooze(key: string, until: string | null): Promise<void> {
+		await this.load();
+		this.find(key);
+		await this.putConv({ ...this.conv(key), snoozed: until });
+		this.changed();
+		if (until) {
+			const wait = Date.parse(until) - this.now();
+			if (wait > 0 && wait < 2 ** 31 - 1) setTimeout(() => this.changed(), wait + 500).unref?.();
+		}
 	}
 	/** `Dismiss` on the suggestion: it does not come back. */
-	async dismiss(id: string): Promise<void> {
+	async dismiss(key: string): Promise<void> {
 		await this.load();
-		const mention = this.mentions.get(id);
-		if (!mention || mention.suggestion === 'dismissed') return;
-		await this.put({ ...mention, suggestion: 'dismissed' });
+		this.find(key);
+		const state = this.conv(key);
+		if (state.suggestion === 'dismissed') return;
+		await this.putConv({ ...state, suggestion: 'dismissed' });
 		this.changed();
 	}
-	/** spec/todo-and-slack-inbox#slack-inbox-to-todo: a to-do from the mention in its project's list, the message as its source. */
-	async addTodo(id: string): Promise<SlackTodoRef> {
+	/** spec/todo-and-slack-inbox#slack-inbox-to-todo: a to-do from the conversation in its project's list, its newest message as the source. */
+	async addTodo(key: string): Promise<SlackTodoRef> {
 		await this.load();
 		const todo = this.deps.todo(),
-			mention = this.mentions.get(id);
+			item = this.find(key);
 		if (!todo) throw new Error('Todo is off in Settings.');
-		if (!mention) throw new Error('The mention is gone.');
-		if (mention.todo) return mention.todo;
+		if (item.todo) return item.todo;
 		const projects = await this.deps.projects().catch(() => []),
-			project = await this.projectOf(mention, projects),
+			project = await this.projectOf(item, projects),
 			lists = await todo.todoLists().catch(() => []),
-			item = slackTodoOf(mention);
-		const made = await todo.addTodo({
+			made = slackTodoOf({ agent: item.agent, text: item.text, permalink: item.permalink });
+		const added = await todo.addTodo({
 			project,
 			// The agent's pick when the project has that list; else the store's own choice (the latest changed list, else a new `Inbox`).
-			list: picked(project, mention.agent?.list ?? null, lists),
-			title: item.title,
-			description: item.description,
+			list: picked(project, item.agent?.list ?? null, lists),
+			title: made.title,
+			description: made.description,
 			source: {
 				kind: 'slack',
-				permalink: mention.permalink ?? '',
+				permalink: item.permalink ?? '',
 				// spec/todo-and-slack-inbox#todo-file: `#channel`, or the DM's person — shown as is on the to-do.
-				channel: mention.dm
-					? this.name(mention.author)
-					: `#${(mention.channelName ?? mention.channel).replace(/^#/, '')}`,
-				author: this.name(mention.author),
-				ts: mention.ts,
-				mention: mention.id,
+				channel:
+					item.type === 'dm' || item.type === 'group'
+						? this.name(item.author)
+						: `#${(item.channelName ?? item.channel).replace(/^#/, '')}`,
+				author: this.name(item.author),
+				ts: item.ts,
+				mention: item.mention,
 			},
 		});
 		const ref: SlackTodoRef = {
-			listId: made.listId,
-			listName: made.listName,
-			project: made.project
-				? (projects.find((item) => item.id === made.project)?.name ?? made.project)
+			listId: added.listId,
+			listName: added.listName,
+			project: added.project
+				? (projects.find((entry) => entry.id === added.project)?.name ?? added.project)
 				: null,
-			itemId: made.itemId,
+			itemId: added.itemId,
 		};
-		await this.put({ ...(this.mentions.get(id) ?? mention), todo: ref });
+		await this.putConv({ ...this.conv(key), todo: ref });
 		this.changed();
 		return ref;
 	}
-	/** `Undo` of the toast: the to-do goes, the mention offers `Add to Todo` again. */
-	async undoTodo(id: string): Promise<void> {
+	/** `Undo` of the toast: the to-do goes, the conversation offers `Add to Todo` again. */
+	async undoTodo(key: string): Promise<void> {
 		await this.load();
-		const mention = this.mentions.get(id);
-		const todo = this.deps.todo();
-		if (!mention?.todo || !todo) return;
-		await todo.removeTodo(mention.todo.listId, mention.todo.itemId);
-		await this.put({ ...(this.mentions.get(id) ?? mention), todo: null });
+		const state = this.conv(key),
+			todo = this.deps.todo();
+		if (!state.todo || !todo) return;
+		await todo.removeTodo(state.todo.listId, state.todo.itemId);
+		await this.putConv({ ...this.conv(key), todo: null });
+		this.changed();
+	}
+	/** spec/todo-and-slack-inbox#slack-inbox-reply: sent as the person into the DM or the thread; it counts as their own message at once. */
+	async reply(key: string, body: string): Promise<{ ts: string }> {
+		await this.load();
+		const item = this.find(key),
+			account = this.deps.account();
+		if (!account) throw new Error('Connect your Slack account first.');
+		if (!account.reply) throw new Error('Replying needs the chat:write permission.');
+		const thread = slackConversationDay(key) ? null : key.split('/')[1]!;
+		const value = await this.deps.api('chat.postMessage', {
+			channel: item.channel,
+			text: body,
+			...(thread ? { thread_ts: thread } : {}),
+		});
+		const ts = text(value.ts);
+		if (!ts) throw new Error('Slack did not take the message.');
+		const cached = this.messages.get(key);
+		if (cached) this.messages.set(key, [...cached, { ts, user: account.user, text: body }]);
+		await this.own(
+			{
+				ts,
+				channel: item.channel,
+				user: account.user,
+				text: body,
+				...(thread ? { thread_ts: thread } : {}),
+			},
+			item.channelName
+		);
+		return { ts };
+	}
+	/** `Undo` of a sent reply: deleted from Slack, and from the day's own messages. */
+	async unsend(key: string, ts: string): Promise<void> {
+		await this.load();
+		const item = this.find(key);
+		await this.deps.api('chat.delete', { channel: item.channel, ts });
+		const day = dayKey(slackTsMs(ts)),
+			file = this.days.get(day);
+		if (file)
+			await this.putDay({
+				...file,
+				wrote: file.wrote.filter((entry) => !(entry.ts === ts && entry.channel === item.channel)),
+			});
+		// Read again without it: the mentions it answered wait again.
+		const read = await this.messagesOf(key, true).catch(() => this.messages.get(key) ?? []),
+			left = read.filter((entry) => entry.ts !== ts);
+		this.messages.set(key, left);
+		await this.answeredBy(key, left, true);
+		this.changed();
+	}
+	/** spec/todo-and-slack-inbox#slack-inbox-reply: `Rewrite` — a new draft. */
+	async draft(key: string): Promise<string | null> {
+		await this.load();
+		const item = this.find(key);
+		if (this.building.has(key)) return item.draft;
+		this.building.add(key);
+		this.changed();
+		try {
+			return await this.call(async () => {
+				const list = await this.messagesOf(key, false).catch(() => []);
+				const result = await this.deps
+					.agent(
+						slackDraftPrompt({
+							where: this.where(item),
+							messages: this.lines(list),
+							before: item.draft,
+						}),
+						2000
+					)
+					.catch(() => ({ kind: 'failed' }) as const);
+				const made = result.kind === 'text' ? slackDraftAnswer(result.text) : null;
+				if (!made)
+					throw new Error(
+						result.kind === 'quota' ? 'The agent is out of quota.' : 'Could not write a draft.'
+					);
+				await this.putConv({ ...this.conv(key), draft: made });
+				return made;
+			});
+		} finally {
+			this.building.delete(key);
+			this.changed();
+		}
+	}
+	/** `Mark as VIP` / `Remove from VIP`. */
+	async vip(user: string, on: boolean): Promise<void> {
+		await this.load();
+		const has = this.state.vip.includes(user);
+		if (has === on) return;
+		this.state.vip = on ? [...this.state.vip, user] : this.state.vip.filter((id) => id !== user);
+		await this.saveState();
 		this.changed();
 	}
 	/** Something the view shows changed outside the section (the Todo module switched): every window reads it again. */
@@ -995,6 +1323,8 @@ export class SlackInbox {
 		if (this.deps.account()) void this.catchUp().catch(() => {});
 	}
 	dispose() {
+		for (const timer of this.quiet.values()) clearTimeout(timer);
+		this.quiet.clear();
 		if (this.todayTimer) clearTimeout(this.todayTimer);
 		if (this.broadcastTimer) clearTimeout(this.broadcastTimer);
 		this.todayTimer = this.broadcastTimer = null;

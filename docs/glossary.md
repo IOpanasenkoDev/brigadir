@@ -699,10 +699,13 @@ of the OS. In both languages they are *Notifications* / «Сповіщення»
 | Turn on notifications | Увімкнути сповіщення | | |
 | Retry | Спробувати ще | A failure toast action. | «Повторити» |
 | Slack | Slack | | |
-| Mentions (Slack) | Згадки | The Slack section's group of the last 7 days: where people mentioned the person. | «теги», «повідомлення» |
-| Waiting | Чекає | A mention with an ask the person has not answered; the amber dot on the avatar. | «очікує» |
-| Answered | Відповів | The person wrote after the mention in its thread, or marked it `Done`; the green tick. | «оброблено» |
-| FYI | До відома | A mention with no ask. | «інфо» |
+| Mentions (Slack) | Згадки | The Slack list's type chip: channel messages that mention the person outside a thread. | «теги», «повідомлення» |
+| Needs reply | Чекають відповіді | The Slack folder of conversations where the next move is the person's; the amber dot and pill. | «потребує відповіді» |
+| Waiting on them | Чекаєш на них | The Slack folder where the person wrote last and waits for others, or promised something. | «очікування» |
+| FYI | До відома | The Slack folder of conversations that ask nothing. | «інфо» |
+| Snoozed | Відкладені | The Slack folder of conversations put off until a time; `Snooze` / «Відкласти» is the action. | «приспані» |
+| Done (Slack folder) | Готові | The Slack folder of answered or closed conversations; `Mark done` / «Позначити як готове» is the action. | «оброблені» |
+| Waiting | Чекає | A conversation in Needs reply, as a count (`4 waiting`). | «очікує» |
 | Asked of you | Просять тебе | The day summary's asks. | «запити» |
 | You did | Що ти зробив | The day summary's part about the person's own messages. | |
 | Worth knowing | Варто знати | The day summary's decisions, releases and incidents. | «новини» |

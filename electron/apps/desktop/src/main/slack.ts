@@ -141,7 +141,16 @@ export class Slack {
 					dataRoot: () => deps.dataRoot(),
 					api: (method, body) => this.call(method, body, { form: true, user: true }),
 					account: () =>
-						this.user && this.deps.enabled() ? { user: this.user.id, team: this.user.team } : null,
+						this.user && this.deps.enabled()
+							? {
+									user: this.user.id,
+									team: this.user.team,
+									// spec/todo-and-slack-inbox#slack-inbox-reply: the reply field needs `chat:write`.
+									reply: !(
+										this.account.state === 'on' && this.account.missing.includes('chat:write')
+									),
+								}
+							: null,
 					botUser: () => this.botUser,
 					countHere: () => this.deps.settings().countHere,
 					channelProject: (channel) => this.channelProject(channel),

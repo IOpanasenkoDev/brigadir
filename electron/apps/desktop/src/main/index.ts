@@ -118,6 +118,7 @@ import {
 	noteMenuIcons,
 	brigadirChatMenuIcons,
 	todoListMenuIcons,
+	slackPersonMenuIcons,
 	todoItemMenuIcons,
 	todoListName,
 	type TodoItem,
@@ -3434,12 +3435,27 @@ void app.whenReady().then(async () => {
 	handle('slack-inbox:read', () => inbox().view());
 	handle('slack-inbox:opened', (open: boolean) => inbox().opened(open));
 	handle('slack-inbox:refresh', (target: SlackInboxTarget | null) => inbox().refresh(target));
-	handle('slack-inbox:thread', (id: string) => inbox().thread(id));
+	handle('slack-inbox:messages', (key: string) => inbox().conversation(key));
+	handle('slack-inbox:seen', (key: string) => inbox().seen(key));
 	handle('slack-inbox:month', (month: string) => inbox().month(month));
-	handle('slack-inbox:done', (id: string) => inbox().done(id));
-	handle('slack-inbox:dismiss', (id: string) => inbox().dismiss(id));
-	handle('slack-inbox:todo', (id: string) => inbox().addTodo(id));
-	handle('slack-inbox:untodo', (id: string) => inbox().undoTodo(id));
+	handle('slack-inbox:done', (key: string, on: boolean) => inbox().done(key, on));
+	handle('slack-inbox:snooze', (key: string, until: string | null) => inbox().snooze(key, until));
+	handle('slack-inbox:dismiss', (key: string) => inbox().dismiss(key));
+	handle('slack-inbox:todo', (key: string) => inbox().addTodo(key));
+	handle('slack-inbox:untodo', (key: string) => inbox().undoTodo(key));
+	handle('slack-inbox:reply', (key: string, text: string) => inbox().reply(key, text));
+	handle('slack-inbox:unsend', (key: string, ts: string) => inbox().unsend(key, ts));
+	handle('slack-inbox:draft', (key: string) => inbox().draft(key));
+	handle('slack-inbox:vip', (user: string, on: boolean) => inbox().vip(user, on));
+	// spec/todo-and-slack-inbox#slack-inbox-entry: a person's row menu in the Slack section.
+	handleClient('slack-inbox:person-menu', async (client, vip: boolean) => {
+		const locale = currentLocale();
+		return (await ui.menu(client, [
+			vip
+				? { id: 'unvip', label: t(locale, 'Remove from VIP'), icon: slackPersonMenuIcons.unvip }
+				: { id: 'vip', label: t(locale, 'Mark as VIP'), icon: slackPersonMenuIcons.vip },
+		])) as 'vip' | 'unvip' | null;
+	});
 	const saveAppSettings = async (value: AppSettings) => {
 		const keepAwakeChanged =
 				value.agents.keepAwake !== appliedSettings.agents.keepAwake ||

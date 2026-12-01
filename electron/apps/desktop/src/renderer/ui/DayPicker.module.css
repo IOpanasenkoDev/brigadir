@@ -1,0 +1,99 @@
+/* spec/todo-and-slack-inbox#slack-inbox-entry: the day picker in the popover shell — ‹ › before Esc, a 7-column grid of 32 px days (radius 8),
+   a 4 px dot or the archive mark under a day, the picked day on the accent, the quick picks under a hairline. */
+.nav {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.grid {
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	gap: 2px;
+	padding: 0 2px;
+}
+.weekday {
+	height: 22px;
+	display: grid;
+	place-items: center;
+	font-size: var(--text-10-5);
+	font-weight: 600;
+	color: var(--fg3);
+}
+.day {
+	position: relative;
+	height: 32px;
+	padding: 0 0 6px;
+	border: 0;
+	border-radius: 8px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	color: var(--fg);
+	font: inherit;
+	font-size: var(--text-12-5);
+	font-variant-numeric: tabular-nums;
+	transition: background-color var(--motion-fast) ease;
+}
+.day:hover {
+	background: var(--hover);
+}
+.day:active {
+	background: var(--tint2);
+}
+.day:focus-visible {
+	outline: none;
+	box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.day[data-out] {
+	color: var(--fg3);
+}
+.day[data-off] {
+	opacity: 0.5;
+	cursor: default;
+}
+.day[data-off]:hover {
+	background: transparent;
+}
+.day[data-today] {
+	font-weight: 600;
+}
+.day[aria-selected='true'] {
+	background: var(--accent-fill);
+	color: var(--selfg);
+	font-weight: 600;
+}
+.mark {
+	position: absolute;
+	bottom: 4px;
+	left: 0;
+	right: 0;
+	height: 8px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	color: var(--fg3);
+}
+.dot {
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: var(--fg3);
+}
+.day[aria-selected='true'] .mark {
+	color: var(--selfg);
+}
+.day[aria-selected='true'] .dot {
+	background: var(--selfg);
+}
+.quick {
+	display: flex;
+	gap: 6px;
+	margin-top: 6px;
+	padding: 8px 2px 0;
+	box-shadow: inset 0 0.5px 0 var(--hair);
+}
+.quick > button {
+	flex: 1;
+	justify-content: center;
+}

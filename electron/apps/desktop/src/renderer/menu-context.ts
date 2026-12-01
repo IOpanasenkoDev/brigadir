@@ -73,8 +73,19 @@ export function useMenuContext(
 				!modal &&
 				!inInput &&
 				(focus === document.body || !!focus?.closest('[data-todo-screen]'));
+			// spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section's keys act with the focus in it (or nowhere), a letter never in a field.
+			const slackScreen = document.querySelector<HTMLElement>('[data-slack-screen]');
+			const slackList =
+				!!slackScreen &&
+				!modal &&
+				!inInput &&
+				(focus === document.body || !!focus?.closest('[data-slack-screen],[data-sidebar-slack]'));
 			const next: MenuContext = {
 				...emptyMenuContext,
+				slack: !!slackScreen && !modal,
+				slackList,
+				slackItem: slackList && slackScreen?.dataset.slackItem === 'true',
+				slackReply: !modal && !!closest('[data-slack-reply-field]'),
 				todo: !!todoScreen && !modal,
 				todoList,
 				todoItem:
@@ -239,6 +250,7 @@ export function useMenuContext(
 				'data-move-under-way',
 				'data-todo-list',
 				'data-todo-selected',
+				'data-slack-item',
 			],
 		});
 		document.addEventListener('focusin', publish);

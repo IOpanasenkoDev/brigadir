@@ -15,11 +15,19 @@ import {
 	slackInitials,
 	slackIsOwn,
 	slackLatestMentions,
-	slackMentionAnswer,
+	slackConversationAnswer,
+	slackConversationKey,
+	slackConversationPrompt,
+	slackConversations,
+	slackDraftAnswer,
+	slackDraftPrompt,
+	slackEmptyConversationState,
+	slackFolder,
+	slackInPeriod,
+	slackIsAck,
+	slackLatestConversationStates,
 	slackMentionKind,
-	slackMentionPrompt,
-	slackMentionStatus,
-	slackRecentMentions,
+	slackSorted,
 	slackTextPieces,
 	slackTodoList,
 	slackTodoOf,
@@ -31,7 +39,8 @@ import {
 	weekMonday,
 	type SlackMe,
 	type SlackMention,
-	type SlackMentionRow,
+	type SlackConversationAgent,
+	type SlackConversationState,
 } from './slack-inbox';
 import { slackManifest } from './brigadir-chat';
 import { slackInboxCount } from './messages';
@@ -81,6 +90,7 @@ describe('the person’s token (spec/todo-and-slack-inbox#slack-inbox-source)', 
 			'mpim:history',
 			'usergroups:read',
 			'search:read',
+			'chat:write',
 		]);
 		expect(missingUserScopes(null)).toEqual([]);
 	});
@@ -170,22 +180,137 @@ describe('answered and waiting', () => {
 		expect(slackAnswers(dm, { channel: 'D1', ts: '1700000005.000100', thread: null })).toBe(true);
 		expect(slackAnswers(dm, { channel: 'D2', ts: '1700000005.000100', thread: null })).toBe(false);
 	});
-	it('an ask waits at once; no ask is FYI; without the agent 24 h make it Waiting', () => {
-		const time = ts(at(2026, 11, 20, 14, 20));
-		const agent = { ask: 'texts', due: null, fyi: false, summary: 'texts', todo: null, list: null };
-		expect(slackMentionStatus(mention({ ts: time, agent }), at(2026, 11, 20, 15))).toBe('waiting');
+});
+
+const agent = (over: Partial<SlackConversationAgent> = {}): SlackConversationAgent => ({
+	ask: 'texts',
+	due: null,
+	fyi: false,
+	summary: 'texts',
+	open: 'you',
+	promised: false,
+	draft: 'Так, зроблю',
+	todo: null,
+	list: null,
+	...over,
+});
+const conversationState = (key: string, over: Partial<SlackConversationState> = {}) => ({
+	...slackEmptyConversationState(key),
+	...over,
+});
+
+describe('conversations and folders (spec/todo-and-slack-inbox#slack-inbox-folders)', () => {
+	const now = at(2026, 11, 30, 18);
+	const dm = (hour: number, over: Partial<SlackMention> = {}) =>
+		mention({ channel: 'D1', dm: true, kind: 'dm', ts: ts(at(2026, 11, 30, hour)), ...over });
+	it('keys a DM by its day and a channel message by its thread root', () => {
+		expect(slackConversationKey(dm(9))).toBe('D1/2026-11-30');
+		expect(slackConversationKey(mention({ thread: '1700000000.000100' }))).toBe(
+			'C1/1700000000.000100'
+		);
+		expect(slackConversationKey(mention())).toBe('C1/1700000000.000200');
+	});
+	it('folds a day of DM messages into one conversation, newest author and unread count', () => {
+		const list = slackConversations(
+			[dm(9), dm(10, { author: 'UIHOR' }), dm(11), mention({ ts: ts(at(2026, 11, 29, 9)) })],
+			new Map([
+				['D1/2026-11-30', conversationState('D1/2026-11-30', { seen: ts(at(2026, 11, 30, 9)) })],
+			]),
+			new Map(),
+			now
+		);
+		expect(list.map((item) => [item.key, item.type, item.count, item.unread])).toEqual([
+			['D1/2026-11-30', 'dm', 3, 2],
+			[`C1/${ts(at(2026, 11, 29, 9))}`, 'mention', 1, 1],
+		]);
+		expect(list[0]!.authors).toEqual(['UOLENA', 'UIHOR']);
+		expect(list[0]!.waitingSince).toBe(ts(at(2026, 11, 30, 9)));
 		expect(
-			slackMentionStatus(
-				mention({ ts: time, agent: { ...agent, ask: null, fyi: true } }),
-				at(2026, 11, 20, 15)
-			)
-		).toBe('fyi');
+			slackConversations([mention({ channel: 'G1', dm: true })], new Map(), new Map(), now)[0]!.type
+		).toBe('group');
 		expect(
-			slackMentionStatus(mention({ ts: time, agent, answered: 'done' }), at(2026, 11, 20, 15))
-		).toBe('answered');
-		expect(slackMentionStatus(mention({ ts: time }), at(2026, 11, 20, 15))).toBe('fyi');
-		expect(slackMentionStatus(mention({ ts: time }), at(2026, 11, 21, 14, 21))).toBe('waiting');
-		expect(slackMentionStatus(mention({ ts: time, kind: 'here' }), at(2026, 11, 22))).toBe('fyi');
+			slackConversations([mention({ thread: '1700000000.000100' })], new Map(), new Map(), now)[0]!
+				.type
+		).toBe('thread');
+	});
+	const base: { ts: string; answered: boolean; here: boolean; own: string | null } = {
+		ts: '1700000100.000100',
+		answered: false,
+		here: false,
+		own: null,
+	};
+	const folder = (over: Partial<typeof base>, state: Partial<SlackConversationState> = {}) =>
+		slackFolder({ ...base, ...over, state: conversationState('C1/1700000000.000100', state) }, now);
+	it('before the agent: Needs reply, @here alone FYI', () => {
+		expect(folder({})).toBe('reply');
+		expect(folder({ here: true })).toBe('fyi');
+	});
+	it('unanswered: the agent’s open move decides', () => {
+		expect(folder({}, { agent: agent() })).toBe('reply');
+		expect(folder({}, { agent: agent({ open: 'them' }) })).toBe('waiting');
+		expect(folder({}, { agent: agent({ open: 'none', ask: null }) })).toBe('fyi');
+	});
+	it('answered: Waiting on them when their move or a promise is open, else Done', () => {
+		const own = '1700000200.000100';
+		expect(folder({ answered: true, own }, { agent: agent({ open: 'them' }), agentSaw: own })).toBe(
+			'waiting'
+		);
+		expect(
+			folder({ answered: true, own }, { agent: agent({ promised: true }), agentSaw: own })
+		).toBe('waiting');
+		// The agent has not read the reply yet: Done until it does.
+		expect(
+			folder({ answered: true, own }, { agent: agent({ open: 'them' }), agentSaw: base.ts })
+		).toBe('done');
+		expect(folder({ answered: true, own }, { agent: agent({ open: 'none' }), agentSaw: own })).toBe(
+			'done'
+		);
+	});
+	it('Done at its newest message; a newer message takes it out; Snoozed until its time', () => {
+		expect(folder({}, { done: base.ts })).toBe('done');
+		expect(folder({ ts: '1700000300.000100' }, { done: base.ts })).toBe('reply');
+		expect(folder({}, { snoozed: new Date(now + 3_600_000).toISOString() })).toBe('snoozed');
+		expect(folder({}, { snoozed: new Date(now - 1).toISOString() })).toBe('reply');
+	});
+	it('reads the latest state of each conversation; drops what is not one', () => {
+		const first = conversationState('D1/2026-11-30'),
+			later = { ...first, done: '1700000100.000100' };
+		expect([...slackLatestConversationStates([first, { key: '../x' }, later]).values()]).toEqual([
+			later,
+		]);
+	});
+	it('sorts: Longest waiting the oldest unanswered first; Person with VIPs first', () => {
+		const rows = slackConversations(
+			[
+				dm(9, { author: 'UIHOR' }),
+				mention({ ts: ts(at(2026, 11, 30, 8)), author: 'UMAKS' }),
+				mention({ ts: ts(at(2026, 11, 30, 12)), channel: 'C2' }),
+			],
+			new Map(),
+			new Map(),
+			now
+		);
+		const names: Record<string, string> = { UIHOR: 'Ihor', UMAKS: 'Maksym', UOLENA: 'Olena' };
+		const name = (id: string) => names[id] ?? id;
+		expect(slackSorted(rows, 'waiting', name).map((row) => row.author)).toEqual([
+			'UMAKS',
+			'UIHOR',
+			'UOLENA',
+		]);
+		expect(slackSorted(rows, 'person', name, ['UOLENA']).map((row) => row.author)).toEqual([
+			'UOLENA',
+			'UIHOR',
+			'UMAKS',
+		]);
+		expect(slackInPeriod(rows[0]!, { kind: 'today' }, now)).toBe(true);
+		expect(slackInPeriod(rows[0]!, { kind: 'yesterday' }, now)).toBe(false);
+		expect(slackInPeriod(rows[0]!, { kind: 'day', day: '2026-11-30' }, now)).toBe(true);
+	});
+	it('folds short acknowledgements, not questions or promises', () => {
+		for (const text of ['ок', 'Дякую!', 'ok, thanks', '👍', ':+1:', '+1', 'спс'])
+			expect(slackIsAck(text)).toBe(true);
+		for (const text of ['ок, беруся', 'а коли?', 'дякую, але ні', 'зроблю завтра'])
+			expect(slackIsAck(text)).toBe(false);
 	});
 });
 
@@ -199,24 +324,17 @@ describe('days, weeks and the archive', () => {
 		expect(weekDays('2026-W47')).toEqual({ from: '2026-11-16', to: '2026-11-22' });
 	});
 	const now = at(2026, 11, 20, 18, 40);
-	const rows: SlackMentionRow[] = [
-		{ ...mention({ ts: ts(at(2026, 11, 20, 14, 20)) }), status: 'waiting', target: null },
-		{
-			...mention({ ts: ts(at(2026, 11, 20, 11, 40)), thread: '1' }),
-			status: 'answered',
-			target: null,
-		},
-		{ ...mention({ ts: ts(at(2026, 11, 19, 9)) }), status: 'answered', target: null },
-		{ ...mention({ ts: ts(at(2026, 11, 12, 9)) }), status: 'fyi', target: null },
+	const mentions = [
+		mention({ ts: ts(at(2026, 11, 20, 14, 20)) }),
+		mention({ ts: ts(at(2026, 11, 20, 11, 40)), thread: '1700000000.000100', answered: 'reply' }),
+		mention({ ts: ts(at(2026, 11, 19, 9)), answered: 'reply' }),
+		mention({ ts: ts(at(2026, 11, 12, 9)), kind: 'here' }),
 	];
-	it('Mentions — the last 7 days, newest first', () => {
-		expect(slackRecentMentions(rows, now).map((row) => row.ts)).toEqual(
-			rows.slice(0, 3).map((row) => row.ts)
-		);
-	});
+	const conversations = slackConversations(mentions, new Map(), new Map(), now);
 	it('Days with counts, today always; Weeks of those days', () => {
 		const days = slackDayRows(
-			rows,
+			conversations,
+			mentions,
 			new Map([
 				[
 					'2026-11-18',
@@ -240,15 +358,16 @@ describe('days, weeks and the archive', () => {
 			]),
 			now
 		);
-		expect(days.map((day) => [day.day, day.mentions, day.waiting, day.wrote])).toEqual([
-			['2026-11-20', 2, 1, 0],
-			['2026-11-19', 1, 0, 0],
-			['2026-11-18', 0, 0, 1],
-			['2026-11-12', 1, 0, 0],
+		expect(
+			days.map((day) => [day.day, day.conversations, day.waiting, day.answered, day.wrote])
+		).toEqual([
+			['2026-11-20', 2, 1, 1, 0],
+			['2026-11-19', 1, 0, 1, 0],
+			['2026-11-18', 0, 0, 0, 1],
+			['2026-11-12', 1, 0, 0, 0],
 		]);
-		expect(days[0]!.threads).toBe(2);
-		const weeks = slackWeekRows(days, new Map(), now);
-		expect(weeks.map((week) => [week.week, week.mentions, week.waiting])).toEqual([
+		const weeks = slackWeekRows(days, conversations, new Map(), now);
+		expect(weeks.map((week) => [week.week, week.conversations, week.waiting])).toEqual([
 			['2026-W47', 3, 1],
 			['2026-W46', 1, 0],
 		]);
@@ -263,8 +382,8 @@ describe('days, weeks and the archive', () => {
 				{ ts: ts(at(2026, 9, 9)) },
 			])
 		).toEqual([
-			{ month: '2026-10', mentions: 2 },
-			{ month: '2026-09', mentions: 1 },
+			{ month: '2026-10', conversations: 2 },
+			{ month: '2026-09', conversations: 1 },
 		]);
 	});
 	it('reads the latest state of each mention from the journal lines', () => {
@@ -276,9 +395,11 @@ describe('days, weeks and the archive', () => {
 	it('checks the section’s targets', () => {
 		expect(isSlackInboxTarget({ kind: 'day', day: '2026-11-20' })).toBe(true);
 		expect(isSlackInboxTarget({ kind: 'week', week: '2026-W47' })).toBe(true);
-		expect(isSlackInboxTarget({ kind: 'mention', id: 'C1/1700000000.000200' })).toBe(true);
+		expect(isSlackInboxTarget({ kind: 'conversation', key: 'C1/1700000000.000200' })).toBe(true);
+		expect(isSlackInboxTarget({ kind: 'conversation', key: 'D1/2026-11-30' })).toBe(true);
 		expect(isSlackInboxTarget({ kind: 'month', month: '2026-10' })).toBe(true);
-		expect(isSlackInboxTarget({ kind: 'mention', id: '../x' })).toBe(false);
+		expect(isSlackInboxTarget({ kind: 'conversation', key: '../x' })).toBe(false);
+		expect(isSlackInboxTarget({ kind: 'mention', id: 'C1/1700000000.000200' })).toBe(false);
 	});
 });
 
@@ -314,45 +435,62 @@ describe('Add to Todo (spec/todo-and-slack-inbox#slack-inbox-to-todo)', () => {
 });
 
 describe('the agent (spec/todo-and-slack-inbox#slack-inbox-agent)', () => {
-	it('asks in English for JSON in the interface language, with the lists to pick from', () => {
-		const prompt = slackMentionPrompt({
+	const lines = [
+		{ author: 'Olena', text: 'нові тексти до пʼятниці?', mine: false, time: '2026-11-30 14:20' },
+		{ author: 'Andy', text: 'гляну', mine: true, time: '2026-11-30 14:40' },
+	];
+	it('asks in English for JSON in the interface language, the person’s lines marked', () => {
+		const prompt = slackConversationPrompt({
 			locale: 'uk',
-			today: '2026-11-20',
-			author: 'Olena',
-			where: '#b2c',
-			text: '@Andy нові тексти',
-			thread: [{ author: 'Olena', text: '@Andy нові тексти', mention: true }],
+			today: '2026-11-30',
+			where: 'a direct message',
+			messages: lines,
 			lists: ['Release 1.15'],
 		});
 		expect(prompt).toContain('Write ask, summary and todo in Ukrainian.');
 		expect(prompt).toContain('"Release 1.15"');
-		expect(prompt).toContain('>> Olena: @Andy нові тексти');
+		expect(prompt).toContain('[2026-11-30 14:40] Andy (you): гляну');
+		expect(prompt).toContain('in the language of the conversation');
 	});
-	it('reads the per-mention answer and drops a list it made up', () => {
-		const said = `Here it is:\n{"ask": "Нові ATT-тексти до пʼятниці", "due": "2026-11-21", "fyi": false, "summary": "Нові ATT-тексти", "todo": {"title": "Оновити ATT-тексти", "description": "uk, en, pl"}, "list": "release 1.15"}`;
-		expect(slackMentionAnswer(said, ['Release 1.15'])).toEqual({
+	it('reads the per-conversation answer; a draft only when the move is the person’s', () => {
+		const said = `Here:\n{"ask": "Нові ATT-тексти до пʼятниці", "due": "2026-12-04", "fyi": false, "summary": "Нові ATT-тексти", "open": "you", "promised": false, "draft": "Так, до четверга", "todo": {"title": "Оновити ATT-тексти", "description": "uk, en, pl"}, "list": "release 1.15"}`;
+		expect(slackConversationAnswer(said, ['Release 1.15'])).toEqual({
 			ask: 'Нові ATT-тексти до пʼятниці',
-			due: '2026-11-21',
+			due: '2026-12-04',
 			fyi: false,
 			summary: 'Нові ATT-тексти',
+			open: 'you',
+			promised: false,
+			draft: 'Так, до четверга',
 			todo: { title: 'Оновити ATT-тексти', description: 'uk, en, pl' },
 			list: 'Release 1.15',
 		});
 		expect(
-			slackMentionAnswer(
-				'{"ask": null, "summary": "FYI onboarding", "list": "Made up", "todo": {"title": "x"}}',
+			slackConversationAnswer(
+				'{"ask": null, "summary": "Дякує", "open": "none", "draft": "x", "list": "Made up", "todo": {"title": "x"}}',
 				[]
 			)
 		).toEqual({
 			ask: null,
 			due: null,
 			fyi: true,
-			summary: 'FYI onboarding',
+			summary: 'Дякує',
+			open: 'none',
+			promised: false,
+			draft: null,
 			todo: null,
 			list: null,
 		});
-		expect(slackMentionAnswer('no json', [])).toBeNull();
-		expect(slackMentionAnswer('{"ask": "x"}', [])).toBeNull();
+		// No `open`: an ask makes it the person’s move.
+		expect(slackConversationAnswer('{"ask": "x", "summary": "y"}', [])?.open).toBe('you');
+		expect(slackConversationAnswer('no json', [])).toBeNull();
+		expect(slackConversationAnswer('{"ask": "x"}', [])).toBeNull();
+	});
+	it('rewrites a draft unlike the one shown', () => {
+		const prompt = slackDraftPrompt({ where: 'a direct message', messages: lines, before: 'Так' });
+		expect(prompt).toContain('Make it different from this draft:\nТак');
+		expect(slackDraftAnswer(' "Ок, до четверга" ')).toBe('Ок, до четверга');
+		expect(slackDraftAnswer('  ')).toBeNull();
 	});
 	it('reads a day: asks of known mentions only, did and worth', () => {
 		const prompt = slackDayPrompt({
@@ -381,7 +519,7 @@ describe('the agent (spec/todo-and-slack-inbox#slack-inbox-agent)', () => {
 				locale: 'en',
 				from: '2026-11-10',
 				to: '2026-11-16',
-				days: [{ day: '2026-11-10', mentions: 3, did: ['a'], worth: ['b'], asks: ['c'] }],
+				days: [{ day: '2026-11-10', conversations: 3, did: ['a'], worth: ['b'], asks: ['c'] }],
 			})
 		).toContain('asked: c');
 		expect(slackWeekAnswer('{"lines": ["one", "two", "", "three"]}')).toEqual([

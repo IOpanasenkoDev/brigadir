@@ -27,7 +27,7 @@ export function SidebarGroup({
 	/** In place of the glyph: a project's icon. */ icon?: ReactNode;
 	/** A project's tone on the header (`projectToneStyle`). */ tone?: CSSProperties | undefined;
 	/** The name's tooltip: a project's folder. */ title?: string | undefined;
-	count: number;
+	/** Absent — the header has no count (the Slack section's groups). */ count?: number | undefined;
 	shut: boolean;
 	onFold(): void;
 	children: ReactNode;
@@ -51,7 +51,7 @@ export function SidebarGroup({
 						{name}
 					</button>
 				</h3>
-				<span className={styles.sectionGroupCount}>{count}</span>
+				{count !== undefined && <span className={styles.sectionGroupCount}>{count}</span>}
 			</div>
 			<div className={styles.projectDisclosure} data-open={!shut} inert={shut} aria-hidden={shut}>
 				<div>{children}</div>

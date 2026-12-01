@@ -271,6 +271,8 @@ export type GlyphName =
 	| 'plan-document'
 	| 'note'
 	| 'schedule'
+	| 'calendar'
+	| 'star'
 	| 'pause'
 	| 'base-task'
 	| 'base-head'
@@ -2902,6 +2904,54 @@ export function Glyph({ name, size = 12 }: { name: GlyphName; size?: number }) {
 				</svg>
 			);
 
+		// spec/todo-and-slack-inbox#slack-inbox-entry: a calendar page in the schedule glyph's stroke — the Slack list's day picker.
+		case 'calendar':
+			return (
+				<svg
+					data-glyph={name}
+					aria-hidden="true"
+					width={size}
+					height={size}
+					viewBox="0 0 16 16"
+					fill="none">
+					<rect
+						x="2.2"
+						y="3.2"
+						width="11.6"
+						height="10.6"
+						rx="2.2"
+						stroke="currentColor"
+						strokeWidth="1.3"
+					/>
+					<path
+						d="M2.2 6.6h11.6M5.4 1.8v2.6M10.6 1.8v2.6"
+						stroke="currentColor"
+						strokeWidth="1.3"
+						strokeLinecap="round"
+					/>
+					<circle cx="5.6" cy="9.4" r="0.8" fill="currentColor" />
+					<circle cx="8" cy="9.4" r="0.8" fill="currentColor" />
+					<circle cx="10.4" cy="9.4" r="0.8" fill="currentColor" />
+					<circle cx="5.6" cy="11.6" r="0.8" fill="currentColor" />
+					<circle cx="8" cy="11.6" r="0.8" fill="currentColor" />
+				</svg>
+			);
+		// spec/todo-and-slack-inbox#slack-inbox-entry: a filled five-point star — a VIP in the Slack section's People.
+		case 'star':
+			return (
+				<svg
+					data-glyph={name}
+					aria-hidden="true"
+					width={size}
+					height={size}
+					viewBox="0 0 16 16"
+					fill="none">
+					<path
+						d="M8 1.6l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.2l-3.9 2.2.9-4.3-3.3-3 4.4-.5z"
+						fill="currentColor"
+					/>
+				</svg>
+			);
 		// spec/notifications-slack-notes-and-schedules#schedules: a clock inside a turning arrow — a schedule; two bars — a paused one.
 		case 'schedule':
 			return (

@@ -7,9 +7,18 @@ import {
 	selectLocale,
 	type AgentTask,
 	type Appearance,
+	type SlackFolder,
 	type SlackInboxTarget,
 	type WorkspaceSnapshot,
 } from '@brigadir/core';
+/** spec/todo-and-slack-inbox#slack-inbox-entry: what the Slack section's list shows — `All`, a folder, a person or an archive month. */
+export type SlackPlace =
+	| { kind: 'all' }
+	| { kind: 'folder'; folder: SlackFolder }
+	| { kind: 'person'; user: string }
+	| { kind: 'month'; month: string };
+/** Opening the section shows `Needs reply`. */
+export const slackHome: SlackPlace = { kind: 'folder', folder: 'reply' };
 type State = {
 	workspace: WorkspaceSnapshot | null;
 	appearance: Appearance;
@@ -42,9 +51,12 @@ type State = {
 	todo: { list: string | null } | null;
 	openTodo(list?: string | null): void;
 	closeTodo(): void;
-	/** spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section — the open mention, day, week or archive month (null — today); null — closed. */
-	slack: { target: SlackInboxTarget | null } | null;
-	openSlack(target?: SlackInboxTarget | null): void;
+	/**
+	 * spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section — the list's place and what the reader shows (a conversation, a day's or a
+	 * week's summary; null — nothing); null — closed. `openSlack()` keeps both; a new place with no `open` clears the reader.
+	 */
+	slack: { place: SlackPlace; open: SlackInboxTarget | null } | null;
+	openSlack(place?: SlackPlace, open?: SlackInboxTarget | null): void;
 	closeSlack(): void;
 };
 let loadGeneration = 0;
@@ -138,9 +150,12 @@ export const useWorkspace = create<State>((set, get) => ({
 			slack: null,
 		})),
 	closeTodo: () => set({ todo: null }),
-	openSlack: (target) =>
+	openSlack: (place, open) =>
 		set((state) => ({
-			slack: { target: target === undefined ? (state.slack?.target ?? null) : target },
+			slack: {
+				place: place ?? state.slack?.place ?? slackHome,
+				open: open !== undefined ? open : place ? null : (state.slack?.open ?? null),
+			},
 			selectedTask: null,
 			mainTree: null,
 			notes: null,
