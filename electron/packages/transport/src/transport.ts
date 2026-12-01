@@ -107,6 +107,19 @@ export type TransportOptions = {
 export function isAuthRequired(error: unknown): boolean {
 	return error instanceof RequestError && error.code === RequestError.authRequired().code;
 }
+/** spec/agents-and-providers#adapter-launch: the text of a failure. An adapter that cannot start its CLI answers «Internal error» with the reason in `data.details`. */
+export function failureMessage(error: unknown, fallback?: string): string {
+	const message =
+		error instanceof Error ? error.message || (fallback ?? '') : (fallback ?? String(error));
+	const details =
+		error instanceof Error &&
+		'data' in error &&
+		isRecord(error.data) &&
+		typeof error.data.details === 'string'
+			? error.data.details.trim()
+			: '';
+	return details && !message.includes(details) ? `${message}: ${details}` : message;
+}
 /**
  * spec/chat#tool-states: claude-agent-acp fails a turn whose tool call a steer cut off while Claude was still writing it — the call never
  * ran, yet the adapter counts it as unfinished (`errorKind: "incomplete_tool_call"`). Returns the calls it names, or null.
@@ -1032,7 +1045,7 @@ export class AgentTransport {
 			if (!this.stopping)
 				await this.emit({
 					kind: 'session.failed',
-					message: error instanceof Error ? error.message : String(error),
+					message: failureMessage(error),
 					...(isAuthRequired(error) ? { reason: 'auth' as const } : {}),
 				});
 			throw error;

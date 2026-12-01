@@ -455,6 +455,8 @@ PR patch for summaries and "Ask the agent": raw diff read up to 8 MiB, then `fit
 
 A minute after the window opens, main installs `@latest` of both adapters into the cache without running them (`npx --yes --package=<pkg>@latest -- node -e ''`, killed after 180 s); the new version is used from the next session start. Before that it deletes the provider's incomplete installs so npx downloads them again. Test runs with their own data dir skip this.
 
+An adapter that cannot start its CLI answers `Internal error` with the reason in the error's `data.details` (`spawn Unknown system error -88`). Every `session.failed` message from an ACP error carries that reason after a colon — at session start, on a turn and in one-shot text generation: `Internal error: spawn Unknown system error -88`.
+
 **Why.** Through `npx` every session paid a registry check and kept an `npm exec` parent alive (~2× memory). An interrupted download leaves a truncated native binary that npx would reuse forever (every spawn fails with EBADMACHO).
 
 <a id="cli-updates"></a>
