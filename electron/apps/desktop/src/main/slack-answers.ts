@@ -68,7 +68,15 @@ export class SlackAnswers {
 			await this.reply(where, slackReply.failed(reason(error)));
 			return true;
 		}
-		if (result === 'sent') await this.reply(where, slackAnswerReply.sent);
+		// spec/notifications-slack-notes-and-schedules#slack: a ✅ reaction on the reply, not a message in the thread; no scope — silent.
+		if (result === 'sent')
+			await this.deps
+				.api('reactions.add', {
+					channel: reply.channel,
+					timestamp: reply.ts,
+					name: 'white_check_mark',
+				})
+				.catch(() => {});
 		else await this.ephemeral(where, slackAnswerReply[result]);
 		return true;
 	}

@@ -475,11 +475,14 @@ it('sends a listed person’s reply in a task’s thread to its agent and says s
 			text: "A reply from @U2CD in this task's Slack thread:\n\nuse E.164 (https://e164.test) please",
 		},
 	]);
-	expect(test.posts().at(-1)?.body).toMatchObject({
+	// A ✅ reaction on the reply, no message in the thread.
+	expect(test.calls.find((call) => call.method === 'reactions.add')?.body).toMatchObject({
 		channel: 'C0DEPLOY',
-		thread_ts: ts,
-		text: '✅ *Sent to the agent*',
+		name: 'white_check_mark',
 	});
+	expect(test.posts().some((post) => String(post.body.text).includes('Sent to the agent'))).toBe(
+		false
+	);
 	// The bot's own, an edit, a mention of the bot (the mentions answer it) and a thread that is no task's are not sent.
 	for (const envelope of [
 		threadReply('U2CD', ts, 'bot says', { bot_id: 'B1' }),

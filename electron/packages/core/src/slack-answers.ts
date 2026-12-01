@@ -180,7 +180,6 @@ export function slackAnsweredMessage(text: string, line: string | null) {
 }
 /** The bot's answers to a reply or a click. */
 export const slackAnswerReply = {
-	sent: '✅ *Sent to the agent*',
 	already: '🙅 *Answered in Brigadir already*',
 	notAllowed: 'Only the people in Brigadir’s Slack settings can talk to the agent here.',
 	gone: 'The task is gone.',
