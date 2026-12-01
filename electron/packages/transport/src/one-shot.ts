@@ -1,9 +1,8 @@
-import { AgentTransport, isAuthRequired } from './transport';
+import { AgentTransport, failureMessage, isAuthRequired } from './transport';
 /** spec/appearance#evolution-redesign p. 19: the message of a one-shot call that failed on the agent's sign-in (ACP authRequired), not on the text. */
 export const signInRequired = 'Agent sign-in required';
 import type { AdapterCommand } from './adapter';
 import {
-	isRecord,
 	selectOption,
 	type AgentProvider,
 	type AgentOption,
@@ -131,16 +130,8 @@ export async function oneShotText(input: {
 		if (signal.aborted) throw new Error('Text generation was cancelled');
 		if (isAuthRequired(error)) throw new Error(signInRequired);
 		// spec/agents-and-providers#adapter-launch: an adapter that cannot start its CLI answers «Internal error»; the reason is in `data.details`.
-		const details =
-			error instanceof Error &&
-			'data' in error &&
-			isRecord(error.data) &&
-			typeof error.data.details === 'string'
-				? error.data.details
-				: '';
-		throw details
-			? new Error(`${error instanceof Error ? error.message : String(error)}: ${details}`)
-			: error;
+		const message = failureMessage(error);
+		throw error instanceof Error && message === error.message ? error : new Error(message);
 	} finally {
 		clearTimeout(timer);
 		signal.removeEventListener('abort', dispose);

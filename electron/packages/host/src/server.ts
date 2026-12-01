@@ -125,6 +125,7 @@ import {
 } from '@brigadir/persistence';
 import {
 	AgentTransport,
+	failureMessage,
 	isAuthRequired,
 	cliHook,
 	statuslineReadings,
@@ -938,7 +939,7 @@ export async function startHost(config: HostConfig) {
 			} catch (error) {
 				await emit({
 					kind: 'session.failed',
-					message: error instanceof Error ? error.message : String(error),
+					message: failureMessage(error),
 				});
 			}
 		}).catch(() => {});
@@ -4285,7 +4286,7 @@ export async function startHost(config: HostConfig) {
 		try {
 			await emit({
 				kind: 'session.failed',
-				message: e instanceof Error ? e.message : 'Agent startup failed',
+				message: failureMessage(e, 'Agent startup failed'),
 				...(isAuthRequired(e) ? { reason: 'auth' as const } : {}),
 			});
 		} finally {
