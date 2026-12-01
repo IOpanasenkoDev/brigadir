@@ -87,7 +87,8 @@ a reply goes back from here. It reads Slack as the person, so it needs the perso
   authorized the event for the person; the bot's own DM stays the bot's, and a DM of the person never reaches the bot.
 - **A message that counts** is from someone else and has the person's member ID, one of the person's user groups
   (`usergroups.users.list`), is in a DM or a group DM with them, or is a reply in a thread the person wrote in.
-  `@here` and `@channel` count only with `Count @here and @channel` on (off by default). The bot's own posts never count.
+  `@here` and `@channel` count only with `Count @here and @channel` on (off by default). A bot's or an app's message
+  never counts — the bot's own, or any author `users.info` calls `is_bot` or `is_app_user` (also in a DM with an app).
 - **While the app was closed**: on start, `search.messages` with `<@member> after:<last seen day>` and `to:me` fills the
   gap, then events take over. `from:me` for the same days feeds `You did` in the day summary.
 
