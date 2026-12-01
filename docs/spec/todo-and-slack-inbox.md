@@ -121,6 +121,8 @@ Every conversation is in exactly one folder:
 
 `All` shows every folder but `Snoozed`. The rail pill (amber) is the count of `Needs reply`. A conversation is
 **unread** while it has messages from others newer than its last opening: its name is bold and its row says `N new`.
+`Mark as unread` makes the newest message from others unread again (`1 new`); `Mark as read` and opening it read them
+all.
 
 <a id="slack-inbox-entry"></a>
 ### Entry, sidebar, list and reader
@@ -148,6 +150,23 @@ Every conversation is in exactly one folder:
   the time on the right; the agent's line (what is asked, else what it is about; the last message before the agent
   answers); chips when there are: `12 new`, `By Fri`, `In Todo · b2c › Inbox`, `Snoozed till 9:00`, `You promised`.
   A snoozed row has its avatar dimmed. ↑↓ move through the rows, the selected one opens in the reader.
+- **Done on the row**: on hover or keyboard focus a row shows a small icon button `Done` (glyph `tick`) in place of
+  its time, raised above the row with its own hover; in `Done` it is `Undo Done` (glyph `undo`); an archive month's rows
+  have none. A click is `E` on that row: the toast `Marked done` with `Undo`, and the next row opens when this one was
+  open.
+- **A row's menu** (native): `Done` (`Undo Done` in `Done`); `Snooze` ▸ `Later today · 17:00` (before 16:00),
+  `Tomorrow · 9:00`, `Monday · 9:00`, `Pick a date…` (the calendar at the row), or `Wake up` for a snoozed row;
+  `Mark as read` / `Mark as unread`; `Add to Todo` (`Open in Todo` once added; neither with the Todo module off); `Open in
+  Slack`; `Mark Olena as VIP` / `Remove Olena from VIP` for its newest author. An archive month's row: `Add to Todo` and
+  `Open in Slack`. The menu shows the keys `E`, `T` and `⇧⌘U` beside their items.
+- **Several rows** (not in an archive month): `⌘`-click adds or removes a row, `⇧`-click selects the rows from the open
+  one to it, `⇧↑` `⇧↓` extend the selection, `Esc` clears it (the focused row opens). Selected rows have the selected
+  look, the focused one its focus ring. With two or more the reader shows `3 conversations selected` with `Done` (`Undo
+  Done` when all are done), `Snooze`, `Mark as read` (`Mark as unread` when all are read) and `Add to Todo` (for those
+  not in Todo yet); `E`, `S`, `T` and `⇧⌘U` act on all of them, and so does the menu of a selected row (`Done · 3`,
+  `Snooze · 3`, `Mark as read · 3`, `Add to Todo · 3`). One toast with `Undo` for all: `3 marked done`, `Snoozed till
+  tomorrow 9:00 · 3`, `3 added to Todo`; read and unread have no toast. The selection lasts while its rows are in the
+  list; another folder, person or month clears it.
 - **The reader**: the open conversation, or the summary of the day or week the card opened. Nothing open: `Select a
   conversation`. An empty folder: its glyph and `Nothing to answer` (`Needs reply`), `Nothing snoozed`, `Nothing here`;
   a filter with nothing: `No matches`.
@@ -158,7 +177,9 @@ Every conversation is in exactly one folder:
   `slack-inbox:messages`, `slack-inbox:seen`, `slack-inbox:month`, `slack-inbox:done`, `slack-inbox:snooze`,
   `slack-inbox:dismiss`, `slack-inbox:todo`, `slack-inbox:untodo`, `slack-inbox:reply`, `slack-inbox:unsend`, `slack-inbox:draft`,
   `slack-inbox:vip`,
-  `slack-inbox:person-menu` (a person's native menu); with the module off they answer `Slack is off in Settings.`
+  `slack-inbox:person-menu` (a person's native menu), `slack-inbox:row-menu` (a row's native menu, for one row or a
+  selection); `slack-inbox:seen` takes `read` (false: `Mark as unread`); with the module off they answer `Slack is off in
+  Settings.`
 
 <a id="slack-inbox-mention"></a>
 ### A conversation
@@ -196,9 +217,11 @@ Every conversation is in exactly one folder:
 <a id="slack-inbox-keys"></a>
 ### Keys
 
-While the section's list or reader has focus: `↑` `↓` the previous and next row, `E` `Done`, `T` `Add to Todo`, `S`
-`Snooze`, `R` the reply field, `⌘↩` `Send`, `⌘F` the filter. They are `Edit` menu items while the Slack section is open
-([rule 11](../../AGENTS.md)); a letter key does nothing while a field has focus.
+While the section's list or reader has focus: `↑` `↓` the previous and next row, `⇧↑` `⇧↓` extend the selection
+(`Extend selection up` / `down`), `Esc` clears it (`Clear selection`), `E` `Done`, `T` `Add to Todo`, `S` `Snooze`, `R`
+the reply field, `⇧⌘U` `Mark as read` / `Mark as unread` (the item names what it does to the open conversation or the
+selection), `⌘↩` `Send`, `⌘F` the filter. `E`, `T`, `S` and `⇧⌘U` act on every selected row. They are `Edit` menu items
+while the Slack section is open ([rule 11](../../AGENTS.md)); a letter key does nothing while a field has focus.
 
 <a id="slack-inbox-day"></a>
 ### Day and week summaries

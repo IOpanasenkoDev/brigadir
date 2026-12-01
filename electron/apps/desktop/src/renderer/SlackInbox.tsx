@@ -3,8 +3,11 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	type Dispatch,
 	type KeyboardEvent,
+	type MouseEvent,
 	type ReactNode,
+	type SetStateAction,
 	type RefObject,
 } from 'react';
 import {
@@ -30,6 +33,8 @@ import {
 	type SlackInboxTarget,
 	type SlackInboxView,
 	type SlackPeriod,
+	type SlackRowMenu,
+	type SlackRowMenuChoice,
 	type SlackSort,
 	type SlackTodoRef,
 	type SlackTypeFilter,
@@ -125,7 +130,14 @@ const sameTarget = (a: SlackInboxTarget | null, b: SlackInboxTarget | null) =>
 	!!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 
 /** What the open conversation's reader can do — the section's keys and menu items act through it. */
-type ReaderActions = { done(): void; todo(): void; snooze(): void; reply(): void; send(): void };
+type ReaderActions = {
+	done(): void;
+	todo(): void;
+	snooze(): void;
+	read(): void;
+	reply(): void;
+	send(): void;
+};
 
 /**
  * spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section's main area — the list (400 px: the place's name and sort, the period, the type
@@ -205,38 +217,204 @@ export function SlackInboxScreen({
 			: null;
 	const actions = useRef<ReaderActions | null>(null),
 		filter = () => window.brigadir.dispatchWorkspaceAction('sidebar-filter');
-	/** ↑↓: the previous and next row opens; the row takes the focus. */
+	const conversation = (key: string): SlackInboxTarget => ({ kind: 'conversation', key });
+	// spec/todo-and-slack-inbox#slack-inbox-entry: several rows — ⌘-click, ⇧-click, ⇧↑⇧↓; `anchor` is where a range starts, `focus` the row with the
+	// focus ring. It lasts while its rows are in the list; another place clears it. An archive month has none.
+	const [selection, setSelection] = useState<{
+		keys: string[];
+		anchor: string;
+		focus: string;
+	} | null>(null);
+	useEffect(() => setSelection(null), [slackPlaceKey(place)]);
+	const pickedRows = selection ? rows.filter((row) => selection.keys.includes(row.key)) : [],
+		picked = pickedRows.length >= 2 ? pickedRows : null;
+	useEffect(() => {
+		if (selection && !picked) setSelection(null);
+	}, [selection, picked]);
+	const focusRow = (key: string) =>
+		requestAnimationFrame(() => {
+			const button = document.querySelector<HTMLElement>(`[data-slack-row="${CSS.escape(key)}"]`);
+			button?.focus({ preventScroll: true });
+			button?.scrollIntoView({ block: 'nearest' });
+		});
+	/** The rows from one to another, in the list's order. */
+	const range = (from: string, to: string) => {
+		const a = rows.findIndex((row) => row.key === from),
+			b = rows.findIndex((row) => row.key === to);
+		if (a < 0 || b < 0) return [to];
+		return rows.slice(Math.min(a, b), Math.max(a, b) + 1).map((row) => row.key);
+	};
+	/** Two and more keys are a selection; one opens; none closes the reader. */
+	const select = (keys: string[], anchor: string, focus: string) => {
+		if (keys.length >= 2) setSelection({ keys, anchor, focus });
+		else {
+			setSelection(null);
+			onOpen(keys[0] ? conversation(keys[0]) : null);
+		}
+		focusRow(focus);
+	};
+	/** A click opens the row; ⌘-click adds or removes it, ⇧-click selects from the open row to it. */
+	const clickRow = (row: Row, event: MouseEvent<HTMLButtonElement>) => {
+		const current = picked ? picked.map((item) => item.key) : openRow ? [openRow.key] : [];
+		if (!archived && (event.metaKey || event.ctrlKey)) {
+			const keys = current.includes(row.key)
+				? current.filter((key) => key !== row.key)
+				: [...current, row.key];
+			return select(keys, row.key, keys.includes(row.key) ? row.key : (keys[0] ?? row.key));
+		}
+		if (!archived && event.shiftKey) {
+			const anchor = selection?.anchor ?? openRow?.key ?? row.key;
+			return select(range(anchor, row.key), anchor, row.key);
+		}
+		setSelection(null);
+		onOpen(conversation(row.key));
+		// The row keeps the focus, so the section's keys act on it (a click does not focus a button on every platform).
+		event.currentTarget.focus({ preventScroll: true });
+	};
+	/** ↑↓: the previous and next row opens; the row takes the focus. A selection ends. */
 	const step = (by: 1 | -1) => {
 		if (!rows.length) return;
-		const index = openRow ? rows.findIndex((row) => row.key === openRow.key) : -1;
+		const from = picked ? (selection?.focus ?? null) : (openRow?.key ?? null),
+			index = from ? rows.findIndex((row) => row.key === from) : -1;
 		const next =
 			index < 0
 				? rows[by > 0 ? 0 : rows.length - 1]!
 				: rows[Math.min(rows.length - 1, Math.max(0, index + by))]!;
-		onOpen({ kind: 'conversation', key: next.key });
-		requestAnimationFrame(() => {
-			const button = document.querySelector<HTMLElement>(`[data-slack-row="${next.key}"]`);
-			button?.focus({ preventScroll: true });
-			button?.scrollIntoView({ block: 'nearest' });
-		});
+		setSelection(null);
+		onOpen(conversation(next.key));
+		focusRow(next.key);
+	};
+	/** ⇧↑⇧↓: the selection runs from its anchor (the open row) to the next row. */
+	const extend = (by: 1 | -1) => {
+		const from = picked ? selection!.focus : openRow?.key;
+		if (archived || !from || !rows.some((row) => row.key === from)) return step(by);
+		const anchor = picked ? selection!.anchor : from,
+			index = rows.findIndex((row) => row.key === from),
+			next = rows[Math.min(rows.length - 1, Math.max(0, index + by))]!;
+		select(range(anchor, next.key), anchor, next.key);
+	};
+	/** Esc: the selection ends, its focused row opens. */
+	const clear = () => {
+		if (!picked || !selection) return;
+		const focus = selection.focus;
+		setSelection(null);
+		onOpen(conversation(focus));
+		focusRow(focus);
 	};
 	/** After Done or Snooze the row leaves its folder: the next one opens. */
-	const leave = (key: string) => {
+	const leave = (key: string) => leaveMany([key]);
+	const leaveMany = (keys: readonly string[]) => {
+		setSelection(null);
 		if (place.kind === 'folder' && (place.folder === 'done' || place.folder === 'snoozed')) return;
-		const index = rows.findIndex((row) => row.key === key),
-			next = rows[index + 1] ?? rows[index - 1] ?? null;
-		onOpen(next && next.key !== key ? { kind: 'conversation', key: next.key } : null);
+		const last = Math.max(...keys.map((key) => rows.findIndex((row) => row.key === key))),
+			next =
+				rows.slice(last + 1).find((row) => !keys.includes(row.key)) ??
+				rows
+					.slice(0, Math.max(0, last))
+					.reverse()
+					.find((row) => !keys.includes(row.key)) ??
+				null;
+		onOpen(next ? conversation(next.key) : null);
+	};
+	/** The row's `Done`: as `E` on it; the next row opens when it was the open one. */
+	const rowDone = async (row: Row) => {
+		const done = row.folder === 'done';
+		if ((await markDone(locale, [row.key], !done)) && !done && openRow?.key === row.key && !picked)
+			leave(row.key);
+	};
+	// spec/todo-and-slack-inbox#slack-inbox-entry: the row menu's `Pick a date…` opens the calendar at the row.
+	const [pickFor, setPickFor] = useState<string[] | null>(null),
+		pickAnchor = useRef<HTMLElement | null>(null);
+	/** spec/todo-and-slack-inbox#slack-inbox-entry: a row's native menu — on a row of a selection it acts on all of them. */
+	const rowMenu = async (row: Row, event: MouseEvent<HTMLElement>) => {
+		event.preventDefault();
+		if (!view) return;
+		const target = picked?.some((item) => item.key === row.key) ? picked : [row],
+			keys = target.map((item) => item.key),
+			one = target.length === 1,
+			canTodo = view.todo ? target.filter((item) => !item.todo) : [];
+		const menu: SlackRowMenu = {
+			count: target.length,
+			archived,
+			done: target.every((item) => item.folder === 'done'),
+			snoozed: one && row.folder === 'snoozed',
+			unread: target.some((item) => item.unread > 0),
+			todo: canTodo.length ? 'add' : view.todo && one && row.todo ? 'open' : 'off',
+			slack: one && !!row.permalink,
+			person: one
+				? { name: firstName(name(row.author)), vip: view.vip.includes(row.author) }
+				: null,
+			later: !!slackSnoozeTimes().later,
+		};
+		const anchor = event.currentTarget;
+		const choice: SlackRowMenuChoice | null = await window.brigadir
+			.slackInboxRowMenu(menu)
+			.catch(() => null);
+		if (!choice) return;
+		const times = slackSnoozeTimes(),
+			// Done and Snooze move rows out of the folder: the next one opens when the open one or the selection went.
+			gone = () => {
+				if (!one) leaveMany(keys);
+				else if (openRow?.key === row.key && !picked) leave(row.key);
+			};
+		const snooze = async (until: Date) => {
+			if (await snoozeTill(locale, keys, until)) gone();
+		};
+		switch (choice) {
+			case 'done':
+				if (
+					await markDone(
+						locale,
+						target.filter((item) => item.folder !== 'done').map((item) => item.key),
+						true
+					)
+				)
+					gone();
+				return;
+			case 'undone':
+				return void markDone(locale, keys, false);
+			case 'snooze-later':
+				return void (times.later && snooze(times.later));
+			case 'snooze-tomorrow':
+				return void snooze(times.tomorrow);
+			case 'snooze-monday':
+				return void snooze(times.monday);
+			case 'snooze-pick':
+				pickAnchor.current = anchor;
+				return setPickFor(keys);
+			case 'wake':
+				return void snoozeTill(locale, keys, null);
+			case 'read':
+				return markRead(locale, keys, true);
+			case 'unread':
+				return markRead(locale, keys, false);
+			case 'todo':
+				return void addManyToTodo(locale, canTodo);
+			case 'open-todo':
+				return row.todo ? openTodo(row.todo) : undefined;
+			case 'open-slack':
+				return void (row.permalink && window.brigadir.openWebLink(row.permalink).catch(() => {}));
+			case 'vip':
+			case 'unvip':
+				return void window.brigadir
+					.slackInboxVip(row.author, choice === 'vip')
+					.catch(() => toastError(t(locale, 'Could not read Slack.')));
+		}
 	};
 	/** One handler for the keys and their menu items (rule 11). */
 	const act = (action: string) => {
 		if (action === 'slack-previous') return step(-1);
 		if (action === 'slack-next') return step(1);
+		if (action === 'slack-extend-up') return extend(-1);
+		if (action === 'slack-extend-down') return extend(1);
+		if (action === 'slack-clear') return clear();
 		if (action === 'slack-filter') return filter();
 		const reader = actions.current;
 		if (!reader) return;
 		if (action === 'slack-done') reader.done();
 		else if (action === 'slack-todo') reader.todo();
 		else if (action === 'slack-snooze') reader.snooze();
+		else if (action === 'slack-read') reader.read();
 		else if (action === 'slack-reply') reader.reply();
 		else if (action === 'slack-send') reader.send();
 	};
@@ -269,7 +447,16 @@ export function SlackInboxScreen({
 			event.target.closest('[role=menu],[role=tablist],[role=radiogroup],[role=grid],[popover]')
 		)
 			return;
-		const action = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+		const action =
+			event.key === 'Escape'
+				? picked
+					? 'slack-clear'
+					: undefined
+				: event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')
+					? event.key === 'ArrowUp'
+						? 'slack-extend-up'
+						: 'slack-extend-down'
+					: keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
 		if (!action) return;
 		event.preventDefault();
 		act(action);
@@ -339,7 +526,18 @@ export function SlackInboxScreen({
 					: slackMonthLabel(locale, place.month);
 	const card = archived ? null : cardTarget(options.period, now);
 	let reader: ReactNode;
-	if (openRow)
+	if (picked)
+		reader = (
+			<SelectionReader
+				locale={locale}
+				view={view}
+				rows={picked}
+				actions={actions}
+				onLeave={() => leaveMany(picked.map((row) => row.key))}
+				onSearch={onSearch}
+			/>
+		);
+	else if (openRow)
 		reader = (
 			<ConversationReader
 				key={openRow.key}
@@ -402,7 +600,15 @@ export function SlackInboxScreen({
 			className={n.screen}
 			aria-label={t(locale, 'Slack (section)')}
 			data-slack-screen={open?.kind ?? 'list'}
-			data-slack-item={!!openRow && !archived ? 'true' : undefined}
+			data-slack-item={(!!openRow || !!picked) && !archived ? 'true' : undefined}
+			data-slack-read={
+				picked
+					? String(picked.every((row) => row.unread === 0))
+					: openRow
+						? String(openRow.unread === 0)
+						: undefined
+			}
+			data-slack-many={picked ? 'true' : undefined}
 			onKeyDown={onKeyDown}>
 			<div className={s.split}>
 				<SlackList
@@ -416,11 +622,35 @@ export function SlackInboxScreen({
 					card={card}
 					now={now}
 					name={name}
+					picked={picked ? picked.map((row) => row.key) : null}
 					onPlace={onPlace}
-					onOpen={onOpen}
+					onOpen={(target) => {
+						setSelection(null);
+						onOpen(target);
+					}}
+					onRow={clickRow}
+					onRowMenu={(row, event) => void rowMenu(row, event)}
+					onRowDone={(row) => void rowDone(row)}
 				/>
 				{reader}
 			</div>
+			<SnoozeMenu
+				locale={locale}
+				open={pickFor ? 'day' : null}
+				onOpen={(value) => {
+					if (!(typeof value === 'function' ? value('day') : value)) setPickFor(null);
+				}}
+				anchor={pickAnchor}
+				onSnooze={(until) => {
+					const keys = pickFor ?? [];
+					setPickFor(null);
+					void snoozeTill(locale, keys, until).then((ok) => {
+						if (!ok) return;
+						if (keys.length > 1) leaveMany(keys);
+						else if (keys[0] && openRow?.key === keys[0] && !picked) leave(keys[0]);
+					});
+				}}
+			/>
 		</section>
 	);
 }
@@ -437,8 +667,12 @@ function SlackList({
 	card,
 	now,
 	name,
+	picked,
 	onPlace,
 	onOpen,
+	onRow,
+	onRowMenu,
+	onRowDone,
 }: {
 	locale: Locale;
 	view: SlackInboxView;
@@ -450,8 +684,13 @@ function SlackList({
 	card: SlackInboxTarget | null;
 	now: number;
 	name(id: string): string;
+	/** The rows of a selection of two and more, else null. */
+	picked: readonly string[] | null;
 	onPlace(place: SlackPlace, open?: SlackInboxTarget | null): void;
 	onOpen(open: SlackInboxTarget | null): void;
+	onRow(row: Row, event: MouseEvent<HTMLButtonElement>): void;
+	onRowMenu(row: Row, event: MouseEvent<HTMLElement>): void;
+	onRowDone(row: Row): void;
 }) {
 	const archived = place.kind === 'month',
 		today = dayKey(now),
@@ -692,8 +931,16 @@ function SlackList({
 									row={row}
 									now={now}
 									name={name}
-									selected={open?.kind === 'conversation' && open.key === row.key}
-									onOpen={() => onOpen({ kind: 'conversation', key: row.key })}
+									selected={
+										picked
+											? picked.includes(row.key)
+											: open?.kind === 'conversation' && open.key === row.key
+									}
+									picked={!!picked?.includes(row.key)}
+									archived={archived}
+									onClick={(event) => onRow(row, event)}
+									onMenu={(event) => onRowMenu(row, event)}
+									onDone={() => onRowDone(row)}
 								/>
 							))}
 						</div>
@@ -733,7 +980,11 @@ function RowChip({
 	);
 }
 
-/** spec/todo-and-slack-inbox#slack-inbox-entry: a row — the newest author's avatar and badge, the first name and the place, the time, the line, the chips. */
+/**
+ * spec/todo-and-slack-inbox#slack-inbox-entry: a row — the newest author's avatar and badge, the first name and the place, the time, the line, the
+ * chips. Its button covers the row (rule 15); on hover or keyboard focus `Done` (`Undo Done` in Done) stands in place of the time, raised above
+ * it with its own hover; an archive month's row has none. `picked` — part of a selection of several rows.
+ */
 function ConversationRow({
 	locale,
 	view,
@@ -741,7 +992,11 @@ function ConversationRow({
 	now,
 	name,
 	selected,
-	onOpen,
+	picked,
+	archived,
+	onClick,
+	onMenu,
+	onDone,
 }: {
 	locale: Locale;
 	view: SlackInboxView;
@@ -749,7 +1004,11 @@ function ConversationRow({
 	now: number;
 	name(id: string): string;
 	selected: boolean;
-	onOpen(): void;
+	picked: boolean;
+	archived: boolean;
+	onClick(event: MouseEvent<HTMLButtonElement>): void;
+	onMenu(event: MouseEvent<HTMLElement>): void;
+	onDone(): void;
 }) {
 	const snoozed = row.folder === 'snoozed' && !!row.snoozed,
 		chips: ReactNode[] = [];
@@ -786,27 +1045,41 @@ function ConversationRow({
 				{t(locale, 'You promised')}
 			</RowChip>
 		);
+	const done = row.folder === 'done',
+		doneLabel = t(locale, done ? 'Undo Done' : 'Done');
 	return (
-		<button
-			type="button"
-			role="listitem"
-			className={s.row}
-			aria-current={selected || undefined}
-			data-slack-row={row.key}
-			data-unread={row.unread > 0 || undefined}
-			data-snoozed={snoozed || undefined}
-			onClick={onOpen}>
-			<Avatar login={row.author} name={name(row.author)} size="xxl" badge={slackBadge(row)} />
-			<span className={s.rowBody}>
-				<span className={s.rowHead}>
-					<span className={s.rowName}>{firstName(name(row.author))}</span>
-					<span className={s.rowWhere}>· {slackWhere(locale, row, name)}</span>
-					<span className={s.rowTime}>{slackRowTime(locale, row.ts, now)}</span>
+		<div role="listitem" className={s.rowItem} onContextMenu={onMenu}>
+			<button
+				type="button"
+				className={s.row}
+				aria-current={selected || undefined}
+				data-picked={picked || undefined}
+				data-slack-row={row.key}
+				data-unread={row.unread > 0 || undefined}
+				data-snoozed={snoozed || undefined}
+				onClick={onClick}>
+				<Avatar login={row.author} name={name(row.author)} size="xxl" badge={slackBadge(row)} />
+				<span className={s.rowBody}>
+					<span className={s.rowHead}>
+						<span className={s.rowName}>{firstName(name(row.author))}</span>
+						<span className={s.rowWhere}>· {slackWhere(locale, row, name)}</span>
+						<span className={s.rowTime}>{slackRowTime(locale, row.ts, now)}</span>
+					</span>
+					<span className={s.rowLine}>{rowLine(row)}</span>
+					{chips.length > 0 && <span className={s.rowChips}>{chips}</span>}
 				</span>
-				<span className={s.rowLine}>{rowLine(row)}</span>
-				{chips.length > 0 && <span className={s.rowChips}>{chips}</span>}
-			</span>
-		</button>
+			</button>
+			{!archived && (
+				<span className={s.rowDone} data-size="s">
+					<IconButton
+						label={doneLabel}
+						onClick={onDone}
+						data-slack-row-done={done ? 'undo' : 'done'}>
+						<Glyph name={done ? 'undo' : 'tick'} size={13} />
+					</IconButton>
+				</span>
+			)}
+		</div>
 	);
 }
 
@@ -842,6 +1115,283 @@ async function addToTodo(locale: Locale, row: Row) {
 /** `Open` and the `In Todo` chip: the Todo section on that list. */
 function openTodo(ref: SlackTodoRef) {
 	useWorkspace.getState().openTodo(ref.listId);
+}
+const changeFailed = (locale: Locale) =>
+	toastError(t(locale, 'Could not change the conversation.'));
+const many = (locale: Locale, count: number) => ` · ${new Intl.NumberFormat(locale).format(count)}`;
+/**
+ * spec/todo-and-slack-inbox#slack-inbox-mention: `Done` of one conversation or several — the toast `Marked done` (`3 marked done`) with `Undo` for
+ * all; `Undo Done` (`on` false) has none. False when it failed.
+ */
+async function markDone(locale: Locale, keys: readonly string[], on: boolean): Promise<boolean> {
+	if (!keys.length) return false;
+	try {
+		await Promise.all(keys.map((key) => window.brigadir.slackInboxDone(key, on)));
+	} catch {
+		changeFailed(locale);
+		return false;
+	}
+	if (on)
+		notify(
+			'success',
+			keys.length > 1
+				? slackInboxCount(locale, 'done', keys.length).text
+				: t(locale, 'Marked done'),
+			{
+				key: `slack-done:${keys.join(',')}`,
+				action: {
+					label: t(locale, 'Undo (Slack)'),
+					run: () =>
+						void Promise.all(keys.map((key) => window.brigadir.slackInboxDone(key, false))).catch(
+							() => changeFailed(locale)
+						),
+				},
+			}
+		);
+	return true;
+}
+/** `Snooze` till a time (the toast with `Undo` for all), or null: `Wake up`. False when it failed. */
+async function snoozeTill(
+	locale: Locale,
+	keys: readonly string[],
+	until: Date | null
+): Promise<boolean> {
+	try {
+		await Promise.all(
+			keys.map((key) => window.brigadir.slackInboxSnooze(key, until ? until.toISOString() : null))
+		);
+	} catch {
+		changeFailed(locale);
+		return false;
+	}
+	if (until) {
+		const text = slackSnoozedText(locale, until.toISOString());
+		notify('success', keys.length > 1 ? text + many(locale, keys.length) : text, {
+			key: `slack-snooze:${keys.join(',')}`,
+			action: {
+				label: t(locale, 'Undo (Slack)'),
+				run: () =>
+					void Promise.all(keys.map((key) => window.brigadir.slackInboxSnooze(key, null))).catch(
+						() => changeFailed(locale)
+					),
+			},
+		});
+	}
+	return true;
+}
+/** spec/todo-and-slack-inbox#slack-inbox-folders: `Mark as read` / `Mark as unread`, no toast. */
+function markRead(locale: Locale, keys: readonly string[], read: boolean) {
+	void Promise.all(keys.map((key) => window.brigadir.slackInboxSeen(key, read))).catch(() =>
+		changeFailed(locale)
+	);
+}
+/** `Add to Todo` of several conversations, each to its own list: one toast `3 added to Todo` with `Undo` for all. */
+async function addManyToTodo(locale: Locale, rows: readonly Row[]) {
+	if (rows.length === 1) return addToTodo(locale, rows[0]!);
+	const added: string[] = [];
+	// One after another: they write through the one Todo store.
+	for (const row of rows)
+		try {
+			await window.brigadir.slackInboxTodo(row.key);
+			added.push(row.key);
+		} catch {
+			toastError(t(locale, 'Could not add to Todo.'));
+			break;
+		}
+	if (!added.length) return;
+	notify('success', slackInboxCount(locale, 'added', added.length).text, {
+		key: `slack-todo:${added.join(',')}`,
+		action: {
+			label: t(locale, 'Undo (Slack)'),
+			run: () =>
+				void Promise.all(added.map((key) => window.brigadir.slackInboxUndoTodo(key))).catch(() =>
+					changeFailed(locale)
+				),
+		},
+	});
+}
+type SnoozeOpen = 'menu' | 'day' | null;
+/**
+ * spec/todo-and-slack-inbox#slack-inbox-mention: the `Snooze` menu (`Later today · 17:00` before 16:00, `Tomorrow · 9:00`, `Monday · 9:00`,
+ * `Pick a date…`) and its calendar, at an anchor: the reader's or the selection's `Snooze`, or a row (its menu's `Pick a date…`).
+ */
+function SnoozeMenu({
+	locale,
+	open,
+	onOpen,
+	anchor,
+	onSnooze,
+}: {
+	locale: Locale;
+	open: SnoozeOpen;
+	onOpen: Dispatch<SetStateAction<SnoozeOpen>>;
+	anchor: RefObject<HTMLElement | null>;
+	onSnooze(until: Date): void;
+}) {
+	const times = slackSnoozeTimes(),
+		today = dayKey(Date.now());
+	return (
+		<>
+			<MenuPopover
+				open={open === 'menu'}
+				onClose={() => onOpen((value) => (value === 'menu' ? null : value))}
+				anchor={anchor}
+				locale={locale}
+				label={t(locale, 'Snooze')}
+				size="s"
+				data-slack-snooze-menu>
+				{times.later && (
+					<MenuItem
+						icon={<Glyph name="clock" size={14} />}
+						tail={slackTime(locale, times.later)}
+						onSelect={() => onSnooze(times.later!)}>
+						{t(locale, 'Later today')}
+					</MenuItem>
+				)}
+				<MenuItem
+					icon={<Glyph name="clock" size={14} />}
+					tail={slackTime(locale, times.tomorrow)}
+					onSelect={() => onSnooze(times.tomorrow)}>
+					{t(locale, 'Tomorrow')}
+				</MenuItem>
+				<MenuItem
+					icon={<Glyph name="clock" size={14} />}
+					tail={slackTime(locale, times.monday)}
+					onSelect={() => onSnooze(times.monday)}>
+					{t(locale, 'Monday (snooze)')}
+				</MenuItem>
+				<MenuSeparator />
+				<MenuItem
+					icon={<Glyph name="calendar" size={14} />}
+					hands
+					onSelect={() => requestAnimationFrame(() => onOpen('day'))}>
+					{t(locale, 'Pick a date…')}
+				</MenuItem>
+			</MenuPopover>
+			<DayPicker
+				open={open === 'day'}
+				onClose={() => onOpen(null)}
+				anchor={anchor}
+				locale={locale}
+				label={t(locale, 'Pick a date…')}
+				value={null}
+				today={today}
+				disabled={(value) => value <= today}
+				onPick={(value) => onSnooze(times.day(value))}
+			/>
+		</>
+	);
+}
+/** Sets the section's actions while this reader is on screen; another reader that took them over keeps them. */
+function useReaderActions(actions: RefObject<ReaderActions | null>, mine: ReaderActions) {
+	const own = useRef(mine);
+	own.current = mine;
+	actions.current = mine;
+	useEffect(
+		() => () => {
+			if (actions.current === own.current) actions.current = null;
+		},
+		[]
+	);
+}
+
+/**
+ * spec/todo-and-slack-inbox#slack-inbox-entry: the reader with two or more rows selected — `3 conversations selected` with `Done` (`Undo Done` when
+ * all are done), `Snooze`, `Mark as read` (`Mark as unread` when all are read) and `Add to Todo` (for those not in Todo yet) in one row.
+ */
+function SelectionReader({
+	locale,
+	view,
+	rows,
+	actions,
+	onLeave,
+	onSearch,
+}: {
+	locale: Locale;
+	view: SlackInboxView;
+	rows: readonly Row[];
+	actions: RefObject<ReaderActions | null>;
+	onLeave(): void;
+	onSearch(): void;
+}) {
+	const [snooze, setSnooze] = useState<SnoozeOpen>(null),
+		snoozeButton = useRef<HTMLButtonElement>(null);
+	const keys = rows.map((row) => row.key),
+		done = rows.every((row) => row.folder === 'done'),
+		read = rows.every((row) => row.unread === 0),
+		todo = view.todo ? rows.filter((row) => !row.todo) : [];
+	const finish = async () => {
+		const ok = done
+			? await markDone(locale, keys, false)
+			: await markDone(
+					locale,
+					rows.filter((row) => row.folder !== 'done').map((row) => row.key),
+					true
+				);
+		if (ok && !done) onLeave();
+	};
+	const snoozeTo = async (until: Date) => {
+		setSnooze(null);
+		if (await snoozeTill(locale, keys, until)) onLeave();
+	};
+	useReaderActions(actions, {
+		done: () => void finish(),
+		todo: () => {
+			if (todo.length) void addManyToTodo(locale, todo);
+		},
+		snooze: () => setSnooze('menu'),
+		read: () => markRead(locale, keys, !read),
+		reply: () => {},
+		send: () => {},
+	});
+	return (
+		<section
+			className={s.reader}
+			aria-label={t(locale, 'Conversations')}
+			data-slack-reader="selection">
+			<header className={`${n.head} ${s.head}`} data-size="m">
+				<span className={s.tools}>
+					<TitlebarTools locale={locale} onSearch={onSearch} />
+				</span>
+			</header>
+			<EmptyState
+				tile
+				glyph="select-all"
+				title={slackInboxCount(locale, 'selected', rows.length).text}>
+				<Button onClick={() => void finish()} data-slack-many-done>
+					<Glyph name={done ? 'undo' : 'tick'} size={13} />
+					{t(locale, done ? 'Undo Done' : 'Done')}
+				</Button>
+				<Button
+					ref={snoozeButton}
+					opensPopover
+					aria-haspopup="menu"
+					aria-expanded={snooze !== null}
+					onClick={() => setSnooze(snooze ? null : 'menu')}
+					data-slack-many-snooze>
+					<Glyph name="clock" size={13} />
+					{t(locale, 'Snooze')}
+				</Button>
+				<Button onClick={() => markRead(locale, keys, !read)} data-slack-many-read>
+					<Glyph name={read ? 'bubble' : 'sidebar-eye'} size={13} />
+					{t(locale, read ? 'Mark as unread' : 'Mark as read')}
+				</Button>
+				{todo.length > 0 && (
+					<Button onClick={() => void addManyToTodo(locale, todo)} data-slack-many-todo>
+						<Glyph name="todo" size={12} />
+						{t(locale, 'Add to Todo')}
+					</Button>
+				)}
+			</EmptyState>
+			<SnoozeMenu
+				locale={locale}
+				open={snooze}
+				onOpen={setSnooze}
+				anchor={snoozeButton}
+				onSnooze={(until) => void snoozeTo(until)}
+			/>
+		</section>
+	);
 }
 /** `Add to Todo`, or where it went: `In Todo · b2c › Inbox`. */
 function TodoAction({
@@ -937,7 +1487,7 @@ function ConversationReader({
 	const name = (id: string) => view.people[id] ?? id,
 		[messages, setMessages] = useState<SlackInboxMessage[] | null>(null),
 		[unfolded, setUnfolded] = useState<string[]>([]),
-		[snooze, setSnooze] = useState<'menu' | 'day' | null>(null),
+		[snooze, setSnooze] = useState<SnoozeOpen>(null),
 		snoozeButton = useRef<HTMLButtonElement>(null),
 		field = useRef<HTMLTextAreaElement>(null),
 		send = useRef<() => void>(() => {});
@@ -953,59 +1503,33 @@ function ConversationReader({
 		};
 	}, [row.key, row.ts]);
 	useEffect(() => {
-		if (!archived && row.unread > 0) void window.brigadir.slackInboxSeen(row.key).catch(() => {});
+		if (!archived && row.unread > 0)
+			void window.brigadir.slackInboxSeen(row.key, true).catch(() => {});
 	}, [row.key, row.ts]);
-	const fail = () => toastError(t(locale, 'Could not change the conversation.'));
-	const markDone = async () => {
+	const fail = () => changeFailed(locale);
+	const finish = async () => {
 		if (archived || row.folder === 'done') return;
-		try {
-			await window.brigadir.slackInboxDone(row.key, true);
-		} catch {
-			return fail();
-		}
-		notify('success', t(locale, 'Marked done'), {
-			key: `slack-done:${row.key}`,
-			action: {
-				label: t(locale, 'Undo (Slack)'),
-				run: () => void window.brigadir.slackInboxDone(row.key, false).catch(fail),
-			},
-		});
-		onLeave();
+		if (await markDone(locale, [row.key], true)) onLeave();
 	};
-	const snoozeTill = async (until: Date) => {
+	const snoozeTo = async (until: Date) => {
 		setSnooze(null);
-		try {
-			await window.brigadir.slackInboxSnooze(row.key, until.toISOString());
-		} catch {
-			return fail();
-		}
-		notify('success', slackSnoozedText(locale, until.toISOString()), {
-			key: `slack-snooze:${row.key}`,
-			action: {
-				label: t(locale, 'Undo (Slack)'),
-				run: () => void window.brigadir.slackInboxSnooze(row.key, null).catch(fail),
-			},
-		});
-		onLeave();
+		if (await snoozeTill(locale, [row.key], until)) onLeave();
 	};
 	const canTodo = view.todo && !row.todo;
-	actions.current = {
-		done: () => void markDone(),
+	useReaderActions(actions, {
+		done: () => void finish(),
 		todo: () => {
 			if (canTodo) void addToTodo(locale, row);
 		},
 		snooze: () => {
 			if (!archived) setSnooze('menu');
 		},
+		read: () => {
+			if (!archived) markRead(locale, [row.key], row.unread > 0);
+		},
 		reply: () => field.current?.focus(),
 		send: () => send.current(),
-	};
-	useEffect(
-		() => () => {
-			actions.current = null;
-		},
-		[]
-	);
+	});
 	const agent = row.agent,
 		want = agent
 			? (agent.ask ?? t(locale, 'Nothing — for your information'))
@@ -1026,7 +1550,6 @@ function ConversationReader({
 					: `${where} · ${slackDayShort(locale, day)} · ${slackInboxCount(locale, 'message', count).text}`
 				: `${where} · ${slackInboxCount(locale, 'reply', Math.max(0, count - 1)).text}`;
 	const lit = agent?.ask && messages ? askingMessage(messages, view.me) : null;
-	const times = slackSnoozeTimes();
 	const reinstall = !archived && !view.canReply;
 	return (
 		<section
@@ -1076,7 +1599,7 @@ function ConversationReader({
 							disabled={row.folder === 'done'}
 							aria-label={t(locale, 'Done')}
 							title={t(locale, 'Done')}
-							onClick={() => void markDone()}
+							onClick={() => void finish()}
 							data-slack-done>
 							<Glyph name="tick" size={13} />
 							<span className={s.label}>{t(locale, 'Done')}</span>
@@ -1088,52 +1611,12 @@ function ConversationReader({
 					<span className={s.rule} aria-hidden="true" />
 					<TitlebarTools locale={locale} onSearch={onSearch} />
 				</span>
-				<MenuPopover
-					open={snooze === 'menu'}
-					onClose={() => setSnooze((value) => (value === 'menu' ? null : value))}
-					anchor={snoozeButton}
+				<SnoozeMenu
 					locale={locale}
-					label={t(locale, 'Snooze')}
-					size="s"
-					data-slack-snooze-menu>
-					{times.later && (
-						<MenuItem
-							icon={<Glyph name="clock" size={14} />}
-							tail={slackTime(locale, times.later)}
-							onSelect={() => void snoozeTill(times.later!)}>
-							{t(locale, 'Later today')}
-						</MenuItem>
-					)}
-					<MenuItem
-						icon={<Glyph name="clock" size={14} />}
-						tail={slackTime(locale, times.tomorrow)}
-						onSelect={() => void snoozeTill(times.tomorrow)}>
-						{t(locale, 'Tomorrow')}
-					</MenuItem>
-					<MenuItem
-						icon={<Glyph name="clock" size={14} />}
-						tail={slackTime(locale, times.monday)}
-						onSelect={() => void snoozeTill(times.monday)}>
-						{t(locale, 'Monday (snooze)')}
-					</MenuItem>
-					<MenuSeparator />
-					<MenuItem
-						icon={<Glyph name="calendar" size={14} />}
-						hands
-						onSelect={() => requestAnimationFrame(() => setSnooze('day'))}>
-						{t(locale, 'Pick a date…')}
-					</MenuItem>
-				</MenuPopover>
-				<DayPicker
-					open={snooze === 'day'}
-					onClose={() => setSnooze(null)}
+					open={snooze}
+					onOpen={setSnooze}
 					anchor={snoozeButton}
-					locale={locale}
-					label={t(locale, 'Pick a date…')}
-					value={null}
-					today={dayKey(Date.now())}
-					disabled={(value) => value <= dayKey(Date.now())}
-					onPick={(value) => void snoozeTill(times.day(value))}
+					onSnooze={(until) => void snoozeTo(until)}
 				/>
 			</header>
 			<div className={s.readerBody}>

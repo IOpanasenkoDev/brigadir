@@ -184,3 +184,17 @@ it('splits Editor and View into groups without changing the order (spec/search-m
 			expect((hidden[index + 1] as { type?: string })?.type).toBeUndefined();
 	});
 });
+it('gives ⇧⌘U to Mark as read while the Slack section is on screen, to Turns in a task (spec/todo-and-slack-inbox#slack-inbox-keys)', () => {
+	const read = menuCommands.find((command) => command.id === 'slack-read')!,
+		turns = menuCommands.find((command) => command.id === 'turns')!;
+	expect(read.accelerator).toBe(turns.accelerator);
+	const slack = { ...emptyMenuContext, task: true, slack: true, slackList: true, slackItem: true };
+	expect([menuCommandEnabled(read, slack), menuCommandEnabled(turns, slack)]).toEqual([
+		true,
+		false,
+	]);
+	expect(menuCommandEnabled(turns, { ...emptyMenuContext, task: true })).toBe(true);
+	const clear = menuCommands.find((command) => command.id === 'slack-clear')!;
+	expect(menuCommandEnabled(clear, { ...slack, slackMany: false })).toBe(false);
+	expect(menuCommandEnabled(clear, { ...slack, slackMany: true })).toBe(true);
+});

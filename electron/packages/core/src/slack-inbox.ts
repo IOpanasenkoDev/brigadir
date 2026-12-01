@@ -402,6 +402,14 @@ export function slackConversationKey(
 		? `${mention.channel}/${dayKey(slackTsMs(mention.ts))}`
 		: `${mention.channel}/${mention.thread ?? mention.ts}`;
 }
+/**
+ * spec/todo-and-slack-inbox#slack-inbox-folders: where a conversation's `seen` goes — `read`: its newest message from others; unread: the one
+ * before it (so `1 new`), or null when there is only one. `ts` — its messages from others, in any order.
+ */
+export function slackSeenAt(ts: readonly string[], read: boolean): string | null {
+	const sorted = [...ts].sort((a, b) => Number(b) - Number(a));
+	return (read ? sorted[0] : sorted[1]) ?? null;
+}
 /** The day of a DM conversation's key, or null for a thread. */
 export function slackConversationDay(key: string): string | null {
 	const match = /\/(\d{4}-\d{2}-\d{2})$/.exec(key);

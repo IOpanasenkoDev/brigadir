@@ -12,6 +12,7 @@ import {
 	roleMenuIcons,
 	scheduleMenuIcons,
 	slackPersonMenuIcons,
+	slackRowMenuIcons,
 	taskMenuIcons,
 	turnMenuIcons,
 } from './menu-icons';
@@ -99,6 +100,7 @@ describe('native menu glyphs (spec/search-menus-and-commands#menu-glyphs)', () =
 				roleMenuIcons,
 				scheduleMenuIcons,
 				slackPersonMenuIcons,
+				slackRowMenuIcons,
 			].flatMap((map) => Object.values(map)),
 		]);
 		expect(menuIconNames.filter((name) => !used.has(name))).toEqual([]);

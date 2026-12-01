@@ -42,6 +42,7 @@ import { isScheduleDraft, isScheduleId } from './schedules';
 import { noteChatLimits } from './note-chat';
 import { brigadirChatLimits } from './brigadir-chat';
 import { isSlackConversationKey, isSlackInboxTarget, isSlackUserId } from './slack-inbox';
+import { isSlackRowMenu } from './slack-menu';
 import type { TaskSheet } from './bridge';
 import { isLaunchInput } from './launch';
 import { isTaskSurface, isSurfaceDraft } from './surface';
@@ -3774,8 +3775,8 @@ export const ipcTable = {
 		kind: 'invoke',
 		channel: 'slack-inbox:seen',
 		class: 'remote',
-		arity: 1,
-		validate: (a) => a.length === 1 && isSlackConversationKey(a[0]),
+		arity: 2,
+		validate: (a) => a.length === 2 && isSlackConversationKey(a[0]) && typeof a[1] === 'boolean',
 	},
 	slackInboxMonth: {
 		kind: 'invoke',
@@ -3865,6 +3866,13 @@ export const ipcTable = {
 		class: 'client',
 		arity: 1,
 		validate: (a) => a.length === 1 && typeof a[0] === 'boolean',
+	},
+	slackInboxRowMenu: {
+		kind: 'invoke',
+		channel: 'slack-inbox:row-menu',
+		class: 'client',
+		arity: 1,
+		validate: (a) => a.length === 1 && isSlackRowMenu(a[0]),
 	},
 	onSlackInbox: { kind: 'subscribe', channel: 'slack-inbox:changed', class: 'remote' },
 	// spec/remote-access-and-mobile#architecture, spec/remote-access-and-mobile#module-and-settings: a remote client saves settings but never switches the `remoteAccess` module.

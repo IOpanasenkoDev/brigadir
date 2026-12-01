@@ -12,6 +12,7 @@ import {
 	slackConversationAnswer,
 	slackConversationDay,
 	slackConversationKey,
+	slackSeenAt,
 	slackConversationPrompt,
 	slackConversations,
 	slackDayAnswer,
@@ -1151,13 +1152,23 @@ export class SlackInbox {
 			void this.understand(key).catch(() => {});
 		return list;
 	}
-	/** The conversation opened: its messages so far are read (no longer `N new`). */
-	async seen(key: string): Promise<void> {
+	/**
+	 * The conversation opened, or `Mark as read`: its messages so far are read (no longer `N new`). `Mark as unread` (`read` false): its
+	 * newest message from others is new again (spec/todo-and-slack-inbox#slack-inbox-folders).
+	 */
+	async seen(key: string, read = true): Promise<void> {
 		await this.load();
-		const item = this.find(key),
-			state = this.conv(key);
-		if (state.seen && Number(state.seen) >= Number(item.ts)) return;
-		await this.putConv({ ...state, seen: item.ts });
+		this.find(key);
+		const state = this.conv(key),
+			seen = slackSeenAt(
+				this.counted()
+					.filter((mention) => slackConversationKey(mention) === key)
+					.map((mention) => mention.ts),
+				read
+			);
+		if (read && state.seen && seen && Number(state.seen) >= Number(seen)) return;
+		if (state.seen === seen) return;
+		await this.putConv({ ...state, seen });
 		this.changed();
 	}
 	/** `Done` (at its newest message from others), and `Undo`. */

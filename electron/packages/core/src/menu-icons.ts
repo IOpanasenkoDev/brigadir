@@ -19,6 +19,7 @@ export const menuIconNames = [
 	'bold',
 	'browser',
 	'bubble',
+	'calendar',
 	'camera',
 	'change-next',
 	'change-previous',
@@ -298,6 +299,24 @@ export const todoListMenuIcons = {
 } as const satisfies Record<string, MenuIcon>;
 /** spec/todo-and-slack-inbox#slack-inbox-entry: a person's row menu in the Slack section. */
 export const slackPersonMenuIcons = {
+	vip: 'star',
+	unvip: 'star',
+} as const satisfies Record<string, MenuIcon>;
+/** spec/todo-and-slack-inbox#slack-inbox-entry: a conversation row's menu in the Slack section (core/slack-menu). */
+export const slackRowMenuIcons = {
+	done: 'check-pass',
+	undone: 'undo',
+	snooze: 'clock',
+	'snooze-later': 'clock',
+	'snooze-tomorrow': 'clock',
+	'snooze-monday': 'clock',
+	'snooze-pick': 'calendar',
+	wake: 'bell',
+	read: 'sidebar-eye',
+	unread: 'bubble',
+	todo: 'todo',
+	'open-todo': 'todo',
+	'open-slack': 'external',
 	vip: 'star',
 	unvip: 'star',
 } as const satisfies Record<string, MenuIcon>;

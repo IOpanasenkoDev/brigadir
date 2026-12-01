@@ -254,15 +254,38 @@
 	flex: none;
 	transition: background-color var(--motion-fast) ease;
 }
-.row:hover {
+/* spec/todo-and-slack-inbox#slack-inbox-entry: a row is its button and, raised above it, `Done` in place of the time (rule 15): the row
+   keeps its hover while the pointer is on `Done`. */
+.rowItem {
+	position: relative;
+}
+.rowItem:hover > .row {
 	background: var(--hover);
 }
-.row:active {
+.rowItem > .row:active {
 	background: var(--tint2);
 }
-.row[aria-current='true'] {
+.row[aria-current='true'],
+.rowItem:hover > .row[aria-current='true'] {
 	background: var(--sel);
 	--avatar-ring: color-mix(in srgb, var(--accent) 12%, var(--win));
+}
+.rowDone {
+	position: absolute;
+	top: 7px;
+	right: 8px;
+	z-index: 1;
+	display: none;
+}
+.rowItem:hover > .rowDone,
+.rowItem:has(> .row:focus-visible) > .rowDone,
+.rowDone:focus-within {
+	display: flex;
+}
+.rowItem:hover .rowTime,
+.rowItem:has(> .row:focus-visible) .rowTime,
+.rowItem:has(> .rowDone:focus-within) .rowTime {
+	visibility: hidden;
 }
 .row:focus-visible {
 	outline: none;

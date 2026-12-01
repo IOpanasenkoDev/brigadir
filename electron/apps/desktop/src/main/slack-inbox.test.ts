@@ -224,6 +224,10 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 		// Opened: no longer new.
 		await test.inbox.seen(key);
 		expect((await test.inbox.view()).conversations[0]!.unread).toBe(0);
+		// One message from others: unread again is all of it.
+		await test.inbox.seen(key, false);
+		expect((await test.inbox.view()).conversations[0]!.unread).toBe(1);
+		await test.inbox.seen(key);
 		// The person writes in the thread: answered, a day's own message, and the agent reads it again.
 		await test.event({
 			channel: 'C1',
@@ -274,6 +278,15 @@ describe('SlackInbox (spec/todo-and-slack-inbox#slack-inbox)', () => {
 			test.prompts.filter((prompt) => prompt.startsWith('Here is a Slack conversation'))
 		).toHaveLength(1);
 		expect(test.calls.some((call) => call.method === 'conversations.history')).toBe(true);
+		// spec/todo-and-slack-inbox#slack-inbox-folders: Mark as read, then Mark as unread — the newest message is new again.
+		const unread = async () => (await test.inbox.view()).conversations[0]!.unread;
+		expect(await unread()).toBe(3);
+		await test.inbox.seen('D1/2026-11-20');
+		expect(await unread()).toBe(0);
+		await test.inbox.seen('D1/2026-11-20', false);
+		expect(await unread()).toBe(1);
+		await test.inbox.seen('D1/2026-11-20', true);
+		expect(await unread()).toBe(0);
 	});
 	it('an app’s message never counts, from an event or from search', async () => {
 		const test = await setup();

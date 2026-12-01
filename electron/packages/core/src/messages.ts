@@ -2999,6 +2999,17 @@ const uk = {
 	'Snooze…': 'Відкласти…',
 	'Reply (Slack)': 'Відповісти',
 	'Send reply': 'Надіслати відповідь',
+	// spec/todo-and-slack-inbox#slack-inbox-entry: a row's Done, its menu and a selection of rows.
+	'Undo Done': 'Повернути з готових',
+	'Wake up': 'Не відкладати',
+	'Mark as read': 'Позначити прочитаним',
+	'Mark as unread': 'Позначити непрочитаним',
+	'Open in Todo': 'Відкрити в Todo',
+	'Mark {name} as VIP': 'Позначити {name} як VIP',
+	'Remove {name} from VIP': 'Прибрати {name} з VIP',
+	'Extend selection up': 'Розширити вибір угору',
+	'Extend selection down': 'Розширити вибір униз',
+	'Clear selection': 'Скинути вибір',
 	'Checking the simulator': 'Перевіряє симулятор',
 	'Checked the simulator': 'Перевірив симулятор',
 	'Could not check the simulator': 'Симулятор не перевірено',
@@ -5480,7 +5491,10 @@ export function slackInboxCount(
 		| 'new'
 		| 'ack'
 		| 'mention'
-		| 'thread',
+		| 'thread'
+		| 'selected'
+		| 'done'
+		| 'added',
 	count: number
 ): { number: string; word: string; text: string } {
 	const form = new Intl.PluralRules(locale).select(count) as 'one' | 'few' | 'many' | 'other';
@@ -5540,6 +5554,43 @@ export function slackInboxCount(
 			locale === 'uk'
 				? { one: 'твоє', few: 'твої', many: 'твоїх', other: 'твого' }
 				: { one: 'you wrote', few: 'you wrote', many: 'you wrote', other: 'you wrote' },
+		selected:
+			locale === 'uk'
+				? {
+						one: 'розмову вибрано',
+						few: 'розмови вибрано',
+						many: 'розмов вибрано',
+						other: 'розмови вибрано',
+					}
+				: {
+						one: 'conversation selected',
+						few: 'conversations selected',
+						many: 'conversations selected',
+						other: 'conversations selected',
+					},
+		done:
+			locale === 'uk'
+				? {
+						one: 'розмову позначено як готову',
+						few: 'розмови позначено як готові',
+						many: 'розмов позначено як готові',
+						other: 'розмови позначено як готові',
+					}
+				: { one: 'marked done', few: 'marked done', many: 'marked done', other: 'marked done' },
+		added:
+			locale === 'uk'
+				? {
+						one: 'розмову додано в Todo',
+						few: 'розмови додано в Todo',
+						many: 'розмов додано в Todo',
+						other: 'розмови додано в Todo',
+					}
+				: {
+						one: 'added to Todo',
+						few: 'added to Todo',
+						many: 'added to Todo',
+						other: 'added to Todo',
+					},
 	}[kind];
 	const number = new Intl.NumberFormat(locale).format(count),
 		word = forms[form] ?? forms.other;

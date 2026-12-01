@@ -21,7 +21,7 @@ Every keyboard shortcut in Brigadir belongs to a native menu-bar item, and one t
 - Presets: `brigadir`, `vscode`, `intellij`. A preset changes only the commands that have an equivalent in that editor; everything else keeps Brigadir's key. For example, VS Code gives `⌘P` Quick Open, `F12` Go to definition, `⌘B` Toggle sidebar and ``⌃` `` Terminal. IntelliJ gives `⌥⌘L` Format and `⌥F12` Terminal.
 - In `overrides`, each key is a command id and each value is an accelerator, or `null` for no shortcut. Override precedence: override → preset → the command's own key in `core/menu.ts`.
 - Accelerators are stored in canonical Electron form, with modifiers in `Ctrl, Alt, Shift, CmdOrCtrl` order.
-- **Conflicts.** Two commands conflict only when they share a scope (`global`, `composer`, `chat`, `editor`, `diff`, `console`, `browser`, `simulator`, `pullRequests`) or when one of them is global. Some pairs never act at the same time, so they may share a key: composer formatting vs Ask the agent, and Add to queue vs Submit. `keymapConflicts` is empty for every shipped preset (unit test). When an assigned key is already taken, the other command can lose it (`assignShortcut(…, replace)`). A reserved key can never be assigned.
+- **Conflicts.** Two commands conflict only when they share a scope (`global`, `composer`, `chat`, `editor`, `diff`, `console`, `browser`, `simulator`, `pullRequests`) or when one of them is global. Some pairs never act at the same time, so they may share a key: composer formatting vs Ask the agent, Add to queue vs Submit, and the Slack section's keys vs a project's or a task's (`⇧⌘U` is Mark as read there, Turns in a task). `keymapConflicts` is empty for every shipped preset (unit test). When an assigned key is already taken, the other command can lose it (`assignShortcut(…, replace)`). A reserved key can never be assigned.
 - A module that is switched off has no menu items, so its commands hold no keys (`keymapCommands`).
 - **Windows/Linux** ([platform](architecture-and-platform.md)). PC defaults are derived from the macOS keys: `⌘`→Ctrl, `⌥`→Alt, `⇧` stays. `⌃` becomes Ctrl when the chord has no `⌘`, or Alt when it does. Ctrl+Alt with a typing key is AltGr on European layouts, so it moves to Ctrl+Shift and then Ctrl+Alt+Shift. Reserved and taken keys are skipped. Fixed PC keys (`pcKeys`) are:
 
@@ -30,6 +30,7 @@ Every keyboard shortcut in Brigadir belongs to a native menu-bar item, and one t
   | Next/Previous document | Ctrl+PageDown / Ctrl+PageUp |
   | Next/Previous turn | Alt+PageDown / Alt+PageUp |
   | Turns | Alt+Shift+U |
+  | Mark as read / unread (Slack) | Alt+Shift+U |
   | Next/Previous change (editor) | Alt+F5 / Alt+Shift+F5 |
   | Previous/Next location | Alt+Left / Alt+Right |
   | Filter tasks | Ctrl+Alt+Shift+T |

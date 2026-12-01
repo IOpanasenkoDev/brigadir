@@ -62,12 +62,16 @@ export const menuContextKeys = [
 	'todoItem',
 	/**
 	 * spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section is open (`⌘F`); `slackList` — and the focus is not in a field (↑↓, `R`);
-	 * `slackItem` — and a conversation it can change is open (`E`, `T`, `S`); `slackReply` — the focus is in its reply field (`⌘↩`).
+	 * `slackItem` — and a conversation it can change is open, or several rows are selected (`E`, `T`, `S`, `⇧⌘U`); `slackReply` — the focus
+	 * is in its reply field (`⌘↩`); `slackRead` — what `⇧⌘U` acts on is read, so it is `Mark as unread`; `slackMany` — several rows are
+	 * selected (`Esc` clears them).
 	 */
 	'slack',
 	'slackList',
 	'slackItem',
 	'slackReply',
+	'slackRead',
+	'slackMany',
 ] as const;
 export type MenuContext = Record<(typeof menuContextKeys)[number], boolean>;
 export const emptyMenuContext = Object.fromEntries(
@@ -115,7 +119,7 @@ const slack = (
 	label: MessageKey,
 	action: WorkspaceAction,
 	accelerator: string,
-	when: 'slack' | 'slackList' | 'slackItem' | 'slackReply',
+	when: 'slack' | 'slackList' | 'slackItem' | 'slackReply' | 'slackMany',
 	fixed = false
 ): Command => ({
 	...workspace('Edit', label, action, accelerator, when),
@@ -389,6 +393,11 @@ export const menuCommands: readonly Command[] = [
 	slack('Mark done', 'slack-done', 'E', 'slackItem', true),
 	slack('Add to Todo', 'slack-todo', 'T', 'slackItem', true),
 	slack('Snooze…', 'slack-snooze', 'S', 'slackItem', true),
+	// The label follows `slackRead`: `Mark as unread` when what it acts on is read.
+	slack('Mark as read', 'slack-read', 'CmdOrCtrl+Shift+U', 'slackItem'),
+	slack('Extend selection up', 'slack-extend-up', 'Shift+Up', 'slackList', true),
+	slack('Extend selection down', 'slack-extend-down', 'Shift+Down', 'slackList', true),
+	slack('Clear selection', 'slack-clear', 'Escape', 'slackMany', true),
 	slack('Reply (Slack)', 'slack-reply', 'R', 'slackList', true),
 	slack('Send reply', 'slack-send', 'CmdOrCtrl+Enter', 'slackReply'),
 	slack('Filter conversations', 'slack-filter', 'CmdOrCtrl+F', 'slack'),
@@ -497,6 +506,10 @@ export const menuCommandIcons: Readonly<Record<string, MenuIcon>> = {
 	'slack-done': 'check-pass',
 	'slack-todo': 'todo',
 	'slack-snooze': 'clock',
+	'slack-read': 'sidebar-eye',
+	'slack-extend-up': 'turn-previous',
+	'slack-extend-down': 'turn-next',
+	'slack-clear': 'xmark',
 	'slack-reply': 'chat',
 	'slack-send': 'send',
 	'slack-filter': 'filter',
@@ -595,6 +608,8 @@ export function menuCommandEnabled(command: Command, context: MenuContext, brows
 		);
 	// spec/notifications-slack-notes-and-schedules#notes: ⌘1 is the note's chat too, on the Notes screen.
 	if (command.id === 'layout-chat') return context.task || context.noteChat;
+	// spec/search-menus-and-commands#keymap: ⇧⌘U is Mark as read while the Slack section is on screen, Turns in a task.
+	if (command.id === 'turns') return context.task && !context.slack;
 	if (command.id === 'next-block' || command.id === 'previous-block')
 		return !browserFocused && (context.activity || context.diff);
 	return command.when === 'always' || context[command.when];
