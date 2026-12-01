@@ -86,6 +86,9 @@ export function useMenuContext(
 				slackList,
 				slackItem: slackList && slackScreen?.dataset.slackItem === 'true',
 				slackReply: !modal && !!closest('[data-slack-reply-field]'),
+				// spec/todo-and-slack-inbox#slack-inbox-keys: ⇧⌘U reads `Mark as unread` when what it acts on is read; Esc clears a selection.
+				slackRead: !!slackScreen && slackScreen.dataset.slackRead === 'true',
+				slackMany: slackList && slackScreen?.dataset.slackMany === 'true',
 				todo: !!todoScreen && !modal,
 				todoList,
 				todoItem:
@@ -251,6 +254,8 @@ export function useMenuContext(
 				'data-todo-list',
 				'data-todo-selected',
 				'data-slack-item',
+				'data-slack-read',
+				'data-slack-many',
 			],
 		});
 		document.addEventListener('focusin', publish);

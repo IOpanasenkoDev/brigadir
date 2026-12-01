@@ -105,6 +105,7 @@ export * from './slack-mentions';
 export * from './slack-answers';
 export * from './slack-watches';
 export * from './slack-inbox';
+export * from './slack-menu';
 export * from './note-chat';
 export * from './sidebar';
 

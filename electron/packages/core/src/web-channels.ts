@@ -521,6 +521,7 @@ export const webChannels: Readonly<Record<IpcMethod, WebAccess>> = {
 	slackInboxDraft: 'deny',
 	slackInboxVip: 'deny',
 	slackInboxPersonMenu: 'deny',
+	slackInboxRowMenu: 'deny',
 	onSlackInbox: 'deny',
 	saveSettings: 'guarded',
 	saveActionAgent: 'deny',

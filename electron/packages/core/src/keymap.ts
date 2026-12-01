@@ -209,6 +209,7 @@ const pcKeys: Record<string, string> = {
 	// Ctrl+Shift+U is IBus Unicode input on GNOME and KDE and Ctrl+Shift+T reopens a closed tab (spec/editor#reopen-closed-tab): Turns keeps U
 	// with Alt+Shift, like the Archive window's Alt+Shift+A.
 	turns: 'Alt+Shift+U',
+	'slack-read': 'Alt+Shift+U',
 	'editor-change-next': 'Alt+F5',
 	'editor-change-previous': 'Alt+Shift+F5',
 	'editor-location-previous': 'Alt+Left',
@@ -341,7 +342,8 @@ export function shortcutScope(command: MenuCommand): ShortcutScope {
 	if (command.when === 'todo' || command.when === 'todoList' || command.when === 'todoItem')
 		return 'todo';
 	// spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section's ⌘F and ⌘↩ act only there.
-	if (['slack', 'slackList', 'slackItem', 'slackReply'].includes(command.when)) return 'slack';
+	if (['slack', 'slackList', 'slackItem', 'slackReply', 'slackMany'].includes(command.when))
+		return 'slack';
 	if (command.when === 'composerFormat') return 'composer';
 	if (command.group === 'Diff') return 'diff';
 	if (command.group === 'Browser') return 'browser';
@@ -369,6 +371,9 @@ const exclusive = (a: MenuCommand, b: MenuCommand) =>
 	(shortcutScope(b) === 'todo' && a.when === 'project') ||
 	(shortcutScope(a) === 'slack' && b.when === 'project') ||
 	(shortcutScope(b) === 'slack' && a.when === 'project') ||
+	// spec/search-menus-and-commands#keymap: a task is not on screen while the Slack section is (⇧⌘U Turns vs Mark as read).
+	(shortcutScope(a) === 'slack' && b.when === 'task') ||
+	(shortcutScope(b) === 'slack' && a.when === 'task') ||
 	(a.when === 'composerFormat' && b.when === 'askAgent') ||
 	(b.when === 'composerFormat' && a.when === 'askAgent') ||
 	(a.when === 'composerQueue' && ['review', 'permission'].includes(b.when)) ||

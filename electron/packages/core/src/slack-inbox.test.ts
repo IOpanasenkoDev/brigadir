@@ -26,6 +26,7 @@ import {
 	slackInPeriod,
 	slackIsAck,
 	slackLatestConversationStates,
+	slackSeenAt,
 	slackMentionKind,
 	slackSorted,
 	slackTextPieces,
@@ -559,5 +560,23 @@ describe('the text as the screen shows it', () => {
 		expect(slackInboxCount('uk', 'waiting', 2).text).toBe('2 чекають');
 		expect(slackInboxCount('en', 'thread', 1).text).toBe('1 thread');
 		expect(slackInboxCount('en', 'mention', 32).text).toBe('32 mentions');
+	});
+	it('counts a selection and what was done to it, four Ukrainian forms (rule 9)', () => {
+		expect(slackInboxCount('en', 'selected', 3).text).toBe('3 conversations selected');
+		expect(slackInboxCount('en', 'done', 3).text).toBe('3 marked done');
+		expect(slackInboxCount('en', 'added', 2).text).toBe('2 added to Todo');
+		expect(slackInboxCount('uk', 'selected', 1).text).toBe('1 розмову вибрано');
+		expect(slackInboxCount('uk', 'selected', 22).text).toBe('22 розмови вибрано');
+		expect(slackInboxCount('uk', 'selected', 25).text).toBe('25 розмов вибрано');
+		expect(slackInboxCount('uk', 'done', 21).text).toBe('21 розмову позначено як готову');
+		expect(slackInboxCount('uk', 'done', 3).text).toBe('3 розмови позначено як готові');
+		expect(slackInboxCount('uk', 'added', 11).text).toBe('11 розмов додано в Todo');
+	});
+	it('marks read at the newest message from others, unread at the one before it', () => {
+		const list = ['1700000300.000100', '1700000100.000100', '1700000200.000100'];
+		expect(slackSeenAt(list, true)).toBe('1700000300.000100');
+		expect(slackSeenAt(list, false)).toBe('1700000200.000100');
+		expect(slackSeenAt(['1700000100.000100'], false)).toBeNull();
+		expect(slackSeenAt([], true)).toBeNull();
 	});
 });

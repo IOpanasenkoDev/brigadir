@@ -846,8 +846,8 @@ export type DesktopBridge = {
 	refreshSlackInbox(target: import('./slack-inbox').SlackInboxTarget | null): Promise<void>;
 	/** spec/todo-and-slack-inbox#slack-inbox-conversation: the open conversation's messages, read again from Slack (≤ 60). */
 	slackInboxMessages(key: string): Promise<import('./slack-inbox').SlackInboxMessage[]>;
-	/** The conversation was opened: its messages so far are read. */
-	slackInboxSeen(key: string): Promise<void>;
+	/** The conversation was opened, or `Mark as read`: its messages so far are read; `read` false — `Mark as unread` (`1 new`). */
+	slackInboxSeen(key: string, read: boolean): Promise<void>;
 	/** A month of the archive, read-only. */
 	slackInboxMonth(month: string): Promise<import('./slack-inbox').SlackConversationRow[]>;
 	/** `Done`, and its `Undo`. */
@@ -868,6 +868,10 @@ export type DesktopBridge = {
 	slackInboxVip(user: string, on: boolean): Promise<void>;
 	/** spec/todo-and-slack-inbox#slack-inbox-entry: a person's row menu — `Mark as VIP` or `Remove from VIP` (`vip`: the person is one). */
 	slackInboxPersonMenu(vip: boolean): Promise<'vip' | 'unvip' | null>;
+	/** spec/todo-and-slack-inbox#slack-inbox-entry: a row's native menu, for one row or a selection; the item chosen, or null. */
+	slackInboxRowMenu(
+		menu: import('./slack-menu').SlackRowMenu
+	): Promise<import('./slack-menu').SlackRowMenuChoice | null>;
 	onSlackInbox(listener: (view: import('./slack-inbox').SlackInboxView) => void): () => void;
 	saveSettings(settings: AppSettings): Promise<SettingsSnapshot>;
 	/** spec/appearance#evolution-redesign: `Remember for …` of the in-place capsule and `Reset` of Customize per action — one action's agent; null

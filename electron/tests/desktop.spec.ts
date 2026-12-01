@@ -594,6 +594,7 @@ test('reads v2, isolates the renderer, updates theme, and opens Kit @area:shell 
 				'slackInboxOpened',
 				'slackInboxPersonMenu',
 				'slackInboxReply',
+				'slackInboxRowMenu',
 				'slackInboxSeen',
 				'slackInboxSnooze',
 				'slackInboxTodo',

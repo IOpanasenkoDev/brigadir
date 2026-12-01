@@ -119,6 +119,9 @@ import {
 	brigadirChatMenuIcons,
 	todoListMenuIcons,
 	slackPersonMenuIcons,
+	slackRowMenuItems,
+	isSlackRowMenuChoice,
+	type SlackRowMenu,
 	todoItemMenuIcons,
 	todoListName,
 	type TodoItem,
@@ -2534,7 +2537,11 @@ function syncMenuFocus() {
 	}
 	// spec/search-menus-and-commands#menu-structure: in two columns Panel's glyph is the panel's state; a native item takes a new icon only when rebuilt.
 	if (menuPanelGlyph !== null && menuPanelGlyph !== focus.context.layoutPanel) rebuildMenu?.();
+	// spec/todo-and-slack-inbox#slack-inbox-keys: ⇧⌘U names what it does; a native item takes a new label only when rebuilt.
+	if (menuSlackRead !== focus.context.slackRead) rebuildMenu?.();
 }
+/** Whether Edit ▸ Mark as read was built as `Mark as unread` (what it acts on is read). */
+let menuSlackRead = false;
 /** Whether View ▸ Layout ▸ Panel was built with the open panel's glyph (two columns); null in three columns. */
 let menuPanelGlyph: boolean | null = null;
 /** spec/task-window-workspace#layout-switch: View ▸ Layout's three items tick with the task's switches. */
@@ -3436,7 +3443,7 @@ void app.whenReady().then(async () => {
 	handle('slack-inbox:opened', (open: boolean) => inbox().opened(open));
 	handle('slack-inbox:refresh', (target: SlackInboxTarget | null) => inbox().refresh(target));
 	handle('slack-inbox:messages', (key: string) => inbox().conversation(key));
-	handle('slack-inbox:seen', (key: string) => inbox().seen(key));
+	handle('slack-inbox:seen', (key: string, read: boolean) => inbox().seen(key, read));
 	handle('slack-inbox:month', (month: string) => inbox().month(month));
 	handle('slack-inbox:done', (key: string, on: boolean) => inbox().done(key, on));
 	handle('slack-inbox:snooze', (key: string, until: string | null) => inbox().snooze(key, until));
@@ -3455,6 +3462,22 @@ void app.whenReady().then(async () => {
 				? { id: 'unvip', label: t(locale, 'Remove from VIP'), icon: slackPersonMenuIcons.unvip }
 				: { id: 'vip', label: t(locale, 'Mark as VIP'), icon: slackPersonMenuIcons.vip },
 		])) as 'vip' | 'unvip' | null;
+	});
+	// spec/todo-and-slack-inbox#slack-inbox-entry: a row's menu (one row or a selection); the keys beside its items are the menu bar's.
+	handleClient('slack-inbox:row-menu', async (client, menu: SlackRowMenu) => {
+		const key = (id: string) => {
+			const command = menuCommands.find((item) => item.id === id);
+			return command ? commandAccelerator(command, appliedSettings.keymap) : undefined;
+		};
+		const chosen = await ui.menu(
+			client,
+			slackRowMenuItems(currentLocale(), menu, {
+				done: key('slack-done'),
+				todo: key('slack-todo'),
+				read: key('slack-read'),
+			})
+		);
+		return isSlackRowMenuChoice(chosen) ? chosen : null;
 	});
 	const saveAppSettings = async (value: AppSettings) => {
 		const keepAwakeChanged =
@@ -6075,12 +6098,18 @@ void app.whenReady().then(async () => {
 			const module = commandModule(id);
 			return !module || appliedSettings.modules[module];
 		};
+		menuSlackRead = menuFocus().context.slackRead;
 		const commands = (group: MessageKey) =>
 			menuCommands
 				.filter((command) => command.group === group && moduleOn(command.id))
 				.map((command) => ({
 					id: command.id,
-					label: command.label === 'Search Everywhere…' ? command.label : t(locale, command.label),
+					label:
+						command.label === 'Search Everywhere…'
+							? command.label
+							: command.id === 'slack-read' && menuFocus().context.slackRead
+								? t(locale, 'Mark as unread')
+								: t(locale, command.label),
 					...menuIcon(menuCommandIcons[command.id]),
 					...(command.id === 'markdown-preview'
 						? { type: 'checkbox' as const, checked: menuContext.markdownPreview }
