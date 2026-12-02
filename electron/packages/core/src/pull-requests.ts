@@ -31,10 +31,16 @@ export type PullRequestSummary = {
 export type RepoPullRequests = {
 	scopeId: string;
 	name: string;
+	/** spec/pull-requests-and-ci#repo-picker: what the PR surfaces call a repo from outside the project — the Brigadir project it belongs to, else its GitHub repo name. */ label?: string;
 	repository: ForgeRepository | null;
 	prs: PullRequestSummary[];
 	error: string | null;
+	/** spec/pull-requests-and-ci#repo-picker: the task's other checkouts of the same GitHub repository; they have no entry of their own. */ checkouts?: string[];
 };
+/** The list's entry of a task repo: its own, or the one its checkout of the same GitHub repository joined (spec/pull-requests-and-ci#repo-picker). */
+export const repoOfScope = (repos: readonly RepoPullRequests[] | undefined, scopeId: string) =>
+	repos?.find((repo) => repo.scopeId === scopeId) ??
+	repos?.find((repo) => repo.checkouts?.includes(scopeId));
 export type PullRequestsSnapshot = {
 	auth: ForgeAuth;
 	viewer: string | null;

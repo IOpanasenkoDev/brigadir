@@ -40,6 +40,7 @@ import {
 	type ForgeSnapshot,
 	type NewPRChoice,
 	liveReviewTask,
+	repoOfScope,
 } from '@brigadir/core';
 import { useForge } from './Forge';
 import { ChangeCounts } from './ui/ChangeCounts';
@@ -375,11 +376,21 @@ function Banner({ locale, auth, retry }: { locale: Locale; auth: string; retry()
 /** A forge blocker in words; one GitHub could not read stays as it came. */
 const blockerText = (locale: Locale, value: string) =>
 	t(locale, value as Parameters<typeof t>[1]) || value;
-const choiceName = (choice: NewPRChoice, projectName: string) =>
-	repoName(choice.item.scope, projectName);
+/** A ready repo's name as the PR list names it: a repo from outside the project by its `label` (spec/pull-requests-and-ci#repo-picker). */
+function useChoiceName(projectName: string) {
+	const repos = usePullRequests()?.data?.repos;
+	return (choice: NewPRChoice) =>
+		repoName(
+			{
+				name: choice.item.scope.name,
+				label: repos?.find((repo) => repo.scopeId === choice.item.scope.id)?.label,
+			},
+			projectName
+		);
+}
 /** `business · brigadir/expo57-qa-fixes → stage` — what exactly becomes the PR. */
-const choiceTarget = (choice: NewPRChoice, projectName: string) =>
-	`${choiceName(choice, projectName)} · ${choice.item.git.branch} → ${choice.item.git.base}`;
+const choiceTarget = (choice: NewPRChoice, name: (choice: NewPRChoice) => string) =>
+	`${name(choice)} · ${choice.item.git.branch} → ${choice.item.git.base}`;
 /**
  * spec/pull-requests-and-ci#ready-card: «+ PR» in the header, always there. One ready repo — the button opens New pull request for it; several —
  * a menu of the repos (a blocked one dimmed with its reason). Nothing ready — off, the forge's reason in the tooltip.
@@ -395,6 +406,7 @@ function NewPRButton({
 	scoped: string | null;
 	created(scopeId: string): (value: ForgeSnapshot) => void;
 }) {
+	const choiceName = useChoiceName(projectName);
 	const forge = useForge(),
 		[open, setOpen] = useState(false),
 		anchor = useRef<HTMLButtonElement>(null);
@@ -409,11 +421,11 @@ function NewPRButton({
 			choice.reasons.map((value) => blockerText(locale, value)).join(' · '),
 		label = t(locale, 'New PR');
 	const detail = ready.length
-		? ready.map((choice) => choiceTarget(choice, projectName)).join('\n')
+		? ready.map((choice) => choiceTarget(choice, choiceName)).join('\n')
 		: choices.length === 1
 			? why(choices[0]!)
 			: choices.length
-				? choices.map((choice) => `${choiceName(choice, projectName)}: ${why(choice)}`).join('\n')
+				? choices.map((choice) => `${choiceName(choice)}: ${why(choice)}`).join('\n')
 				: t(locale, 'GitHub is unavailable');
 	const hint = `${label}\n${detail}`,
 		menu = openable.length > 1;
@@ -467,7 +479,7 @@ function NewPRButton({
 									: `${choice.item.git.ahead} → ${choice.item.git.base}`
 							}
 							onSelect={() => start(choice)}>
-							{choiceName(choice, projectName)}
+							{choiceName(choice)}
 						</MenuItem>
 					))}
 				</MenuPopover>
@@ -491,6 +503,7 @@ function NewPRCards({
 	scoped: string | null;
 	created(scopeId: string): (value: ForgeSnapshot) => void;
 }) {
+	const choiceName = useChoiceName(projectName);
 	const forge = useForge(),
 		all = newPRChoices(forge?.data ?? null, scoped),
 		cards = all.filter(suggestsPR);
@@ -526,7 +539,7 @@ function NewPRCards({
 				<div className={styles.newHead}>
 					<Glyph name="pr-branch" size={12} />
 					{!scoped && all.length > 1 && (
-						<span className={styles.newRepo}>{choiceName(choice, projectName)}</span>
+						<span className={styles.newRepo}>{choiceName(choice)}</span>
 					)}
 					<span className={styles.newBranch} title={git.branch ?? undefined}>
 						{git.branch}
@@ -562,7 +575,7 @@ function NewPRCards({
 					<Glyph name="pr-branch" size={12} />
 					<span className={styles.newRowCopy}>
 						<b>
-							{choiceName(choice, projectName)}
+							{choiceName(choice)}
 							<em>
 								{commitsAhead(locale, choice.item.git.ahead, choice.item.git.base ?? '', true)}
 							</em>
@@ -570,7 +583,7 @@ function NewPRCards({
 						<small title={choice.item.git.branch ?? undefined}>{choice.item.git.branch}</small>
 					</span>
 					<Button
-						aria-label={`${t(locale, 'Create PR')} · ${choiceName(choice, projectName)}`}
+						aria-label={`${t(locale, 'Create PR')} · ${choiceName(choice)}`}
 						onClick={(event) => create(choice, event.currentTarget)}>
 						{t(locale, 'Create PR')}
 					</Button>
@@ -598,8 +611,8 @@ function PRListView({
 	onCIFix?: CIFix | undefined;
 } & Pick<Actions, 'onAgentReview' | 'onResolveConflicts' | 'onOpenTask'>) {
 	// spec/pull-requests-and-ci#review-drafts: a filter by a repo this task does not have (another worktree's id) is off, not «No open PRs».
-	const scoped =
-		filter && context?.data?.repos.some((repo) => repo.scopeId === filter) ? filter : null;
+	// spec/pull-requests-and-ci#repo-picker: a filter on a checkout that joined another of the same GitHub repository picks that one.
+	const scoped = (filter && repoOfScope(context?.data?.repos, filter)?.scopeId) || null;
 	const [{ prSearch, prLast, prSegment }, setTask] = useTaskState(task),
 		ci = prSegment === 'ci',
 		[showClosed, setShowClosed] = useState(false),

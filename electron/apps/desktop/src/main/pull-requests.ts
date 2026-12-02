@@ -7,6 +7,7 @@ import { SessionStore, atomicJson, readWorkspace } from '@brigadir/persistence';
 import {
 	Snapshots,
 	discoverScopes,
+	gitCommonDir,
 	gitText,
 	git,
 	changedFiles,
@@ -57,6 +58,23 @@ import {
 import type { Changes } from './changes';
 import { findPRDefinition } from './pr-definition';
 
+/** spec/pull-requests-and-ci#repo-picker: checkouts of one GitHub repository are one entry, the first in Repos order; its PRs once. */
+function joined(repos: readonly RepoPullRequests[]): RepoPullRequests[] {
+	const first = new Map<string, RepoPullRequests>(),
+		result: RepoPullRequests[] = [];
+	for (const repo of repos) {
+		const url = repo.repository?.url,
+			kept = url ? first.get(url) : undefined;
+		if (kept) {
+			kept.checkouts = [...(kept.checkouts ?? []), repo.scopeId];
+			continue;
+		}
+		const entry = { ...repo };
+		if (url) first.set(url, entry);
+		result.push(entry);
+	}
+	return result;
+}
 /**
  * spec/pull-requests-and-ci#reading-and-refresh: a repo's PRs are read through `gh` only on task or repo selection, window focus, a click and own actions — no polling.
  * The per-repo cache is shared by tasks and the main tree: auth 5 min, repo metadata 10 min, list and PR 20 s; `fresh` bypasses it.
@@ -169,7 +187,59 @@ export class PullRequests {
 				}
 			})
 		);
-		return { auth, viewer, repos };
+		return { auth, viewer, repos: await this.labeled(projectId, scopes, joined(repos)) };
+	}
+	/**
+	 * spec/pull-requests-and-ci#repo-picker: a repo from outside the project is named by the Brigadir project whose repository it is (a worktree of
+	 * `client` reads `client`), else by its GitHub repo name; a name that would repeat another repo's is not given, the folder name stays.
+	 */
+	private async labeled(
+		projectId: string,
+		scopes: readonly Scope[],
+		repos: RepoPullRequests[]
+	): Promise<RepoPullRequests[]> {
+		const outside = new Set(
+			scopes.filter((scope) => scope.kind === 'external').map((scope) => scope.id)
+		);
+		if (!repos.some((repo) => outside.has(repo.scopeId))) return repos;
+		const store = await SessionStore.at(this.dataDir),
+			own = await store
+				.project(projectId)
+				.then((project) => project.name)
+				.catch(() => null);
+		const projects = await this.cached('projects', 60_000, false, async () => {
+			const { projects } = await readWorkspace(this.dataDir ? { dataDir: this.dataDir } : {});
+			return Promise.all(
+				projects.map(async (project) => ({
+					name: project.name,
+					repository: await gitCommonDir(project.path),
+				}))
+			);
+		}).catch(() => []);
+		const taken = new Set(
+			repos
+				.filter((repo) => !outside.has(repo.scopeId))
+				.map((repo) => (repo.name === '.' ? own : repo.name))
+		);
+		const result: RepoPullRequests[] = [];
+		for (const repo of repos) {
+			const scope = scopes.find((item) => item.id === repo.scopeId);
+			if (!scope || !outside.has(repo.scopeId)) {
+				result.push(repo);
+				continue;
+			}
+			const common = await gitCommonDir(scope.path),
+				owner = common && projects.find((project) => project.repository === common);
+			const label = owner ? owner.name : repo.repository?.name.split('/').pop();
+			if (!label || label === repo.name || taken.has(label)) {
+				taken.add(repo.name);
+				result.push(repo);
+				continue;
+			}
+			taken.add(label);
+			result.push({ ...repo, label });
+		}
+		return result;
 	}
 	async detail(
 		projectId: string,
