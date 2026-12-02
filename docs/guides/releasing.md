@@ -189,9 +189,9 @@ gh release upload vX.Y.Z dist/*.rpm --repo karaushu/brigadir
 gh release upload vX.Y.Z <missing files from dist/> --repo karaushu/brigadir --clobber
 ```
 
-- An arm64-only release leaves `latest-linux*.yml` on the previous full build, so Linux apps stay there until the next
-  full one. Its `latest-mac.yml` lists only the arm64 zip: an Intel Mac would be offered a package it cannot run, so
-  an Intel user needs a full build.
+- Apps read the update files of the latest release only. An arm64-only release has no `latest-linux*.yml` and a
+  `latest-mac.yml` with only the arm64 zip, so on Linux and on an Intel Mac the update check fails until the next full
+  build; the installed version keeps working.
 - `--publish` uploads the DMGs, zips, blockmaps, AppImages, `.deb` files and `latest-mac.yml` / `latest-linux.yml` /
   `latest-linux-arm64.yml` into a **draft** release; the `.rpm` files (made by nfpm) are uploaded with
   `gh release upload`. Apps see the version only after `--draft=false`, so they never meet a release with half its files.
