@@ -29,11 +29,13 @@ export function useBrigadirList() {
 export function useBrigadirChat(id: string | null) {
 	const [rows, setRows] = useState<BrigadirChatRow[] | null>(null),
 		[busy, setBusy] = useState(false),
-		[title, setTitle] = useState('');
+		[title, setTitle] = useState(''),
+		[project, setProject] = useState<string | null>(null);
 	useEffect(() => {
 		setRows(null);
 		setBusy(false);
 		setTitle('');
+		setProject(null);
 		if (!id) return;
 		let active = true,
 			loaded = false;
@@ -41,7 +43,10 @@ export function useBrigadirChat(id: string | null) {
 		const off = window.brigadir.onBrigadirEvent((event) => {
 			if (event.kind === 'list') {
 				const meta = event.chats.find((chat) => chat.id === id);
-				if (meta) setTitle(meta.title);
+				if (meta) {
+					setTitle(meta.title);
+					setProject(meta.project ?? null);
+				}
 				return;
 			}
 			if (event.id !== id) return;
@@ -62,6 +67,7 @@ export function useBrigadirChat(id: string | null) {
 				setRows([...state.rows, ...pending.filter((row) => !known.has(row.seq))]);
 				setBusy(state.busy);
 				setTitle((current) => current || state.meta.title);
+				setProject(state.meta.project ?? null);
 			},
 			() => active && setRows([])
 		);
@@ -70,5 +76,5 @@ export function useBrigadirChat(id: string | null) {
 			off();
 		};
 	}, [id]);
-	return { rows, busy, title };
+	return { rows, busy, title, project };
 }

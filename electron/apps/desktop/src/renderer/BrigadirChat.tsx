@@ -14,6 +14,7 @@ import {
 	type BrigadirSecretKind,
 	type Locale,
 	type MessageKey,
+	type Project,
 	type SettingsTab,
 } from '@brigadir/core';
 import { settingLocation } from '@brigadir/core';
@@ -23,6 +24,7 @@ import { TextArea, TextInput } from './ui/Input';
 import { ChatComposer, useChatSlash, type ChatMentions } from './ChatComposer';
 import { PromptText } from './ui/PromptText';
 import { ChatCard } from './ui/ChatCard';
+import { ProjectIcon } from './ui/ProjectIcon';
 import { WebLink } from './ui/WebLink';
 import { MarkdownStill, markdown } from './MarkdownBlock';
 import { toastError } from './ui/Toast';
@@ -128,6 +130,14 @@ export const brigadirExamples = (
 		: []),
 	{ glyph: 'remote', text: 'Turn on access from my laptop' },
 ];
+/** spec/settings-modules-and-onboarding#project-chat: a project chat's three tiles, all about that project. */
+export const projectChatExamples = (
+	project: string
+): { glyph: GlyphName; text: MessageKey; project: string }[] => [
+	{ glyph: 'search', text: 'How is the main flow built in {project}?', project },
+	{ glyph: 'history', text: 'What changed in {project} this week?', project },
+	{ glyph: 'agents', text: 'What is up with my tasks in {project}?', project },
+];
 /** spec/composer#chat-composer: the Brigadir chat's `@` — every project's tasks and the projects; no files. */
 const brigadirMentions: ChatMentions = {
 	tasksOf: null,
@@ -144,6 +154,8 @@ export function BrigadirChat({
 	chat,
 	ask,
 	project,
+	scope,
+	projects,
 	onOpenChat,
 	onOpenSettings,
 	onOpenTask,
@@ -154,11 +166,18 @@ export function BrigadirChat({
 	ask: string | null;
 	/** A project's name for the example tiles. */
 	project: string | null;
+	/** spec/settings-modules-and-onboarding#project-chat: the project a new chat is about (its id); an open chat's comes from its meta. */
+	scope: string | null;
+	projects: readonly Project[];
 	onOpenChat(id: string | null, ask?: string): void;
 	onOpenSettings(target: { tab: SettingsTab; setting?: string }): void;
 	onOpenTask(task: { projectId: string; id: string }): void;
 }) {
-	const { rows, busy, title } = useBrigadirChat(chat),
+	const { rows, busy, title, project: chatProject } = useBrigadirChat(chat),
+		ownId = chat ? chatProject : scope,
+		slot = ownId ? projects.findIndex((item) => item.id === ownId) : -1,
+		// A removed project's chat goes on as a plain one.
+		own = slot >= 0 ? projects[slot]! : null,
 		[draft, setDraft] = useState(''),
 		log = useRef<HTMLDivElement>(null);
 	const all = useMemo(() => turns(rows ?? []), [rows]);
@@ -197,7 +216,7 @@ export function BrigadirChat({
 	const ensureChat = async () => {
 		if (chat) return chat;
 		if (made.current) return made.current;
-		const id = (await window.brigadir.createBrigadirChat()).id;
+		const id = (await window.brigadir.createBrigadirChat(own?.id ?? null)).id;
 		made.current = id;
 		onOpenChat(id);
 		return id;
@@ -266,10 +285,17 @@ export function BrigadirChat({
 			data-brigadir-chat={chat ?? ''}>
 			<header className={s.head} data-size="m">
 				<Glyph name="helmet" size={16} />
-				{chat ? (
+				{chat || own ? (
 					<span className={s.titles}>
-						<strong>{title || t(locale, 'New chat')}</strong>
-						<small>{t(locale, 'Brigadir (section)')}</small>
+						<strong>{(chat && title) || t(locale, 'New chat')}</strong>
+						{own ? (
+							<small className={s.scope} data-brigadir-project={own.id}>
+								<ProjectIcon project={own} slot={slot} size={14} />
+								{`${own.name} · ${t(locale, 'Brigadir (section)')}`}
+							</small>
+						) : (
+							<small>{t(locale, 'Brigadir (section)')}</small>
+						)}
 					</span>
 				) : (
 					<strong>{t(locale, 'Brigadir (section)')}</strong>
@@ -289,9 +315,19 @@ export function BrigadirChat({
 					<span className={s.mark}>
 						<Glyph name="helmet-chat" size={26} />
 					</span>
-					<h2>{t(locale, 'Brigadir (section)')}</h2>
+					{own ? (
+						<h2 className={s.about}>
+							{t(locale, 'Ask about')}
+							<span>
+								<ProjectIcon project={own} slot={slot} size={20} />
+								{own.name}
+							</span>
+						</h2>
+					) : (
+						<h2>{t(locale, 'Brigadir (section)')}</h2>
+					)}
 					<div className={s.examples}>
-						{brigadirExamples(project).map((item) => {
+						{(own ? projectChatExamples(own.name) : brigadirExamples(project)).map((item) => {
 							const text = t(locale, item.text).replace('{project}', item.project ?? '');
 							return (
 								<button
@@ -385,7 +421,11 @@ export function BrigadirChat({
 					locale={locale}
 					value={draft}
 					onChange={setDraft}
-					placeholder={t(locale, 'Ask about tasks, code or settings')}
+					placeholder={
+						own
+							? t(locale, 'Ask about {project}').replace('{project}', own.name)
+							: t(locale, 'Ask about tasks, code or settings')
+					}
 					busy={busy && !!chat}
 					onSend={send}
 					onStop={() => chat && void window.brigadir.stopBrigadirChat(chat)}

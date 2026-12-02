@@ -148,6 +148,8 @@ export type BrigadirChatMeta = {
 	createdAt: string;
 	updatedAt: string;
 	archived: boolean;
+	/** spec/settings-modules-and-onboarding#project-chat: the project the chat is about; absent — a chat about everything. */
+	project?: string;
 };
 export type BrigadirChatState = {
 	meta: BrigadirChatMeta;
@@ -213,7 +215,11 @@ export function isBrigadirChatMeta(value: unknown): value is BrigadirChatMeta {
 		typeof value.title === 'string' &&
 		typeof value.createdAt === 'string' &&
 		typeof value.updatedAt === 'string' &&
-		typeof value.archived === 'boolean'
+		typeof value.archived === 'boolean' &&
+		(value.project === undefined ||
+			(typeof value.project === 'string' &&
+				value.project.length > 0 &&
+				value.project.length <= 200))
 	);
 }
 /** The latest state of each card, in the order the cards first appeared. */
@@ -240,6 +246,8 @@ export function brigadirChatPrompt(input: {
 	language: Locale;
 	today: string;
 	project: string | null;
+	/** spec/settings-modules-and-onboarding#project-chat: the chat is about this project only; `projects` is just it. */
+	scoped?: boolean;
 	projects: { name: string; path: string }[];
 	facts: string;
 	settings: string;
@@ -250,11 +258,13 @@ export function brigadirChatPrompt(input: {
 	const fallback = input.language === 'uk' ? 'Ukrainian' : 'English';
 	return [
 		"You are Brigadir's own agent in its Brigadir chat. The person asks you about their tasks and code in any project, asks for work, or asks to change Brigadir itself (its settings, a Slack bot, remote access). Answer, look things up read-only, or act with Brigadir's tools.",
-		input.project
-			? `Open project: ${cut(input.project, 200)} — this directory.`
-			: 'No project is open; this directory is the first project.',
+		input.scoped && input.project
+			? `This chat is about the project ${cut(input.project, 200)} — this directory. Answer about it and read only its files; other projects are not part of this chat.`
+			: input.project
+				? `Open project: ${cut(input.project, 200)} — this directory.`
+				: 'No project is open; this directory is the first project.',
 		input.projects.length
-			? `Every project (name — folder):\n${input.projects.map((item) => `- ${cut(item.name, 200)} — ${cut(item.path, 500)}`).join('\n')}`
+			? `${input.scoped ? 'The project' : 'Every project'} (name — folder):\n${input.projects.map((item) => `- ${cut(item.name, 200)} — ${cut(item.path, 500)}`).join('\n')}`
 			: 'No projects yet.',
 		`Now: ${input.today}.`,
 		`Brigadir's tasks (id, title, project, state, branch, PR, CI):\n${input.facts.trim() ? cut(input.facts, 12_000) : '(none)'}`,

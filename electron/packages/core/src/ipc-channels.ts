@@ -659,8 +659,8 @@ export const ipcTable = {
 		kind: 'invoke',
 		channel: 'brigadir:create',
 		class: 'client',
-		arity: 0,
-		validate: noArgs,
+		arity: 1,
+		validate: (a) => a.length === 1 && (a[0] === null || isId(a[0])),
 	},
 	sendBrigadirChat: {
 		kind: 'invoke',

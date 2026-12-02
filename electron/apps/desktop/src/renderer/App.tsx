@@ -1000,6 +1000,8 @@ export function App() {
 					}
 				}
 				if (action === 'new-task') showNew(id);
+				// spec/settings-modules-and-onboarding#project-chat
+				if (action === 'ask') useWorkspace.getState().openBrigadir(null, undefined, id);
 				if (action === 'main-tree') await useWorkspace.getState().openMainTree(id, null);
 				if (action === 'removed') setNewProject(null);
 				await load();
@@ -1427,6 +1429,7 @@ export function App() {
 										<SidebarBrigadir
 											locale={locale}
 											selected={brigadirRoute.chat}
+											projects={workspace?.projects ?? []}
 											onOpen={(chat, ask) => openBrigadir(chat, ask)}
 										/>
 									) : schedulesOpen && workspace ? (
@@ -1830,6 +1833,8 @@ export function App() {
 												chat={brigadirRoute.chat}
 												ask={brigadirRoute.ask ?? null}
 												project={activeProject?.name ?? workspace?.projects[0]?.name ?? null}
+												scope={brigadirRoute.chat ? null : (brigadirRoute.project ?? null)}
+												projects={workspace?.projects ?? []}
 												onOpenChat={(chat, ask) => openBrigadir(chat, ask)}
 												onOpenSettings={(target) => {
 													setSettingsTarget(target.setting ? { setting: target.setting } : {});

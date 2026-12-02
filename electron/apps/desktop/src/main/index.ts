@@ -4281,7 +4281,7 @@ void app.whenReady().then(async () => {
 	});
 	handle('brigadir:list', () => brigadirChats.list());
 	handle('brigadir:read', (id: string) => brigadirChats.read(id));
-	handle('brigadir:create', () => brigadirChats.create());
+	handle('brigadir:create', (project: string | null) => brigadirChats.create(project));
 	handle('brigadir:send', async (id: string, text: string, attachments: string[]) => {
 		// The answer streams by `brigadir:event`; the call returns once the message is on its way. Attachments that are gone or over
 		// the limits refuse the message, so the window keeps its draft.
