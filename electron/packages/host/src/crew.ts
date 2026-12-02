@@ -62,7 +62,6 @@ import {
 	taskReviewRootName,
 	type SessionCommand,
 	type SessionEvent,
-	type SessionSnapshot,
 	type TaskKey,
 	type ChangedFile,
 	type Scope,
@@ -139,7 +138,7 @@ import {
 } from '@brigadir/persistence';
 import { oneShotText, type AdapterCommand } from '@brigadir/transport';
 import { Peer } from './peer';
-import { readStatus } from './client';
+import { readSnapshot, readStatus } from './client';
 import { readIdentity, reclaimAbsentOwner, type HostIdentity } from './runtime';
 
 export type CrewContext = {
@@ -587,7 +586,7 @@ async function sessionStartRecord(
 	try {
 		const status = await readStatus(link.peer);
 		if (status.started !== null) {
-			const found = ((await link.peer.request('snapshot', {})) as SessionSnapshot).records.find(
+			const found = (await readSnapshot(link.peer)).records.find(
 				(record) => record.event.kind === 'session.started'
 			);
 			if (found) return found;

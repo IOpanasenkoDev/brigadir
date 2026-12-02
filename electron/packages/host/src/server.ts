@@ -133,6 +133,7 @@ import {
 	type PromptInput,
 } from '@brigadir/transport';
 import { cliLaunch } from './cli-launch';
+import { snapshotRecords } from './client';
 import { revertTaskFile } from './revert-file';
 import { saveTaskFile } from './save-file';
 import { Peer } from './peer';
@@ -3742,13 +3743,9 @@ export async function startHost(config: HostConfig) {
 			if (method === 'status') return hostStatus(records, ready);
 			// `afterSeq` sends only the tail; seq equals index + 1 in a validated journal. A tail past the end is the state without records.
 			if (method === 'snapshot') {
-				const after =
-					isRecord(params) && Number.isSafeInteger(params.afterSeq) && Number(params.afterSeq) > 0
-						? Number(params.afterSeq)
-						: 0;
 				return {
 					key: config.key,
-					records: after ? records.slice(Math.min(after, records.length)) : records,
+					...snapshotRecords(records, params),
 					connected: ready,
 					issue: null,
 					pendingAttachments,
