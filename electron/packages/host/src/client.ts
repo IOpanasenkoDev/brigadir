@@ -89,13 +89,57 @@ export async function readStatus(peer: Peer): Promise<HostStatus> {
 	const snapshot = (await peer.request('snapshot', {})) as SessionSnapshot;
 	return hostStatus(snapshot.records, snapshot.connected);
 }
-/** Records after `afterSeq` only. A host started before the cursor ignores it and sends all records; the tail is cut here so callers see one shape. */
-export async function readSnapshot(peer: Peer, afterSeq?: number): Promise<SessionSnapshot> {
-	if (!afterSeq) return (await peer.request('snapshot', {})) as SessionSnapshot;
-	const snapshot = (await peer.request('snapshot', { afterSeq })) as SessionSnapshot;
-	const first = snapshot.records.findIndex((record) => record.seq > afterSeq);
-	return first === 0
-		? snapshot
-		: { ...snapshot, records: first < 0 ? [] : snapshot.records.slice(first) };
+/** spec/architecture-and-platform#snapshot-pages: bytes of records per `snapshot` answer, well under the 32 MiB frame. */
+export const snapshotPageBytes = 8 * 1024 * 1024;
+/**
+ * The host's answer to `snapshot` (spec/architecture-and-platform#snapshot-pages): records after `afterSeq` (the journal's seq is
+ * its index + 1), cut at `maxBytes` of JSON with at least one record, and `more` when records remain. No `maxBytes`: all of them.
+ */
+export function snapshotRecords(
+	records: readonly EventRecord[],
+	params: unknown
+): { records: readonly EventRecord[]; more?: true } {
+	const number = (name: string) => {
+		const value = isRecord(params) ? params[name] : undefined;
+		return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : 0;
+	};
+	const after = number('afterSeq'),
+		maxBytes = number('maxBytes');
+	const tail = after ? records.slice(Math.min(after, records.length)) : records;
+	if (!maxBytes) return { records: tail };
+	let bytes = 0,
+		end = 0;
+	while (end < tail.length) {
+		bytes += Buffer.byteLength(JSON.stringify(tail[end])) + 1;
+		if (end > 0 && bytes > maxBytes) break;
+		end++;
+	}
+	return end < tail.length ? { records: tail.slice(0, end), more: true } : { records: tail };
+}
+/**
+ * Records after `afterSeq` only, read in pages (spec/architecture-and-platform#snapshot-pages). A host started before the cursor
+ * ignores it and sends all records; the tail is cut here so callers see one shape. A host started before pages sends all at once.
+ */
+export async function readSnapshot(
+	peer: Pick<Peer, 'request'>,
+	afterSeq = 0,
+	pageBytes = snapshotPageBytes
+): Promise<SessionSnapshot> {
+	const records: EventRecord[] = [];
+	let cursor = afterSeq;
+	for (;;) {
+		const page = (await peer.request('snapshot', {
+			...(cursor ? { afterSeq: cursor } : {}),
+			maxBytes: pageBytes,
+		})) as SessionSnapshot & { more?: boolean };
+		const { more, ...snapshot } = page;
+		const fresh = cursor
+			? snapshot.records.filter((record) => record.seq > cursor)
+			: snapshot.records;
+		records.push(...fresh);
+		const last = fresh.at(-1)?.seq;
+		if (!more || last === undefined) return { ...snapshot, records };
+		cursor = last;
+	}
 }
 export type HostClient = Awaited<ReturnType<typeof connectHost>>;
