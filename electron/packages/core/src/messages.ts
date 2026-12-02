@@ -2506,6 +2506,12 @@ const uk = {
 	'Turn on access from my laptop': 'Увімкни доступ з ноутбука',
 	'Ask Brigadir: «{query}»': 'Спитати Бригадира: «{query}»',
 	'Ask Brigadir': 'Спитати Бригадира',
+	'Ask about the project…': 'Спитати про проєкт…',
+	'Ask about': 'Спитати про',
+	'Ask about {project}': 'Спитай про {project}',
+	'Ask about {project}: «{query}»': 'Спитати про {project}: «{query}»',
+	'a quick chat in this project': 'швидкий чат у цьому проєкті',
+	'What changed in {project} this week?': 'Що змінилось у {project} за тиждень?',
 	'Set up with Brigadir': 'Налаштувати з Бригадиром',
 	Undone: 'Повернуто',
 	Secret: 'Секрет',
@@ -4902,6 +4908,7 @@ const english: Partial<Record<MessageKey, string>> = {
 	'How many simulators run at once.': 'Maximum concurrent simulators.',
 	'Toggle done': 'Toggle completion',
 	'Ask Brigadir: «{query}»': 'Ask Brigadir: “{query}”',
+	'Ask about {project}: «{query}»': 'Ask about {project}: “{query}”',
 	'Goes to the Keychain, not to the agent.':
 		'Stored in the system key store. The agent never receives the value.',
 	'Ask about tasks and code, change settings or set things up — in a chat.':

@@ -77,6 +77,7 @@ import { menuContextBeforeModal } from './menu-context';
 import { StatusIcon, SwitchMark } from './ui/Controls';
 import { PRMarkGlyph, PRStateGlyph } from './ui/PRGlyphs';
 import { Glyph } from './ui/Glyph';
+import { ProjectIcon } from './ui/ProjectIcon';
 import { ClearField } from './ui/ClearField';
 import { PopupClose } from './ui/PopupClose';
 import { SearchTextPane, useTextSearch, TextOptions } from './SearchText';
@@ -114,7 +115,7 @@ type Row =
 	| { kind: 'command'; key: string; option: CommandOption }
 	| { kind: 'text'; key: string; match: TextMatch }
 	/** spec/settings-modules-and-onboarding#brigadir-chat-entry: `Ask Brigadir: «…»`, last in All and Actions for any query. */
-	| { kind: 'brigadir'; key: string; query: string };
+	| { kind: 'brigadir'; key: string; query: string; project?: string };
 type Item =
 	| {
 			type: 'group';
@@ -510,6 +511,9 @@ export function Search({
 	const askBrigadir = () => {
 		if (quick || !query.trim()) return;
 		group('brigadir', t(locale, 'Brigadir (section)'));
+		// spec/settings-modules-and-onboarding#project-chat: with a project open, its quick chat comes first.
+		if (commandProject)
+			push({ kind: 'brigadir', key: 'b/project', query: query.trim(), project: commandProject.id });
 		push({ kind: 'brigadir', key: 'b/ask', query: query.trim() });
 	};
 	if (tab === 'all') {
@@ -712,7 +716,7 @@ export function Search({
 				close();
 			} else if (row.kind === 'brigadir') {
 				close();
-				useWorkspace.getState().openBrigadir(null, row.query);
+				useWorkspace.getState().openBrigadir(null, row.query, row.project);
 			} else if (row.kind === 'action') {
 				remember({ kind: 'action', id: row.action.id });
 				close();
@@ -786,7 +790,7 @@ export function Search({
 				openSettings(row.setting.tab, { setting: row.setting.id });
 			} else if (row.kind === 'brigadir') {
 				close();
-				useWorkspace.getState().openBrigadir(null, row.query);
+				useWorkspace.getState().openBrigadir(null, row.query, row.project);
 			} else await runOption(row.option, true);
 		} catch {
 			fail();
@@ -912,6 +916,23 @@ export function Search({
 					{row.action.shortcut && <kbd>{row.action.shortcut}</kbd>}
 				</>
 			);
+		if (row.kind === 'brigadir' && row.project) {
+			const slot = workspace?.projects.findIndex((item) => item.id === row.project) ?? -1,
+				own = slot >= 0 ? workspace!.projects[slot]! : null;
+			if (own)
+				return (
+					<>
+						<ProjectIcon project={own} slot={slot} size={14} />
+						<span className={styles.title}>
+							{t(locale, 'Ask about {project}: «{query}»')
+								.replace('{project}', own.name)
+								.replace('{query}', row.query)}
+						</span>
+						<small>{t(locale, 'a quick chat in this project')}</small>
+						<kbd>↩</kbd>
+					</>
+				);
+		}
 		if (row.kind === 'brigadir')
 			return (
 				<>

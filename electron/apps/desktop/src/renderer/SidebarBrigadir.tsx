@@ -41,10 +41,13 @@ function setupStatus(locale: Locale, status: string) {
 export function SidebarBrigadir({
 	locale,
 	selected,
+	projects,
 	onOpen,
 }: {
 	locale: Locale;
 	selected: string | null;
+	/** spec/settings-modules-and-onboarding#project-chat: a project chat's row names its project. */
+	projects: readonly { id: string; name: string }[];
 	onOpen(chat: string | null, ask?: string): void;
 }) {
 	const list = useBrigadirList(),
@@ -114,10 +117,16 @@ export function SidebarBrigadir({
 					{(() => {
 						// spec/settings-modules-and-onboarding#brigadir-chat-entry: the chat that runs an unfinished setup says where it stands.
 						const setup = running.find((item) => item.chat === chat.id);
+						const project = chat.project
+							? projects.find((item) => item.id === chat.project)?.name
+							: undefined;
 						return setup ? (
 							`${t(locale, setupNames[setup.kind])} · ${setupStatus(locale, setup.status)}`
 						) : (
-							<time dateTime={chat.updatedAt}>{relativeAge(locale, chat.updatedAt)}</time>
+							<>
+								<time dateTime={chat.updatedAt}>{relativeAge(locale, chat.updatedAt)}</time>
+								{project && ` · ${project}`}
+							</>
 						);
 					})()}
 				</small>

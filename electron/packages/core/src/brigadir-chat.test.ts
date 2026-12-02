@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	brigadirCards,
+	brigadirChatPrompt,
 	brigadirChatTitle,
+	isBrigadirChatMeta,
 	brigadirSecretGuides,
 	brigadirSecretPage,
 	brigadirSecretScopes,
@@ -109,5 +111,26 @@ describe('Secret card guide (spec/settings-modules-and-onboarding#secret-guide)'
 		expect(brigadirSecretScopes('slackBotToken')).toBe('');
 		for (const guide of Object.values(brigadirSecretGuides))
 			for (const key of [guide.what, ...guide.steps]) expect(t('uk', key)).not.toBe(key);
+	});
+	it('binds a chat to one project and tells the agent so (spec/settings-modules-and-onboarding#project-chat)', () => {
+		const meta = { id: 'chat-0001', title: '', createdAt: 'x', updatedAt: 'x', archived: false };
+		expect(isBrigadirChatMeta(meta)).toBe(true);
+		expect(isBrigadirChatMeta({ ...meta, project: 'p1' })).toBe(true);
+		expect(isBrigadirChatMeta({ ...meta, project: '' })).toBe(false);
+		const prompt = (scoped: boolean) =>
+			brigadirChatPrompt({
+				text: 'hi',
+				language: 'en',
+				today: '2026-12-02',
+				project: 'b2c',
+				scoped,
+				projects: [{ name: 'b2c', path: '/p/b2c' }],
+				facts: '',
+				settings: '',
+				setups: '',
+			});
+		expect(prompt(true)).toContain('This chat is about the project b2c — this directory.');
+		expect(prompt(true)).toContain('The project (name — folder):\n- b2c — /p/b2c');
+		expect(prompt(false)).toContain('Open project: b2c — this directory.');
 	});
 });

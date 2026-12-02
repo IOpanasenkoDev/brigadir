@@ -242,7 +242,8 @@ export class BrigadirChats {
 			choice: live?.choice ?? null,
 		};
 	}
-	async create(): Promise<BrigadirChatMeta> {
+	/** spec/settings-modules-and-onboarding#project-chat: `project` — a chat about that project only. */
+	async create(project: string | null = null): Promise<BrigadirChatMeta> {
 		const now = new Date().toISOString();
 		const meta: BrigadirChatMeta = {
 			id: randomUUID(),
@@ -250,6 +251,7 @@ export class BrigadirChats {
 			createdAt: now,
 			updatedAt: now,
 			archived: false,
+			...(project ? { project } : {}),
 		};
 		await this.writeMeta(meta);
 		await this.broadcastList();
@@ -379,7 +381,11 @@ export class BrigadirChats {
 			});
 			const fresh = !chat.transport || !sameChoice(chat.choice, choice);
 			const projects = await this.deps.projects();
-			if (fresh) await this.start(chat, choice, rows, projects);
+			// spec/settings-modules-and-onboarding#project-chat: a project's chat works in its main tree and sees no other project; once
+			// the project is removed it goes on as a plain chat.
+			const own = (await this.meta(id))?.project,
+				scope = own ? projects.find((item) => item.id === own) : undefined;
+			if (fresh) await this.start(chat, choice, rows, scope ? [scope] : projects, scope);
 			const facts = await this.deps.facts().catch(() => ({ text: '', tasks: [] }));
 			// spec/composer#chat-composer: task and project pills become their names and ids; attachments go as blocks where their pills stand.
 			const said = mentionNamesText(
@@ -410,8 +416,11 @@ export class BrigadirChats {
 									language: /[а-яіїєґ]/i.test(text) ? 'uk' : this.deps.locale(),
 									today: this.deps.today(),
 									project:
-										projects.find((item) => item.id === this.deps.openProject())?.name ?? null,
-									projects: projects.map(({ name, path }) => ({ name, path })),
+										scope?.name ??
+										projects.find((item) => item.id === this.deps.openProject())?.name ??
+										null,
+									...(scope ? { scoped: true } : {}),
+									projects: (scope ? [scope] : projects).map(({ name, path }) => ({ name, path })),
 									facts: facts.text,
 									settings: settingsRegistryText(this.deps.settings()),
 									setups: await this.unfinishedSetups(),
@@ -444,12 +453,13 @@ export class BrigadirChats {
 		chat: Live,
 		choice: BrigadirChatChoice,
 		rows: BrigadirChatRow[],
-		projects: { id: string; name: string; path: string }[]
+		projects: { id: string; name: string; path: string }[],
+		scope?: { path: string }
 	) {
 		chat.transport?.close();
 		chat.transport = null;
 		chat.controller = new AbortController();
-		const cwd = chatFolder(projects, this.deps.openProject()) ?? this.deps.root;
+		const cwd = scope?.path ?? chatFolder(projects, this.deps.openProject()) ?? this.deps.root;
 		await mkdir(this.deps.root, { recursive: true, mode: 0o700 });
 		// After a restart the same provider and model go on with the journal's session.
 		const last = rows.findLast((row) => row.kind === 'prompt'),

@@ -43,9 +43,10 @@ type State = {
 	openScheduleTask(projectId: string, id: string): void;
 	closeSchedules(): void;
 	/** spec/settings-modules-and-onboarding#brigadir-chat-entry: the Brigadir section — its open chat (null — none, the example tiles) and a
-	 *  message to send in a new chat (Search Everywhere's `Ask Brigadir`); null — the section is closed. */
-	brigadir: { chat: string | null; ask?: string } | null;
-	openBrigadir(chat?: string | null, ask?: string): void;
+	 *  message to send in a new chat (Search Everywhere's `Ask Brigadir`); null — the section is closed. `project` — the new chat is
+	 *  that project's (spec/settings-modules-and-onboarding#project-chat). */
+	brigadir: { chat: string | null; ask?: string; project?: string } | null;
+	openBrigadir(chat?: string | null, ask?: string, project?: string): void;
 	closeBrigadir(): void;
 	/** spec/todo-and-slack-inbox#todo-entry: the Todo section — its open list (null — none); null — the section is closed. */
 	todo: { list: string | null } | null;
@@ -125,11 +126,12 @@ export const useWorkspace = create<State>((set, get) => ({
 			todo: null,
 			slack: null,
 		}),
-	openBrigadir: (chat, ask) =>
+	openBrigadir: (chat, ask, project) =>
 		set((state) => ({
 			brigadir: {
 				chat: chat === undefined ? (state.brigadir?.chat ?? null) : chat,
 				...(ask ? { ask } : {}),
+				...(project ? { project } : {}),
 			},
 			todo: null,
 			selectedTask: null,

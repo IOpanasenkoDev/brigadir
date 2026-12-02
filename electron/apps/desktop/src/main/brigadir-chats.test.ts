@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Attachments, SessionStore } from '@brigadir/persistence';
 import { tmpdir } from 'node:os';
@@ -362,4 +362,57 @@ it('adds a to-do with a card and lists the lists; nothing while Todo is off (spe
 	);
 	on = false;
 	await expect(test.tool('todo_add', { title: 'x' })).rejects.toThrow('Todo is off');
+});
+
+it('runs a project chat in that project only; a removed project leaves a plain chat (spec/settings-modules-and-onboarding#project-chat)', async () => {
+	const fixture = fileURLToPath(
+		new URL('../../../../packages/transport/fixtures/agent.mjs', import.meta.url)
+	);
+	const data = await mkdtemp(join(tmpdir(), 'brigadir-chat-data-'));
+	roots.push(data);
+	const b2c = join(data, 'b2c'),
+		admin = join(data, 'admin');
+	await mkdir(b2c);
+	await mkdir(admin);
+	let projects = [
+		{ id: 'p1', name: 'b2c', path: b2c },
+		{ id: 'p2', name: 'admin', path: admin },
+	];
+	const wire = join(data, 'wire.jsonl');
+	const { chats } = await setup({
+		root: join(data, 'assistant'),
+		projects: async () => projects,
+		openProject: () => 'p1',
+		adapter: { command: process.execPath, args: [fixture, 'directories', wire] },
+	});
+	const lines = async () =>
+		(await readFile(wire, 'utf8'))
+			.split('\n')
+			.filter(Boolean)
+			.map((line) => JSON.parse(line) as { event: string; params: Record<string, unknown> });
+	const scoped = await chats.create('p2');
+	expect(scoped.project).toBe('p2');
+	await chats.send(scoped.id, 'how is it built?', []);
+	chats.closeAll();
+	expect((await chats.read(scoped.id)).meta.project).toBe('p2');
+	const first = await lines();
+	const opened = first.find((line) => line.event === 'new')!.params;
+	expect(opened.cwd).toBe(admin);
+	expect(opened.additionalDirectories ?? []).toEqual([]);
+	const prompt = JSON.stringify(first.find((line) => line.event === 'prompt-blocks')!.params);
+	expect(prompt).toContain('This chat is about the project admin');
+	expect(prompt).not.toContain(b2c);
+	// The project is removed: the chat goes on in the open project with every folder.
+	await rm(wire);
+	projects = [{ id: 'p1', name: 'b2c', path: b2c }];
+	await chats.send(scoped.id, 'and now?', []);
+	chats.closeAll();
+	const again = await lines();
+	expect(
+		again.find((line) => line.event === 'new' || line.event === 'load' || line.event === 'resume')!
+			.params.cwd
+	).toBe(b2c);
+	expect(
+		JSON.stringify(again.find((line) => line.event === 'prompt-blocks')?.params ?? '')
+	).not.toContain('This chat is about');
 });

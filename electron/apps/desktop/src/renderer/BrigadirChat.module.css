@@ -50,6 +50,24 @@
 	font-size: var(--text-11-5);
 	line-height: 14px;
 }
+/* A project chat: the project's 14 px icon, its name and `· Brigadir`. */
+.scope {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	white-space: nowrap;
+}
+/* A project chat with no message yet: `Ask about` with the project's 20 px icon and name. */
+.about {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+.about > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
 .log {
 	flex: 1;
 }

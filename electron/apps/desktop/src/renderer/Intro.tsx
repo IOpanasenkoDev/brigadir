@@ -561,7 +561,7 @@ export function Intro({
 					</div>
 					{/* spec/settings-modules-and-onboarding#intro-steps: the Brigadir step shows the section — its list and the example tiles. */}
 					{step === 'brigadir' ? (
-						<SidebarBrigadir locale={lang} selected={null} onOpen={() => {}} />
+						<SidebarBrigadir locale={lang} selected={null} projects={[]} onOpen={() => {}} />
 					) : (
 						<>
 							<div ref={refs.projects} className={s.projectsArea}>
@@ -611,6 +611,8 @@ export function Intro({
 							chat={null}
 							ask={null}
 							project={project?.name ?? null}
+							scope={null}
+							projects={[]}
 							onOpenChat={() => {}}
 							onOpenSettings={() => {}}
 							onOpenTask={() => {}}
