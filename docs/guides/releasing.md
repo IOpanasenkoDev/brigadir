@@ -164,6 +164,9 @@ Windows is a later full build: `dist.mjs --win` refuses and lists what is missin
 Releases are built and published **locally only**; there is no CI build. `node scripts/release-target.mjs vX.Y.Z` (in
 `electron/`) checks the tag against the version and the `releases` field before publishing.
 
+**A release is macOS arm64 only by default.** Intel macOS and Linux packages are built only when the release is asked
+for as a full build.
+
 ```sh
 # on main, with every change in
 # bump "version" in electron/apps/desktop/package.json to X.Y.Z
@@ -171,15 +174,24 @@ git commit -am "chore(release): X.Y.Z"
 git tag vX.Y.Z
 git push origin main vX.Y.Z
 cd electron
+GH_TOKEN=$(gh auth token) pnpm dist:mac --arm64 --publish
+gh release view vX.Y.Z --repo karaushu/brigadir --json assets --jq '.assets[].name'
+gh release edit vX.Y.Z --repo karaushu/brigadir --draft=false --latest
+```
+
+A **full build** replaces the `dist:mac` line with every package:
+
+```sh
 GH_TOKEN=$(gh auth token) pnpm dist:mac --all --publish
 GH_TOKEN=$(gh auth token) pnpm dist:linux --x64 --arm64 --publish
 gh release upload vX.Y.Z dist/*.rpm --repo karaushu/brigadir
 # electron-builder uploads both architectures at once and can lose a file; upload whatever the draft lacks
-gh release view vX.Y.Z --repo karaushu/brigadir --json assets --jq '.assets[].name'
 gh release upload vX.Y.Z <missing files from dist/> --repo karaushu/brigadir --clobber
-gh release edit vX.Y.Z --repo karaushu/brigadir --draft=false --latest
 ```
 
+- An arm64-only release leaves `latest-linux*.yml` on the previous full build, so Linux apps stay there until the next
+  full one. Its `latest-mac.yml` lists only the arm64 zip: an Intel Mac would be offered a package it cannot run, so
+  an Intel user needs a full build.
 - `--publish` uploads the DMGs, zips, blockmaps, AppImages, `.deb` files and `latest-mac.yml` / `latest-linux.yml` /
   `latest-linux-arm64.yml` into a **draft** release; the `.rpm` files (made by nfpm) are uploaded with
   `gh release upload`. Apps see the version only after `--draft=false`, so they never meet a release with half its files.
