@@ -20,6 +20,8 @@ export type NoteSummary = {
 	tasks: number;
 	/** The tasks made from the note, `<projectId>/<taskId>`: a task shows «From the note» by them (spec/notifications-slack-notes-and-schedules#notes). */
 	taskKeys: string[];
+	/** Over `noteMaxBytes`, written outside the app: listed, titled from its start, not opened (spec/notifications-slack-notes-and-schedules#note-file). */
+	tooLarge?: true;
 };
 export type NoteDocument = NoteSummary & { text: string };
 /** What changed, so a window re-reads the list or the one note it shows. `id` null — the list as a whole. */

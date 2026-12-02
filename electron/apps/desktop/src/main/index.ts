@@ -74,6 +74,7 @@ import { ContextState } from './context-state';
 import { isContextTool } from '@brigadir/core';
 import { MainTrees } from './main-tree';
 import { RemoteWatch } from './remote-watch';
+import { watchNotes } from './notes-watch';
 import { externalLink } from '@brigadir/core';
 import { Commits } from './commits';
 import { Relays } from './relays';
@@ -3730,7 +3731,14 @@ void app.whenReady().then(async () => {
 			client
 		)
 	);
-	handleClient('project:menu', (client, id) => sidebarMenus.project(id, client));
+	handleClient('project:menu', async (client, id) => {
+		const action = await sidebarMenus.project(id, client);
+		// spec/notifications-slack-notes-and-schedules#note-file: the removed project's notes become notes without a project.
+		if (action === 'removed')
+			for (const note of await (await sharedNotesStore()).clearProject(id))
+				clients.broadcast('notes:changed', { id: note, kind: 'meta' });
+		return action;
+	});
 	// spec/task-window-workspace#restore-window: the task's surface.json and its hot-exit drafts.
 	handle('surface:read', (key) => surfaces.read(key));
 	handle('surface:write', (key, surface) => surfaces.write(key, surface));
@@ -4047,6 +4055,14 @@ void app.whenReady().then(async () => {
 	// follow the agent's edits and the other window's.
 	const notesStore = sharedNotesStore();
 	const notesChanged = (change: NotesChange) => clients.broadcast('notes:changed', change);
+	// spec/notifications-slack-notes-and-schedules#note-file: a note changed outside the app reaches the lists and the open note.
+	void notesStore
+		.then((store) => store.dir())
+		.then((dir) => {
+			const stop = watchNotes(dir, notesChanged);
+			app.on('will-quit', stop);
+		})
+		.catch(() => {});
 	// spec/notifications-slack-notes-and-schedules#notes: the note's chat — its agent session, journal and Undo.
 	const noteChats = new NoteChats({
 		store: notesStore,
@@ -4318,6 +4334,7 @@ void app.whenReady().then(async () => {
 	handle('notes:chat-undo', (id: string, seq: number) => noteChats.undo(id, seq));
 	handle('notes:list', async () => (await notesStore).list());
 	handle('notes:read', async (id: string) => (await notesStore).read(id));
+	handle('notes:search', async (query: string) => (await notesStore).search(query));
 	handle('notes:create', async (project: string | null, text: string) => {
 		const id = await (await notesStore).create(project, text);
 		notesChanged({ id, kind: 'created' });

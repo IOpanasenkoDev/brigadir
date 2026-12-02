@@ -558,6 +558,7 @@ test('reads v2, isolates the renderer, updates theme, and opens Kit @area:shell 
 				'saveSettings',
 				'saveSurfaceLayout',
 				'searchFiles',
+				'searchNotes',
 				'searchProjectFiles',
 				'searchText',
 				'selectChangeRange',

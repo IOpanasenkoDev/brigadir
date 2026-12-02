@@ -6,7 +6,7 @@ import styles from './App.module.css';
 
 /**
  * spec/sidebar#section-rail (rule 17): a group of a section's list in the project group's look — the chevron, the glyph on a grey 22 px
- * tile (as Notes' «No project»), the name and the count; the whole header folds it (rule 15). The Brigadir, Todo and Slack sections' lists; a project's group takes its icon and tone.
+ * tile (as Notes' «No project»), the name and the count; the whole header folds it (rule 15). The Brigadir, Notes, Todo and Slack sections' lists; a project's group takes its icon and tone.
  */
 export function SidebarGroup({
 	locale,
@@ -16,6 +16,7 @@ export function SidebarGroup({
 	tone,
 	title,
 	count,
+	action,
 	shut,
 	onFold,
 	children,
@@ -28,6 +29,8 @@ export function SidebarGroup({
 	/** A project's tone on the header (`projectToneStyle`). */ tone?: CSSProperties | undefined;
 	/** The name's tooltip: a project's folder. */ title?: string | undefined;
 	/** Absent — the header has no count (the Slack section's groups). */ count?: number | undefined;
+	/** The header's last button (a Notes project group's `New note`), as the Tasks group ends with `New task`. */
+	action?: ReactNode;
 	shut: boolean;
 	onFold(): void;
 	children: ReactNode;
@@ -52,6 +55,7 @@ export function SidebarGroup({
 					</button>
 				</h3>
 				{count !== undefined && <span className={styles.sectionGroupCount}>{count}</span>}
+				{action}
 			</div>
 			<div className={styles.projectDisclosure} data-open={!shut} inert={shut} aria-hidden={shut}>
 				<div>{children}</div>

@@ -64,6 +64,7 @@ export const webChannels: Readonly<Record<IpcMethod, WebAccess>> = {
 	onSchedulesChanged: 'deny',
 	listNotes: 'deny',
 	readNote: 'deny',
+	searchNotes: 'deny',
 	createNote: 'deny',
 	writeNote: 'deny',
 	setNoteProject: 'deny',
