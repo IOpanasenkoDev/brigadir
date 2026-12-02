@@ -416,3 +416,137 @@ it('refuses to delete the branch of a PR from a fork or of the default branch, b
 		'DELETE repos/fixture/repo/git/refs/heads/feature',
 	]);
 }, 60000);
+
+it('lists checkouts of one GitHub repository once, named by their Brigadir project (spec/pull-requests-and-ci#repo-picker)', async () => {
+	const dir = await mkdtemp(join(tmpdir(), 'brigadir-pr-join-'));
+	roots.push(dir);
+	const repo = async (name: string) => {
+		const path = join(dir, name);
+		await mkdir(path);
+		await gitText(path, ['init', '-b', 'main']);
+		await gitText(path, [
+			'-c',
+			'user.name=F',
+			'-c',
+			'user.email=f@example.invalid',
+			'commit',
+			'--allow-empty',
+			'-m',
+			'Base',
+		]);
+		await gitText(path, ['remote', 'add', 'origin', `https://github.com/acme/${name}.git`]);
+		return path;
+	};
+	const [b2c, client] = await Promise.all([repo('b2c'), repo('client')]);
+	const worktree = join(dir, 'client-ios-cookie-banner-att');
+	await gitText(client, ['worktree', 'add', '-b', 'att', worktree]);
+	const store = await SessionStore.at(join(dir, 'data')),
+		project = await store.addProject(b2c);
+	await store.addProject(client);
+	const scopes = [
+		{ id: 'root', name: '.', path: b2c, kind: 'root' as const },
+		{ id: 'wt', name: 'client-ios-cookie-banner-att', path: worktree, kind: 'external' as const },
+		{ id: 'main', name: 'web-client', path: client, kind: 'external' as const },
+	].map((scope) => ({ ...scope, branch: null, selected: true }));
+	const forge = new Forge(async (cwd, args) => {
+		if (args[0] === 'auth') return { code: 0, stdout: '', stderr: '' };
+		if (args[0] === 'repo') {
+			const name = cwd === b2c ? 'b2c' : 'client';
+			return {
+				code: 0,
+				stdout: JSON.stringify({
+					nameWithOwner: `acme/${name}`,
+					url: `https://github.com/acme/${name}`,
+					defaultBranchRef: { name: 'main' },
+				}),
+				stderr: '',
+			};
+		}
+		return {
+			code: 0,
+			stdout: JSON.stringify({
+				data: { viewer: { login: 'me' }, repository: { pullRequests: { nodes: [] } } },
+			}),
+			stderr: '',
+		};
+	});
+	const prs = new PullRequests(join(dir, 'data'), forge, {} as Changes);
+	vi.spyOn(prs, 'scopes').mockResolvedValue(scopes);
+	const list = await prs.list(project.id, 'task');
+	expect(
+		list.repos.map(({ scopeId, label, checkouts }) => ({ scopeId, label, checkouts }))
+	).toEqual([
+		{ scopeId: 'root', label: undefined, checkouts: undefined },
+		{ scopeId: 'wt', label: 'client', checkouts: ['main'] },
+	]);
+});
+
+it('names a repo from outside the project by its Brigadir project, else by its GitHub name, never repeating a name (spec/pull-requests-and-ci#repo-picker)', async () => {
+	const dir = await mkdtemp(join(tmpdir(), 'brigadir-pr-labels-'));
+	roots.push(dir);
+	const repo = async (name: string) => {
+		const path = join(dir, name);
+		await mkdir(path);
+		await gitText(path, ['init', '-b', 'main']);
+		await gitText(path, [
+			'-c',
+			'user.name=F',
+			'-c',
+			'user.email=f@example.invalid',
+			'commit',
+			'--allow-empty',
+			'-m',
+			'Base',
+		]);
+		return path;
+	};
+	const [b2c, client, tools] = await Promise.all([repo('b2c'), repo('client'), repo('tools')]);
+	await gitText(client, ['worktree', 'add', '-b', 'att', join(dir, 'client-cookie-banner-att')]);
+	await gitText(b2c, ['worktree', 'add', '-b', 'other', join(dir, 'b2c-other')]);
+	const store = await SessionStore.at(join(dir, 'data')),
+		project = await store.addProject(b2c);
+	await store.addProject(client);
+	const scope = (id: string, name: string, path: string, kind: 'root' | 'external') => ({
+		id,
+		name,
+		path,
+		kind,
+		branch: null,
+		selected: true,
+	});
+	const scopes = [
+		scope('root', '.', b2c, 'root'),
+		scope('client', 'client-cookie-banner-att', join(dir, 'client-cookie-banner-att'), 'external'),
+		scope('tools', 'tools-wt', tools, 'external'),
+		scope('own', 'b2c-other', join(dir, 'b2c-other'), 'external'),
+	];
+	const github = (name: string) => ({
+		name,
+		url: `https://github.com/${name}`,
+		defaultBranch: 'main',
+	});
+	const repos = scopes.map((item) => ({
+		scopeId: item.id,
+		name: item.name,
+		repository: github(item.id === 'tools' ? 'acme/devtools' : `acme/${item.id}`),
+		prs: [],
+		error: null,
+	}));
+	const prs = new PullRequests(
+		join(dir, 'data'),
+		new Forge(async () => ({ code: 0, stdout: '', stderr: '' })),
+		{} as Changes
+	);
+	const labeled = await (
+		prs as unknown as {
+			labeled(...args: unknown[]): Promise<{ scopeId: string; label?: string }[]>;
+		}
+	).labeled(project.id, scopes, repos);
+	expect(Object.fromEntries(labeled.map((item) => [item.scopeId, item.label ?? null]))).toEqual({
+		root: null,
+		client: 'client',
+		tools: 'devtools',
+		// Another worktree of the task's own project would read like the root: it keeps its folder name.
+		own: null,
+	});
+});

@@ -19,6 +19,7 @@ import {
 	type FileDiff,
 	keepsBranch,
 	isOpenPR,
+	repoOfScope,
 } from '@brigadir/core';
 import { readDetail, usePRReview } from './pr-review';
 import { generateSummary, usePRSummary } from './pr-summary';
@@ -40,6 +41,7 @@ import { openTaskPR } from './task-state';
 import { Delayed, LoadingStatus, Skeleton } from './ui/Loading';
 import styles from './PROverview.module.css';
 import { primaryKey } from './ui/primary-key';
+import { repoName } from './ui/RepoPicker';
 
 type Filter = 'all' | 'comments' | 'commits' | 'checks';
 type Glyphs = Parameters<typeof Glyph>[0]['name'];
@@ -125,9 +127,7 @@ export function PROverview({
 			cardsNarrow
 		),
 		narrow = fit.narrow,
-		scopeName = usePullRequests()?.data?.repos.find(
-			(item) => item.scopeId === target.scopeId
-		)?.name;
+		scopeRepo = repoOfScope(usePullRequests()?.data?.repos, target.scopeId);
 	if (!detail)
 		return (
 			<div className={styles.page} data-pr-overview>
@@ -185,7 +185,7 @@ export function PROverview({
 			delete next[id];
 			return next;
 		});
-	const repo = !scopeName || scopeName === '.' ? projectName : scopeName;
+	const repo = scopeRepo ? repoName(scopeRepo, projectName) : projectName;
 	const commits = detail.commits.length,
 		passed = detail.checks.filter(
 			(check) => check.state === 'pass' || check.state === 'skipping'

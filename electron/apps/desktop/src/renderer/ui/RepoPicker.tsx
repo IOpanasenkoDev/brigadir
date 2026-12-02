@@ -14,9 +14,9 @@ import { Button, Chevron } from './Controls';
 import { Glyph } from './Glyph';
 import { MenuItem, MenuPopover, MenuSeparator } from './Popover';
 import s from './RepoPicker.module.css';
-/** The Repo section's name of a repo: the root is the project's name. */
-export const repoName = (repo: { name: string }, projectName: string) =>
-	repo.name === '.' ? projectName : repo.name;
+/** The Repo section's name of a repo: the root is the project's name; a repo from outside the project its `label` (spec/pull-requests-and-ci#repo-picker). */
+export const repoName = (repo: { name: string; label?: string | undefined }, projectName: string) =>
+	repo.label ?? (repo.name === '.' ? projectName : repo.name);
 /**
  * spec/pull-requests-and-ci#repo-picker: the repo of the PR list in the panel's header, in place of spec/pull-requests-and-ci#repo-counter's chip. The menu is the shared one
  * with `Repo` and `Esc`: «All repos» with the open PRs of all, then each repo in the Repo section's order with its open
