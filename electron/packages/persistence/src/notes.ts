@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm, stat, unlink } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rm, stat, unlink } from 'node:fs/promises';
 import {
 	isNoteId,
 	isNoteMeta,
@@ -87,25 +87,73 @@ export class NotesStore {
 			taskKeys: meta.tasks.map((task) => `${task.projectId}/${task.taskId}`),
 		};
 	}
-	async list(): Promise<NoteSummary[]> {
-		const dir = await this.dir();
-		const ids = (await readdir(dir))
+	private async ids() {
+		return (await readdir(await this.dir()))
 			.filter((name) => name.endsWith('.md'))
 			.map((name) => name.slice(0, -3))
 			.filter(isNoteId);
+	}
+	/** spec/notifications-slack-notes-and-schedules#note-file: a note over the limit is listed by the start of its text, never dropped. */
+	private async summary(id: string): Promise<NoteSummary> {
+		const file = await this.path(id, '.md');
+		const info = await stat(file);
+		if (info.size <= noteMaxBytes) {
+			const { text: _text, ...summary } = await this.read(id);
+			return summary;
+		}
+		const handle = await open(file, 'r');
+		let head: string;
+		try {
+			const buffer = Buffer.alloc(64 * 1024);
+			const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+			head = buffer.subarray(0, bytesRead).toString('utf8');
+		} finally {
+			await handle.close();
+		}
+		const meta = await this.meta(id);
+		return {
+			id,
+			title: noteTitle(head),
+			project: meta.project,
+			updatedAt: info.mtime.toISOString(),
+			tasks: meta.tasks.length,
+			taskKeys: meta.tasks.map((task) => `${task.projectId}/${task.taskId}`),
+			tooLarge: true,
+		};
+	}
+	async list(): Promise<NoteSummary[]> {
 		const notes = await Promise.all(
-			ids.map(async (id) => {
+			(await this.ids()).map((id) => this.summary(id).catch(() => null))
+		);
+		return notes
+			.filter((note): note is NoteSummary => note !== null)
+			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+	}
+	/**
+	 * spec/notifications-slack-notes-and-schedules#notes-entry: the notes whose title or text holds `query`, case-insensitive. A note over the limit is
+	 * matched by its title only.
+	 */
+	async search(query: string): Promise<string[]> {
+		const needle = query.trim().toLocaleLowerCase();
+		const found = await Promise.all(
+			(await this.ids()).map(async (id) => {
 				try {
-					const { text: _text, ...summary } = await this.read(id);
-					return summary;
+					const info = await stat(await this.path(id, '.md'));
+					const { title, text } =
+						info.size > noteMaxBytes
+							? { title: (await this.summary(id)).title, text: '' }
+							: await this.read(id);
+					return !needle ||
+						title.toLocaleLowerCase().includes(needle) ||
+						text.toLocaleLowerCase().includes(needle)
+						? id
+						: null;
 				} catch {
 					return null;
 				}
 			})
 		);
-		return notes
-			.filter((note): note is NoteSummary => note !== null)
-			.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.id.localeCompare(b.id));
+		return found.filter((id): id is string => id !== null);
 	}
 	create(project: string | null, text = '', now = new Date()) {
 		return this.serial(async () => {
@@ -170,6 +218,19 @@ export class NotesStore {
 	}
 	setProject(id: string, project: string | null) {
 		return this.update(id, (meta) => ({ ...meta, project }));
+	}
+	/** spec/notifications-slack-notes-and-schedules#note-file: a removed project's notes become notes without a project. The ids changed. */
+	clearProject(project: string) {
+		return this.serial(async () => {
+			const changed: string[] = [];
+			for (const id of await this.ids()) {
+				const meta = await this.meta(id);
+				if (meta.project !== project) continue;
+				await atomicJson(await this.path(id, '.json'), { ...meta, project: null });
+				changed.push(id);
+			}
+			return changed;
+		});
 	}
 	addTask(id: string, link: NoteTaskLink) {
 		return this.update(id, (meta) => ({

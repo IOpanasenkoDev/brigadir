@@ -410,6 +410,13 @@ export const ipcTable = {
 		arity: 1,
 		validate: (a) => a.length === 1 && isNoteId(a[0]),
 	},
+	searchNotes: {
+		kind: 'invoke',
+		channel: 'notes:search',
+		class: 'remote',
+		arity: 1,
+		validate: (a) => a.length === 1 && typeof a[0] === 'string' && a[0].length <= 256,
+	},
 	createNote: {
 		kind: 'invoke',
 		channel: 'notes:create',

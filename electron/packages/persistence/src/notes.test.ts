@@ -97,3 +97,52 @@ test('edits the text in one turn of the write queue: a write queued meanwhile re
 		await rm(root, { recursive: true, force: true });
 	}
 });
+test('lists a note over the limit by the start of its text instead of dropping it', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'notes-'));
+	try {
+		const store = new NotesStore(root);
+		await store.dir();
+		await writeFile(join(root, 'notes', 'note-big1.md'), `# Big log\n${'x'.repeat(600 * 1024)}\n`);
+		await writeFile(join(root, 'notes', 'note-small1.md'), 'Small');
+		expect(await store.list()).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({ id: 'note-big1', title: 'Big log', tooLarge: true }),
+				expect.objectContaining({ id: 'note-small1', title: 'Small' }),
+			])
+		);
+		expect((await store.list()).find((n) => n.id === 'note-small1')).not.toHaveProperty('tooLarge');
+		await expect(store.read('note-big1')).rejects.toThrow();
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+test('searches titles and text, case-insensitive; a note over the limit by its title', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'notes-'));
+	try {
+		const store = new NotesStore(root);
+		const plan = await store.create(null, '# Plan\n\nCall the Courier service\n');
+		const ideas = await store.create('business', '# Ideas\n\n- dark mode\n');
+		await writeFile(
+			join(root, 'notes', 'note-big1.md'),
+			`# Courier log\n${'x'.repeat(600 * 1024)}\n`
+		);
+		expect((await store.search('courier')).sort()).toEqual(['note-big1', plan].sort());
+		expect(await store.search('IDEAS')).toEqual([ideas]);
+		expect(await store.search('xxxx')).toEqual([]);
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+test("clears a removed project from its notes and leaves the others' projects", async () => {
+	const root = await mkdtemp(join(tmpdir(), 'notes-'));
+	try {
+		const store = new NotesStore(root);
+		const a = await store.create('client', 'A');
+		const b = await store.create('brigadir', 'B');
+		expect(await store.clearProject('client')).toEqual([a]);
+		expect((await store.read(a)).project).toBeNull();
+		expect((await store.read(b)).project).toBe('brigadir');
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});

@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
 	noteTitle,
 	projectColors,
-	relativeAge,
 	t,
 	withShortcut,
 	type AgentProvider,
@@ -16,7 +15,6 @@ import {
 import { Button, IconButton, Segments } from './ui/Controls';
 import { Glyph } from './ui/Glyph';
 import { ProjectIcon } from './ui/ProjectIcon';
-import { SearchField } from './ui/PanelSearch';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { showToast, toastError } from './ui/Toast';
 import { useCommandShortcut } from './ui/use-command-shortcut';
@@ -59,14 +57,6 @@ export function useNotes(enabled = true) {
 	}, [enabled]);
 	return notes;
 }
-/** Which notes a screen shows: all, the ones without a project, or one project's. */
-export type NoteScope = 'all' | 'none' | { project: string };
-const inScope = (note: NoteSummary, scope: NoteScope) =>
-	scope === 'all'
-		? true
-		: scope === 'none'
-			? note.project === null
-			: note.project === scope.project;
 const SAVE_DELAY = 500;
 type SaveState = 'saved' | 'saving' | 'failed';
 /** An unsaved edit and the file text it was made from (`null` — not known: the save overwrites). */
@@ -185,84 +175,18 @@ function useNoteText(id: string | null, locale: Locale) {
 	);
 	return { doc, text, save, change, flush };
 }
-function NoteRow({
-	note,
-	project,
-	slot,
-	selected,
-	locale,
-	onOpen,
-	onMenu,
-}: {
-	note: NoteSummary;
-	project: Project | undefined;
-	slot: number;
-	selected: boolean;
-	locale: Locale;
-	onOpen(): void;
-	onMenu(): void;
-}) {
-	return (
-		<div className={s.row} data-selected={selected} data-note={note.id}>
-			<button
-				type="button"
-				className={s.rowMain}
-				aria-current={selected || undefined}
-				onClick={onOpen}
-				onContextMenu={(event) => {
-					event.preventDefault();
-					onMenu();
-				}}>
-				<span className={s.rowGlyph}>
-					<Glyph name="note" size={14} />
-				</span>
-				<span className={s.rowText}>
-					<span className={s.rowTitle}>{note.title || t(locale, 'Untitled note')}</span>
-					<span className={s.rowMeta}>
-						{project ? (
-							<>
-								<ProjectIcon project={project} slot={slot} size={14} />
-								<span>{project.name}</span>
-							</>
-						) : (
-							<span>{t(locale, 'No project')}</span>
-						)}
-						<span>· {relativeAge(locale, note.updatedAt)}</span>
-						{note.tasks > 0 && (
-							<span className={s.rowTasks} title={t(locale, 'Tasks from this note')}>
-								<Glyph name="task-new" size={11} />
-								{note.tasks}
-							</span>
-						)}
-					</span>
-				</span>
-			</button>
-			<IconButton size="s" className={s.rowMore} label={t(locale, 'Note actions')} onClick={onMenu}>
-				<Glyph name="more" size={13} />
-			</IconButton>
-		</div>
-	);
-}
-/**
- * spec/notifications-slack-notes-and-schedules#notes: the list of notes, the open note and its chat — the body of the Notes screen and of a project's
- * Notes tab (rule 17: one screen, two filters).
- */
+/** spec/notifications-slack-notes-and-schedules#notes: the open note and its chat — the body of the Notes screen; the list is the sidebar's. */
 export function NotesBody({
 	locale,
 	projects,
-	scope,
 	selected,
 	onSelect,
 	tasks,
 	onCreateTask,
 	onOpenTask,
-	list = true,
 }: {
 	locale: Locale;
 	projects: Project[];
-	scope: NoteScope;
-	/** spec/sidebar#section-rail: false — the rail's Notes section lists the notes in the sidebar; the screen is the note and its chat. */
-	list?: boolean;
 	selected: string | null;
 	onSelect(id: string | null): void;
 	/** The workspace's tasks, for the links to them in a note. */ tasks: AgentTask[];
@@ -271,7 +195,6 @@ export function NotesBody({
 	onOpenTask(projectId: string, taskId: string): void;
 }) {
 	const notes = useNotes(),
-		[query, setQuery] = useState(''),
 		[view, setView] = useState<'code' | 'side' | 'preview'>('code'),
 		[deleting, setDeleting] = useState<string | null>(null),
 		[selection, setSelection] = useState<NoteSelection | null>(null),
@@ -292,7 +215,7 @@ export function NotesBody({
 		observer.observe(body);
 		return () => observer.disconnect();
 	}, []);
-	const chatMax = Math.max(300, bodyWidth - (list ? 249 : 0) - 401),
+	const chatMax = Math.max(300, bodyWidth - 401),
 		chatWidth = bodyWidth ? Math.min(chatWish, chatMax) : chatWish;
 	// spec/diff-and-review#selection-panel: the selection's panel lives under its last line in the editor's flow, like the code editor's.
 	const selectionHost = useMemo(() => {
@@ -318,18 +241,15 @@ export function NotesBody({
 		[tasks]
 	);
 	const colors = useMemo(() => projectColors(projects.map((p) => p.id)), [projects]);
-	const shown = useMemo(() => {
-		const q = query.trim().toLowerCase();
-		return (notes ?? []).filter(
-			(note) => inScope(note, scope) && (!q || note.title.toLowerCase().includes(q))
-		);
-	}, [notes, scope, query]);
+	const shown = notes ?? [];
 	const open =
 		selected && shown.some((note) => note.id === selected) ? selected : (shown[0]?.id ?? null);
 	useEffect(() => {
 		if (notes && open !== selected) onSelect(open);
 	}, [notes, open, selected, onSelect]);
-	const note = useNoteText(open, locale);
+	// spec/notifications-slack-notes-and-schedules#note-file: a note over the limit is listed but not opened.
+	const tooLarge = shown.find((item) => item.id === open)?.tooLarge === true;
+	const note = useNoteText(tooLarge ? null : open, locale);
 	useEffect(() => {
 		void window.brigadir.readSettings().then(
 			({ settings }) => setProvider(settings.agents.provider),
@@ -350,9 +270,7 @@ export function NotesBody({
 	const project = (id: string | null) => projects.find((p) => p.id === id);
 	const create = async () => {
 		try {
-			onSelect(
-				await window.brigadir.createNote(typeof scope === 'object' ? scope.project : null, '')
-			);
+			onSelect(await window.brigadir.createNote(null, ''));
 		} catch {
 			toastError(t(locale, 'Could not create the note.'));
 		}
@@ -388,40 +306,7 @@ export function NotesBody({
 	const owner = doc ? project(doc.project) : undefined;
 	return (
 		<div className={s.body} ref={bodyRef} data-notes-body data-chat={chatOpen}>
-			{list && (
-				<nav className={s.list} aria-label={t(locale, 'Notes')}>
-					<div className={s.listHead} data-size="s">
-						<SearchField
-							locale={locale}
-							size="s"
-							className={s.search}
-							label={t(locale, 'Filter notes')}
-							placeholder={t(locale, 'Filter notes')}
-							value={query}
-							onChange={setQuery}
-						/>
-						<IconButton size="s" label={t(locale, 'New note')} onClick={() => void create()}>
-							<Glyph name="plus" size={14} />
-						</IconButton>
-					</div>
-					<div className={s.rows}>
-						{shown.map((item) => (
-							<NoteRow
-								key={item.id}
-								note={item}
-								project={project(item.project)}
-								slot={colors.get(item.project ?? '') ?? 0}
-								selected={item.id === open}
-								locale={locale}
-								onOpen={() => onSelect(item.id)}
-								onMenu={() => void menu(item.id)}
-							/>
-						))}
-						{notes && !shown.length && query && <p className={s.none}>{t(locale, 'No matches')}</p>}
-					</div>
-				</nav>
-			)}
-			{notes && !notes.some((item) => inScope(item, scope)) ? (
+			{notes && !notes.length ? (
 				<div className={s.empty}>
 					<Glyph name="note" size={28} />
 					<h1>{t(locale, 'No notes yet')}</h1>
@@ -621,11 +506,11 @@ export function NotesBody({
 					)}
 				</>
 			) : (
-				<div className={s.empty}>
+				<div className={s.empty} data-note-too-large={tooLarge || undefined}>
 					{notes && (
 						<>
 							<Glyph name="note" size={28} />
-							<h1>{t(locale, 'Select a note')}</h1>
+							<h1>{t(locale, tooLarge ? 'The note is too large to open' : 'Select a note')}</h1>
 						</>
 					)}
 				</div>
@@ -656,7 +541,7 @@ export function NotesBody({
 }
 /**
  * spec/notifications-slack-notes-and-schedules#notes → spec/sidebar#section-rail: the Notes screen — the open note and its chat. The rail's Notes section lists the notes in
- * the sidebar (`SidebarNotes`), so the screen has neither the scope tabs nor its own list column.
+ * the sidebar (`SidebarNotes`).
  */
 export function NotesScreen({
 	locale,
@@ -688,8 +573,6 @@ export function NotesScreen({
 			<NotesBody
 				locale={locale}
 				projects={projects}
-				scope="all"
-				list={false}
 				selected={selected}
 				onSelect={onSelect}
 				tasks={tasks}
@@ -697,38 +580,5 @@ export function NotesScreen({
 				onOpenTask={onOpenTask}
 			/>
 		</section>
-	);
-}
-/**
- * spec/notifications-slack-notes-and-schedules#notes: Notes in the sidebar strip — the note glyph and the count of all notes, before Remote; pressed while the
- * Notes screen is open. No list of notes in the sidebar.
- */
-export function NotesButton({
-	locale,
-	open,
-	size,
-	onClick,
-}: {
-	locale: Locale;
-	open: boolean;
-	size: 's' | 'm';
-	onClick(): void;
-}) {
-	const notes = useNotes(),
-		shortcut = useCommandShortcut()('notes'),
-		label = t(locale, 'Notes');
-	return (
-		<IconButton
-			size={size}
-			shape="auto"
-			className={s.notesButton}
-			hint={withShortcut(label, shortcut)}
-			label={`${label} · ${notes?.length ?? 0}`}
-			aria-pressed={open}
-			data-notes-button
-			onClick={onClick}>
-			<Glyph name="note" size={16} />
-			<span>{notes?.length ?? ''}</span>
-		</IconButton>
 	);
 }

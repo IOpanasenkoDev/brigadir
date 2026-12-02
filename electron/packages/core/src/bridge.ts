@@ -210,6 +210,8 @@ export type DesktopBridge = {
 	onSchedulesChanged(listener: () => void): () => void;
 	listNotes(): Promise<import('./notes').NoteSummary[]>;
 	readNote(id: string): Promise<import('./notes').NoteDocument>;
+	/** spec/notifications-slack-notes-and-schedules#notes-entry: the ids of the notes whose title or text holds the query. */
+	searchNotes(query: string): Promise<string[]>;
 	/** A new empty note; `project` null — a note without a project. Returns its id. */
 	createNote(project: string | null, text: string): Promise<string>;
 	/** Writes the whole text; returns the note's new `updatedAt`. */

@@ -4203,6 +4203,7 @@ const uk = {
 	'Could not create the note.': 'Не вдалося створити нотатку.',
 	'Could not read the notes.': 'Не вдалося прочитати нотатки.',
 	'Select a note': 'Вибери нотатку',
+	'The note is too large to open': 'Нотатка завелика, щоб її відкрити',
 	'Tasks from this note': 'Задачі з цієї нотатки',
 	'Hide chat': 'Сховати чат',
 	'Show chat': 'Показати чат',
