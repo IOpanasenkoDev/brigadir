@@ -88,6 +88,10 @@
 	--card-wait-line: color-mix(in srgb, var(--amber) 50%, transparent);
 	--glass: rgba(240, 240, 243, 0.76);
 	--glass-solid: #efeff2;
+	/* spec/diff-and-review#selection-panel: the bar over selected code — a grey glass a step off the white code it floats on, so it
+	   does not melt into the lines (the popover white would). */
+	--float-bar: rgba(234, 234, 238, 0.94);
+	--float-bar-solid: #eaeaee;
 	--glass-edge: rgba(255, 255, 255, 0.95);
 	--glass-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.09), 0 12px 32px -14px rgba(0, 0, 0, 0.18);
 	--glass-c: rgba(255, 255, 255, 0.8);
@@ -189,6 +193,8 @@
 	--card-wait-line: color-mix(in srgb, var(--amber) 62%, transparent);
 	--glass: rgba(50, 50, 54, 0.66);
 	--glass-solid: #2b2b2e;
+	--float-bar: rgba(58, 58, 62, 0.94);
+	--float-bar-solid: #3a3a3e;
 	--glass-edge: rgba(255, 255, 255, 0.1);
 	--glass-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.7), 0 12px 32px -14px rgba(0, 0, 0, 0.7);
 	--glass-c: rgba(46, 46, 48, 0.82);
@@ -1101,6 +1107,7 @@ dialog[open]::backdrop {
 		--line: rgba(0, 0, 0, 0.28);
 		--line2: rgba(0, 0, 0, 0.5);
 		--pop: #ffffff;
+		--float-bar: #e4e4e8;
 		--line-current: rgba(0, 0, 0, 0.07);
 		--card-wait-ring: var(--amber);
 		--card-wait-line: var(--amber);
@@ -1116,6 +1123,7 @@ dialog[open]::backdrop {
 		--line: rgba(255, 255, 255, 0.28);
 		--line2: rgba(255, 255, 255, 0.55);
 		--pop: #303032;
+		--float-bar: #404044;
 		--line-current: rgba(255, 255, 255, 0.08);
 		--card-wait-ring: var(--amber);
 		--card-wait-line: var(--amber);

@@ -299,8 +299,9 @@ diffs in chat).
 - A bare selection takes no layout space: the panel is a pill as wide as its content, floating over the lines below the
   selection, left edge where the selection starts, kept inside the visible code (4 px from the edges, never over the
   gutter), flipped above when there is no room below. It moves with the text.
-- Look: the popover glass, 32 px, radius 12, its shadow with a 1 px accent ring at 28 %; pill S buttons 2 px apart —
-  the first action solid, the rest ghost — and the caption 11 `--fg3` on the right. Why a button is off is a 24 px glass
+- Look: the float-bar glass `--float-bar` — a grey step off the code it floats on, so it never melts into white (or dark)
+  lines; `--float-bar-solid` under «Reduce transparency» — 32 px, radius 12, `--pop-shadow` with a 1 px accent ring at 28 %; pill S buttons 2 px apart —
+  the first action solid, the rest ghost — and the caption 11 `--fg3` on the right. Why a button is off is a 24 px `--float-bar`
   chip under it (11.5 `--fg2`). An open draft keeps the same bar in the flow above it.
 - No panel while the selection is still being made (mouse button down in code, or `Shift` held with focus in code); it
   appears where the gesture ends.

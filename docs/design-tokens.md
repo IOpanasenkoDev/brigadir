@@ -39,6 +39,7 @@ its size from the [control scale](#control-scale), never from a local `height`, 
 | `--card` | `#ffffff` | `#2a2a2c` | cards, dialogs; popovers under «Reduce transparency» |
 | `--pop` | `rgba(255,255,255,.88)` | `rgba(48,48,50,.9)` | glass of popovers, menus, toasts, confirmations (HC: `#ffffff` / `#303032`) |
 | `--glass` / `--glass-solid` | `rgba(240,240,243,.76)` / `#efeff2` | `rgba(50,50,54,.66)` / `#2b2b2e` | glass strips and the deck |
+| `--float-bar` / `--float-bar-solid` | `rgba(234,234,238,.94)` / `#eaeaee` | `rgba(58,58,62,.94)` / `#3a3a3e` | the bar over selected code and its reason chip, a step off the code surface (HC: `#e4e4e8` / `#404044`) |
 | `--glass-edge` | `rgba(255,255,255,.95)` | `rgba(255,255,255,.1)` | the top edge of a glass surface |
 | `--glass-c` / `--glass-c-solid` | `rgba(255,255,255,.8)` / `#ffffff` | `rgba(46,46,48,.82)` / `#2c2c2e` | the composer island and the find bar |
 | `--cap` | `#ffffff` | `rgba(255,255,255,.07)` | toolbar capsule |
