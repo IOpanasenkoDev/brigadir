@@ -162,3 +162,8 @@
 		background-color: var(--accent-soft);
 	}
 }
+/* spec/notifications-slack-notes-and-schedules#note-slash-menu: the `/` menu is portalled to the window, where the shared menu's
+   "never narrower than its trigger" would stretch it to the window's width; it keeps the mention menu's own width. */
+.slashMenu.slashMenu {
+	min-width: 0;
+}

@@ -403,6 +403,7 @@ export function NotesBody({
 							{view !== 'preview' && (
 								<NoteEditor
 									noteId={open}
+									locale={locale}
 									text={note.text}
 									label={t(locale, 'Note text')}
 									empty={t(locale, 'Write a note in Markdown')}

@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import {
 	Compartment,
 	EditorState,
+	Prec,
 	RangeSetBuilder,
 	StateEffect,
 	StateField,
@@ -22,10 +24,20 @@ import {
 } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { search } from '@codemirror/search';
-import { noteTaskLinkPattern, type AgentTask } from '@brigadir/core';
+import { noteTaskLinkPattern, t, type AgentTask, type Locale } from '@brigadir/core';
 import { editorTheme } from './editor-model';
 import { inlineSelection } from './editor-selection';
 import { noteMarkdown } from './note-markdown';
+import {
+	applyNoteBlock,
+	insideFence,
+	matchNoteBlocks,
+	noteSlashTrigger,
+	type NoteBlockRow,
+} from './note-slash';
+import { useLucide } from './project-icons';
+import { MentionMenu } from './ui/MentionMenu';
+import { LucideIcon } from './ui/ProjectIcon';
 import { glyphMarkup } from './ui/glyph-markup';
 import { Glyph } from './ui/Glyph';
 import { StatusGlyph } from './ui/Controls';
@@ -149,6 +161,16 @@ function taskChips(
 		EditorView.atomicRanges.of((view) => view.plugin(plugin)?.decorations ?? Decoration.none),
 	];
 }
+/** The open `/` menu: the typed `/…` (document offsets), its rows and where it shows in the window. */
+type SlashMenu = {
+	from: number;
+	to: number;
+	rows: NoteBlockRow[];
+	left: number;
+	top: number;
+	/** The caret is near the window's bottom: the menu grows up from the line. */ above: boolean;
+};
+const SLASH_ROOM = 300;
 /**
  * spec/notifications-slack-notes-and-schedules#notes: a note in our editor — the same CodeMirror look as a `.md` file, lines wrap; spec/notifications-slack-notes-and-schedules#note-markdown: Markdown marks
  * are coloured, checkboxes and radios are controls, Enter continues a list. The note is not a file of a task: no LSP, blame or gutter of changes.
@@ -157,6 +179,7 @@ function taskChips(
  */
 export function NoteEditor({
 	noteId,
+	locale,
 	text,
 	label,
 	empty,
@@ -170,6 +193,7 @@ export function NoteEditor({
 	onOpenTask,
 }: {
 	noteId: string;
+	locale: Locale;
 	text: string;
 	label: string;
 	empty: string;
@@ -187,13 +211,115 @@ export function NoteEditor({
 		outside = useRef(false),
 		chips = useRef(new Compartment()),
 		selection = useRef(new Compartment()),
-		handlers = useRef({ onChange, onSelection, onOpenTask, tasks });
-	handlers.current = { onChange, onSelection, onOpenTask, tasks };
+		aria = useRef(new Compartment()),
+		handlers = useRef({ onChange, onSelection, onOpenTask, tasks, locale });
+	handlers.current = { onChange, onSelection, onOpenTask, tasks, locale };
+	// spec/notifications-slack-notes-and-schedules#note-slash-menu: the `/` menu, its active row, and the `/` closed by Esc.
+	const [slash, setSlash] = useState<SlashMenu | null>(null),
+		[active, setActive] = useState(0),
+		menu = useRef({ slash, active }),
+		dismissed = useRef<number | null>(null);
+	menu.current = { slash, active };
+	const menuId = `note-slash-${noteId}`;
+	useLucide();
+	const closeSlash = () => {
+		if (menu.current.slash) setSlash(null);
+	};
+	/** After a change or a caret move: open, filter or close the menu. Typing or Backspace opens it; a move keeps it while the caret is in the word. */
+	const findSlash = (current: EditorView, typed: boolean) => {
+		const { state } = current,
+			range = state.selection.main;
+		if (!current.hasFocus || !range.empty || state.selection.ranges.length > 1) return closeSlash();
+		const line = state.doc.lineAt(range.head);
+		const found = noteSlashTrigger(line.text, range.head - line.from);
+		const from = found ? line.from + found.from : -1;
+		if (dismissed.current !== from) dismissed.current = null;
+		if (!found || dismissed.current === from) return closeSlash();
+		const open = menu.current.slash;
+		if (!typed && open?.from !== from) return closeSlash();
+		const above: string[] = [];
+		for (let n = 1; n < line.number; n++) above.push(state.doc.line(n).text);
+		if (insideFence(above, above.length)) return closeSlash();
+		const rows = matchNoteBlocks(found.query, (key) => t(handlers.current.locale, key));
+		const at = current.coordsAtPos(from);
+		if (!rows.length || !at) return closeSlash();
+		if (open?.from !== from || rows.length !== open.rows.length) setActive(0);
+		const up =
+			window.innerHeight - at.bottom < SLASH_ROOM && at.top > window.innerHeight - at.bottom;
+		setSlash({
+			from,
+			to: range.head,
+			rows,
+			left: at.left,
+			top: up ? window.innerHeight - at.top + 4 : at.bottom + 4,
+			above: up,
+		});
+	};
+	const pickSlash = (row: NoteBlockRow) => {
+		const current = view.current,
+			open = menu.current.slash;
+		if (!current || !open) return;
+		const doc = current.state.doc,
+			line = doc.lineAt(open.from);
+		const result = applyNoteBlock(
+			row.kind,
+			line.text,
+			open.from - line.from,
+			open.to - line.from,
+			line.number > 1 ? doc.line(line.number - 1).text : null,
+			line.number < doc.lines ? doc.line(line.number + 1).text : null
+		);
+		setSlash(null);
+		current.dispatch({
+			changes: { from: line.from, to: line.to, insert: result.text },
+			selection: { anchor: line.from + result.caret },
+			scrollIntoView: true,
+			userEvent: 'input.format',
+		});
+	};
+	const slashKeys = useRef({ findSlash, pickSlash, closeSlash });
+	slashKeys.current = { findSlash, pickSlash, closeSlash };
+	/** The menu's keys while it is open; closed, the editor's own. */
+	const onMenu = (run: (open: SlashMenu, active: number) => void) => () => {
+		const { slash: open, active: index } = menu.current;
+		if (!open) return false;
+		run(open, Math.min(index, open.rows.length - 1));
+		return true;
+	};
 	useEffect(() => {
 		const state = EditorState.create({
 			doc: text,
 			extensions: [
 				history(),
+				Prec.highest(
+					keymap.of([
+						{
+							key: 'ArrowDown',
+							run: onMenu((open, index) => setActive((index + 1) % open.rows.length)),
+						},
+						{
+							key: 'ArrowUp',
+							run: onMenu((open, index) =>
+								setActive((index - 1 + open.rows.length) % open.rows.length)
+							),
+						},
+						{
+							key: 'Enter',
+							run: onMenu((open, index) => slashKeys.current.pickSlash(open.rows[index]!)),
+						},
+						{
+							key: 'Tab',
+							run: onMenu((open, index) => slashKeys.current.pickSlash(open.rows[index]!)),
+						},
+						{
+							key: 'Escape',
+							run: onMenu((open) => {
+								dismissed.current = open.from;
+								setSlash(null);
+							}),
+						},
+					])
+				),
 				noteMarkdown(),
 				keymap.of([...defaultKeymap, ...historyKeymap]),
 				lineNumbers({ domEventHandlers: { mousedown: () => true } }),
@@ -208,7 +334,15 @@ export function NoteEditor({
 				flashField,
 				chips.current.of([]),
 				selection.current.of([]),
+				aria.current.of([]),
 				EditorView.updateListener.of((update) => {
+					if (update.docChanged || update.selectionSet || update.focusChanged)
+						slashKeys.current.findSlash(
+							update.view,
+							update.transactions.some(
+								(tr) => tr.isUserEvent('input.type') || tr.isUserEvent('delete.backward')
+							)
+						);
 					if (update.docChanged && !outside.current)
 						handlers.current.onChange(update.state.doc.toString());
 					if (update.selectionSet || update.docChanged) {
@@ -230,7 +364,13 @@ export function NoteEditor({
 			],
 		});
 		view.current = new EditorView({ state, parent: parent.current! });
+		// The menu stays under its line only while the note stands still.
+		const scrolled = () => slashKeys.current.closeSlash();
+		view.current.scrollDOM.addEventListener('scroll', scrolled);
+		window.addEventListener('resize', scrolled);
 		return () => {
+			window.removeEventListener('resize', scrolled);
+			setSlash(null);
 			view.current?.destroy();
 			view.current = null;
 		};
@@ -285,7 +425,60 @@ export function NoteEditor({
 			),
 		});
 	}, [noteId, selectionHost, selectionEnd]);
-	return <div ref={parent} className={styles.mount} data-note-editor={noteId} />;
+	// The text's ARIA wiring to the open menu; a transaction only when it changes.
+	const activeIndex = slash ? Math.min(active, slash.rows.length - 1) : -1,
+		ariaKey = slash ? `${menuId}-${activeIndex}` : '',
+		shownAria = useRef('');
+	useEffect(() => {
+		if (shownAria.current === ariaKey) return;
+		shownAria.current = ariaKey;
+		view.current?.dispatch({
+			effects: aria.current.reconfigure(
+				ariaKey
+					? EditorView.contentAttributes.of({
+							'aria-controls': menuId,
+							'aria-expanded': 'true',
+							'aria-activedescendant': ariaKey,
+						})
+					: []
+			),
+		});
+	}, [ariaKey, menuId]);
+	// Fixed in the window: the menu is portalled out of the note so the editor's scroll box does not clip it.
+	const place: CSSProperties | undefined = slash
+		? slash.above
+			? { position: 'fixed', left: slash.left, top: 'auto', bottom: slash.top }
+			: { position: 'fixed', left: slash.left, top: slash.top }
+		: undefined;
+	return (
+		<>
+			<div ref={parent} className={styles.mount} data-note-editor={noteId} />
+			{slash &&
+				createPortal(
+					<MentionMenu
+						id={menuId}
+						label={t(locale, 'Formatting')}
+						className={styles.slashMenu ?? ''}
+						{...(slash.above ? { side: 'top' as const } : {})}
+						{...(place ? { style: place } : {})}
+						items={slash.rows.map((row) => ({
+							key: row.kind,
+							group: '',
+							label: t(locale, row.label),
+							icon: <LucideIcon name={row.icon} size={16} strokeWidth={1.75} />,
+							tail: row.tail,
+						}))}
+						active={activeIndex}
+						onActive={setActive}
+						onPick={(item) => {
+							const row = slash.rows.find((candidate) => candidate.kind === item.key);
+							if (row) pickSlash(row);
+						}}
+					/>,
+					document.body
+				)}
+		</>
+	);
 }
 /** Where the selection starts, for the panel's place (`SelectionFloat start`). */
 export function selectionStartRect(root: HTMLElement | null) {
