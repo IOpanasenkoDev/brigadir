@@ -8,11 +8,12 @@ import {
 	resolveCrew,
 	templateLookup,
 	type AgentTemplate,
+	type AutoTask,
 	type CrewSpec,
 	type CrewTemplate,
 	type ProviderCatalog,
 } from '@brigadir/core';
-import { foremanBrief, verification, workerContext } from './brief';
+import { autoBrief, foremanBrief, testsRule, verification, workerContext } from './brief';
 import { crewToolsBrief } from './tools-brief';
 const tester: AgentTemplate = {
 	id: 'tester',
@@ -198,6 +199,9 @@ it('gives a composing foreman the palette instead of a roster, and the roster on
 	expect(brief).toContain('Add a reviewer only where a part needs a second reader');
 	// spec/crew#smoke: the check roles in the palette's terms.
 	expect(brief).toContain('Add a designer only when the task names a design source to match.');
+	// spec/crew#foreman-brief: a composing foreman adds a tester when the task needs tests.
+	expect(brief).toContain('Add a tester when the task needs tests written or changed');
+	expect(brief).toContain('no other agent writes them');
 	expect(brief).toContain(
 		'At most one agent runs the smoke in the running app, and nobody checks it.'
 	);
@@ -271,4 +275,75 @@ it('builds the brief of an old snapshot from the role texts it was resolved with
 	expect(designer).not.toContain('expected from the design, found in the app');
 	expect(designer).toContain('You check `Screens`');
 	expect(foremanBrief(old, 'root')).toContain(verification);
+});
+it("tells every foreman that tests are the tester's part, after the verification and before the research rule, and never a worker (spec/crew#foreman-brief)", () => {
+	for (const id of ['root', 'lead']) {
+		const brief = foremanBrief(spec, id);
+		expect(brief).toContain(testsRule);
+		for (const phrase of [
+			"only by your crew's tester",
+			'the agent whose when-to-use line says it writes tests',
+			'No other agent writes tests, and you write none',
+			'a part of their own for the tester, with the test files as its zone',
+			"that is the tester's next part",
+			'A developer still runs the tests that exist as the check of its part',
+			'the crew has no tester and the tests are left out',
+		])
+			expect(brief).toContain(phrase);
+		expect(brief.indexOf(verification)).toBeLessThan(brief.indexOf(testsRule));
+		expect(brief.indexOf(testsRule)).toBeLessThan(brief.indexOf('Research:'));
+		// The foreman still writes no code and no tests: the rule adds nothing it may write.
+		expect(brief).toContain('You do not write code yourself.');
+	}
+	for (const id of ['dev', 'api', 'tests', 'review'])
+		expect(workerContext(spec, id)).not.toContain(testsRule);
+});
+it("tells an Auto agent that tests are a tester's part and how its roles hire them (spec/crew#auto-brief, spec/crew#auto-tests)", () => {
+	const roles = crewPalette(
+		builtinAgentTemplates,
+		{ lookup: templateLookup([...builtinAgentTemplates]), defaultProvider: 'claude' },
+		[]
+	).templates;
+	expect(roles.some((role) => role.id === 'tester')).toBe(true);
+	const auto: AutoTask = { roles, budget: { minutes: 40, tokens: 400_000 } };
+	const brief = autoBrief(auto, { worktree: true });
+	// It still writes the code itself; only the tests go to the tester, in a hire of their own that needs no card.
+	expect(brief).toContain('You do this task yourself');
+	for (const phrase of [
+		'Tests are not yours to write',
+		'however small the test and however small the task',
+		'hire `Tester` for it',
+		'tester parts only',
+		"the test files as each part's zone",
+		'needs no approval and has no size limit',
+		'does not make the task larger',
+		'Do not mix a tester part with other parts in one call',
+		'Running the tests the project already has',
+	])
+		expect(brief).toContain(phrase);
+	// An own role with the tester's name stands in for the built-in one.
+	const own = autoBrief(
+		{
+			...auto,
+			roles: roles.map((role) => (role.id === 'tester' ? { ...role, id: 'own-role-1' } : role)),
+		},
+		{ worktree: true }
+	);
+	expect(own).toContain('hire `Tester` for it');
+	expect(own).toContain('needs no approval');
+	// Roles without a tester: the tests are an ordinary hire of a Developer, with its card and gates.
+	const none = autoBrief(
+		{ ...auto, roles: roles.filter((role) => role.id !== 'tester') },
+		{ worktree: true }
+	);
+	expect(none).toContain('Tests are not yours to write');
+	expect(none).toContain('hire that part with Developer');
+	expect(none).toContain('writes tests only');
+	expect(none).toContain('Running the tests the project already has');
+	expect(none).not.toContain('needs no approval');
+	expect(none).not.toContain('tester parts only');
+	expect(none).not.toContain('hire `Tester`');
+	// spec/crew#auto-move: a task in the project's checkout is told that a hire of testers moves it too.
+	expect(autoBrief(auto, { worktree: false })).toContain('or it is a hire of testers');
+	expect(brief).not.toContain('or it is a hire of testers');
 });

@@ -592,7 +592,7 @@ not list it. `reason` (1–200 characters) is one line on why, shown in the chat
     hired parts are back.
 - The same class again journals nothing and returns the same answer. Another class journals `task.class` with
   `previous`. A class below Large while workers of the task run is refused: `Workers run in this task: it stays Large
-  until they are dismissed.` A task that writes no code refuses the call: `This task changes no code.`
+  until they are dismissed.` The testers of a hire the host decided itself ([Tests](crew.md#auto-tests)) do not count. A task that writes no code refuses the call: `This task changes no code.`
 - The host holds no edit back: it cannot see an edit before it lands. A plan presented for approval starts its plan
   review as always, whatever the class.
 
@@ -644,6 +644,8 @@ approval: the host switches the session into its plan mode between turns.
 
 - **A hire.** An approved hire that starts at least one worker makes the task Large when it is not (`task.class`,
   `by: host`, `cause: hire`).
+  A hire of testers only, which the host decides itself ([Tests](crew.md#auto-tests)), raises nothing and is not
+  the hire the mid-task review counts from.
 - **The tripwire** makes a Small task, or a task with no class, Medium.
 - The host never lowers a class; the agent may, within the rule above.
 

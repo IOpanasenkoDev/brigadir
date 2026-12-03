@@ -2016,9 +2016,9 @@ export async function startHost(config: HostConfig) {
 		});
 		return result;
 	}
-	/** spec/reviews#classes: an approved hire raises the class; a dismissal may bring the hired parts back. */
+	/** spec/reviews#classes: an approved hire raises the class, a hire of testers the host decided itself does not (spec/crew#auto-tests); a dismissal may bring the hired parts back. */
 	function classEvent(event: SessionEvent) {
-		if (event.kind === 'crew.hire.resolved' && event.approved && event.hired.length)
+		if (event.kind === 'crew.hire.resolved' && event.approved && event.hired.length && !event.hire)
 			void taskClass.hired().catch(() => {});
 		if (event.kind === 'crew.worker.dismissed') void taskClass.dismissed().catch(() => {});
 		// spec/reviews#plan-mode: back from the plan mode after an approval, and the ask for a plan still owed.

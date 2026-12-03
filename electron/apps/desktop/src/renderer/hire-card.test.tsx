@@ -167,6 +167,94 @@ describe('the hire card (spec/chat-turns-plans-and-questions#hire-card)', () => 
 		expect(declined).toContain('4 parts');
 		expect(declined).toContain('Claude does it itself');
 	});
+	it('a hire of testers that did not start leaves out `{agent} does it itself`; a started one folds like any hire (spec/crew#auto-tests)', () => {
+		const testerPart = part(1, {
+			role: 'tester',
+			roleName: 'Tester',
+			zone: ['apps/part1/client.test.ts'],
+			estimate: { files: 1, lines: 12 },
+		});
+		const tests: AutoHire = { id: 'tests', summary: '', parts: [testerPart] };
+		const row = (
+			shown: AutoHire,
+			approved: boolean,
+			hired: { partId: string; taskId: string; name: string; role: string }[],
+			noWorktree = false
+		) =>
+			renderToStaticMarkup(
+				<HireSummary
+					hire={shown}
+					parts={null}
+					approved={approved}
+					noWorktree={noWorktree}
+					hired={hired}
+					at="2026-11-13T14:03:00.000Z"
+					task={task}
+					locale="en"
+					open={false}
+					onToggle={() => {}}
+				/>
+			);
+		const failed = row(tests, false, []);
+		expect(failed).toContain('data-hire-summary="tests"');
+		expect(text(failed)).toContain('Not hired');
+		expect(text(failed)).not.toContain('does it itself');
+		// spec/crew#auto-move: the move into a worktree failed — still not the agent's to write.
+		const unmoved = text(row(tests, false, [], true));
+		expect(unmoved).toContain('no worktree');
+		expect(unmoved).not.toContain('does it itself');
+		const started = text(
+			row(tests, true, [{ partId: 'p1', taskId: 't1', name: 'Tester', role: 'Tester' }])
+		);
+		expect(started).toContain('Hired 1 worker');
+		expect(started).not.toContain('Not hired');
+		// An ordinary hire the person declined keeps the tail.
+		expect(text(row({ ...tests, parts: [part(2)] }, false, []))).toContain('Claude does it itself');
+	});
+	it('the decided row names no agent for a tester’s part nobody took; another part nobody took is the agent’s (spec/crew#auto-tests)', () => {
+		const tester = (n: number) =>
+			part(n, { role: 'tester', roleName: 'Tester', zone: [`apps/part${n}/a.test.ts`] });
+		const row = (
+			parts: AutoHirePart[],
+			approved: boolean,
+			hired: { partId: string; taskId: string; name: string; role: string }[]
+		) =>
+			text(
+				renderToStaticMarkup(
+					<HireSummary
+						hire={{ id: 'h', summary: '', parts }}
+						parts={null}
+						approved={approved}
+						hired={hired}
+						at="2026-11-13T14:03:00.000Z"
+						task={task}
+						locale="en"
+						open
+						onToggle={() => {}}
+					/>
+				)
+			);
+		const agentNamed = (words: string) => words.match(/Claude/g)?.length ?? 0;
+		// A hire of testers that did not start: its part is listed, with nobody beside it.
+		const failed = row([tester(1)], false, []);
+		expect(failed).toContain('Part 1');
+		expect(agentNamed(failed)).toBe(0);
+		// One of two testers started: the row names the tester for its part and no agent for the other.
+		const half = row([tester(1), tester(2)], true, [
+			{ partId: 'p1', taskId: 't1', name: 'Tester', role: 'Tester' },
+		]);
+		expect(half).toContain('Hired 1 worker');
+		expect(half).toContain('Part 2');
+		expect(half).toContain('Tester');
+		expect(agentNamed(half)).toBe(0);
+		// An ordinary hire: a declined part is the agent's (the tail and the part's row), and so is a part that stayed with it.
+		expect(agentNamed(row([part(1)], false, []))).toBe(2);
+		const stayed = row([part(1), part(2)], true, [
+			{ partId: 'p1', taskId: 't1', name: 'Developer', role: 'Developer' },
+		]);
+		expect(stayed).toContain('Hired 1 worker');
+		expect(agentNamed(stayed)).toBe(1);
+	});
 });
 const catalog: ProviderCatalog = {
 	provider: 'codex',

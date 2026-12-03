@@ -12,6 +12,8 @@ import {
 	isAutoModelAnswer,
 	isAutoSettings,
 	isAutoTask,
+	isTesterHire,
+	isTesterPart,
 	modelRole,
 	zonesOverlap,
 	defaultAutoSettings,
@@ -28,6 +30,7 @@ import {
 	unshippedCrewLaunch,
 	builtinAgentTemplates,
 } from './crew';
+import { isSessionEvent } from './event-validation';
 import { isAgentTask } from './workspace';
 import { crewPalette } from './crew-compose';
 import { crewWorkerClosed, isCrewWorkerRecord } from './crew-runtime';
@@ -93,7 +96,7 @@ describe('spec/crew#auto-gates', () => {
 		expect(parts[1]!.refused!.message).toBe('Too small for a worker: about 12 lines in one file.');
 		expect(autoHireable(parts)).toHaveLength(1);
 	});
-	it('a small part does not take its zone: a later part may write there', () => {
+	it('a part refused as too small does not take its zone: a later part may write there', () => {
 		const parts = autoHireGates([part('a', ['src/x.ts'], 10), part('b', ['src/**'])], []);
 		expect(parts[1]!.refused).toBeUndefined();
 	});
@@ -116,6 +119,80 @@ describe('spec/crew#auto-gates', () => {
 		expect(zonesOverlap(['src/a.ts'], ['src/a.ts'])).toBe('src/a.ts');
 		expect(zonesOverlap(['**'], ['docs/x.md'])).not.toBeNull();
 		expect(zonesOverlap(['src/ab'], ['src/a'])).toBeNull();
+	});
+});
+
+describe('spec/crew#auto-tests: tests are a tester’s part', () => {
+	const tester = (id: string, zone: string[], lines = 200) =>
+		part(id, zone, lines, { role: 'tester', roleName: 'Tester' });
+	it('the tester is the built-in role, or an own role with its name', () => {
+		expect(isTesterPart({ role: 'tester', roleName: 'Tester' })).toBe(true);
+		expect(isTesterPart({ role: 'own-role-1', roleName: 'Tester' })).toBe(true);
+		expect(isTesterPart({ role: 'developer', roleName: 'Developer' })).toBe(false);
+		expect(isTesterPart({ role: 'senior-developer', roleName: 'Senior developer' })).toBe(false);
+		expect(isTesterPart({ role: 'own-role-2', roleName: 'Test data importer' })).toBe(false);
+	});
+	it('a hire of testers is one whose every part is a tester’s', () => {
+		expect(isTesterHire([tester('a', ['src/a.test.ts'])])).toBe(true);
+		expect(isTesterHire([tester('a', ['src/a.test.ts']), tester('b', ['src/b.test.ts'])])).toBe(
+			true
+		);
+		expect(isTesterHire([tester('a', ['src/a.test.ts']), part('b', ['src/b/**'])])).toBe(false);
+		expect(isTesterHire([part('b', ['src/b/**'])])).toBe(false);
+		expect(isTesterHire([])).toBe(false);
+	});
+	it('a tester’s part is never too small; a small part of another role still is', () => {
+		const parts = autoHireGates(
+			[
+				tester('t', ['src/a.test.ts'], 5),
+				part('d', ['src/i18n/uk.json'], 5),
+				part('own', ['src/b.test.ts'], 0, { role: 'own-role-1', roleName: 'Tester' }),
+			],
+			[]
+		);
+		expect(parts.map((item) => item.refused?.code ?? null)).toEqual([null, 'small', null]);
+		expect(autoHireable(parts).map((item) => item.id)).toEqual(['t', 'own']);
+	});
+	it('the overlap gate still reads a tester’s part: another part of the hire, or a running worker', () => {
+		const parts = autoHireGates(
+			[tester('a', ['src/api/**'], 5), tester('b', ['src/api/clients.test.ts'], 5)],
+			[]
+		);
+		expect(parts[0]!.refused).toBeUndefined();
+		expect(parts[1]!.refused).toMatchObject({
+			code: 'overlap',
+			part: 1,
+			path: 'src/api/clients.test.ts',
+		});
+		const running = autoHireGates(
+			[tester('a', ['src/api/clients.test.ts'], 5)],
+			[{ name: 'Developer', zone: ['src/api/**'] }]
+		);
+		expect(running[0]!.refused).toMatchObject({ code: 'overlap', part: null, worker: 'Developer' });
+		expect(autoHireable(running)).toEqual([]);
+	});
+	it('a small tester part is hireable, so it takes its zone: a later part may not write there', () => {
+		const parts = autoHireGates([tester('t', ['src/x.test.ts'], 10), part('b', ['src/**'])], []);
+		expect(parts[0]!.refused).toBeUndefined();
+		expect(parts[1]!.refused).toMatchObject({ code: 'overlap', part: 1 });
+	});
+	it('the journal takes a resolved hire that carries the hire itself, and refuses a broken one (rule 2)', () => {
+		const resolved = {
+			kind: 'crew.hire.resolved',
+			id: 'h1',
+			approved: true,
+			parts: null,
+			hired: [{ partId: 't', taskId: 'w1', name: 'Tester', role: 'Tester' }],
+		};
+		const hire = { id: 'h1', summary: '', parts: [tester('t', ['src/a.test.ts'], 5)] };
+		// A hire the person decided has no `hire`: its card's `crew.hire.requested` came before.
+		expect(isSessionEvent(resolved)).toBe(true);
+		expect(isSessionEvent({ ...resolved, hire })).toBe(true);
+		expect(
+			isSessionEvent({ ...resolved, approved: false, hired: [], reason: 'no-worktree', hire })
+		).toBe(true);
+		expect(isSessionEvent({ ...resolved, hire: { id: 'h1' } })).toBe(false);
+		expect(isSessionEvent({ ...resolved, hire: { ...hire, parts: [] } })).toBe(false);
 	});
 });
 

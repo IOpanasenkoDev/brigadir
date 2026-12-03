@@ -746,3 +746,60 @@ it('removes the rules of the rights however an older role joined them, and a res
 	);
 	expect(isCrewSpec(spec)).toBe(true);
 });
+// spec/crew-templates-and-editor#rights, spec/crew#auto-tests
+it("tells every role with a developer's rights that tests are the tester's part, and drops a stored copy of the earlier rules (spec/crew-templates-and-editor#schema)", () => {
+	const rules = crewRightsInstructions.developer;
+	expect(rules).toContain("Automated tests are the tester's part");
+	expect(rules).toContain('unless your role is to write tests, do not write or change them');
+	expect(rules).toContain('which test is missing, wrong or needs checking');
+	expect(rules).toContain('ask_foreman');
+	// What the agent of a built-in role reads: the rule reaches every role that writes code, the Tester too; a reviewer writes no code at all.
+	const text = (id: string) => {
+		const role = builtinAgentTemplates.find((item) => item.id === id)!;
+		return roleInstructions(role.role, role.instructions);
+	};
+	for (const id of ['developer', 'senior-developer', 'technical-writer', 'tester'])
+		expect(text(id)).toContain("Automated tests are the tester's part");
+	expect(text('tester')).toContain('You write and run the automated tests of your part');
+	expect(crewRightsInstructions.reviewer).not.toContain("the tester's part");
+	// The rules as roles stored them before the sentence about tests.
+	const earlier =
+		'You implement your part of the work. You own the listed files and directories: change only them, other files belong to other agents. Read anything you need across the project. Keep changes small and coherent; do not refactor outside your zone. Before touching a shared type or contract, call read_notes; after changing one, call post_note with the fact others need. When something in your task is unclear, call ask_foreman instead of guessing. Before you end your turn, run the check your task prompt names (a test, a typecheck, a build) and say what it showed. If it fails for a reason outside your files, say so instead of working around it. Do not commit; the host snapshots your tree.';
+	expect(earlier).not.toBe(rules);
+	expect(ownInstructions('developer', earlier)).toBe('');
+	expect(ownInstructions('developer', `${earlier}\n\nUse the tokens.`)).toBe('Use the tokens.');
+	expect(ownInstructions('developer', `${earlier} Your parts are the hard ones.`)).toBe(
+		'Your parts are the hard ones.'
+	);
+	// Only a copy followed by a space or a line break is one; other rights never began with these rules.
+	expect(ownInstructions('developer', `${earlier}Tail`)).toBe(`${earlier}Tail`);
+	expect(ownInstructions('reviewer', `${earlier}\n\nRead the diff.`)).toBe(
+		`${earlier}\n\nRead the diff.`
+	);
+	// The current wording is still dropped.
+	expect(ownInstructions('developer', `${rules}\n\nUse the tokens.`)).toBe('Use the tokens.');
+	// A version 1 role file saved with the earlier rules loads with its own text only.
+	expect(
+		upgradeAgentTemplateDocument({
+			schemaVersion: 1,
+			template: {
+				id: 'front',
+				name: 'Front',
+				role: 'developer',
+				summary: 'React screens',
+				instructions: `${earlier}\n\nUse the tokens.`,
+				builtin: false,
+			},
+		})
+	).toEqual({
+		schemaVersion: 2,
+		template: {
+			id: 'front',
+			name: 'Front',
+			role: 'developer',
+			whenToUse: 'React screens',
+			instructions: 'Use the tokens.',
+			builtin: false,
+		},
+	});
+});

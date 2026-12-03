@@ -983,7 +983,7 @@ const crewShapes: Record<CrewToolName, { description: string; shape: z.ZodRawSha
 	// spec/crew#auto-tools: the Auto agent's hire; the card waits for the person like a plan.
 	hire_workers: {
 		description:
-			'Hire workers for independent parts of this task: each part becomes a worker task in its own worktree, started from a commit of your edits so far. Per part: title, role (the name of the role whose when-to-use line fits the part), zone (the paths or globs it writes; zones of parts never overlap, and you no longer write inside them), lines and files (your estimate of what it changes), the full prompt for the worker (it sees nothing of this conversation: the goal, the expected behaviour, what stays untouched, the command that proves it), optionally acceptance, scopes, minutes and tokens (its budget; the default applies otherwise). summary says on the card what each part is and why the parts are independent. The person approves, edits or declines; wait for the result even if this call runs asynchronously. A part that overlaps another or is too small for a worker stays with you, and the rest are hired. Declined means you do the parts yourself.',
+			'Hire workers for independent parts of this task: each part becomes a worker task in its own worktree, started from a commit of your edits so far. Per part: title, role (the name of the role whose when-to-use line fits the part), zone (the paths or globs it writes; zones of parts never overlap, and you no longer write inside them), lines and files (your estimate of what it changes), the full prompt for the worker (it sees nothing of this conversation: the goal, the expected behaviour, what stays untouched, the command that proves it), optionally acceptance, scopes, minutes and tokens (its budget; the default applies otherwise). summary says on the card what each part is and why the parts are independent. The person approves, edits or declines; wait for the result even if this call runs asynchronously. A part that overlaps another or is too small for a worker stays with you, and the rest are hired. Declined means you do the parts yourself. A call whose every part goes to the tester role is different: it starts at once, without the person and whatever its size; never mix tester parts with other parts in one call. A tester part that is refused or does not start is never yours to write: it comes back under notHired or notStarted, to hire again.',
 		shape: {
 			summary: z.string().max(20_000).default(''),
 			parts: z
@@ -1007,7 +1007,7 @@ const crewShapes: Record<CrewToolName, { description: string; shape: z.ZodRawSha
 	},
 	dismiss_worker: {
 		description:
-			'Dismiss a hired worker without accepting its part: its session stops, its task keeps its diff, nothing of it is merged, and the part is yours again. accept_task dismisses a worker by itself.',
+			'Dismiss a hired worker without accepting its part: its session stops, its task keeps its diff, nothing of it is merged, and the part is yours again (the part of a tester is not: hire the tester again). accept_task dismisses a worker by itself.',
 		shape: { taskId },
 	},
 	request_model: {

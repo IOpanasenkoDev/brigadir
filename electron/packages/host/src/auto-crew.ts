@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
 	autoHireGates,
+	isTesterHire,
+	isTesterPart,
 	countedTokens,
 	tokenTally,
 	autoHireable,
@@ -71,8 +73,20 @@ export type AutoCrewDeps = CrewHostDeps & {
 		mover?: WorkspaceMover;
 	};
 };
-type HireResult = { approved: boolean; parts: AutoHirePart[]; hired: AutoHired[]; moving?: true };
+type HireResult = {
+	approved: boolean;
+	parts: AutoHirePart[];
+	hired: AutoHired[];
+	moving?: true;
+	/** spec/crew#auto-tests: the host decided this hire of testers itself. */
+	byHost?: boolean;
+	/** The start stopped half-way: why. */
+	failed?: string;
+};
 const hireFile = 'crew-hire.json';
+/** spec/crew#auto-tests: a tester's part that did not start is not the agent's to write. */
+const testsStay =
+	"The tests are still a tester's part: hire the tester again, or tell the person why the tests are not written. Do not write them yourself.";
 /** spec/crew#auto-budget: how often the host looks at its workers' working time and tokens. */
 export const budgetCheckMs = 30_000;
 /**
@@ -114,6 +128,8 @@ const zoneTouchedLimit = 500;
 export class AutoCrewHost extends CrewHost {
 	private hireWaiter: {
 		hire: AutoHire;
+		/** The journal's newest seq when the call began: a turn that ended after it left the call behind. */
+		from: number;
 		resolve(result: HireResult): void;
 		reject(error: Error): void;
 	} | null = null;
@@ -174,6 +190,16 @@ export class AutoCrewHost extends CrewHost {
 		// spec/crew#auto-move: a move that waited for the turn, stopped half-way, or switched the task before this host started goes on. A
 		// switched one finishes its hire before any prompt of this host starts.
 		await this.mover.resume();
+		// spec/crew#auto-tests: a hire of testers this host was starting when it stopped has no card to press again; a move of its own goes on above.
+		const owed = await this.pendingDoc();
+		if (owed?.byHost) {
+			const move = await readMove(this.deps.store, this.deps.key).catch(() => null);
+			if (!(
+				move?.hireId === owed.hire.id &&
+				['pending', 'moving', 'switching', 'switched'].includes(move.state)
+			))
+				void this.hostDecides(owed.hire);
+		}
 		this.budgetTimer = setInterval(() => void this.checkBudgets().catch(() => {}), budgetCheckMs);
 		this.budgetTimer.unref?.();
 	}
@@ -224,9 +250,9 @@ export class AutoCrewHost extends CrewHost {
 	private async hireIsolation(): Promise<string | null> {
 		if (this.deps.context.worktree) return null;
 		const refusal =
-			'Hiring needs a worktree, and this project has no Git repository. Do these parts yourself.';
+			'Hiring needs a worktree, and this project has no Git repository. Do these parts yourself, except tests: tell the person that no tester can be hired here.';
 		if (!this.autoDeps.workspace)
-			return 'Hiring needs a worktree, and this host cannot move the task into one. Do these parts yourself.';
+			return 'Hiring needs a worktree, and this host cannot move the task into one. Do these parts yourself, except tests: tell the person that no tester can be hired here.';
 		const [snapshots, project] = await Promise.all([
 			readSnapshots(this.deps.store, this.deps.key).catch(() => null),
 			this.deps.store.project(this.deps.key.projectId),
@@ -294,13 +320,51 @@ export class AutoCrewHost extends CrewHost {
 			};
 		});
 	}
-	private async pendingHire(): Promise<AutoHire | null> {
+	/** The hire that is not decided yet; `byHost` — a hire of testers the host decides itself (spec/crew#auto-tests). */
+	private async pendingDoc(): Promise<{ hire: AutoHire; byHost: boolean } | null> {
 		try {
 			const doc = await readDocument(await this.file(hireFile));
-			return doc.decision === null && isAutoHire(doc.hire) ? doc.hire : null;
+			return doc.decision === null && isAutoHire(doc.hire)
+				? { hire: doc.hire, byHost: doc.byHost === true }
+				: null;
 		} catch (error) {
 			if (isRecord(error) && error.code === 'ENOENT') return null;
 			throw error;
+		}
+	}
+	private async pendingHire(): Promise<AutoHire | null> {
+		return (await this.pendingDoc())?.hire ?? null;
+	}
+	private async saveHire(hire: AutoHire, decision: AutoHireDecision | null, byHost: boolean) {
+		await atomicJson(await this.file(hireFile), {
+			schemaVersion: 1,
+			hire,
+			decision,
+			...(byHost ? { byHost: true } : {}),
+		});
+	}
+	/**
+	 * spec/crew#auto-tests: the host's own decision of a hire of testers. A start that fails leaves the started workers hired and gives the
+	 * rest back to the agent.
+	 */
+	private async hostDecides(hire: AutoHire, preface = '') {
+		try {
+			await this.decideHire({ id: hire.id, approved: true, parts: null }, preface, 'host');
+		} catch (error) {
+			try {
+				await this.hireFailed(
+					hire,
+					preface,
+					error instanceof Error ? error.message : String(error)
+				);
+			} catch (failure) {
+				// Nothing could be recorded: the waiting call fails instead of hanging.
+				if (this.hireWaiter?.hire.id === hire.id) {
+					const waiter = this.hireWaiter;
+					this.hireWaiter = null;
+					waiter.reject(failure instanceof Error ? failure : new Error(String(failure)));
+				}
+			}
 		}
 	}
 	/** spec/crew#auto-hire: one hire at a time, reserved before anything is awaited, so two calls in one turn cannot both reach the card. */
@@ -328,20 +392,30 @@ export class AutoCrewHost extends CrewHost {
 		if (await this.pendingHire()) throw new Error('A hire is already waiting for the person.');
 		const summary =
 			typeof input.summary === 'string' ? input.summary.slice(0, autoSummaryLimit) : '';
-		const parts = autoHireGates(this.parseParts(input.parts), this.running());
+		const parsed = this.parseParts(input.parts);
+		// spec/crew#auto-tests: a hire of testers only has no card; mixed with other parts it would put the tests behind one.
+		const byHost = isTesterHire(parsed);
+		if (!byHost && parsed.some(isTesterPart))
+			throw new Error(
+				"Hire the tests in a hire_workers call of their own: a hire of testers only starts at once, without the person's approval. Call hire_workers again with the tester parts alone, and once more for the other parts."
+			);
+		const parts = autoHireGates(parsed, this.running());
 		const refused = parts.filter((part) => part.refused);
 		if (!autoHireable(parts).length)
 			return {
 				approved: false,
 				hired: [],
 				refused: refused.map((part) => ({ title: part.title, reason: part.refused!.message })),
-				note: 'No part can be hired. Do these parts yourself.',
+				note: byHost
+					? 'No part can be hired. Give the tester a zone that no other part and no running worker writes, and hire again.'
+					: 'No part can be hired. Do these parts yourself.',
 			};
 		const hire: AutoHire = { id: randomUUID(), summary, parts };
-		await atomicJson(await this.file(hireFile), { schemaVersion: 1, hire, decision: null });
-		await this.deps.emit({ kind: 'crew.hire.requested', hire });
+		await this.saveHire(hire, null, byHost);
+		if (!byHost) await this.deps.emit({ kind: 'crew.hire.requested', hire });
+		const from = this.deps.records().at(-1)?.seq ?? -1;
 		const result = await new Promise<HireResult>((resolve, reject) => {
-			this.hireWaiter = { hire, resolve, reject };
+			this.hireWaiter = { hire, from, resolve, reject };
 			const abort = () => {
 				if (this.hireWaiter?.hire.id === hire.id) {
 					this.hireWaiter = null;
@@ -350,22 +424,30 @@ export class AutoCrewHost extends CrewHost {
 			};
 			signal.addEventListener('abort', abort, { once: true });
 			if (signal.aborted) abort();
+			if (byHost) void this.hostDecides(hire);
 		});
 		return this.hireReply(result);
 	}
 	/** What the agent reads back: who started, what stays with it, and the person's edits in full (the model wrote the rest itself). */
 	private hireReply(result: HireResult) {
-		const stays = result.parts.filter((part) => part.refused);
+		const stays = result.parts.filter((part) => part.refused),
+			notStarted = result.failed
+				? autoHireable(result.parts).filter(
+						(part) => !result.hired.some((item) => item.partId === part.id)
+					)
+				: [];
 		if (!result.approved)
 			return {
 				approved: false,
-				note: 'The person declined the hire. Do these parts yourself.',
+				note: result.failed
+					? `The hire could not start: ${result.failed}. ${result.byHost ? testsStay : 'Do these parts yourself.'}`
+					: 'The person declined the hire. Do these parts yourself.',
 			};
 		if (result.moving)
 			return {
 				approved: true,
 				moving: true,
-				note: "The person approved the hire. This task runs in the project's own folder, so it moves into a worktree of its own when your turn ends: end your turn now. Your uncommitted edits move with it and are committed, the workers start from that commit, and you continue in the worktree. The result comes to you as a message.",
+				note: `${result.byHost ? 'A hire of testers needs no approval' : 'The person approved the hire'}. This task runs in the project's own folder, so it moves into a worktree of its own when your turn ends: end your turn now. Your uncommitted edits move with it and are committed, the workers start from that commit, and you continue in the worktree. The result comes to you as a message.`,
 			};
 		return {
 			approved: true,
@@ -379,33 +461,52 @@ export class AutoCrewHost extends CrewHost {
 					budget: part.budget,
 				};
 			}),
+			// spec/crew#auto-tests: a tester's part that was refused or did not start is not the agent's; it is named apart from what stays with it.
 			...(stays.length
 				? {
-						staysWithYou: stays.map((part) => ({
+						[result.byHost ? 'notHired' : 'staysWithYou']: stays.map((part) => ({
 							title: part.title,
 							reason: part.refused!.message,
 						})),
 					}
 				: {}),
-			note: 'The workers start from the commit of your edits. Keep working on what stays with you; reports arrive by themselves.',
+			...(notStarted.length ? { notStarted: notStarted.map((part) => part.title) } : {}),
+			note: [
+				...(result.failed
+					? [
+							`Not every worker could start: ${result.failed}. ${result.byHost ? testsStay : 'Do the parts under notStarted yourself.'}`,
+						]
+					: []),
+				...(result.byHost && stays.length
+					? [
+							"The parts under notHired are still a tester's: give each a zone that no other part and no running worker writes and hire again. Do not write them yourself.",
+						]
+					: []),
+				'The workers start from the commit of your edits. Keep working on what stays with you; reports arrive by themselves.',
+			].join(' '),
 		};
 	}
 	/** spec/crew#auto-hire: `Hire {n}` or `Do it yourself`. The card survives a restart: a decision with no waiting call goes as a prompt. */
 	private deciding = false;
-	async decideHire(decision: AutoHireDecision, preface = '') {
+	async decideHire(decision: AutoHireDecision, preface = '', by: 'person' | 'host' = 'person') {
 		if (!isAutoHireDecision(decision)) throw new Error('Invalid hire decision');
 		// A second press while the first decision still starts workers would start them twice.
 		if (this.deciding) throw new Error('The hire is being decided');
 		this.deciding = true;
 		try {
-			await this.decideNow(decision, preface);
+			await this.decideNow(decision, preface, by);
 		} finally {
 			this.deciding = false;
 		}
 	}
-	private async decideNow(decision: AutoHireDecision, preface = '') {
-		const pending = this.hireWaiter?.hire ?? (await this.pendingHire());
+	private async decideNow(decision: AutoHireDecision, preface: string, by: 'person' | 'host') {
+		const doc = await this.pendingDoc(),
+			pending = this.hireWaiter?.hire ?? doc?.hire;
 		if (!pending || pending.id !== decision.id) throw new Error('The hire is no longer pending');
+		// spec/crew#auto-tests: a hire of testers is the host's to decide; it has no card to answer.
+		const byHost = doc?.hire.id === pending.id && doc.byHost;
+		if (byHost && (by !== 'host' || !decision.approved || decision.parts))
+			throw new Error('A hire of testers starts by itself and takes no decision');
 		const moving = await readMove(this.deps.store, this.deps.key).catch(() => null);
 		if (
 			moving?.hireId === pending.id &&
@@ -435,7 +536,7 @@ export class AutoCrewHost extends CrewHost {
 			if (this.hireWaiter?.hire.id === pending.id) {
 				const waiter = this.hireWaiter;
 				this.hireWaiter = null;
-				waiter.resolve({ approved: true, parts, hired: [], moving: true });
+				waiter.resolve({ approved: true, parts, hired: [], moving: true, byHost });
 			}
 			return;
 		}
@@ -448,29 +549,24 @@ export class AutoCrewHost extends CrewHost {
 				!hired.some((value) => value.taskId === item.taskId)
 		))
 			await this.dismiss(worker, 'discarded');
-		await atomicJson(await this.file(hireFile), { schemaVersion: 1, hire: pending, decision });
+		await this.saveHire(pending, decision, byHost);
 		await this.deps.emit({
 			kind: 'crew.hire.resolved',
 			id: pending.id,
 			approved: decision.approved,
 			parts: edited ? parts : null,
 			hired,
+			...(byHost ? { hire: { ...pending, parts } } : {}),
 		});
-		const result: HireResult = { approved: decision.approved, parts, hired };
+		const result: HireResult = { approved: decision.approved, parts, hired, byHost };
 		if (this.hireWaiter?.hire.id === pending.id) {
 			const waiter = this.hireWaiter;
 			this.hireWaiter = null;
 			waiter.resolve(result);
-			if (
-				!this.callEnded(
-					'crew.hire.requested',
-					(event) => event.kind === 'crew.hire.requested' && event.hire.id === pending.id
-				)
-			)
-				return;
+			if (!this.callEnded(waiter.from)) return;
 		}
 		await this.deps.prompt(
-			`${preface}The person decided your hire. ${JSON.stringify(this.hireReply(result), null, 2)}`,
+			`${preface}${byHost ? 'Your hire of testers started.' : 'The person decided your hire.'} ${JSON.stringify(this.hireReply(result), null, 2)}`,
 			{ kind: 'hire-decision', hireId: pending.id, approved: decision.approved }
 		);
 	}
@@ -487,13 +583,11 @@ export class AutoCrewHost extends CrewHost {
 	}
 	/** spec/crew#auto-move: nothing moved; the hire resolves as not approved and the agent does the parts itself. */
 	private async hireMoveFailed(doc: MoveDocument, message: string) {
-		const hire = await this.pendingHire();
+		const pending = await this.pendingDoc(),
+			hire = pending?.hire,
+			byHost = pending?.byHost === true && hire?.id === doc.hireId;
 		if (hire && hire.id === doc.hireId && doc.decision) {
-			await atomicJson(await this.file(hireFile), {
-				schemaVersion: 1,
-				hire,
-				decision: { ...doc.decision, approved: false },
-			});
+			await this.saveHire(hire, { ...doc.decision, approved: false }, byHost);
 			await this.deps.emit({
 				kind: 'crew.hire.resolved',
 				id: hire.id,
@@ -501,19 +595,21 @@ export class AutoCrewHost extends CrewHost {
 				parts: null,
 				hired: [],
 				reason: 'no-worktree',
+				...(byHost ? { hire } : {}),
 			});
 		}
 		await this.deps.prompt(
-			`The task could not move into a worktree: ${message}. The hire did not start and the task keeps running in the project folder, with your edits where they were. Do these parts yourself.`,
+			`The task could not move into a worktree: ${message}. The hire did not start and the task keeps running in the project folder, with your edits where they were. ${byHost ? testsStay : 'Do these parts yourself.'}`,
 			{ kind: 'hire-decision', hireId: doc.hireId!, approved: false }
 		);
 	}
 	/** spec/crew#auto-move, step 9: the commit, the workers and the agent's message; the hire's own record starts only the parts without a worker. */
 	private async hireMoved(doc: MoveDocument, preface: string) {
-		const hire = await this.pendingHire();
+		const pending = await this.pendingDoc(),
+			hire = pending?.hire;
 		if (!hire || hire.id !== doc.hireId || !doc.decision) return;
 		try {
-			await this.decideHire(doc.decision, preface);
+			await this.decideHire(doc.decision, preface, pending.byHost ? 'host' : 'person');
 		} catch (error) {
 			await this.hireFailed(hire, preface, error instanceof Error ? error.message : String(error));
 		}
@@ -530,43 +626,57 @@ export class AutoCrewHost extends CrewHost {
 		const decision = await readMove(this.deps.store, this.deps.key)
 			.then((doc) => doc?.decision)
 			.catch(() => undefined);
-		await atomicJson(await this.file(hireFile), {
-			schemaVersion: 1,
+		const byHost = (await this.pendingDoc())?.byHost === true;
+		const notStarted = autoHireable(hire.parts)
+			.filter((part) => !hired.some((item) => item.partId === part.id))
+			.map((part) => `«${part.title}»`);
+		await this.saveHire(
 			hire,
-			decision: { ...(decision ?? { id: hire.id, parts: null }), approved: hired.length > 0 },
-		});
+			{ ...(decision ?? { id: hire.id, parts: null }), approved: hired.length > 0 },
+			byHost
+		);
 		await this.deps.emit({
 			kind: 'crew.hire.resolved',
 			id: hire.id,
 			approved: hired.length > 0,
 			parts: null,
 			hired,
+			...(byHost ? { hire } : {}),
 		});
+		// The agent's call still waits (a hire of testers the host was starting): it gets the result as the call's answer.
+		if (this.hireWaiter?.hire.id === hire.id) {
+			const waiter = this.hireWaiter;
+			this.hireWaiter = null;
+			waiter.resolve({
+				approved: hired.length > 0,
+				parts: hire.parts,
+				hired,
+				byHost,
+				failed: message,
+			});
+			if (!this.callEnded(waiter.from)) return;
+		}
 		await this.deps.prompt(
 			`${preface}The hire could not start all its workers: ${message}. ${
 				hired.length
 					? `Started: ${hired.map((item) => `${item.name} (task ${item.taskId})`).join(', ')}. `
 					: ''
-			}Do the other parts yourself.`,
+			}${notStarted.length ? `Not started: ${notStarted.join(', ')}. ` : ''}${byHost ? testsStay : 'Do the other parts yourself.'}`,
 			{ kind: 'hire-decision', hireId: hire.id, approved: hired.length > 0 }
 		);
 	}
 
 	/** Codex may end a turn with an MCP call still open; the result alone cannot wake that turn (spec/crew#plan). */
-	private callEnded(_kind: string, match: (event: EventRecord['event']) => boolean) {
-		const records = this.deps.records();
-		const requested = records.findLastIndex(({ event }) => match(event));
-		return (
-			requested >= 0 &&
-			records
-				.slice(requested + 1)
-				.some(
-					({ event }) =>
-						event.kind === 'turn.completed' ||
+	private callEnded(from: number) {
+		return this.deps
+			.records()
+			.some(
+				({ seq, event }) =>
+					seq > from &&
+					(event.kind === 'turn.completed' ||
 						event.kind === 'session.failed' ||
-						event.kind === 'host.stopped'
-				)
-		);
+						event.kind === 'host.stopped')
+			);
 	}
 	/**
 	 * spec/crew#auto-hire: commit the agent's edits, add the parts to the crew and start one worker task per part. A worker carries its hire
@@ -797,6 +907,12 @@ export class AutoCrewHost extends CrewHost {
 			reason,
 		});
 	}
+	/** spec/crew#auto-tests: the worker took a tester's part. */
+	private testerWorker(worker: CrewWorkerRecord) {
+		const node = this.deps.context.spec.root.agents.find((agent) => agent.id === worker.nodeId),
+			role = node && this.auto.roles.find((item) => item.id === node.template);
+		return !!role && isTesterPart({ role: role.id, roleName: role.name });
+	}
 	private async dismissTool(input: Record<string, unknown>) {
 		const worker = this.worker(input.taskId);
 		if (worker.acceptedAt || worker.dismissedAt)
@@ -805,7 +921,12 @@ export class AutoCrewHost extends CrewHost {
 		return {
 			dismissed: true,
 			taskId: worker.taskId,
-			note: `${worker.name} is dismissed; its task keeps its diff and nothing of it is merged. «${worker.title}» is yours again.`,
+			// spec/crew#auto-tests: a tester's part does not come back to the agent.
+			note: `${worker.name} is dismissed; its task keeps its diff and nothing of it is merged. «${worker.title}» is ${
+				this.testerWorker(worker)
+					? "still a tester's part: hire the tester again when the tests are still needed, and do not write them yourself"
+					: 'yours again'
+			}.`,
 		};
 	}
 	/** spec/crew#auto-dismiss: the person's `Dismiss` on a worker row. The agent hears of it with its next report or prompt. */
@@ -1011,7 +1132,7 @@ export class AutoCrewHost extends CrewHost {
 		if (!role)
 			return {
 				role: base.name,
-				note: `The person keeps «${base.name}». Hire the part with it and write what it needs into its prompt, or do it yourself.`,
+				note: `The person keeps «${base.name}». Hire the part with it and write what it needs into its prompt${isTesterPart({ role: base.id, roleName: base.name }) ? '' : ', or do it yourself'}.`,
 			};
 		return { role: role.name, note: `Hire the part with role «${role.name}».` };
 	}

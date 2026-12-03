@@ -8,10 +8,12 @@ import { SessionStore } from '@brigadir/persistence';
 import {
 	builtinAgentTemplates,
 	crewPalette,
+	isSessionEvent,
 	pendingInputs,
 	resolveCrew,
 	templateLookup,
 	type AgentTask,
+	type AutoHire,
 	type AutoTask,
 	type CrewSpecAgent,
 	type CrewTemplate,
@@ -253,6 +255,26 @@ const pendingHire = (events: SessionEvent[]) =>
 		(event): event is Extract<SessionEvent, { kind: 'crew.hire.requested' }> =>
 			event.kind === 'crew.hire.requested'
 	)?.hire;
+/** spec/crew#auto-tests: a part for the tester; small on purpose — the size gate does not read it. */
+const testerPart = (patch: Record<string, unknown> = {}) => ({
+	title: 'Client tests',
+	role: 'Tester',
+	zone: ['apps/api/clients.test.ts'],
+	lines: 12,
+	files: 1,
+	prompt: 'Cover the clients list.',
+	...patch,
+});
+const testerInput = { summary: 'Tests of the clients list.', parts: [testerPart()] };
+type ResolvedHire = Extract<SessionEvent, { kind: 'crew.hire.resolved' }>;
+const resolvedHires = (events: SessionEvent[]) =>
+	events.filter((event): event is ResolvedHire => event.kind === 'crew.hire.resolved');
+const carded = (events: SessionEvent[]) =>
+	events.some((event) => event.kind === 'crew.hire.requested');
+const hireDecisions = (prompts: { text: string; marker: unknown }[]) =>
+	prompts.filter(
+		(item) => (item.marker as { kind?: string } | undefined)?.kind === 'hire-decision'
+	);
 
 describe('spec/crew#auto-tools: the tool set of an Auto session', () => {
 	const names = (role: Parameters<typeof mcpTools>[0]) =>
@@ -1069,6 +1091,536 @@ describe('review fixes', () => {
 	});
 });
 
+describe('spec/crew#auto-tests: a hire of testers has no card', () => {
+	const signal = () => new AbortController().signal;
+	const turnEnded = { kind: 'turn.completed', reason: 'end_turn' } as SessionEvent;
+	const hireDoc = async (store: SessionStore, task: AgentTask) =>
+		JSON.parse(await readFile(join(await store.taskDir(task), 'crew-hire.json'), 'utf8')) as {
+			hire: AutoHire;
+			decision: { id: string; approved: boolean } | null;
+			byHost?: boolean;
+		};
+	/** An ordinary hire the person approved: `Developer` writes `apps/api/**`, `Developer 2` writes `apps/mobile/**`. */
+	async function withWorkers() {
+		const fixture = await setup();
+		const call = fixture.host.tool('hire_workers', hireInput, signal());
+		const hire = await until(() => pendingHire(fixture.events));
+		await fixture.host.decideHire({ id: hire.id, approved: true, parts: null });
+		await call;
+		return fixture;
+	}
+	it('starts at once whatever its size, from the commit of the agent’s edits, and the journal carries the hire', async () => {
+		const { repo, store, task, host, events, prompts } = await setup();
+		await writeFile(join(repo, 'apps', 'api', 'clients.ts'), 'export const clients = [1];\n');
+		const reply = await host.tool('hire_workers', testerInput, signal());
+		expect(reply).toMatchObject({
+			approved: true,
+			hired: [
+				{
+					worker: 'Tester',
+					role: 'Tester',
+					title: 'Client tests',
+					budget: { minutes: 40, tokens: 400_000 },
+				},
+			],
+		});
+		// No card, nothing waits for the person, and the answer is the call's own result.
+		expect(carded(events)).toBe(false);
+		expect(pendingInputs(records(events)).crewHire).toBeNull();
+		expect(host.hireWaiting()).toBe(false);
+		expect(prompts).toEqual([]);
+		expect(host.spawned).toHaveLength(1);
+		// spec/crew#auto-commit: the same start as any hire.
+		expect(await git(repo, 'status', '--porcelain')).toBe('');
+		const committed = events.findIndex((event) => event.kind === 'crew.lead.committed'),
+			resolved = events.findIndex((event) => event.kind === 'crew.hire.resolved');
+		expect(committed).toBeGreaterThan(-1);
+		expect(committed).toBeLessThan(resolved);
+		const rows = resolvedHires(events);
+		expect(rows).toHaveLength(1);
+		const row = rows[0]!;
+		expect(row).toMatchObject({
+			approved: true,
+			parts: null,
+			hired: [{ taskId: host.spawned[0], name: 'Tester', role: 'Tester' }],
+			hire: {
+				id: row.id,
+				summary: testerInput.summary,
+				parts: [
+					{
+						title: 'Client tests',
+						role: 'tester',
+						roleName: 'Tester',
+						zone: ['apps/api/clients.test.ts'],
+						estimate: { files: 1, lines: 12 },
+					},
+				],
+			},
+		});
+		expect(row.hire!.parts[0]!.refused).toBeUndefined();
+		expect(row.hired[0]!.partId).toBe(row.hire!.parts[0]!.id);
+		expect(isSessionEvent(row)).toBe(true);
+		expect(await hireDoc(store, task)).toMatchObject({
+			byHost: true,
+			decision: { id: row.id, approved: true },
+			hire: { id: row.id },
+		});
+		const head = await git(repo, 'rev-parse', 'HEAD');
+		expect(
+			host['workers'].map((worker) => [worker.name, worker.zone, worker.budget, worker.hiredFrom])
+		).toEqual([
+			['Tester', ['apps/api/clients.test.ts'], { minutes: 40, tokens: 400_000 }, { '': head }],
+		]);
+		expect(
+			(await store.task(task)).crew?.root.agents.map((node) => [node.name, node.template])
+		).toEqual([['Tester', 'tester']]);
+		// spec/crew#auto-guard: the test files are the tester's zone now.
+		expect(host.hiredZone('apps/api/clients.test.ts')).toEqual({
+			name: 'Tester',
+			title: 'Client tests',
+		});
+		expect(host.hiredZone('apps/api/clients.ts')).toBeNull();
+		// The same end as any worker.
+		expect(await host.tool('dismiss_worker', { taskId: host.spawned[0] }, signal())).toMatchObject({
+			dismissed: true,
+		});
+		expect(events.at(-1)).toMatchObject({ kind: 'crew.worker.dismissed', title: 'Client tests' });
+	});
+	it('takes the part’s own budget and an own role that carries the tester’s name', async () => {
+		const { host, events } = await setup();
+		const roles = host['deps'].context.auto!.roles,
+			index = roles.findIndex((role) => role.id === 'tester');
+		roles.splice(index, 1, { ...roles[index]!, id: 'own-role-1' });
+		const reply = await host.tool(
+			'hire_workers',
+			{ parts: [testerPart({ minutes: 15, tokens: 150_000 })] },
+			signal()
+		);
+		expect(reply).toMatchObject({
+			approved: true,
+			hired: [{ role: 'Tester', budget: { minutes: 15, tokens: 150_000 } }],
+		});
+		expect(carded(events)).toBe(false);
+		expect(resolvedHires(events)[0]).toMatchObject({
+			approved: true,
+			hire: { parts: [{ role: 'own-role-1', roleName: 'Tester' }] },
+		});
+		// Its part is a tester's like the built-in role's: dismissed, it does not come back to the agent.
+		const dismissed = (await host.tool(
+			'dismiss_worker',
+			{ taskId: host.spawned[0] },
+			signal()
+		)) as { note: string };
+		expect(dismissed.note).toContain("still a tester's part");
+		expect(dismissed.note).not.toContain('yours again');
+	});
+	it('a dismissed tester’s part does not come back to the agent; another worker’s part does', async () => {
+		const { host } = await withWorkers();
+		expect(
+			await host.tool(
+				'hire_workers',
+				{ parts: [testerPart({ zone: ['tests/clients.test.ts'] })] },
+				signal()
+			)
+		).toMatchObject({ approved: true, hired: [{ role: 'Tester' }] });
+		const [developer, , tester] = host['workers'];
+		const ordinary = (await host.tool(
+			'dismiss_worker',
+			{ taskId: developer!.taskId },
+			signal()
+		)) as { note: string };
+		expect(ordinary).toMatchObject({ dismissed: true });
+		expect(ordinary.note).toContain('«API endpoints» is yours again');
+		expect(ordinary.note).not.toContain('tester');
+		const tests = (await host.tool('dismiss_worker', { taskId: tester!.taskId }, signal())) as {
+			note: string;
+		};
+		expect(tests).toMatchObject({ dismissed: true, taskId: tester!.taskId });
+		expect(tests.note).toContain("«Client tests» is still a tester's part");
+		expect(tests.note).toContain('hire the tester again');
+		expect(tests.note).toContain('do not write them yourself');
+		expect(tests.note).not.toContain('yours again');
+		// Dismissed like any worker otherwise.
+		expect(tester).toMatchObject({ dismissReason: 'discarded', dismissedAt: expect.any(String) });
+		expect(host.hiredZone('tests/clients.test.ts')).toBeNull();
+	});
+	it('refuses a call that mixes tester parts with other parts; the two calls it asks for both work', async () => {
+		const { host, events, store, task } = await setup();
+		for (const parts of [
+			[hireInput.parts[0], testerPart()],
+			[testerPart(), hireInput.parts[0]],
+		])
+			await expect(host.tool('hire_workers', { parts }, signal())).rejects.toThrow(
+				'Hire the tests in a hire_workers call of their own'
+			);
+		expect(events).toEqual([]);
+		expect(host.spawned).toHaveLength(0);
+		expect(host.hireWaiting()).toBe(false);
+		await expect(readFile(join(await store.taskDir(task), 'crew-hire.json'))).rejects.toThrow();
+		// The tester parts alone start at once…
+		expect(await host.tool('hire_workers', testerInput, signal())).toMatchObject({
+			approved: true,
+			hired: [{ role: 'Tester' }],
+		});
+		expect(carded(events)).toBe(false);
+		// …and the other part is an ordinary hire: its card waits for the person, and its row carries no hire.
+		const call = host.tool('hire_workers', { parts: [hireInput.parts[1]] }, signal());
+		const hire = await until(() => pendingHire(events));
+		expect(hire.parts.map((part) => part.title)).toEqual(['Details screen']);
+		expect(pendingInputs(records(events)).crewHire?.id).toBe(hire.id);
+		expect(host.spawned).toHaveLength(1);
+		await host.decideHire({ id: hire.id, approved: true, parts: null });
+		expect(await call).toMatchObject({ approved: true, hired: [{ role: 'Developer' }] });
+		const row = resolvedHires(events).at(-1)!;
+		expect(row.id).toBe(hire.id);
+		expect(row).not.toHaveProperty('hire');
+		expect(host.spawned).toHaveLength(2);
+	});
+	it('skips the size gate but not the overlap gate; a small part of another role is still refused', async () => {
+		const { host, events, store, task } = await withWorkers();
+		const ordinary = (await hireDoc(store, task)).hire.id;
+		// `Developer` writes apps/api/**: the tester's zone inside it is refused, and no part is left.
+		const refused = (await host.tool('hire_workers', testerInput, signal())) as { note: string };
+		expect(refused).toMatchObject({
+			approved: false,
+			hired: [],
+			refused: [
+				{
+					title: 'Client tests',
+					reason: 'Not independent: Developer already writes apps/api/clients.test.ts.',
+				},
+			],
+		});
+		// The tests are not the agent's to write: the refusal never says to do the part itself.
+		expect(refused.note).not.toContain('yourself');
+		expect(host.spawned).toHaveLength(2);
+		expect(resolvedHires(events)).toHaveLength(1);
+		expect((await hireDoc(store, task)).hire.id).toBe(ordinary);
+		// Outside every worker's zone a tester starts beside them, three lines as it is.
+		expect(
+			await host.tool(
+				'hire_workers',
+				{ parts: [testerPart({ zone: ['tests/clients.test.ts'], lines: 3 })] },
+				signal()
+			)
+		).toMatchObject({ approved: true, hired: [{ role: 'Tester', title: 'Client tests' }] });
+		expect(host.spawned).toHaveLength(3);
+		// The same three lines for a Developer are too small for a worker, as before.
+		expect(
+			await host.tool(
+				'hire_workers',
+				{ parts: [testerPart({ role: 'Developer', zone: ['docs/**'], lines: 3 })] },
+				signal()
+			)
+		).toMatchObject({
+			approved: false,
+			refused: [{ reason: expect.stringContaining('Too small for a worker') }],
+			note: expect.stringContaining('yourself'),
+		});
+		expect(host.spawned).toHaveLength(3);
+		// The only card of the task was the ordinary hire's.
+		expect(events.filter((event) => event.kind === 'crew.hire.requested')).toHaveLength(1);
+		expect(resolvedHires(events).map((row) => 'hire' in row)).toEqual([false, true]);
+	});
+	it('hires the tester parts that pass and names the one another part of the call overlaps', async () => {
+		const { host, events } = await setup();
+		const reply = await host.tool(
+			'hire_workers',
+			{
+				parts: [
+					testerPart({ title: 'API tests', zone: ['apps/api/**'] }),
+					testerPart({ title: 'Client tests', zone: ['apps/api/clients.test.ts'] }),
+				],
+			},
+			signal()
+		);
+		expect(reply).toMatchObject({
+			approved: true,
+			hired: [{ title: 'API tests', role: 'Tester' }],
+		});
+		expect((reply as { hired: unknown[] }).hired).toHaveLength(1);
+		// The refused tester part never comes back to the agent: it is answered under `notHired`, not `staysWithYou`.
+		expect(reply).toMatchObject({
+			notHired: [
+				{
+					title: 'Client tests',
+					reason: 'Not independent: part 1 writes apps/api/clients.test.ts too.',
+				},
+			],
+		});
+		expect(reply).not.toHaveProperty('staysWithYou');
+		expect(reply).not.toHaveProperty('notStarted');
+		const note = (reply as { note: string }).note;
+		expect(note).toContain("still a tester's");
+		expect(note).toContain('hire again');
+		expect(note).toContain('Do not write them yourself');
+		expect(host.spawned).toHaveLength(1);
+		expect(carded(events)).toBe(false);
+		const row = resolvedHires(events)[0]!;
+		expect(row.hired).toHaveLength(1);
+		expect(row.hire!.parts.map((part) => part.refused?.code ?? null)).toEqual([null, 'overlap']);
+		// An ordinary hire: its refused parts still stay with the agent.
+		const other = await setup();
+		const call = other.host.tool('hire_workers', hireInput, signal());
+		const hire = await until(() => pendingHire(other.events));
+		await other.host.decideHire({ id: hire.id, approved: true, parts: null });
+		const ordinary = (await call) as { note: string };
+		expect(ordinary).toMatchObject({
+			approved: true,
+			staysWithYou: [{ title: 'Client types' }, { title: 'Strings' }],
+		});
+		expect(ordinary).not.toHaveProperty('notHired');
+		expect(ordinary).not.toHaveProperty('notStarted');
+		expect(ordinary.note).not.toContain('tester');
+		expect(ordinary.note).not.toContain('Do not write them yourself');
+	});
+	it('is undecided and the host’s own in crew-hire.json until its workers started; the app cannot decide it, and a host that stopped in between starts it again', async () => {
+		const { host, make, store, task, events, prompts } = await setup();
+		// The host stops while the worker's task is being created.
+		let reached = false;
+		host['spawnWorkerTask'] = () => {
+			reached = true;
+			return new Promise<never>(() => {});
+		};
+		const call = host.tool('hire_workers', testerInput, signal());
+		call.catch(() => {});
+		await until(() => (reached ? true : undefined));
+		const doc = await hireDoc(store, task);
+		expect(doc).toMatchObject({
+			decision: null,
+			byHost: true,
+			hire: { summary: testerInput.summary, parts: [{ title: 'Client tests', role: 'tester' }] },
+		});
+		expect(carded(events)).toBe(false);
+		expect(resolvedHires(events)).toEqual([]);
+		expect(pendingInputs(records(events)).crewHire).toBeNull();
+		await host.stop();
+		await expect(call).rejects.toThrow('Host is stopping');
+		const restarted = make();
+		cleanup.push(() => restarted.stop());
+		restarted['launchWorker'] = async () => {};
+		// There is no card to answer: neither `Do it yourself` nor `Hire` from the app is taken.
+		for (const approved of [false, true])
+			await expect(
+				restarted.decideHire({ id: doc.hire.id, approved, parts: null })
+			).rejects.toThrow('A hire of testers starts by itself and takes no decision');
+		expect(restarted.spawned).toHaveLength(0);
+		expect((await hireDoc(store, task)).decision).toBeNull();
+		expect(resolvedHires(events)).toEqual([]);
+		await restarted.start();
+		await until(() => (hireDecisions(prompts).length ? true : undefined));
+		expect(restarted.spawned).toHaveLength(1);
+		expect(resolvedHires(events)).toHaveLength(1);
+		expect(resolvedHires(events)[0]).toMatchObject({
+			id: doc.hire.id,
+			approved: true,
+			hired: [{ taskId: restarted.spawned[0], role: 'Tester' }],
+			hire: { id: doc.hire.id },
+		});
+		expect(carded(events)).toBe(false);
+		// The call is gone with the old host: the agent hears of its testers in a prompt.
+		expect(hireDecisions(prompts)).toHaveLength(1);
+		expect(prompts.at(-1)?.marker).toEqual({
+			kind: 'hire-decision',
+			hireId: doc.hire.id,
+			approved: true,
+		});
+		expect(prompts.at(-1)?.text).toContain('Client tests');
+		expect(await hireDoc(store, task)).toMatchObject({
+			byHost: true,
+			decision: { approved: true },
+		});
+		// The next host owes nothing: the hire is decided.
+		await restarted.stop();
+		const third = make();
+		cleanup.push(() => third.stop());
+		third['launchWorker'] = async () => {};
+		await third.start();
+		await expect(
+			third.decideHire({ id: doc.hire.id, approved: true, parts: null })
+		).rejects.toThrow('no longer pending');
+		expect(third.spawned).toHaveLength(0);
+		expect(resolvedHires(events)).toHaveLength(1);
+	});
+	it('a start that fails answers the call: nobody hired, the tests stay a tester’s part, and the tester can be hired again', async () => {
+		const { host, store, task, events, prompts } = await setup();
+		host.failAfter = 0;
+		const reply = (await host.tool('hire_workers', testerInput, signal())) as {
+			approved: boolean;
+			note: string;
+		};
+		expect(reply.approved).toBe(false);
+		expect(reply.note).toContain('could not start: crashed');
+		expect(reply.note).toContain("still a tester's part");
+		expect(reply.note).toContain('Do not write them yourself');
+		expect(reply.note).not.toContain('declined');
+		expect(reply.note).not.toContain('Do these parts yourself');
+		const rows = resolvedHires(events);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			approved: false,
+			hired: [],
+			hire: { id: rows[0]!.id, parts: [{ title: 'Client tests' }] },
+		});
+		expect(isSessionEvent(rows[0])).toBe(true);
+		expect(carded(events)).toBe(false);
+		expect(prompts).toEqual([]);
+		expect(host.hireWaiting()).toBe(false);
+		expect(host.spawned).toHaveLength(0);
+		expect(await hireDoc(store, task)).toMatchObject({
+			byHost: true,
+			decision: { approved: false },
+		});
+		host.failAfter = Infinity;
+		expect(await host.tool('hire_workers', testerInput, signal())).toMatchObject({
+			approved: true,
+			hired: [{ role: 'Tester', title: 'Client tests' }],
+		});
+		expect(host.spawned).toHaveLength(1);
+		expect(resolvedHires(events).map((row) => row.approved)).toEqual([false, true]);
+	});
+	it('a start that fails half-way keeps the tester that started and says that not every worker did', async () => {
+		const { host, events, prompts } = await setup();
+		host.failAfter = 1;
+		const reply = (await host.tool(
+			'hire_workers',
+			{
+				parts: [
+					testerPart(),
+					testerPart({ title: 'Types tests', zone: ['packages/types/client.test.ts'] }),
+				],
+			},
+			signal()
+		)) as { approved: boolean; hired: { title: string }[]; notStarted: string[]; note: string };
+		expect(reply.approved).toBe(true);
+		expect(reply.hired.map((item) => item.title)).toEqual(['Client tests']);
+		// The part whose worker did not start is named, and it is not the agent's to write.
+		expect(reply.notStarted).toEqual(['Types tests']);
+		expect(reply).not.toHaveProperty('staysWithYou');
+		expect(reply).not.toHaveProperty('notHired');
+		expect(reply.note).toContain('Not every worker could start: crashed');
+		expect(reply.note).toContain("still a tester's part");
+		expect(reply.note).toContain('hire the tester again');
+		expect(reply.note).toContain('Do not write them yourself');
+		expect(reply.note).not.toContain('Do the parts under notStarted yourself');
+		expect(host.spawned).toHaveLength(1);
+		const rows = resolvedHires(events);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({ approved: true, hired: [{ taskId: host.spawned[0] }] });
+		expect(rows[0]!.hire!.parts.map((part) => part.title)).toEqual(['Client tests', 'Types tests']);
+		expect(prompts).toEqual([]);
+	});
+	it('a start that fails half-way with no call waiting tells the agent in a prompt, and the tests are still not its own', async () => {
+		const { host, make, store, task, events, prompts } = await setup();
+		// The first host stops while the first tester's task is being created; the next one starts the hire and fails at the second tester.
+		let reached = false;
+		host['spawnWorkerTask'] = () => {
+			reached = true;
+			return new Promise<never>(() => {});
+		};
+		const call = host.tool(
+			'hire_workers',
+			{
+				parts: [
+					testerPart(),
+					testerPart({ title: 'Types tests', zone: ['packages/types/client.test.ts'] }),
+				],
+			},
+			signal()
+		);
+		call.catch(() => {});
+		await until(() => (reached ? true : undefined));
+		await host.stop();
+		const restarted = make();
+		cleanup.push(() => restarted.stop());
+		restarted['launchWorker'] = async () => {};
+		restarted.failAfter = 1;
+		await restarted.start();
+		await until(() => (hireDecisions(prompts).length ? true : undefined));
+		expect(restarted.spawned).toHaveLength(1);
+		const rows = resolvedHires(events);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			approved: true,
+			hired: [{ taskId: restarted.spawned[0], role: 'Tester' }],
+			hire: { id: rows[0]!.id },
+		});
+		expect(hireDecisions(prompts)).toHaveLength(1);
+		expect(prompts.at(-1)?.marker).toEqual({
+			kind: 'hire-decision',
+			hireId: rows[0]!.id,
+			approved: true,
+		});
+		const text = prompts.at(-1)!.text;
+		expect(text).toContain('could not start all its workers: crashed');
+		expect(text).toContain(`Started: Tester (task ${restarted.spawned[0]})`);
+		expect(text).toContain('hire the tester again');
+		expect(text).toContain('Do not write them yourself');
+		expect(text).not.toContain('Do the other parts yourself');
+		expect(await hireDoc(store, task)).toMatchObject({
+			byHost: true,
+			decision: { approved: true },
+		});
+	});
+	it('a turn that ended while the call was open hears of its testers in a prompt too', async () => {
+		const { host, events, prompts } = await setup();
+		const spawn = host['spawnWorkerTask'].bind(host);
+		let reached = false,
+			release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		host['spawnWorkerTask'] = async (...args: Parameters<typeof spawn>) => {
+			reached = true;
+			await gate;
+			return spawn(...args);
+		};
+		const call = host.tool('hire_workers', testerInput, signal());
+		await until(() => (reached ? true : undefined));
+		events.push(turnEnded);
+		release();
+		expect(await call).toMatchObject({ approved: true, hired: [{ role: 'Tester' }] });
+		await until(() => (hireDecisions(prompts).length ? true : undefined));
+		const row = resolvedHires(events)[0]!;
+		expect(prompts.at(-1)?.marker).toEqual({
+			kind: 'hire-decision',
+			hireId: row.id,
+			approved: true,
+		});
+		expect(prompts.at(-1)?.text).toContain('hire of testers');
+		expect(prompts.at(-1)?.text).toContain('Client tests');
+		expect(prompts.at(-1)?.text).not.toContain('The person decided');
+	});
+	it('an ordinary hire still answers in its call, and as a prompt only when its turn ended meanwhile', async () => {
+		const first = await setup();
+		const answered = first.host.tool('hire_workers', hireInput, signal());
+		const shown = await until(() => pendingHire(first.events));
+		await first.host.decideHire({ id: shown.id, approved: false, parts: null });
+		expect(await answered).toMatchObject({ approved: false });
+		expect(first.prompts).toEqual([]);
+		const { host, events, prompts } = await setup();
+		const call = host.tool('hire_workers', hireInput, signal());
+		const hire = await until(() => pendingHire(events));
+		events.push(turnEnded);
+		await host.decideHire({ id: hire.id, approved: false, parts: null });
+		expect(await call).toMatchObject({ approved: false });
+		expect(prompts).toHaveLength(1);
+		expect(prompts[0]!.marker).toEqual({ kind: 'hire-decision', hireId: hire.id, approved: false });
+		expect(prompts[0]!.text).toContain('The person decided your hire');
+		expect(resolvedHires(events)[0]).not.toHaveProperty('hire');
+	});
+	it('tells the agent in the tool and in its brief', async () => {
+		const tool = (mcpTools('auto').list.tools as { name: string; description: string }[]).find(
+			(item) => item.name === 'hire_workers'
+		)!;
+		expect(tool.description).toContain('never mix tester parts with other parts in one call');
+		const { store, task } = await setup();
+		const context = (await readCrewContext(store, task))!;
+		for (const provider of ['claude', 'codex'] as const)
+			expect(sessionBrief(context, provider)).toContain('Tests are not yours to write');
+	});
+});
+
 describe('spec/crew#auto-move: a hire moves a task without isolation into a worktree', () => {
 	const readme = (line2: string, line9: string) =>
 		['hello', line2, 'c', 'd', 'e', 'f', 'g', 'h', line9, 'j', ''].join('\n');
@@ -1260,6 +1812,159 @@ describe('spec/crew#auto-move: a hire moves a task without isolation into a work
 			readFile(join(store.root, 'worktrees', task.projectId, task.id, 'README.md'))
 		).rejects.toThrow();
 		expect(host.spawned).toHaveLength(0);
+	}, 30_000);
+	it('an ordinary hire that starts half-way after the move still gives the other parts to the agent', async () => {
+		const { repo, store, task, host, make, events, prompts, holds, snapshots } = await setup({
+			worktree: false,
+			workspace: true,
+			before: dirty,
+		});
+		await agentTurn(repo, snapshots, events);
+		const call = host.tool('hire_workers', twoParts, new AbortController().signal);
+		const hire = await until(() => pendingHire(events));
+		await host.decideHire({ id: hire.id, approved: true, parts: null });
+		expect(await call).toMatchObject({ approved: true, moving: true });
+		expect(
+			await holds[0]!({
+				capture: async () => {
+					const point = await snapshots.capture('refresh');
+					events.push({ kind: 'checkpoint.created', checkpoint: point!.id });
+				},
+				detach: async () => {},
+				stopped: [],
+				restart: [],
+			})
+		).toBe(true);
+		await (await Snapshots.open(store, task)).capture('baseline');
+		const next = make(true);
+		cleanup.push(() => next.stop());
+		next.failAfter = 1;
+		await next.start();
+		await until(() => (hireDecisions(prompts).length ? true : undefined));
+		expect(next.spawned).toHaveLength(1);
+		const row = resolvedHires(events).at(-1)!;
+		expect(row).toMatchObject({ id: hire.id, approved: true, hired: [{ role: 'Developer' }] });
+		expect(row).not.toHaveProperty('hire');
+		const text = prompts.at(-1)!.text;
+		expect(text).toContain('could not start all its workers: crashed');
+		expect(text).toContain('Do the other parts yourself');
+		expect(text).not.toContain('tester');
+	}, 30_000);
+	const hireFileOf = async (store: SessionStore, task: AgentTask) =>
+		JSON.parse(await readFile(join(await store.taskDir(task), 'crew-hire.json'), 'utf8')) as {
+			hire: AutoHire;
+			decision: { approved: boolean } | null;
+			byHost?: boolean;
+		};
+	it('a hire of testers moves the task too, with no card, and starts in the worktree (spec/crew#auto-tests)', async () => {
+		const { repo, store, task, host, make, events, prompts, holds, snapshots } = await setup({
+			worktree: false,
+			workspace: true,
+			before: dirty,
+		});
+		await agentTurn(repo, snapshots, events);
+		const reply = (await host.tool('hire_workers', testerInput, new AbortController().signal)) as {
+			note: string;
+		};
+		expect(reply).toMatchObject({ approved: true, moving: true });
+		expect(reply.note).toContain('end your turn');
+		expect(reply.note).not.toContain('The person approved');
+		expect(carded(events)).toBe(false);
+		expect(pendingInputs(records(events)).crewHire).toBeNull();
+		expect(events.at(-1)).toMatchObject({ kind: 'workspace.move', state: 'moving' });
+		expect(host.spawned).toHaveLength(0);
+		const doc = await hireFileOf(store, task);
+		expect(doc).toMatchObject({ decision: null, byHost: true });
+		expect(holds).toHaveLength(1);
+		const restart = await holds[0]!({
+			capture: async () => {
+				const point = await snapshots.capture('refresh');
+				events.push({ kind: 'checkpoint.created', checkpoint: point!.id });
+			},
+			detach: async () => {},
+			stopped: [],
+			restart: [],
+		});
+		expect(restart).toBe(true);
+		expect((await store.task(task)).launch).toMatchObject({ isolation: 'worktree' });
+		const worktree = (await store.projectForTask(task)).path;
+		expect(worktree).not.toBe(repo);
+		// The next host starts in the worktree and finishes the hire by itself.
+		await (await Snapshots.open(store, task)).capture('baseline');
+		const next = make(true);
+		cleanup.push(() => next.stop());
+		await next.start();
+		await until(() => (hireDecisions(prompts).length ? true : undefined));
+		expect(next.spawned).toHaveLength(1);
+		expect(resolvedHires(events)).toHaveLength(1);
+		expect(resolvedHires(events)[0]).toMatchObject({
+			id: doc.hire.id,
+			approved: true,
+			hired: [{ taskId: next.spawned[0], role: 'Tester' }],
+			hire: { id: doc.hire.id, parts: [{ title: 'Client tests' }] },
+		});
+		expect(carded(events)).toBe(false);
+		expect(hireDecisions(prompts)).toHaveLength(1);
+		expect(prompts.at(-1)?.text).toContain('The task moved into a worktree');
+		expect(prompts.at(-1)?.text).toContain('Client tests');
+		// The agent's edits are the commit the tester starts from.
+		expect(await git(worktree, 'status', '--porcelain')).toBe('');
+		expect(await hireFileOf(store, task)).toMatchObject({
+			byHost: true,
+			decision: { approved: true },
+		});
+	}, 30_000);
+	it('a hire of testers whose move fails is not hired, and its tests are still not the agent’s to write (spec/crew#auto-tests)', async () => {
+		const { repo, store, task, host, events, prompts, holds, snapshots } = await setup({
+			worktree: false,
+			workspace: true,
+			before: dirty,
+		});
+		await store.updateTask(task, {
+			launch: {
+				isolation: 'in-place',
+				branch: '',
+				baseRef: 'origin/main',
+				setupCommand: 'exit 3',
+				scopes: [],
+			},
+		});
+		await agentTurn(repo, snapshots, events);
+		expect(
+			await host.tool('hire_workers', testerInput, new AbortController().signal)
+		).toMatchObject({ approved: true, moving: true });
+		const restart = await holds[0]!({
+			capture: async () => {
+				await snapshots.capture('refresh');
+			},
+			detach: async () => {},
+			stopped: [],
+			restart: [],
+		});
+		expect(restart).toBe(false);
+		const rows = resolvedHires(events);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toMatchObject({
+			approved: false,
+			reason: 'no-worktree',
+			hired: [],
+			hire: { id: rows[0]!.id, parts: [{ title: 'Client tests' }] },
+		});
+		expect(isSessionEvent(rows[0])).toBe(true);
+		expect(carded(events)).toBe(false);
+		expect(prompts.at(-1)?.marker).toEqual({
+			kind: 'hire-decision',
+			hireId: rows[0]!.id,
+			approved: false,
+		});
+		expect(prompts.at(-1)?.text).toContain('could not move into a worktree');
+		expect(prompts.at(-1)?.text).toContain('Do not write them yourself');
+		expect(prompts.at(-1)?.text).not.toContain('Do these parts yourself');
+		expect(host.spawned).toHaveLength(0);
+		expect(await hireFileOf(store, task)).toMatchObject({
+			byHost: true,
+			decision: { approved: false },
+		});
 	}, 30_000);
 });
 const records = (events: SessionEvent[]): EventRecord[] =>
