@@ -18,6 +18,7 @@ it('reads the modules from settings.json and follows an atomic write (spec/setti
 			schedules: true,
 			slack: false,
 			todo: true,
+			voice: false,
 		});
 		const write = async (modules: unknown) => {
 			await writeFile(
@@ -38,6 +39,7 @@ it('reads the modules from settings.json and follows an atomic write (spec/setti
 			schedules: true,
 			slack: false,
 			todo: true,
+			voice: false,
 		});
 		settings.start();
 		const changed = new Promise((resolve) => settings.subscribe(resolve));
@@ -52,6 +54,7 @@ it('reads the modules from settings.json and follows an atomic write (spec/setti
 			schedules: true,
 			slack: false,
 			todo: true,
+			voice: false,
 		});
 		await write({ browser: 'yes' });
 		await settings.load();
@@ -65,6 +68,7 @@ it('reads the modules from settings.json and follows an atomic write (spec/setti
 			schedules: true,
 			slack: false,
 			todo: true,
+			voice: false,
 		});
 	} finally {
 		settings.close();
