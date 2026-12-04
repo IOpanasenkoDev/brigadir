@@ -42,6 +42,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 	 *  ghost one (the quota rings) its hover `--tint`, a soft one (the sheet's When rule) its rest `--tint`. */ opensPopover?: boolean;
 	/** spec/appearance#hold-to-confirm: a destructive action that runs only after a hold (pointer, Space or Enter) of
 	 *  `--motion-hold`; a click does nothing. The accessible name should start with «Hold to». */ onHold?: () => void;
+	/** spec/voice#voice-start: a ghost toggle whose pressed state is a neutral fill, not the selected accent — a microphone that is muted. */
+	held?: boolean;
 };
 export function Button({
 	size,
@@ -50,6 +52,7 @@ export function Button({
 	disclosure,
 	opensPopover,
 	onHold,
+	held,
 	className = '',
 	...props
 }: ButtonProps) {
@@ -65,6 +68,7 @@ export function Button({
 			data-variant={variant ?? (appearance === 'primary' ? 'solid' : 'soft')}
 			data-disclosure={disclosure || undefined}
 			data-opens-popover={opensPopover || undefined}
+			data-held={held || undefined}
 		/>
 	);
 }

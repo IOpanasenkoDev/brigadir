@@ -22,9 +22,9 @@ Related: the agent, its tools and its chats in [Settings, modules and onboarding
 
   | Row | Control | Stored as |
   | --- | --- | --- |
-  | `Voice` | a list of the voices the provider reports for this account, the provider's default first | `voice.voice` (a name, or null for the default) |
-  | `Microphone` | `System default` and the input devices | `voice.microphone` (a device id, or null) |
+  | `Voice` | a list of the voices the provider reports for this account; the first is the provider's default and stands chosen while nothing else is | `voice.voice` (a name, or null for the default) |
   | `System-wide shortcut` | the key of `Talk to Brigadir` with the keymap's key field, caption `Works when Brigadir is in the background.`; `Taken by another app` in amber when the system refuses the registration; a key another command or the system holds is not taken, and the caption says in amber who has it | the keymap override of `voice` |
+  | `Microphone` | `System default` and the input devices | `voice.microphone` (a device id, or null) |
 
 <a id="voice-start"></a>
 ## Ways in
@@ -55,9 +55,9 @@ From the left: the helmet glyph, the level bars, the state, the line, the microp
 
 | State | Shows |
 | --- | --- |
-| `Connecting…` | spinner in the helmet's place; no line |
+| `Connecting…` | a spinner by the state word, the helmet stays; flat bars; the microphone button inactive; no line |
 | `Listening` | level bars follow the microphone; the line is empty, or what the person says as it is heard |
-| `Working` | the line names the running tool as the chat's tool row does (`Asking «Fix socket path»`, `Creating a task`) |
+| `Working` | a spinner by the state word; the line names the running tool as the chat's tool row does (`Asking «Fix socket path»`, `Creating a task`) |
 | `Speaking` | level bars follow the voice; the line is what Brigadir says |
 | `Muted` | the microphone button is pressed with glyph `mic-muted`, bars still, the line dimmed. Brigadir still speaks and works. |
 | `Needs you` (amber) | a consent card is open ([below](#voice-cards)); the voice waits and does nothing further |
@@ -70,7 +70,7 @@ From the left: the helmet glyph, the level bars, the state, the line, the microp
 <a id="voice-cards"></a>
 ### Result cards
 
-A card stands by the strip for 8 s or until its action: under the capsule in the window, above it on the screen, of the capsule's width (340 px in the window whatever the capsule's own width), 6 px apart. A newer card stands nearer the strip and older ones move away from it; hovering a card keeps it. The cards are `ui/ChatCard` with the texts of the [chat's cards](settings-modules-and-onboarding.md#brigadir-chat).
+A card stands by the strip for 8 s or until its action: under the capsule in the window, above it on the screen, of the capsule's width (340 px in the window whatever the capsule's own width), 6 px apart. A newer card stands nearer the strip and older ones move away from it; hovering a card keeps it. The cards are the strip's own compact card in `ui/VoiceStrip` — a glyph, a bold title over one muted line, the action at the right end, on the popover fill with a 16-px radius — with the texts of the [chat's cards](settings-modules-and-onboarding.md#brigadir-chat); a card that waits for the person shows its whole text, an amber ring and its two actions on a row of their own.
 
 | Card | Action |
 | --- | --- |
@@ -146,7 +146,7 @@ Measured with Codex 0.173.0 on a ChatGPT sign-in.
 <a id="voice-problems"></a>
 ## Problems
 
-A problem ends the session, and the strip becomes a toast-like row in its place (the title strip, or the screen panel when Brigadir is in the background): a warning glyph, the text, one action and `Esc` (no microphone button, no `End`). The row is as wide as its text, so it can be wider than the capsule. The chat, if one began, stays.
+A problem ends the session, and the strip becomes a toast-like row in its place (the title strip, or the screen panel when Brigadir is in the background): the problem's glyph (amber warning for the microphone, the sign-in and an account without voice; an hourglass for the limit; a red error for a lost connection), the text, one action and `Esc` (no microphone button, no `End`). The row is as wide as its text, so it can be wider than the capsule. The chat, if one began, stays.
 
 | Problem | Text | Action |
 | --- | --- | --- |

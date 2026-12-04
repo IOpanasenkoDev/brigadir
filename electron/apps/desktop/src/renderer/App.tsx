@@ -122,6 +122,7 @@ import { LayoutSettings } from './LayoutSettings';
 import { Intro } from './Intro';
 import { AppMenuButton } from './ui/AppMenuButton';
 import { useApplyAppearance } from './apply-appearance';
+import { VoiceLayer, VoiceTile } from './VoiceLayer';
 import { Search, type SearchMode } from './Search';
 import { CommandEditorHost, useCommandEditor } from './ProjectCommands';
 import { ReviewLaunchHost, openReviewNotes } from './ReviewLaunch';
@@ -1153,6 +1154,9 @@ export function App() {
 						useWorkspace.getState().openTodo();
 					}
 				}
+				// spec/voice#voice-start: Talk to Brigadir from the menu or Search Everywhere; the system-wide key reaches main directly.
+				if (action === 'voice' && useWorkspace.getState().appearance.modules.voice)
+					void window.brigadir.voiceCommand('toggle').catch(() => {});
 				if (action === 'section-brigadir') {
 					if (useWorkspace.getState().brigadir) setSidebarHidden((value) => !value);
 					else {
@@ -1386,6 +1390,8 @@ export function App() {
 									}}
 									tools={
 										<>
+											{/* spec/voice#voice-start: Talk to Brigadir, above Notifications, while the Voice module is on. */}
+											{appearance.modules.voice && <VoiceTile locale={locale} />}
 											<NotificationBell locale={locale} size="xl" placement="rail" />
 											{/* spec/remote-access-and-mobile#module-and-settings: this machine's button, or the chip of another machine's window. */}
 											<RemoteWindowChip
@@ -1963,6 +1969,7 @@ export function App() {
 									<RemoteWindowState locale={locale} part="card" />
 									<RemoteDialogs locale={locale} />
 									<ToastHost locale={locale} />
+									{appearance.modules.voice && <VoiceLayer locale={locale} />}
 									<NotificationCenterEvents />
 									{!!workspace?.issues.length && issuesKey(workspace.issues) !== issuesHidden && (
 										<section

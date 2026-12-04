@@ -1,0 +1,29 @@
+/* spec/voice#voice-strip: the capsule's layer over the title strip — a manual popover, so it stands in the top layer: no space in the
+   layout, above the window's content, and above the top modal surface without its frame clipping it. The cards hang under the capsule,
+   centred on it. */
+.layer {
+	position: fixed;
+	inset: auto;
+	left: var(--voice-x);
+	top: var(--voice-y);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	overflow: visible;
+	color: inherit;
+	width: max-content;
+	height: max-content;
+	translate: -50% 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	pointer-events: none;
+}
+.layer > * {
+	pointer-events: auto;
+}
+.layer[data-over] {
+	translate: -100% 0;
+	align-items: flex-end;
+}

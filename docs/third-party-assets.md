@@ -129,6 +129,8 @@ Not third-party, listed so it is not mistaken for vendored files:
   ([Linux package](spec/architecture-and-platform.md#linux-package)).
 - `apps/desktop/src/renderer-mobile/public/icon.svg`, `icon-180.png`, `icon-192.png` and `icon-512.png` are the
   phone client's icons, and `apps/desktop/src/renderer/assets/intro-helmet.png` is the helmet of the intro.
+- The `mic` and `mic-muted` glyphs in `apps/desktop/src/renderer/ui/Glyph.tsx` are drawn for [Voice](spec/voice.md#voice-start)
+  in the glyphs' own stroke style; they copy no icon set.
 
 ## Adding an asset
 
