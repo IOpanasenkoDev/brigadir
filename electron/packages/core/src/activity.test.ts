@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { activityRows } from './activity';
+import type { AutoHirePart } from './auto';
 import { isSessionEvent } from './event-validation';
 import {
 	isUserQuestion,
@@ -258,4 +259,262 @@ it('validates a context compaction and keeps it as one event row of its turn', (
 	expect(
 		rows.filter((row) => row.kind === 'event' && row.record.event.kind === 'context.compacted')
 	).toHaveLength(1);
+});
+// spec/chat-turns-plans-and-questions#hire-card: a hire of testers has no card, so its decided row stands where the card would have stood.
+describe('the decided row of a hire the host decided itself', () => {
+	const part = (id: string, title: string, role: string): AutoHirePart => ({
+		id,
+		title,
+		role: role.toLowerCase(),
+		roleName: role,
+		prompt: 'Cover it.',
+		zone: [`src/${id}.test.ts`],
+		scopes: [],
+		budget: { minutes: 40, tokens: 400_000 },
+		estimate: { files: 1, lines: 12 },
+	});
+	const created = (taskId: string, name = 'Tester'): SessionEvent => ({
+		kind: 'crew.worker.created',
+		taskId,
+		nodeId: `w-${taskId}`,
+		name,
+		title: `Part of ${taskId}`,
+	});
+	const committed = (reason: 'hire' | 'accept'): SessionEvent => ({
+		kind: 'crew.lead.committed',
+		reason,
+		commits: [{ scope: '.', sha: reason === 'hire' ? 'a1' : 'b2' }],
+	});
+	/** A tester hire as the host journals it: no request before it, the hire inside. */
+	const byHost = (id: string, workers: string[], approved = true): SessionEvent => {
+		const parts = (workers.length ? workers : ['none']).map((taskId) =>
+			part(`${id}-${taskId}`, `Tests of ${taskId}`, 'Tester')
+		);
+		return {
+			kind: 'crew.hire.resolved',
+			id,
+			approved,
+			parts: null,
+			hired: workers.map((taskId) => ({
+				partId: `${id}-${taskId}`,
+				taskId,
+				name: 'Tester',
+				role: 'Tester',
+			})),
+			hire: { id, summary: 'The list needs tests.', parts },
+		};
+	};
+	const said = (text: string): SessionEvent => ({
+		kind: 'message.delta',
+		role: 'assistant',
+		messageId: text,
+		content: { kind: 'text', text },
+	});
+	/** Each row as a word: a message by its text, a worker by its task, a commit by its reason, a decided hire by its id. */
+	const order = (events: SessionEvent[]) =>
+		activityRows(records(events)).map((row) => {
+			if (row.kind === 'message') return row.text;
+			if (row.kind !== 'event') return row.kind;
+			const event = row.record.event;
+			if (event.kind === 'crew.worker.created') return `worker ${event.taskId}`;
+			if (event.kind === 'crew.lead.committed') return `commit ${event.reason}`;
+			if (event.kind === 'crew.hire.resolved') return `decided ${event.id}`;
+			if (event.kind === 'crew.hire.requested') return `card ${event.hire.id}`;
+			return event.kind;
+		});
+	it('stands before the commit for the hire and before its workers', () => {
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				committed('hire'),
+				created('t1'),
+				created('t2'),
+				byHost('tests', ['t1', 't2']),
+				said('Hired.'),
+				{ kind: 'turn.completed', reason: 'end_turn' },
+			])
+		).toEqual([
+			'Add the list',
+			'decided tests',
+			'commit hire',
+			'worker t1',
+			'worker t2',
+			'Hired.',
+			'turn.completed',
+		]);
+		// Nothing to commit before the hire: the row still leads its workers.
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual(['Add the list', 'decided tests', 'worker t1']);
+	});
+	it('keeps its event and its row id: only the place changes', () => {
+		const journal = records([
+				{ kind: 'turn.started', text: 'Add the list' },
+				committed('hire'),
+				created('t1'),
+				byHost('tests', ['t1']),
+			]),
+			rows = activityRows(journal);
+		expect(rows.map((row) => row.id)).toEqual(['user-1', 'event-4', 'event-2', 'event-3']);
+		expect(rows[1]).toMatchObject({ kind: 'event', record: journal[3] });
+		expect(new Set(rows.map((row) => row.id)).size).toBe(rows.length);
+	});
+	it('leaves what came before its own start above it', () => {
+		// A message of the turn.
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				said('The list is written.'),
+				committed('hire'),
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual([
+			'Add the list',
+			'The list is written.',
+			'decided tests',
+			'commit hire',
+			'worker t1',
+		]);
+		// A worker of another hire, with and without a commit of this hire after it.
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				created('other', 'Developer'),
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual(['Add the list', 'worker other', 'decided tests', 'worker t1']);
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				created('other', 'Developer'),
+				committed('hire'),
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual(['Add the list', 'worker other', 'decided tests', 'commit hire', 'worker t1']);
+		// The commit before an accept is not this hire's.
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				committed('accept'),
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual(['Add the list', 'commit accept', 'decided tests', 'worker t1']);
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				committed('accept'),
+				committed('hire'),
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual(['Add the list', 'commit accept', 'decided tests', 'commit hire', 'worker t1']);
+	});
+	it('two tester hires in a row each lead their own start', () => {
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				committed('hire'),
+				created('t1'),
+				byHost('first', ['t1']),
+				committed('hire'),
+				created('t2'),
+				byHost('second', ['t2']),
+				created('t3'),
+				byHost('third', ['t3']),
+			])
+		).toEqual([
+			'Add the list',
+			'decided first',
+			'commit hire',
+			'worker t1',
+			'decided second',
+			'commit hire',
+			'worker t2',
+			'decided third',
+			'worker t3',
+		]);
+	});
+	it('an ordinary decided row is not moved: its card already holds the place', () => {
+		const hire = {
+			id: 'api',
+			summary: 'The API is apart.',
+			parts: [part('p1', 'API', 'Developer')],
+		};
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				{ kind: 'crew.hire.requested', hire },
+				committed('hire'),
+				created('d1', 'Developer'),
+				{
+					kind: 'crew.hire.resolved',
+					id: 'api',
+					approved: true,
+					parts: null,
+					hired: [{ partId: 'p1', taskId: 'd1', name: 'Developer', role: 'Developer' }],
+				},
+			])
+		).toEqual(['Add the list', 'card api', 'commit hire', 'worker d1', 'decided api']);
+		// A tester hire right after it stops at the ordinary hire's rows.
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				{ kind: 'crew.hire.requested', hire },
+				committed('hire'),
+				created('d1', 'Developer'),
+				{
+					kind: 'crew.hire.resolved',
+					id: 'api',
+					approved: true,
+					parts: null,
+					hired: [{ partId: 'p1', taskId: 'd1', name: 'Developer', role: 'Developer' }],
+				},
+				created('t1'),
+				byHost('tests', ['t1']),
+			])
+		).toEqual([
+			'Add the list',
+			'card api',
+			'commit hire',
+			'worker d1',
+			'decided api',
+			'decided tests',
+			'worker t1',
+		]);
+	});
+	it('a tester hire that started nobody stays in journal order', () => {
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				said('The list is written.'),
+				created('other', 'Developer'),
+				byHost('tests', [], false),
+				said('The tester did not start.'),
+			])
+		).toEqual([
+			'Add the list',
+			'The list is written.',
+			'worker other',
+			'decided tests',
+			'The tester did not start.',
+		]);
+	});
+	// The commit for the hire is made before the workers start, so a hire that then started nobody has it right before its row.
+	it('a tester hire that started nobody still stands before the commit made for it', () => {
+		expect(
+			order([
+				{ kind: 'turn.started', text: 'Add the list' },
+				committed('hire'),
+				byHost('tests', [], false),
+			])
+		).toEqual(['Add the list', 'decided tests', 'commit hire']);
+	});
 });

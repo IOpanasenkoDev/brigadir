@@ -1109,6 +1109,24 @@ describe('spec/crew#auto-tests: a hire of testers has no card', () => {
 		await call;
 		return fixture;
 	}
+	it('the reply of a started tester hire speaks of the testers and of the agent’s own work; an ordinary hire keeps its note', async () => {
+		const tests = await setup();
+		const started = (await tests.host.tool('hire_workers', testerInput, signal())) as {
+			note: string;
+		};
+		expect(started.note).toContain('The testers start from the commit of your edits.');
+		expect(started.note).toContain('Go on with your own work');
+		expect(started.note).not.toContain('stays with you');
+		expect(started.note).not.toContain('The workers start');
+		const plain = await setup();
+		const call = plain.host.tool('hire_workers', hireInput, signal());
+		const hire = await until(() => pendingHire(plain.events));
+		await plain.host.decideHire({ id: hire.id, approved: true, parts: null });
+		const ordinary = (await call) as { note: string };
+		expect(ordinary.note).toContain('The workers start from the commit of your edits.');
+		expect(ordinary.note).toContain('Keep working on what stays with you');
+		expect(ordinary.note).not.toContain('testers');
+	});
 	it('starts at once whatever its size, from the commit of the agent’s edits, and the journal carries the hire', async () => {
 		const { repo, store, task, host, events, prompts } = await setup();
 		await writeFile(join(repo, 'apps', 'api', 'clients.ts'), 'export const clients = [1];\n');

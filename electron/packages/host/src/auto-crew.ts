@@ -482,7 +482,9 @@ export class AutoCrewHost extends CrewHost {
 							"The parts under notHired are still a tester's: give each a zone that no other part and no running worker writes and hire again. Do not write them yourself.",
 						]
 					: []),
-				'The workers start from the commit of your edits. Keep working on what stays with you; reports arrive by themselves.',
+				result.byHost
+					? 'The testers start from the commit of your edits. Go on with your own work; their reports arrive by themselves.'
+					: 'The workers start from the commit of your edits. Keep working on what stays with you; reports arrive by themselves.',
 			].join(' '),
 		};
 	}
