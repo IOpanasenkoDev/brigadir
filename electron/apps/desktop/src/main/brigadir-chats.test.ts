@@ -3,7 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { Attachments, SessionStore } from '@brigadir/persistence';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppServerPeer } from '../../../../packages/transport/fixtures/app-server-peer';
 import {
 	brigadirCards,
 	defaultAppSettings,
@@ -415,4 +416,310 @@ it('runs a project chat in that project only; a removed project leaves a plain c
 	expect(
 		JSON.stringify(again.find((line) => line.event === 'prompt-blocks')?.params ?? '')
 	).not.toContain('This chat is about');
+});
+
+describe('voice-made chats (spec/voice#voice-session, #voice-agent, #voice-transport)', () => {
+	const THREAD = 'thread-new';
+	/** A fake `codex app-server` the test plays line by line (packages/transport/fixtures/app-server-relay.mjs). */
+	async function voiceSetup(prepare?: (peer: AppServerPeer) => void) {
+		const peer = await AppServerPeer.listen();
+		prepare?.(peer);
+		vi.stubEnv('BRIGADIR_APP_SERVER_PORT', peer.env().BRIGADIR_APP_SERVER_PORT!);
+		const work = await mkdtemp(join(tmpdir(), 'brigadir-voice-work-'));
+		roots.push(work);
+		const test = await setup({
+			projects: async () => [{ id: 'p1', name: 'b2c', path: work }],
+			// Customize per action has Claude for the Brigadir chat: a voice-made chat still runs on Codex.
+			choice: () => ({ provider: 'claude', model: null }),
+			codex: () => peer.command,
+		});
+		cleanupVoice.push(async () => {
+			test.chats.closeAll();
+			// Closing ends a live voice with `voice.closed`, appended a moment later: let it land before the folder goes.
+			await new Promise((done) => setTimeout(done, 100));
+			await peer.close();
+			vi.unstubAllEnvs();
+		});
+		return { ...test, peer, work };
+	}
+	const cleanupVoice: (() => Promise<void>)[] = [];
+	afterEach(async () => {
+		for (const step of cleanupVoice.splice(0)) await step();
+	});
+	const realtime = (peer: AppServerPeer, sdp = 'v=0 answer') =>
+		peer.on('thread/realtime/start', (message) => {
+			peer.reply(message, {});
+			peer.notify('thread/realtime/started', { threadId: THREAD, realtimeSessionId: 'rt-1' });
+			peer.notify('thread/realtime/sdp', { threadId: THREAD, sdp });
+		});
+	const rowsOf = async (test: Awaited<ReturnType<typeof voiceSetup>>, id: string) =>
+		(await test.chats.read(id)).rows;
+
+	it('without Codex voice is not available', async () => {
+		const test = await setup();
+		expect(await test.chats.voiceAvailability()).toEqual({ kind: 'unavailable' });
+		const none = await setup({ codex: () => null });
+		expect(await none.chats.voiceAvailability()).toEqual({ kind: 'unavailable' });
+	});
+	it('is available with a ChatGPT sign-in and v3 voices; asks for a sign-in without one; an API key or no v3 voice is not available', async () => {
+		const cases: [unknown, unknown, unknown][] = [
+			[
+				{ account: { type: 'chatgpt' } },
+				{ voices: { v2: ['alloy'], v3: ['marin', 'cedar'] } },
+				{ kind: 'ready', voices: ['marin', 'cedar'] },
+			],
+			[{ account: null }, null, { kind: 'signIn' }],
+			[{ account: { type: 'apiKey' } }, { voices: { v3: ['marin'] } }, { kind: 'unavailable' }],
+			[{ account: { type: 'chatgpt' } }, { voices: { v2: ['alloy'] } }, { kind: 'unavailable' }],
+		];
+		for (const [account, voices, expected] of cases) {
+			const test = await voiceSetup((peer) => {
+				peer.on('account/read', (message) => peer.reply(message, account));
+				peer.on('thread/realtime/listVoices', (message) => peer.reply(message, voices));
+			});
+			expect([account, await test.chats.voiceAvailability()]).toEqual([account, expected]);
+		}
+	});
+	it('a voice session opens a new voice-made chat in Chats', async () => {
+		const test = await setup();
+		const made = await test.chats.create(null, true);
+		expect(made.voice).toBe(true);
+		expect(await test.chats.voiceChat(made.id)).toBe(true);
+		expect(await test.chats.voiceChat(test.chat.id)).toBe(false);
+		expect((await test.chats.list()).chats.map((chat) => chat.id)).toContain(made.id);
+		// Only a voice-made chat takes a voice session.
+		await expect(
+			test.chats.voiceStart(test.chat.id, { sdp: 'o', voice: null, prompt: 'p' })
+		).rejects.toThrow();
+	});
+	it('starts the voice on the chat’s own Codex thread with Brigadir’s tools, and journals voice.started and voice.closed', async () => {
+		const test = await voiceSetup((peer) => realtime(peer));
+		const chat = await test.chats.create(null, true);
+		const answer = await test.chats.voiceStart(chat.id, {
+			sdp: 'v=0 offer',
+			voice: 'marin',
+			prompt: 'Speak briefly.',
+		});
+		expect(answer).toBe('v=0 answer');
+		const thread = await test.peer.waitFor('thread/start');
+		expect(thread.params).toMatchObject({
+			cwd: test.work,
+			sandbox: 'read-only',
+			approvalPolicy: 'on-request',
+			config: { mcp_servers: { brigadir: { command: 'x' } } },
+		});
+		const start = (await test.peer.waitFor('thread/realtime/start')).params as Record<
+			string,
+			unknown
+		>;
+		expect(start).toMatchObject({
+			threadId: THREAD,
+			version: 'v3',
+			outputModality: 'audio',
+			transport: { type: 'webrtc', sdp: 'v=0 offer' },
+			voice: 'marin',
+			prompt: 'Speak briefly.',
+		});
+		// The thread's agent gets the chat's own prompt, in English, as the session starts.
+		expect(start.realtimeStartInstructions).toEqual(expect.stringContaining('realtime_delegation'));
+		expect(start.realtimeStartInstructions).not.toMatch(/[Ѐ-ӿ]/);
+		await vi.waitFor(async () =>
+			expect(
+				(await rowsOf(test, chat.id)).some(
+					(row) => row.kind === 'event' && row.event.kind === 'voice.started'
+				)
+			).toBe(true)
+		);
+		test.chats.voiceUsage(chat.id, 61_234);
+		test.peer.notify('thread/realtime/closed', { threadId: THREAD, reason: 'expired' });
+		await vi.waitFor(async () =>
+			expect(
+				(await rowsOf(test, chat.id)).find(
+					(row) => row.kind === 'event' && row.event.kind === 'voice.closed'
+				)
+			).toMatchObject({ event: { kind: 'voice.closed', reason: 'expired', audioMs: 61234 } })
+		);
+	});
+	it('logs each phrase of the person, heard to the end, as their message; the voice’s own words and unknown noise are not logged', async () => {
+		const test = await voiceSetup((peer) => realtime(peer));
+		const chat = await test.chats.create(null, true);
+		await test.chats.voiceStart(chat.id, { sdp: 'o', voice: null, prompt: 'p' });
+		test.peer.notify('thread/realtime/transcript/delta', {
+			threadId: THREAD,
+			role: 'user',
+			delta: 'add a',
+		});
+		test.peer.notify('thread/realtime/transcript/done', {
+			threadId: THREAD,
+			role: 'assistant',
+			text: 'One moment.',
+		});
+		test.peer.notify('some/new/notification', { threadId: THREAD });
+		test.peer.notify('thread/realtime/transcript/done', {
+			threadId: THREAD,
+			role: 'user',
+			text: ' add a note: check the consent flow on Android ',
+		});
+		await vi.waitFor(async () =>
+			expect((await rowsOf(test, chat.id)).some((row) => row.kind === 'prompt')).toBe(true)
+		);
+		const rows = await rowsOf(test, chat.id);
+		expect(rows.filter((row) => row.kind === 'prompt')).toMatchObject([
+			{
+				kind: 'prompt',
+				text: 'add a note: check the consent flow on Android',
+				choice: { provider: 'codex' },
+			},
+		]);
+		const text = JSON.stringify(rows);
+		expect(text).not.toContain('One moment');
+		expect(text).not.toContain('unhandled');
+		expect(text).not.toContain('some/new/notification');
+		// The chat is named from the first phrase, like a typed one.
+		expect((await test.chats.read(chat.id)).meta.title).toContain('add a note');
+	});
+	it('a turn the voice hands over runs as the chat’s turn: busy, the tool rows, the answer and its end', async () => {
+		const test = await voiceSetup((peer) => realtime(peer));
+		const chat = await test.chats.create(null, true);
+		await test.chats.voiceStart(chat.id, { sdp: 'o', voice: null, prompt: 'p' });
+		test.peer.notify('thread/realtime/transcript/done', {
+			threadId: THREAD,
+			role: 'user',
+			text: 'what is the status of ATT?',
+		});
+		test.peer.notify('turn/started', {
+			threadId: THREAD,
+			turn: { id: 'turn-v', items: [], status: 'inProgress', error: null },
+		});
+		await vi.waitFor(() =>
+			expect(test.events).toContainEqual({ kind: 'busy', id: chat.id, busy: true })
+		);
+		test.peer.notify('item/started', {
+			threadId: THREAD,
+			item: {
+				type: 'mcpToolCall',
+				id: 'call-1',
+				server: 'brigadir',
+				tool: 'ask_task',
+				status: 'inProgress',
+				arguments: { task: 't1', question: 'status?' },
+			},
+		});
+		test.peer.notify('item/agentMessage/delta', {
+			threadId: THREAD,
+			turnId: 'turn-v',
+			itemId: 'msg-1',
+			delta: 'ATT is in review.',
+		});
+		test.peer.notify('turn/completed', {
+			threadId: THREAD,
+			turn: { id: 'turn-v', items: [], status: 'completed', error: null },
+		});
+		await vi.waitFor(async () =>
+			expect((await rowsOf(test, chat.id)).some((row) => row.kind === 'done')).toBe(true)
+		);
+		await vi.waitFor(() =>
+			expect(test.events.filter((event) => event.kind === 'busy').at(-1)).toEqual({
+				kind: 'busy',
+				id: chat.id,
+				busy: false,
+			})
+		);
+		const rows = await rowsOf(test, chat.id);
+		const kinds = rows.map((row) => (row.kind === 'event' ? `event:${row.event.kind}` : row.kind));
+		const prompt = kinds.indexOf('prompt'),
+			tool = kinds.indexOf('event:tool.changed'),
+			answer = kinds.indexOf('event:message.delta'),
+			done = kinds.indexOf('done');
+		expect(prompt).toBeGreaterThanOrEqual(0);
+		expect(prompt).toBeLessThan(tool);
+		expect(tool).toBeLessThan(answer);
+		expect(answer).toBeLessThan(done);
+	});
+	it('answers Codex’s approval of a brigadir tool at once, with no permission card', async () => {
+		const test = await voiceSetup((peer) => realtime(peer));
+		const chat = await test.chats.create(null, true);
+		await test.chats.voiceStart(chat.id, { sdp: 'o', voice: null, prompt: 'p' });
+		const answer = await test.peer.request(77, 'mcpServer/elicitation/request', {
+			threadId: THREAD,
+			turnId: 'turn-1',
+			serverName: 'brigadir',
+			mode: 'form',
+			_meta: {
+				codex_approval_kind: 'mcp_tool_call',
+				tool_name: 'note',
+				tool_params: { text: 'x' },
+			},
+			message: 'Allow the brigadir MCP server to run tool "note"?',
+			requestedSchema: { type: 'object', properties: {} },
+		});
+		expect(answer.result).toMatchObject({ action: 'accept' });
+		expect(
+			(await rowsOf(test, chat.id)).some(
+				(row) => row.kind === 'event' && row.event.kind === 'permission.requested'
+			)
+		).toBe(false);
+	});
+	it('names where the person is to the live voice, and ending the voice does not stop a running turn', async () => {
+		const test = await voiceSetup((peer) => {
+			realtime(peer);
+			peer.on('thread/realtime/appendText', (message) => peer.reply(message, {}));
+			peer.on('thread/realtime/stop', (message) => peer.reply(message, {}));
+		});
+		const chat = await test.chats.create(null, true);
+		await test.chats.voiceStart(chat.id, { sdp: 'o', voice: null, prompt: 'p' });
+		await vi.waitFor(async () =>
+			expect(
+				(await rowsOf(test, chat.id)).some(
+					(row) => row.kind === 'event' && row.event.kind === 'voice.started'
+				)
+			).toBe(true)
+		);
+		await test.chats.voiceContext(chat.id, 'The person now has the project b2c open.');
+		expect((await test.peer.waitFor('thread/realtime/appendText')).params).toEqual({
+			threadId: THREAD,
+			text: 'The person now has the project b2c open.',
+		});
+		test.peer.notify('turn/started', {
+			threadId: THREAD,
+			turn: { id: 'turn-v', items: [], status: 'inProgress', error: null },
+		});
+		await vi.waitFor(() =>
+			expect(test.events).toContainEqual({ kind: 'busy', id: chat.id, busy: true })
+		);
+		await test.chats.voiceStop(chat.id);
+		await test.peer.waitFor('thread/realtime/stop');
+		expect(test.peer.methods()).not.toContain('turn/interrupt');
+	});
+	it('a voice-made chat stays on Codex when the person types in it', async () => {
+		const test = await voiceSetup((peer) => {
+			peer.on('turn/start', (message) => {
+				peer.notify('turn/started', {
+					threadId: THREAD,
+					turn: { id: 'turn-typed', items: [], status: 'inProgress', error: null },
+				});
+				peer.reply(message, { turn: { id: 'turn-typed', status: 'inProgress', items: [] } });
+				setTimeout(() => {
+					peer.notify('item/agentMessage/delta', {
+						threadId: THREAD,
+						turnId: 'turn-typed',
+						itemId: 'm1',
+						delta: 'Done.',
+					});
+					peer.notify('turn/completed', {
+						threadId: THREAD,
+						turn: { id: 'turn-typed', items: [], status: 'completed', error: null },
+					});
+				}, 20);
+			});
+		});
+		const chat = await test.chats.create(null, true);
+		await test.chats.send(chat.id, 'three columns instead of two');
+		expect(test.peer.methods()).toContain('turn/start');
+		const rows = await rowsOf(test, chat.id);
+		expect(rows.filter((row) => row.kind === 'prompt')).toMatchObject([
+			{ text: 'three columns instead of two', choice: { provider: 'codex' } },
+		]);
+		expect(rows.some((row) => row.kind === 'done')).toBe(true);
+	});
 });

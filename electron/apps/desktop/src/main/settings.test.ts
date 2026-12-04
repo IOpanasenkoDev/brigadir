@@ -258,6 +258,8 @@ it('reads settings saved before modules existed with the browser on and the simu
 			notes: true,
 			schedules: true,
 			slack: false,
+			todo: true,
+			voice: false,
 		});
 		expect(await readFile(path, 'utf8')).toBe(legacy);
 		await settings.save({
@@ -273,6 +275,8 @@ it('reads settings saved before modules existed with the browser on and the simu
 			notes: true,
 			schedules: true,
 			slack: false,
+			todo: true,
+			voice: false,
 		});
 		// spec/settings-modules-and-onboarding#module-off: a file from before pull requests and commands were modules keeps its two switches, the new ones take defaults.
 		await writeFile(
@@ -291,6 +295,8 @@ it('reads settings saved before modules existed with the browser on and the simu
 			notes: true,
 			schedules: true,
 			slack: false,
+			todo: true,
+			voice: false,
 		});
 		expect(() => settings.save({ ...value, modules: { browser: false } } as any)).toThrow();
 	} finally {
@@ -668,6 +674,59 @@ it('spec/appearance#chat-text-size: a file from before the chat size follows the
 			expect(isAppSettings({ ...value, chatFont })).toBe(false);
 		expect(isAppSettings({ ...value, chatFont: { size: 8 } })).toBe(true);
 		expect(isAppSettings({ ...value, chatFont: { size: 24 } })).toBe(true);
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
+it('spec/voice#voice-module: a file from before Voice reads the module off and the default voice and microphone; a broken block reads as the defaults; a choice persists', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'brigadir-settings-voice-'));
+	try {
+		const path = join(root, 'settings.json'),
+			{ voice: _, modules, ...older } = defaultAppSettings,
+			{ voice: _off, ...olderModules } = modules;
+		const legacy = JSON.stringify({
+			schemaVersion: 1,
+			settings: { ...older, modules: olderModules },
+		});
+		await writeFile(path, legacy);
+		const settings = new Settings(root),
+			value = await settings.read();
+		expect(value.voice).toEqual({ voice: null, microphone: null });
+		expect(value.modules.voice).toBe(false);
+		// Reading does not rewrite the file.
+		expect(await readFile(path, 'utf8')).toBe(legacy);
+		for (const broken of [null, 'marin', 7, [], { voice: 5, microphone: {} }]) {
+			await writeFile(
+				path,
+				JSON.stringify({ schemaVersion: 1, settings: { ...defaultAppSettings, voice: broken } })
+			);
+			expect((await new Settings(root).read()).voice).toEqual({ voice: null, microphone: null });
+		}
+		// A block written before one of its keys existed keeps the other.
+		await writeFile(
+			path,
+			JSON.stringify({
+				schemaVersion: 1,
+				settings: { ...defaultAppSettings, voice: { voice: 'marin' } },
+			})
+		);
+		expect((await new Settings(root).read()).voice).toEqual({ voice: 'marin', microphone: null });
+		await settings.save({
+			...value,
+			modules: { ...value.modules, voice: true },
+			voice: { voice: 'cedar', microphone: 'usb-1' },
+		});
+		const saved = await new Settings(root).read();
+		expect(saved.modules.voice).toBe(true);
+		expect(saved.voice).toEqual({ voice: 'cedar', microphone: 'usb-1' });
+		for (const voice of [
+			{ voice: '', microphone: null },
+			{ voice: null },
+			{ voice: null, microphone: null, extra: 1 },
+			{ voice: 'x'.repeat(65), microphone: null },
+		])
+			expect(isAppSettings({ ...value, voice })).toBe(false);
 	} finally {
 		await rm(root, { recursive: true, force: true });
 	}

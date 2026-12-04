@@ -24,7 +24,7 @@ Related: the agent, its tools and its chats in [Settings, modules and onboarding
   | --- | --- | --- |
   | `Voice` | a list of the voices the provider reports for this account, the provider's default first | `voice.voice` (a name, or null for the default) |
   | `Microphone` | `System default` and the input devices | `voice.microphone` (a device id, or null) |
-  | `System-wide shortcut` | the key of `Talk to Brigadir` with the keymap's key field, caption `Works when Brigadir is in the background.`; `Taken by another app` in amber when the system refuses the registration | the keymap override of `voice` |
+  | `System-wide shortcut` | the key of `Talk to Brigadir` with the keymap's key field, caption `Works when Brigadir is in the background.`; `Taken by another app` in amber when the system refuses the registration; a key another command or the system holds is not taken, and the caption says in amber who has it | the keymap override of `voice` |
 
 <a id="voice-start"></a>
 ## Ways in
@@ -96,8 +96,8 @@ When Brigadir's window is not the front window, the strip and its cards show in 
 
 - **A session is a Brigadir chat.** Each start opens a new chat in the Brigadir section's `Chats`, named and kept like any other; the person can go on in it by typing. Starting voice while a voice-made chat is open in the Brigadir section continues that chat.
 - **The log** holds what the chat needs and nothing else: each phrase of the person as their message once it is heard to the end, the agent's tool rows, and the agent's answer in Markdown. What the voice says between them («one moment») is not logged.
-- **Where the person is.** The agent's prompt names the open project and task at the start, and again when the person opens another one during the session, so «this task» and «here» mean what is on screen.
-- **End**: `End`, the command again, 2 min without speech while nothing runs, the module switched off, or quitting the app. A turn of the agent that is running goes on to its end and its card still shows; the chat's row has the result.
+- **Where the person is.** The agent's prompt names the open project and task at the start, and again when the person opens another one during the session, so «this task» and «here» mean what is on screen. Brigadir's window tells main what it shows (project, task, Brigadir chat) while a session is live.
+- **End**: `End`, the command again, 2 min without speech while nothing runs, the module switched off, or quitting the app. The strip closes at once; a turn of the agent that is running goes on to its end, and the chat's row has the result.
 - **One session at a time**, on this machine only: the remote window and the phone have no voice ([Later](#later)).
 - Sound is never written to disk. `voice.started` and `voice.closed` (`reason`, `audioMs`) bound the session in the chat's `events.jsonl`; the strip's states are not journaled.
 
@@ -116,7 +116,7 @@ Voice reaches Codex through its own `codex app-server` (newline JSON-RPC on stdi
 
 - **One thread per chat.** `thread/start` (`thread/resume` later) with the session folder, read-only sandbox, `approvalPolicy: "on-request"` and the chat's MCP server in the thread's `config` (`mcp_servers`, the same entry as `CODEX_CONFIG` carries for [ACP](agents-and-providers.md#transport)). Typed messages are `turn/start`; voice is `thread/realtime/*` on the same thread. The `codex` binary is the one the quota reader uses ([quota sources](agents-and-providers.md#quota-sources)).
 - **Capability, not a table** ([rule 7](../../AGENTS.md)): `initialize` with `experimentalApi: true`, then `thread/realtime/listVoices`. Voice is available when it answers with `v3` voices and the account is a ChatGPT sign-in. Brigadir keeps no list of versions or plans.
-- **Sound does not pass through main.** A hidden window, the voice window, holds the microphone and one `RTCPeerConnection` to the provider. It sends its SDP offer to main, main calls `thread/realtime/start` (`version: "v3"`, `outputModality: "audio"`, `transport: {type: "webrtc", sdp}`, `voice`, the instructions), and the `thread/realtime/sdp` answer goes back. The strip in the window and the panel on the screen only show the state main publishes.
+- **Sound does not pass through main.** A hidden window, the voice window, holds the microphone and one `RTCPeerConnection` to the provider. It sends its SDP offer to main, main calls `thread/realtime/start` (`version: "v3"`, `outputModality: "audio"`, `transport: {type: "webrtc", sdp}`, `voice`, the instructions), and the `thread/realtime/sdp` answer goes back. The voice window has its own page and preload; main takes its calls (its signals and its offer) only from that page. What the provider's data channel (`oai-events`) says — the words heard and spoken, whose turn it is, the audio used and the limit — reaches main as the window's signals; the sound stays in the window. The strip in the window and the panel on the screen only show the state main publishes.
 - **Mapping.** `thread/realtime/transcript/done` of role `user` → the person's `message.delta`; `item/*` of the thread → `tool.changed` and the assistant's `message.delta` as `mapper.ts` does for ACP (an MCP call titled `mcp.<server>.<tool>`); `account/rateLimits/updated` → `quota.observed`; `mcpServer/elicitation/request` → `permission.requested`, answered at once for a preapproved tool; `thread/realtime/started` / `closed` / `error` → `voice.started` / `voice.closed`; a turn the voice handed over opens as an [agent-started turn](chat-turns-plans-and-questions.md#agent-started-turns); sound, the voice's own words and startup noise map to nothing; anything else → `unhandled`.
 
 <a id="voice-verified"></a>

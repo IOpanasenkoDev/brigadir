@@ -1,5 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import {
+	withVoiceDefaults,
 	defaultAppSettings,
 	defaultModules,
 	defaultRemoteAccess,
@@ -176,6 +177,8 @@ export class Settings {
 						...notifications,
 						...remoteAccess,
 						...('slack' in value ? { slack: withSlackDefaults(value.slack) } : {}),
+						// spec/voice#voice-module: a file from before Voice reads its voice and microphone as the defaults.
+						voice: withVoiceDefaults(value.voice),
 						// spec/settings-modules-and-onboarding#settings-keys: `reviews` from before `Smoke run limit` reads it as 10 minutes.
 						...('reviews' in value ? { reviews: withReviewDefaults(value.reviews) } : {}),
 					}

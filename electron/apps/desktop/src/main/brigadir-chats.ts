@@ -2,13 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { atomicJson, readDocument, safePath } from '@brigadir/persistence';
-import { AgentTransport, type AdapterCommand, type McpCommand } from '@brigadir/transport';
+import {
+	AgentTransport,
+	CodexAppServer,
+	readVoiceAvailability,
+	type AdapterCommand,
+	type McpCommand,
+	type VoiceAvailability,
+} from '@brigadir/transport';
 import {
 	brigadirCards,
 	brigadirChatFollowUp,
 	brigadirChatPrompt,
 	brigadirChatTitle,
 	setupInProgress,
+	brigadirChatLimits,
 	changeSetting,
 	findSettings,
 	isBrigadirChatMeta,
@@ -126,11 +134,15 @@ export type BrigadirChatDeps = {
 	/** A short title for a chat from its first message; null — keep the first line. */
 	title?(text: string): Promise<string | null>;
 	adapter?: AdapterCommand | undefined;
+	/** spec/voice#voice-transport: the `codex` CLI a voice-made chat runs as `codex app-server`; null — Codex is not installed. */
+	codex?(): AdapterCommand | null;
 	idleMs?: number;
 };
 type Live = {
 	id: string;
-	transport: AgentTransport | null;
+	transport: AgentTransport | CodexAppServer | null;
+	/** spec/voice#voice-session: the chat was made by voice and runs on Codex's app-server. */
+	voice: boolean;
 	choice: BrigadirChatChoice | null;
 	busy: boolean;
 	answering: boolean;
@@ -163,6 +175,8 @@ export function chatFolder(
 }
 const sameChoice = (a: BrigadirChatChoice | null, b: BrigadirChatChoice) =>
 	!!a && a.provider === b.provider && a.model === b.model;
+/** spec/voice#voice-agent: a voice-made chat always runs on Codex, whatever agent the Brigadir chat has in Customize per action. */
+const voiceChoice: BrigadirChatChoice = { provider: 'codex', model: null };
 
 /**
  * spec/settings-modules-and-onboarding#brigadir-chat: the Brigadir chats — each its own agent session in the open project's folder with every
@@ -243,7 +257,7 @@ export class BrigadirChats {
 		};
 	}
 	/** spec/settings-modules-and-onboarding#project-chat: `project` — a chat about that project only. */
-	async create(project: string | null = null): Promise<BrigadirChatMeta> {
+	async create(project: string | null = null, voice = false): Promise<BrigadirChatMeta> {
 		const now = new Date().toISOString();
 		const meta: BrigadirChatMeta = {
 			id: randomUUID(),
@@ -252,6 +266,7 @@ export class BrigadirChats {
 			updatedAt: now,
 			archived: false,
 			...(project ? { project } : {}),
+			...(voice ? { voice: true as const } : {}),
 		};
 		await this.writeMeta(meta);
 		await this.broadcastList();
@@ -351,12 +366,32 @@ export class BrigadirChats {
 			folder: chatFolder(projects, this.deps.openProject()) ?? this.deps.root,
 		};
 	}
-	private async turn(id: string, text: string, attachments: PromptAttachment[] = []) {
+	private liveChat(id: string, voice: boolean): Live {
 		let chat = this.live.get(id);
 		if (!chat) {
 			chat = {
 				id,
 				transport: null,
+				voice,
+				choice: null,
+				busy: false,
+				answering: false,
+				stopped: false,
+				options: [],
+				controller: new AbortController(),
+			};
+			this.live.set(id, chat);
+		}
+		return chat;
+	}
+	private async turn(id: string, text: string, attachments: PromptAttachment[] = []) {
+		const voice = (await this.meta(id))?.voice === true;
+		let chat = this.live.get(id);
+		if (!chat) {
+			chat = {
+				id,
+				transport: null,
+				voice,
 				choice: null,
 				busy: false,
 				answering: false,
@@ -370,7 +405,7 @@ export class BrigadirChats {
 		chat.busy = true;
 		this.deps.send({ kind: 'busy', id, busy: true });
 		const begun = Date.now();
-		const choice = this.deps.choice();
+		const choice = voice ? voiceChoice : this.deps.choice();
 		try {
 			const rows = await this.rows(id);
 			await this.append(id, {
@@ -379,13 +414,18 @@ export class BrigadirChats {
 				choice,
 				...(attachments.length ? { attachments } : {}),
 			});
-			const fresh = !chat.transport || !sameChoice(chat.choice, choice);
+			const fresh = voice
+				? !(chat.transport instanceof CodexAppServer)
+				: !chat.transport || !sameChoice(chat.choice, choice);
 			const projects = await this.deps.projects();
 			// spec/settings-modules-and-onboarding#project-chat: a project's chat works in its main tree and sees no other project; once
 			// the project is removed it goes on as a plain chat.
 			const own = (await this.meta(id))?.project,
 				scope = own ? projects.find((item) => item.id === own) : undefined;
-			if (fresh) await this.start(chat, choice, rows, scope ? [scope] : projects, scope);
+			if (fresh)
+				await (voice
+					? this.startServer(chat, rows, projects)
+					: this.start(chat, choice, rows, scope ? [scope] : projects, scope));
 			const facts = await this.deps.facts().catch(() => ({ text: '', tasks: [] }));
 			// spec/composer#chat-composer: task and project pills become their names and ids; attachments go as blocks where their pills stand.
 			const said = mentionNamesText(
@@ -446,8 +486,14 @@ export class BrigadirChats {
 		} finally {
 			chat.busy = false;
 			this.deps.send({ kind: 'busy', id, busy: false });
-			chat.timer = setTimeout(() => this.close(id), this.deps.idleMs ?? 600_000);
+			this.idle(chat);
 		}
+	}
+	/** The agent closes 10 min after its last turn — never while a voice session is live on it. */
+	private idle(chat: Live) {
+		clearTimeout(chat.timer);
+		if (chat.transport instanceof CodexAppServer && chat.transport.voiceLive) return;
+		chat.timer = setTimeout(() => this.close(chat.id), this.deps.idleMs ?? 600_000);
 	}
 	private async start(
 		chat: Live,
@@ -508,6 +554,7 @@ export class BrigadirChats {
 		}
 	}
 	private event(chat: Live, event: AgentEvent) {
+		if (chat.voice && this.voiceEvent(chat, event)) return;
 		if (event.kind === 'session.started' || event.kind === 'options.changed')
 			chat.options = event.options;
 		// A resumed session may replay its history on load; only the answer to our message is the chat's. The agent's commands
@@ -541,6 +588,176 @@ export class BrigadirChats {
 	}
 	closeAll() {
 		for (const id of [...this.live.keys()]) this.close(id);
+	}
+	// ---------- voice ----------
+	/** spec/voice#voice-transport: whether this account and this Codex can talk. */
+	async voiceAvailability(): Promise<VoiceAvailability> {
+		const command = this.deps.codex?.() ?? null;
+		if (!command) return { kind: 'unavailable' };
+		return readVoiceAvailability({ command });
+	}
+	/** spec/voice#voice-session: a voice-made chat's own agent — Codex's app-server on one thread, resumed from the journal after a restart. */
+	private async startServer(
+		chat: Live,
+		rows: BrigadirChatRow[],
+		projects: { id: string; name: string; path: string }[]
+	) {
+		chat.transport?.close();
+		chat.transport = null;
+		chat.controller = new AbortController();
+		const command = this.deps.codex?.() ?? null;
+		if (!command) throw new Error('Codex is not installed');
+		const cwd = chatFolder(projects, this.deps.openProject()) ?? this.deps.root;
+		await mkdir(this.deps.root, { recursive: true, mode: 0o700 });
+		const started = rows.findLast(
+			(row) => row.kind === 'event' && row.event.kind === 'session.started'
+		);
+		const resume =
+			started?.kind === 'event' && started.event.kind === 'session.started'
+				? started.event.sessionId
+				: undefined;
+		const mcp = await this.deps.mcp.register(chat.id, (method, params, signal) =>
+			this.tool(chat.id, method, params, signal)
+		);
+		chat.transport = await CodexAppServer.start({
+			command,
+			cwd,
+			signal: chat.controller.signal,
+			mcpServers: [mcp],
+			...(resume ? { resumeSessionId: resume } : {}),
+			requestPermission: async (request) => this.permission(request),
+			// spec/voice#voice-agent: Brigadir's tools never show the agent's own permission card; those that need the person ask with Brigadir's card.
+			preapprove: (request) => (mcpCall(request.tool)?.server === 'brigadir' ? 'accept' : null),
+			onEvent: (event) => this.event(chat, event),
+			agentTurn: (finished) => this.voiceTurn(chat, finished),
+		});
+		chat.choice = voiceChoice;
+	}
+	/** The chat's app-server, started when it is not running. */
+	private async server(id: string): Promise<CodexAppServer> {
+		const meta = await this.meta(id);
+		if (!meta?.voice) throw new Error('This chat was not made by voice.');
+		const chat = this.liveChat(id, true);
+		clearTimeout(chat.timer);
+		if (!(chat.transport instanceof CodexAppServer))
+			await this.startServer(chat, await this.rows(id), await this.deps.projects());
+		return chat.transport as CodexAppServer;
+	}
+	/**
+	 * spec/voice#voice-transport: the voice window's SDP offer to the chat's thread; the provider's answer. The thread's agent gets the chat's
+	 * instructions as the session starts, with the tasks as they are now.
+	 */
+	async voiceStart(id: string, input: { sdp: string; voice: string | null; prompt: string }) {
+		const server = await this.server(id);
+		const projects = await this.deps.projects().catch(() => []);
+		const facts = await this.deps.facts().catch(() => ({ text: '', tasks: [] }));
+		const agentInstructions = brigadirChatPrompt({
+			text: '',
+			language: this.deps.locale(),
+			today: this.deps.today(),
+			project: projects.find((item) => item.id === this.deps.openProject())?.name ?? null,
+			projects: projects.map(({ name, path }) => ({ name, path })),
+			facts: facts.text,
+			settings: settingsRegistryText(this.deps.settings()),
+			setups: await this.unfinishedSetups(),
+			todo: this.deps.todo?.enabled() ?? false,
+			voice: true,
+		});
+		return server.startVoice({ ...input, agentInstructions });
+	}
+	async voiceStop(id: string) {
+		const chat = this.live.get(id);
+		if (!(chat?.transport instanceof CodexAppServer)) return;
+		await chat.transport.stopVoice();
+		if (!chat.busy) this.idle(chat);
+	}
+	async voiceContext(id: string, text: string) {
+		const chat = this.live.get(id);
+		if (chat?.transport instanceof CodexAppServer) await chat.transport.voiceContext(text);
+	}
+	voiceUsage(id: string, audioMs: number) {
+		const chat = this.live.get(id);
+		if (chat?.transport instanceof CodexAppServer) chat.transport.voiceUsage(audioMs);
+	}
+	/** Whether the chat was made by voice. */
+	async voiceChat(id: string): Promise<boolean> {
+		return (await this.meta(id).catch(() => null))?.voice === true;
+	}
+	/** A task by the id or title a tool was given, with its title. */
+	async taskTitle(ref: string): Promise<{ task: TaskKey; title: string } | null> {
+		const { tasks } = await this.deps.facts().catch(() => ({ text: '', tasks: [] }));
+		const needle = ref.trim().toLowerCase();
+		const task =
+			tasks.find((item) => item.id === ref.trim()) ??
+			tasks.find((item) => item.title.toLowerCase() === needle);
+		return task ? { task: { projectId: task.projectId, id: task.id }, title: task.title } : null;
+	}
+	/**
+	 * spec/voice#voice-session: what a voice-made chat logs. The person's phrase, heard to the end, is their message; `voice.started` and
+	 * `voice.closed` bound the session; nothing the transport could not name. True — handled here.
+	 */
+	private voiceEvent(chat: Live, event: AgentEvent): boolean {
+		if (event.kind === 'unhandled') return true;
+		if (event.kind === 'voice.started' || event.kind === 'voice.closed') {
+			void this.append(chat.id, { kind: 'event', event });
+			if (event.kind === 'voice.closed' && !chat.busy) this.idle(chat);
+			return true;
+		}
+		if (event.kind === 'message.delta' && event.role === 'user') {
+			if (event.content.kind === 'text') void this.voicePhrase(chat.id, event.content.text);
+			return true;
+		}
+		return false;
+	}
+	private async voicePhrase(id: string, text: string) {
+		const said = text.trim().slice(0, brigadirChatLimits.message);
+		if (!said) return;
+		const meta = await this.meta(id);
+		if (!meta) return;
+		await this.writeMeta({
+			...meta,
+			...(meta.title ? {} : { title: brigadirChatTitle(said) }),
+			updatedAt: new Date().toISOString(),
+		});
+		if (!meta.title)
+			void this.deps
+				.title?.(said)
+				.then(async (title) => {
+					if (title) await this.rename(id, title);
+				})
+				.catch(() => {});
+		await this.append(id, { kind: 'prompt', text: said, choice: voiceChoice });
+		void this.broadcastList();
+	}
+	/** spec/voice#voice-session: the voice handed work to the agent — a turn as if the person had typed it. */
+	private voiceTurn(chat: Live, finished: Promise<void>): Promise<boolean> {
+		clearTimeout(chat.timer);
+		chat.busy = true;
+		chat.answering = true;
+		chat.stopped = false;
+		this.deps.send({ kind: 'busy', id: chat.id, busy: true });
+		const begun = Date.now();
+		void finished
+			.then(
+				() =>
+					this.append(chat.id, {
+						kind: 'done',
+						milliseconds: Date.now() - begun,
+						stopped: chat.stopped,
+					}),
+				(error: unknown) =>
+					this.append(chat.id, {
+						kind: 'failed',
+						message: (error instanceof Error ? error.message : String(error)).slice(0, 300),
+					})
+			)
+			.finally(() => {
+				chat.answering = false;
+				chat.busy = false;
+				this.deps.send({ kind: 'busy', id: chat.id, busy: false });
+				this.idle(chat);
+			});
+		return Promise.resolve(true);
 	}
 	// ---------- cards the person answers ----------
 	/** The window's answer to a waiting card: `apply` / `cancel` (a setting), `secret` with its value, `start` / `decline` (a task). */

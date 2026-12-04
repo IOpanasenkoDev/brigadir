@@ -4897,6 +4897,31 @@ const uk = {
 	'Slack: answers': 'Slack: відповіді',
 	'Slack: code questions': 'Slack: питання про код',
 	'And questions about a task': 'І питання про задачу',
+	// spec/voice: the module, the strip, its cards and problems, the module's popup.
+	'Talk to Brigadir': 'Говорити з Бригадиром',
+	Listening: 'Слухає',
+	Speaking: 'Говорить',
+	'Muted (microphone)': 'Мікрофон вимкнено',
+	'Mute microphone': 'Вимкнути мікрофон',
+	'Unmute microphone': 'Увімкнути мікрофон',
+	'End (voice)': 'Завершити',
+	'Sent to the task': 'Надіслано в задачу',
+	'Setting changed': 'Налаштування змінено',
+	'Microphone access is off': 'Немає доступу до мікрофона',
+	'Voice limit reached': 'Ліміт голосу вичерпано',
+	'Voice limit reached · resets in {time}': 'Ліміт голосу вичерпано · скидання через {time}',
+	'Connection lost. Voice ended.': 'Звʼязок втрачено. Голос завершено.',
+	'Voice is not available for this Codex account':
+		'Голос недоступний для цього облікового запису Codex',
+	Voice: 'Голос',
+	'Talk to Brigadir by voice from any screen.': 'Розмова з Бригадиром голосом з будь-якого екрана.',
+	'Voice settings': 'Налаштування голосу',
+	'System-wide shortcut': 'Системне поєднання',
+	'Works when Brigadir is in the background.': 'Працює, коли Бригадир у фоні.',
+	Microphone: 'Мікрофон',
+	'System default': 'Типовий у системі',
+	'Taken by another app': 'Зайнято іншим застосунком',
+	'Voice is off in Settings.': 'Голос вимкнено в Налаштуваннях.',
 } as const;
 export type MessageKey = keyof typeof uk;
 export type Locale = 'en' | 'uk';
@@ -4915,6 +4940,8 @@ export function attachmentLabel(
 }
 /** Keys whose English text is shared with another key of a different Ukrainian word. */
 const english: Partial<Record<MessageKey, string>> = {
+	'Muted (microphone)': 'Muted',
+	'End (voice)': 'End',
 	'you allowed it': 'with your permission',
 	'Memory is low. New devices are off.': 'Low memory. New devices cannot start.',
 	'How many simulators run at once.': 'Maximum concurrent simulators.',

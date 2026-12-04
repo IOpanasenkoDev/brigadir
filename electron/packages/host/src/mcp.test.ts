@@ -580,6 +580,7 @@ const allModules: AppModules = {
 	schedules: true,
 	slack: false,
 	todo: true,
+	voice: false,
 };
 const offModules: AppModules = {
 	browser: false,
@@ -591,6 +592,7 @@ const offModules: AppModules = {
 	schedules: false,
 	slack: false,
 	todo: true,
+	voice: false,
 };
 async function initialize(
 	role: CrewProcessRole | null,

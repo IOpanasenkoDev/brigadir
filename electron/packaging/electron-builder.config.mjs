@@ -192,6 +192,8 @@ export function builderConfig({ stage, output, electronVersion, buildVersion, si
 				NSLocalNetworkUsageDescription:
 					'Brigadir finds your paired computers on the local network and connects to them for remote access.',
 				NSBonjourServices: ['_brigadir._tcp'],
+				// spec/voice#voice-microphone: macOS asks once, at the first voice session.
+				NSMicrophoneUsageDescription: 'Brigadir hears you only while voice is on.',
 			},
 		},
 		dmg: { title: '${productName} ${version}', writeUpdateInfo: false, sign: false },

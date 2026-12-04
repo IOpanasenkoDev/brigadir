@@ -17,7 +17,7 @@ import {
 	type Project,
 	type SettingsTab,
 } from '@brigadir/core';
-import { settingLocation } from '@brigadir/core';
+import { brigadirCardValueText, brigadirPlaceLabel, settingLocation } from '@brigadir/core';
 import { Button, IconButton } from './ui/Controls';
 import { Glyph, type GlyphName } from './ui/Glyph';
 import { TextArea, TextInput } from './ui/Input';
@@ -97,16 +97,8 @@ function turns(rows: readonly BrigadirChatRow[]): Turn[] {
 	return out;
 }
 const seconds = (ms: number) => `${Math.max(1, Math.round(ms / 1000))}s`;
-const valueText = (locale: Locale, value: string | number | boolean | null) =>
-	value === true
-		? t(locale, 'On')
-		: value === false
-			? t(locale, 'Off')
-			: value === null
-				? t(locale, 'Default')
-				: String(value);
-/** The last part of a setting's place: the row's own name, as Settings shows it. */
-const placeLabel = (place: string) => place.split(' ▸ ').slice(-2).join(' ▸ ');
+const valueText = brigadirCardValueText;
+const placeLabel = brigadirPlaceLabel;
 
 export const brigadirExamples = (
 	project: string | null

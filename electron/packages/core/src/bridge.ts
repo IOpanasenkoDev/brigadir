@@ -320,6 +320,25 @@ export type DesktopBridge = {
 	onBrigadirOpenSettings(
 		listener: (target: { tab: import('./search').SettingsTab; setting?: string }) => void
 	): () => void;
+	/** spec/voice#voice-strip: what the strip shows now. */
+	readVoice(): Promise<import('./voice').VoiceState>;
+	/** The strip's buttons, the problem row's action and the `voice` command. */
+	voiceCommand(command: import('./voice').VoiceCommand): Promise<void>;
+	/** spec/voice#voice-cards: a card's button. */
+	voiceCard(id: string, action: import('./voice').VoiceCardAction): Promise<void>;
+	/** The pointer is on a card: it does not leave while hovered. */
+	voiceCardHover(id: string, on: boolean): Promise<void>;
+	/** spec/voice#voice-module: the module's settings popup — the provider's voices, the microphones, whether the system-wide key is taken. */
+	readVoiceOptions(): Promise<import('./voice').VoiceOptions>;
+	/** spec/voice#voice-session: what the window shows now — the open project, task and Brigadir chat — for «this task» and «here». */
+	setVoicePlace(place: import('./voice').VoicePlace): Promise<void>;
+	/** spec/voice#voice-strip-background: the panel on the screen tells main the size of what it shows, so the panel hugs it. */
+	voicePanelSize(width: number, height: number): Promise<void>;
+	onVoiceState(listener: (state: import('./voice').VoiceState) => void): () => void;
+	/** The level bars, about fifteen times a second while a session is live. */
+	onVoiceLevel(listener: (level: import('./voice').VoiceLevel) => void): () => void;
+	/** spec/voice#voice-cards: `Open` on a `Note saved` card — the note, in the window main raised. */
+	onVoiceOpenNote(listener: (note: string) => void): () => void;
 	/** The «…» menu of a note: what the person chose; `reveal` and `copy` are done by the menu itself. */
 	noteMenu(id: string): Promise<'task' | 'chat' | 'delete' | null>;
 	/** `Copy note` (spec/notifications-slack-notes-and-schedules#note-file): the menu under (x, y); main copies `text` as Markdown or as a `.md` file. */

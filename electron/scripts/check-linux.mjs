@@ -158,7 +158,10 @@ export async function checkLinux({ output, packages, archs, version }) {
 			'package.json',
 			'out/main/index.js',
 			'out/preload/index.cjs',
+			'out/preload/voice.cjs',
 			'out/renderer/index.html',
+			'out/renderer/voice.html',
+			'out/renderer/voice-panel.html',
 			'out/renderer-mobile/index.html',
 		])
 			if (!entries.includes(need)) problems.push(`app.asar lacks ${need}`);

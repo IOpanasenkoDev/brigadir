@@ -156,6 +156,17 @@ import { composeAppearance } from './appearance';
 import { autoModelAnswer, autoTaskSnapshot } from './auto-launch';
 import { Fonts } from './fonts';
 import { Settings } from './settings';
+import { VoiceService } from './voice';
+import {
+	voiceInstructions,
+	voicePlaceText,
+	type VoiceCardAction,
+	type VoiceCommand,
+	type VoiceOptions,
+	type VoicePlace,
+} from '@brigadir/core';
+import { VoiceWindow } from './voice-window';
+import { VoicePanel } from './voice-panel';
 import {
 	textSurfaces,
 	defaultAppSettings,
@@ -193,6 +204,7 @@ import {
 	app,
 	BrowserWindow,
 	clipboard,
+	globalShortcut,
 	shell,
 	dialog,
 	ipcMain,
@@ -254,7 +266,7 @@ import desktopManifest from '../../package.json';
 import { KeepAwake, keepAwakeKinds, keepAwakeTimes, workingAgents } from './keep-awake';
 import { TaskArchives } from './task-archive';
 import { AgentLogin } from './agent-login';
-import { probeAgentCatalog, adapterRefreshCommand } from '@brigadir/transport';
+import { probeAgentCatalog, adapterRefreshCommand, codexCommand } from '@brigadir/transport';
 import { execFile, spawn } from 'node:child_process';
 import { listRefs, discoverScopes, readRelayDiff } from '@brigadir/git';
 import {
@@ -559,6 +571,39 @@ function currentLocale(): Locale {
 	return settingsLocale({ ...defaultAppSettings, language: appliedLanguage }, app.getLocale());
 }
 let window: BrowserWindow | null = null;
+/** spec/voice: the voice session, made once the Brigadir chats are; null before. */
+let voiceService: VoiceService | null = null;
+/** Closes the voice window and the panel; set with them. */
+let voiceClose: (() => void) | null = null;
+/**
+ * spec/voice#voice-start: the `voice` command's key as the system holds it for Brigadir while the module is on — `taken` when another app
+ * holds it; the menu item then keeps the key for the app's own window.
+ */
+const voiceShortcut: { key: string | null; taken: boolean } = { key: null, taken: false };
+function syncVoiceShortcut() {
+	const command = menuCommands.find((item) => item.id === 'voice');
+	const key =
+		command && appliedSettings.modules.voice && !shortcutRecording
+			? (commandAccelerator(command, appliedSettings.keymap) ?? null)
+			: null;
+	if (key === voiceShortcut.key && (key !== null || !voiceShortcut.taken)) return;
+	const before = JSON.stringify(voiceShortcut);
+	if (voiceShortcut.key) globalShortcut.unregister(voiceShortcut.key);
+	voiceShortcut.key = null;
+	voiceShortcut.taken = false;
+	if (key) {
+		let registered = false;
+		try {
+			// From another app the key neither raises the window nor takes the focus: the strip shows on the screen.
+			registered = globalShortcut.register(key, () => voiceService?.command('toggle'));
+		} catch {
+			registered = false;
+		}
+		if (registered) voiceShortcut.key = key;
+		else voiceShortcut.taken = !shortcutRecording;
+	}
+	if (JSON.stringify(voiceShortcut) !== before) rebuildMenu?.();
+}
 let consolesClosed = false;
 let discarding = false;
 let quitRequested = false;
@@ -1349,7 +1394,12 @@ const ghosts = new Ghosts({
 const sounds = new Sounds();
 type WindowAction = {
 	channel:
-		'workspace:action' | 'navigation:route' | 'project:open' | 'notification:open' | 'ci:open';
+		| 'workspace:action'
+		| 'navigation:route'
+		| 'project:open'
+		| 'notification:open'
+		| 'ci:open'
+		| 'voice:open-note';
 	value: unknown;
 };
 let pendingWindowAction: WindowAction | null = null;
@@ -3403,7 +3453,12 @@ void app.whenReady().then(async () => {
 								: // spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section is the Slack module's.
 									channel.startsWith('slack-inbox:') && channel !== 'slack-inbox:opened'
 									? 'slack'
-									: null;
+									: // spec/voice#voice-module: what the strip shows and where the window is are read whatever the module.
+										channel.startsWith('voice:') &&
+										  channel !== 'voice:read' &&
+										  channel !== 'voice:place'
+										? 'voice'
+										: null;
 	// spec/architecture-and-platform#ipc-boundary: the arguments are checked by the channel table's validator (core/ipc-channels) in `dispatch`, the same
 	// for a remote call (spec/remote-access-and-mobile#architecture).
 	function handle(channel: IpcInvokeChannel, action: (...args: any[]) => unknown) {
@@ -3509,7 +3564,13 @@ void app.whenReady().then(async () => {
 		if (todoChanged) slack.inbox?.viewChanged();
 		if (modulesChanged) for (const listener of chatModuleListeners) listener();
 		if (keymapChanged || modulesChanged || authorChanged || columnsChanged) rebuildMenu?.();
+		if (keymapChanged || modulesChanged) syncVoiceShortcut();
 		if (!saved.modules.browser) browsers.close();
+		// spec/voice#voice-module: off ends the session and closes the voice window and its transport, without a restart.
+		if (!saved.modules.voice) {
+			voiceService?.shutdown();
+			voiceClose?.();
+		}
 		if (saved.modules.simulator) {
 			simulators.reopen();
 			// spec/browser-and-simulator#sim-own-device: copies whose task is gone go when the module is on (at start, too).
@@ -4120,7 +4181,12 @@ void app.whenReady().then(async () => {
 	const brigadirChats = new BrigadirChats({
 		root: join(dataRoot, 'assistant'),
 		mcp: brigadirMcp,
-		send: (event) => clients.broadcast('brigadir:event', event),
+		send: (event) => {
+			clients.broadcast('brigadir:event', event);
+			voiceService?.chatEvent(event);
+		},
+		// spec/voice#voice-transport: a voice-made chat runs the quota reader's `codex` as `codex app-server`.
+		codex: () => codexCommand(),
 		locale: () => currentLocale(),
 		settings: () => appliedSettings,
 		saveSettings: async (next) => {
@@ -4278,6 +4344,136 @@ void app.whenReady().then(async () => {
 	app.on('will-quit', () => {
 		brigadirChats.closeAll();
 		void brigadirMcp.close();
+	});
+	// spec/voice: talking to Brigadir — the hidden voice window holds the microphone and the peer; the session is a voice-made Brigadir chat.
+	const voiceWindow = new VoiceWindow({
+		preload: join(__dirname, '../preload/voice.cjs'),
+		page: developmentUrl
+			? { url: new URL('voice.html', developmentUrl).href }
+			: { file: join(__dirname, '../renderer/voice.html') },
+		entry: developmentUrl
+			? new URL('voice.html', developmentUrl).href
+			: pathToFileURL(join(__dirname, '../renderer/voice.html')).href,
+		development: Boolean(developmentUrl),
+		signal: (signal) => voiceService?.signal(signal),
+		offer: (sdp) => {
+			if (!voiceService) throw new Error('No voice session');
+			return voiceService.offer(sdp);
+		},
+	});
+	const voicePanelPage = developmentUrl
+		? new URL('voice-panel.html', developmentUrl).href
+		: pathToFileURL(join(__dirname, '../renderer/voice-panel.html')).href;
+	const voicePanel = new VoicePanel({
+		preload: join(__dirname, '../preload/index.cjs'),
+		page: developmentUrl
+			? { url: voicePanelPage }
+			: { file: join(__dirname, '../renderer/voice-panel.html') },
+		entry: voicePanelPage,
+		development: Boolean(developmentUrl),
+		addClient: (client) => clients.add(client),
+	});
+	/** spec/voice#voice-session: what the window shows, kept for «this task» and «here». */
+	let voicePlace: VoicePlace = { project: null, task: null, chat: null };
+	voiceService = new VoiceService({
+		enabled: () => appliedSettings.modules.voice,
+		settings: () => appliedSettings.voice,
+		chats: {
+			availability: () => brigadirChats.voiceAvailability(),
+			// Starting voice while a voice-made chat is open in the Brigadir section continues it.
+			openVoiceChat: async () =>
+				voicePlace.chat && (await brigadirChats.voiceChat(voicePlace.chat))
+					? voicePlace.chat
+					: null,
+			create: async () => (await brigadirChats.create(null, true)).id,
+			start: (chat, sdp, voice) =>
+				brigadirChats.voiceStart(chat, { sdp, voice, prompt: voiceInstructions() }),
+			stop: (chat) => brigadirChats.voiceStop(chat),
+			context: (chat, text) => brigadirChats.voiceContext(chat, text),
+			usage: (chat, audioMs) => brigadirChats.voiceUsage(chat, audioMs),
+			answer: (chat, card, action) => brigadirChats.answer(chat, card, action),
+			undo: (chat, card) => brigadirChats.undo(chat, card),
+			task: (ref) => brigadirChats.taskTitle(ref),
+		},
+		window: {
+			open: () => voiceWindow.ensure(),
+			control: (control) => voiceWindow.control(control),
+			close: () => voiceWindow.close(),
+		},
+		foreground: () => Boolean(window && !window.isDestroyed() && window.isFocused()),
+		panel: { show: () => voicePanel.show(), hide: () => voicePanel.hide() },
+		publish: (state) => {
+			clients.broadcast('voice:state', state);
+		},
+		level: (level) => {
+			clients.broadcast('voice:level', level);
+		},
+		place: async () => {
+			const place = voicePlace;
+			const workspace = await readWorkspace(
+				process.env.BRIGADIR_DATA_DIR ? { dataDir: process.env.BRIGADIR_DATA_DIR } : {}
+			);
+			const projectId = place.task?.projectId ?? place.project;
+			const project = workspace.projects.find((item) => item.id === projectId) ?? null;
+			const task = place.task
+				? (workspace.tasks.find(
+						(item) => item.projectId === place.task!.projectId && item.id === place.task!.id
+					) ?? null)
+				: null;
+			return voicePlaceText({
+				project: project?.name ?? null,
+				task: task ? { id: task.id, title: task.title } : null,
+			});
+		},
+		openTask: (key) => openTask(key),
+		openNote: (note) => dispatchWindowAction('voice:open-note', note),
+		openMicrophoneSettings: () =>
+			void shell
+				.openExternal(
+					process.platform === 'win32'
+						? 'ms-settings:privacy-microphone'
+						: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone'
+				)
+				.catch(() => {}),
+		signIn: () => void agentLogin.start('codex').catch(() => {}),
+	});
+	voiceClose = () => {
+		voiceWindow.close();
+		voicePanel.close();
+	};
+	syncVoiceShortcut();
+	// spec/voice#voice-strip-background: the strip follows Brigadir's window to the front and away from it.
+	app.on('browser-window-focus', () => voiceService?.foregroundChanged());
+	app.on('browser-window-blur', () => voiceService?.foregroundChanged());
+	app.on('will-quit', () => {
+		voiceService?.shutdown();
+		voiceWindow.close();
+		voicePanel.close();
+		if (voiceShortcut.key) globalShortcut.unregister(voiceShortcut.key);
+	});
+	// Only the panel's own page sizes it.
+	handleClient('voice:panel-size', (client, width: number, height: number) => {
+		if (client.id === 'voice-panel') voicePanel.resize(width, height);
+	});
+	handle('voice:read', () => voiceService?.state() ?? { kind: 'off' });
+	handle('voice:command', (command: VoiceCommand) => voiceService?.command(command));
+	handle('voice:card', (id: string, action: VoiceCardAction) => voiceService?.card(id, action));
+	handle('voice:card-hover', (id: string, on: boolean) => voiceService?.hover(id, on));
+	handle('voice:place', (place: VoicePlace) => {
+		voicePlace = place;
+		void voiceService?.updatePlace();
+	});
+	handle('voice:options', async (): Promise<VoiceOptions> => {
+		const [availability, microphones] = await Promise.all([
+			brigadirChats.voiceAvailability().catch(() => ({ kind: 'unavailable' as const })),
+			voiceWindow.devices(() => Boolean(voiceService?.active)),
+		]);
+		return {
+			availability: availability.kind,
+			voices: availability.kind === 'ready' ? availability.voices : null,
+			microphones,
+			shortcutTaken: voiceShortcut.taken,
+		};
 	});
 	handle('brigadir:list', () => brigadirChats.list());
 	handle('brigadir:read', (id: string) => brigadirChats.read(id));
@@ -6073,6 +6269,8 @@ void app.whenReady().then(async () => {
 		if (shortcutRecording === recording) return;
 		shortcutRecording = recording;
 		rebuildMenu?.();
+		// The key being recorded must reach the window, not the system-wide registration.
+		syncVoiceShortcut();
 	});
 	// spec/remote-access-and-mobile#client-ui-seam: each window says its own context; the menu bar reads the one in front.
 	handleClient('menu:context', (client, context) => {
@@ -6137,7 +6335,9 @@ void app.whenReady().then(async () => {
 						menuAccelerator(command)
 					),
 					// spec/todo-and-slack-inbox#todo-item: a list's own plain key (↑↓, Space, ↩, ⌫) is shown; the focused list acts on it.
-					...(command.fixed ? { registerAccelerator: false } : {}),
+					...(command.fixed || (command.id === 'voice' && voiceShortcut.key)
+						? { registerAccelerator: false }
+						: {}),
 					enabled: false,
 					click: () => {
 						const focus = menuFocus();

@@ -28,6 +28,7 @@ import { isProjectView, type ProjectView } from './board';
 import { defaultTaskColumns, isTaskColumns, type TaskColumns } from './task-layout';
 import { defaultModules, isAppModules, type AppModules } from './modules';
 import { defaultSlackSettings, isSlackSettings, type SlackSettings } from './slack';
+import { defaultVoiceSettings, isVoiceSettings, type VoiceSettings } from './voice';
 import { defaultArchiveAfterDays, isArchiveAfterDays, type ArchiveAfterDays } from './archive';
 import {
 	defaultRemoteAccess,
@@ -242,6 +243,8 @@ export type AppSettings = {
 	remoteAccess: RemoteAccessSettings;
 	/** spec/notifications-slack-notes-and-schedules#slack: Settings ▸ Modules ▸ Slack; the token is not here. */
 	slack: SlackSettings;
+	/** spec/voice#voice-module: Settings ▸ Modules ▸ Voice — the voice and the microphone. */
+	voice: VoiceSettings;
 	/** spec/architecture-and-platform#auto-update: `autoDownload` — a new version downloads by itself; checking runs either way. */
 	updates: UpdateSettings;
 	/** spec/settings-modules-and-onboarding#settings-keys: Settings ▸ Auto — models outside the roles and the part budget of new Auto tasks. */
@@ -316,6 +319,7 @@ export const defaultAppSettings: AppSettings = {
 		projects: {},
 		mentions: { ...defaultSlackSettings.mentions, people: [] },
 	},
+	voice: { ...defaultVoiceSettings },
 	updates: { autoDownload: true },
 	auto: { anyModel: false, partBudget: { ...defaultAutoSettings.partBudget } },
 	reviews: { ...defaultReviewSettings, smallTask: { ...defaultReviewSettings.smallTask } },
@@ -362,7 +366,8 @@ export function isAgentDefaults(value: unknown): value is AgentDefaults {
 export function isAppSettings(value: unknown): value is AppSettings {
 	return (
 		isRecord(value) &&
-		Object.keys(value).length === 26 &&
+		Object.keys(value).length === 27 &&
+		isVoiceSettings(value.voice) &&
 		typeof value.planReviewOff === 'boolean' &&
 		isReviewSettings(value.reviews) &&
 		isSlackSettings(value.slack) &&

@@ -209,6 +209,10 @@ export function quotaWindowLabel(
 	);
 }
 /** Hours and minutes, never seconds: a quota reset is not a stopwatch. Resets round up, ages round down. */
+/** A time left as the quota popover writes it (`2 h 5 min`); spec/voice#voice-problems reads the voice limit's reset the same way. */
+export function resetSpan(locale: Locale, milliseconds: number): string {
+	return span(locale, milliseconds);
+}
 function span(locale: Locale, milliseconds: number, round: (value: number) => number = Math.ceil) {
 	const minutes = Math.max(1, round(milliseconds / 60_000)),
 		hours = Math.floor(minutes / 60),

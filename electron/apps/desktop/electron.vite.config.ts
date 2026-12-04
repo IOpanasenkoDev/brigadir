@@ -34,9 +34,13 @@ export default defineConfig({
 			// A sandboxed preload cannot require packages: the channel table (spec/architecture-and-platform#ipc-boundary) is bundled in.
 			externalizeDeps: { exclude: ['@brigadir/core'] },
 			rollupOptions: {
-				input: resolve(__dirname, 'src/preload/index.ts'),
+				// spec/voice#voice-transport: the voice window has its own preload with its own three channels.
+				input: {
+					index: resolve(__dirname, 'src/preload/index.ts'),
+					voice: resolve(__dirname, 'src/preload/voice.ts'),
+				},
 				external: ['electron'],
-				output: { format: 'cjs', entryFileNames: 'index.cjs' },
+				output: { format: 'cjs', entryFileNames: '[name].cjs' },
 			},
 		},
 	},
@@ -46,7 +50,15 @@ export default defineConfig({
 		esbuild: { jsx: 'automatic' },
 		build: {
 			minify: 'esbuild',
-			rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') },
+			rollupOptions: {
+				input: {
+					index: resolve(__dirname, 'src/renderer/index.html'),
+					// spec/voice#voice-transport: the hidden voice window's page.
+					voice: resolve(__dirname, 'src/renderer/voice.html'),
+					// spec/voice#voice-strip-background: the panel on the screen.
+					voicePanel: resolve(__dirname, 'src/renderer/voice-panel.html'),
+				},
+			},
 		},
 	},
 });
