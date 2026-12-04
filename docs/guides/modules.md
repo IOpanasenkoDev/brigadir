@@ -38,6 +38,7 @@ The current modules (`packages/core/src/modules.ts`):
 | `notes` | on | no | [Notes](../spec/notifications-slack-notes-and-schedules.md#notes) |
 | `schedules` | on | no | [Schedules](../spec/notifications-slack-notes-and-schedules.md#schedules) |
 | `slack` | off | yes | [Slack](../spec/notifications-slack-notes-and-schedules.md#slack) |
+| `voice` | off | yes | [Voice](../spec/voice.md#voice-module) |
 
 ### Should it be a module?
 

@@ -8,7 +8,8 @@ import { isRecord } from './workspace';
  * default; switched off, their files stay in `~/.brigadir/notes/`. spec/notifications-slack-notes-and-schedules#schedules: scheduled tasks are a module on by default;
  * switched off, the timer stops and the schedules stay on disk. spec/notifications-slack-notes-and-schedules#slack: Slack is a module off by default — it needs a bot token;
  * switched off, nothing reaches Slack and the token stays in the Keychain. spec/todo-and-slack-inbox#todo: Todo is a module on by default; switched off,
- * its files stay in `~/.brigadir/todo/`.
+ * its files stay in `~/.brigadir/todo/`. spec/voice#voice-module: Voice is a module off by default — it opens the microphone and sends sound to
+ * the voice provider; switched off, the strip, the voice window, its app-server and the system-wide key go, the voice-made chats stay.
  */
 export const appModules = [
 	'browser',
@@ -20,6 +21,7 @@ export const appModules = [
 	'schedules',
 	'slack',
 	'todo',
+	'voice',
 ] as const;
 export type AppModule = (typeof appModules)[number];
 export type AppModules = Record<AppModule, boolean>;
@@ -33,6 +35,7 @@ export const defaultModules: AppModules = {
 	schedules: true,
 	slack: false,
 	todo: true,
+	voice: false,
 };
 export function isAppModules(value: unknown): value is AppModules {
 	return (
@@ -68,6 +71,7 @@ export const moduleOffMessages: Record<AppModule, string> = {
 	schedules: 'Scheduled tasks are off in Settings.',
 	slack: 'Slack is off in Settings.',
 	todo: 'Todo is off in Settings.',
+	voice: 'Voice is off in Settings.',
 };
 /** Menu commands of a module that are not named by it (spec/settings-modules-and-onboarding#module-off): the PR toggle in View and the project command block of File. */
 const moduleCommands: Record<string, AppModule> = {

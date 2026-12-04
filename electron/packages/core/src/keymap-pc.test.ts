@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { menuCommands } from './menu';
+import { defaultModules } from './modules';
 import {
 	acceleratorFromKey,
 	altGrUnsafe,
@@ -170,5 +171,32 @@ describe('shortcuts on Windows and Linux (spec/architecture-and-platform#window-
 				shiftKey: false,
 			})
 		).toBe('CmdOrCtrl+K');
+	});
+});
+describe('Talk to Brigadir (spec/voice#voice-start)', () => {
+	const on = { ...defaultModules, voice: true };
+	it('is ⌃⌥⌘Space on macOS and Ctrl+Alt+Shift+Space on Windows and Linux', () => {
+		expect(pc('voice')).toBe('Ctrl+Alt+CmdOrCtrl+Space');
+		expect(formatAccelerator(pc('voice')!)).toBe('⌃⌥⌘Space');
+		for (const platform of ['win32', 'linux'] as ShortcutPlatform[]) {
+			setShortcutPlatform(platform);
+			expect(pc('voice')).toBe('Ctrl+Alt+Shift+Space');
+			expect(formatAccelerator(pc('voice')!)).toBe('Ctrl+Alt+Shift+Space');
+		}
+	});
+	it('conflicts with nothing in any preset while the module is on', () => {
+		for (const platform of ['darwin', 'win32', 'linux'] as ShortcutPlatform[]) {
+			setShortcutPlatform(platform);
+			for (const preset of keymapPresets) {
+				const keymap = { preset, overrides: {} };
+				const key = pc('voice', keymap);
+				expect(key, `${platform} ${preset}`).toBeDefined();
+				expect(shortcutConflict(keymap, 'voice', key!, on), `${platform} ${preset}`).toBeNull();
+				expect(
+					keymapConflicts(keymap, on).filter((pair) => pair.includes('voice')),
+					`${platform} ${preset}`
+				).toEqual([]);
+			}
+		}
 	});
 });

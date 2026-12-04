@@ -149,6 +149,11 @@ export type AgentEvent =
 	| { kind: 'turn.completed'; reason: string }
 	/** spec/agents-and-providers#sign-in-recovery: `auth` — the adapter answered ACP `authRequired`; the agent's sign-in, not the task, failed. */
 	| { kind: 'session.failed'; message: string; reason?: 'auth' }
+	/** spec/voice#voice-session: a voice session on this chat's thread began; `sessionId` is the provider's own, when it sent one. */
+	| { kind: 'voice.started'; sessionId: string | null }
+	/** spec/voice#voice-session: it ended. `reason` as the provider said it (`requested`, `expired`, `transport_closed`) or `error`
+	 *  with its `message`; `audioMs` — the sound of the session as the provider counted it, null when unknown. */
+	| { kind: 'voice.closed'; reason: string; audioMs: number | null; message?: string }
 	| { kind: 'unhandled'; name: string };
 /** `crew` marks a service prompt the crew host sends to its own agent (report, question, plan decision); the UI renders it as a service row (spec/crew-templates-and-editor#after-launch). */
 /** `steer`: the person typed it in the composer, so it may go into the running turn (spec/composer-steering-queue-and-ghost#steering); app and crew prompts never carry it. */

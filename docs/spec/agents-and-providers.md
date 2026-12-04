@@ -17,12 +17,14 @@ Brigadir talks to coding agents through their ACP adapters (`claude-agent-acp`, 
 | Unknown is ignored | An unknown `sessionUpdate` or `_meta` key maps to `{kind: 'unhandled'}`; it is never shown as an event. |
 | Snapshots are the diff truth | ACP edit records are attribution labels at most. The adapters write files with their own tools and never call the client's `fs/*` or `terminal/*` for that, so the [diff engine](diff-and-review.md) works the same in GUI and Terminal modes. |
 
+| A second transport keeps the contract | [Voice](voice.md#voice-transport) reaches Codex through `codex app-server`, because ACP carries no sound. Its client (`CodexAppServer`) produces the same `AgentEvent`s and takes the same commands as `AgentTransport`; app-server types never leave `packages/transport` either. |
+
 **Why.** The seam makes a second provider a new way to start a process, not a new layer; Codex runs without any change in a view.
 
 <a id="domain-model"></a>
 ### Domain model
 
-- **Events** (`AgentEvent.kind`): `session.started`, `session.info`, `session.failed`, `message.delta` (roles `assistant`, `thought`, `user`), `tool.changed`, `plan.changed`, `plan.document`, `plan.removed`, `options.changed`, `mode.changed`, `commands.changed`, `usage.changed`, `context.compacted`, `turn.usage`, `rate-limit.changed`, `quota.observed`, `permission.requested`, `subagent.started`, `subagent.changed`, `background.started`, `background.changed`, `turn.completed`, `unhandled`. The host adds its own boundary records (`turn.started`, `host.stopped`, `rate-limit.expired`, …) and the [budget](#budget-reached) records `budget.reached` and `budget.decided`.
+- **Events** (`AgentEvent.kind`): `session.started`, `session.info`, `session.failed`, `message.delta` (roles `assistant`, `thought`, `user`), `tool.changed`, `plan.changed`, `plan.document`, `plan.removed`, `options.changed`, `mode.changed`, `commands.changed`, `usage.changed`, `context.compacted`, `turn.usage`, `rate-limit.changed`, `quota.observed`, `permission.requested`, `subagent.started`, `subagent.changed`, `background.started`, `background.changed`, `voice.started`, `voice.closed` ([Voice](voice.md#voice-session)), `turn.completed`, `unhandled`. The host adds its own boundary records (`turn.started`, `host.stopped`, `rate-limit.expired`, …) and the [budget](#budget-reached) records `budget.reached` and `budget.decided`.
 - **Commands** (`AgentCommand.kind`): `prompt`, `cancel`, `setMode`, `setOption`, `stopBackground`. Host-level session commands include `retryTurn` (see [sign-in recovery](#sign-in-recovery)).
 - **Tool patches.** A patch with a missing field keeps the previous value; an empty array clears the field. Boolean options and grouped selects are kept as the agent sent them.
 - **Parentage.** `_meta.claudeCode.parentToolUseId` (also on a subagent's message chunks) lives on the event record envelope, not on the event.
@@ -266,6 +268,7 @@ A one-shot call that fails on sign-in throws `Agent sign-in required` ([one-shot
 | Claude · GUI (ACP → Agent SDK) on a subscription | medium for personal use, high if distributed | Anthropic's terms expect products built on the Agent SDK to use API keys |
 | Codex · Terminal | low | official CLI, own sign-in |
 | Codex · GUI (`codex-acp` → app-server) | low | the official "Sign in with ChatGPT" path for local and open-source apps |
+| Codex · [voice](voice.md) (app-server `thread/realtime/*`) | medium | the same sign-in and the unmodified `codex` binary, but the realtime methods are behind `experimentalApi` and OpenAI has not documented them for other clients: they can change or close with any Codex update |
 
 Rules that follow and are implemented:
 

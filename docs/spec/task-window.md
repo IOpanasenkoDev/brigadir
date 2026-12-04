@@ -16,7 +16,7 @@ The task window is everything right of the sidebar while a task (or a project's 
 
 | Part | What it is | Spec |
 | --- | --- | --- |
-| Title strip | 48 px: title block, Commands, Agents, Search, `…`, Tools, Layout | [below](#toolbar) |
+| Title strip | 48 px: title block, Commands, Agents, Search, `…`, Tools, Layout; the [voice strip](voice.md#voice-strip) floats in its free middle while a voice session is live | [below](#toolbar) |
 | Chat column | transcript and composer (GUI) or the agent's CLI terminal | [Chat](chat.md), [Composer](composer.md) |
 | Work area (`Work area`) | editor groups with file, diff, terminal, browser and simulator tabs | [Task window workspace](task-window-workspace.md), [Editor](editor.md) |
 | Panel | `Files · Changes · PR`, one tab visible | [below](#panel) |

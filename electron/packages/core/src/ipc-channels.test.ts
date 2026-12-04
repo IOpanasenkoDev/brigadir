@@ -262,3 +262,72 @@ describe('utf8', () => {
 			);
 	});
 });
+
+describe('voice rows (spec/voice)', () => {
+	const check = (method: keyof typeof ipcTable, args: unknown[]) => {
+		const row = ipcTable[method] as IpcRow;
+		return row.kind === 'invoke' ? row.validate(args) : false;
+	};
+	it('are client-class rows on the voice: channels', () => {
+		for (const method of [
+			'readVoice',
+			'voiceCommand',
+			'voiceCard',
+			'voiceCardHover',
+			'readVoiceOptions',
+			'setVoicePlace',
+		] as const) {
+			const row = ipcTable[method] as IpcRow;
+			expect([method, row.kind, row.class]).toEqual([method, 'invoke', 'client']);
+			expect('channel' in row && row.channel.startsWith('voice:')).toBe(true);
+		}
+		for (const method of ['onVoiceState', 'onVoiceLevel', 'onVoiceOpenNote'] as const) {
+			const row = ipcTable[method] as IpcRow;
+			expect([method, row.kind, row.class]).toEqual([method, 'subscribe', 'client']);
+		}
+	});
+	it('take no arguments to read', () => {
+		expect(check('readVoice', [])).toBe(true);
+		expect(check('readVoice', [1])).toBe(false);
+		expect(check('readVoiceOptions', [])).toBe(true);
+		expect(check('readVoiceOptions', ['x'])).toBe(false);
+	});
+	it('accept the strip’s commands and nothing else', () => {
+		for (const command of ['toggle', 'end', 'mute', 'retry', 'dismiss', 'fix'])
+			expect(check('voiceCommand', [command])).toBe(true);
+		for (const args of [[], ['start'], ['toggle', 'end'], [1], [null]])
+			expect([args, check('voiceCommand', args)]).toEqual([args, false]);
+	});
+	it('accept a card id with one of its actions, and a hover flag', () => {
+		const id = '3f1c2d9e-6a0b-4c8e-9f7a-1b2c3d4e5f60';
+		for (const action of ['open', 'undo', 'start', 'decline', 'apply', 'cancel', 'dismiss'])
+			expect(check('voiceCard', [id, action])).toBe(true);
+		for (const args of [
+			[id],
+			[id, 'accept'],
+			['', 'open'],
+			['../x', 'open'],
+			[id, 'open', 1],
+			[5, 'open'],
+		])
+			expect([args, check('voiceCard', args)]).toEqual([args, false]);
+		expect(check('voiceCardHover', [id, true])).toBe(true);
+		expect(check('voiceCardHover', [id, false])).toBe(true);
+		for (const args of [[id], [id, 'true'], ['a b', true], [id, true, 1]])
+			expect([args, check('voiceCardHover', args)]).toEqual([args, false]);
+	});
+	it('accept where the window is: project, task and Brigadir chat, each nullable', () => {
+		expect(check('setVoicePlace', [{ project: null, task: null, chat: null }])).toBe(true);
+		expect(
+			check('setVoicePlace', [{ project: 'p1', task: { projectId: 'p1', id: 't1' }, chat: 'c1' }])
+		).toBe(true);
+		for (const args of [
+			[],
+			[null],
+			[{ project: 'p1' }],
+			[{ project: null, task: 't1', chat: null }],
+			[{ project: null, task: null, chat: null }, 1],
+		])
+			expect([args, check('setVoicePlace', args)]).toEqual([args, false]);
+	});
+});

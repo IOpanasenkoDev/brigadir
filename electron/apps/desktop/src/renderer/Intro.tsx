@@ -354,6 +354,8 @@ export function Intro({
 		todo: refs.railTodo,
 		// spec/notifications-slack-notes-and-schedules#slack: Slack has no part of the window to light.
 		slack: { current: null },
+		// spec/voice#voice-module: the sample window has no rail-foot voice tile; nothing to light.
+		voice: { current: null },
 	};
 	const target: RefObject<HTMLElement | null> | null =
 		step === 'modules'

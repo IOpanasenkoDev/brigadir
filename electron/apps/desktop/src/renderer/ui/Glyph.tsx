@@ -12,6 +12,8 @@ export type GlyphName =
 	| 'bell-on'
 	| 'speaker'
 	| 'speaker-muted'
+	| 'mic'
+	| 'mic-muted'
 	| 'check-queued'
 	| 'check-skipped'
 	| 'deploy'
@@ -3196,6 +3198,10 @@ export function Glyph({ name, size = 12 }: { name: GlyphName; size?: number }) {
 					/>
 				</svg>
 			);
+		// spec/voice#voice-start: the microphone of voice — a new drawing in this stroke style; muted, a slash through a gap.
+		case 'mic':
+		case 'mic-muted':
+			return <MicGlyph size={size} muted={name === 'mic-muted'} />;
 		// spec/browser-and-simulator#tab-sound: the sound of a browser tab — waves while it plays, a cross when muted.
 		case 'speaker':
 		case 'speaker-muted':
@@ -5003,6 +5009,43 @@ function HelmetChat({ size }: { size: number }) {
 				<path transform="translate(-2.2 1.2)" d={helmetPath} />
 			</g>
 			<path d={helmetChatBubble} />
+		</svg>
+	);
+}
+
+/** spec/voice#voice-start: `mic` and `mic-muted` (16 grid, 1.3 stroke, round caps); the slash cuts the body through a mask. */
+function MicGlyph({ size, muted }: { size: number; muted: boolean }) {
+	const id = `mic-mask-${useId().replace(/:/g, '')}`;
+	const body = (
+		<>
+			<rect x="5.9" y="1.9" width="4.2" height="7.4" rx="2.1" />
+			<path d="M3.5 7.3a4.5 4.5 0 0 0 9 0M8 11.8v2.3" />
+		</>
+	);
+	return (
+		<svg
+			data-glyph={muted ? 'mic-muted' : 'mic'}
+			aria-hidden="true"
+			width={size}
+			height={size}
+			viewBox="0 0 16 16"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth="1.3"
+			strokeLinecap="round"
+			strokeLinejoin="round">
+			{muted ? (
+				<>
+					<mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">
+						<rect width="16" height="16" fill="white" stroke="none" />
+						<path d="M2.2 1.8l11.6 11.6" stroke="black" strokeWidth="3.6" />
+					</mask>
+					<g mask={`url(#${id})`}>{body}</g>
+					<path d="M3 2.6l10.4 10.4" />
+				</>
+			) : (
+				body
+			)}
 		</svg>
 	);
 }

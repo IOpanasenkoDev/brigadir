@@ -276,6 +276,8 @@ export const menuCommands: readonly Command[] = [
 	workspace('View', 'Schedules', 'schedules', 'Ctrl+Command+4', 'always'),
 	// spec/settings-modules-and-onboarding#brigadir-chat-entry: Brigadir is the fifth section; not a module, so always there.
 	workspace('View', 'Brigadir (section)', 'section-brigadir', 'Ctrl+Command+5', 'always'),
+	// spec/voice#voice-start: Talk to Brigadir starts and ends a voice session; its key is also the system-wide shortcut while the module is on.
+	workspace('View', 'Talk to Brigadir', 'voice', 'Ctrl+Alt+Command+Space', 'always'),
 	// spec/todo-and-slack-inbox#todo-entry: Todo is the sixth section, the module's.
 	workspace('View', 'Todo', 'section-todo', 'Ctrl+Command+6', 'always'),
 	// spec/todo-and-slack-inbox#slack-inbox-entry: Slack is the seventh section, while the Slack module is on.
@@ -489,6 +491,7 @@ export const menuCommandIcons: Readonly<Record<string, MenuIcon>> = {
 	'section-tasks': 'board',
 	'section-prs': 'pr-branch',
 	'section-brigadir': 'helmet-chat',
+	voice: 'mic',
 	'section-todo': 'todo',
 	'todo-add': 'plus',
 	'todo-previous': 'turn-previous',

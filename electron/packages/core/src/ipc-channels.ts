@@ -41,6 +41,13 @@ import { isReviewPoint, isTaskReviewChoice } from './task-review';
 import { isScheduleDraft, isScheduleId } from './schedules';
 import { noteChatLimits } from './note-chat';
 import { brigadirChatLimits } from './brigadir-chat';
+import {
+	isVoicePlace,
+	voiceCardActions,
+	voiceCommands,
+	type VoiceCardAction,
+	type VoiceCommand,
+} from './voice';
 import { isSlackConversationKey, isSlackInboxTarget, isSlackUserId } from './slack-inbox';
 import { isSlackRowMenu } from './slack-menu';
 import type { TaskSheet } from './bridge';
@@ -758,6 +765,59 @@ export const ipcTable = {
 	},
 	onBrigadirEvent: { kind: 'subscribe', channel: 'brigadir:event', class: 'client' },
 	onBrigadirOpenSettings: { kind: 'subscribe', channel: 'brigadir:open-settings', class: 'client' },
+	// spec/voice: the voice strip and the panel on the screen read what main publishes and send its buttons; the session runs on this machine.
+	readVoice: { kind: 'invoke', channel: 'voice:read', class: 'client', arity: 0, validate: noArgs },
+	voiceCommand: {
+		kind: 'invoke',
+		channel: 'voice:command',
+		class: 'client',
+		arity: 1,
+		validate: (a) => a.length === 1 && voiceCommands.includes(a[0] as VoiceCommand),
+	},
+	voiceCard: {
+		kind: 'invoke',
+		channel: 'voice:card',
+		class: 'client',
+		arity: 2,
+		validate: (a) =>
+			a.length === 2 && isId(a[0]) && voiceCardActions.includes(a[1] as VoiceCardAction),
+	},
+	voiceCardHover: {
+		kind: 'invoke',
+		channel: 'voice:card-hover',
+		class: 'client',
+		arity: 2,
+		validate: (a) => a.length === 2 && isId(a[0]) && typeof a[1] === 'boolean',
+	},
+	readVoiceOptions: {
+		kind: 'invoke',
+		channel: 'voice:options',
+		class: 'client',
+		arity: 0,
+		validate: noArgs,
+	},
+	setVoicePlace: {
+		kind: 'invoke',
+		channel: 'voice:place',
+		class: 'client',
+		arity: 1,
+		validate: (a) => a.length === 1 && isVoicePlace(a[0]),
+	},
+	voicePanelSize: {
+		kind: 'invoke',
+		channel: 'voice:panel-size',
+		class: 'client',
+		arity: 2,
+		validate: (a) =>
+			a.length === 2 &&
+			a.every(
+				(value) =>
+					typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 4000
+			),
+	},
+	onVoiceState: { kind: 'subscribe', channel: 'voice:state', class: 'client' },
+	onVoiceLevel: { kind: 'subscribe', channel: 'voice:level', class: 'client' },
+	onVoiceOpenNote: { kind: 'subscribe', channel: 'voice:open-note', class: 'client' },
 	noteMenu: {
 		kind: 'invoke',
 		channel: 'notes:menu',

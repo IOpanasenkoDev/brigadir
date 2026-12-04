@@ -1,5 +1,5 @@
 import type { AgentEvent, AgentProvider } from './agent';
-import type { Locale, MessageKey } from './messages';
+import { t, type Locale, type MessageKey } from './messages';
 import { isAttachmentList, type PromptAttachment } from './attachments';
 import { slackUserEvents, slackUserScopes } from './slack-inbox';
 
@@ -10,6 +10,17 @@ import { slackUserEvents, slackUserScopes } from './slack-inbox';
  */
 export type BrigadirChatChoice = { provider: AgentProvider; model: string | null };
 export type BrigadirCardValue = string | number | boolean | null;
+/** A setting card's value as the person reads it: On, Off, Default or the value itself. */
+export const brigadirCardValueText = (locale: Locale, value: BrigadirCardValue) =>
+	value === true
+		? t(locale, 'On')
+		: value === false
+			? t(locale, 'Off')
+			: value === null
+				? t(locale, 'Default')
+				: String(value);
+/** The last part of a setting's place: the row's own name, as Settings shows it. */
+export const brigadirPlaceLabel = (place: string) => place.split(' ▸ ').slice(-2).join(' ▸ ');
 export type BrigadirCard =
 	| {
 			type: 'setting';
@@ -150,6 +161,8 @@ export type BrigadirChatMeta = {
 	archived: boolean;
 	/** spec/settings-modules-and-onboarding#project-chat: the project the chat is about; absent — a chat about everything. */
 	project?: string;
+	/** spec/voice#voice-session: a voice session made the chat; it always runs on Codex. */
+	voice?: true;
 };
 export type BrigadirChatState = {
 	meta: BrigadirChatMeta;
@@ -216,6 +229,7 @@ export function isBrigadirChatMeta(value: unknown): value is BrigadirChatMeta {
 		typeof value.createdAt === 'string' &&
 		typeof value.updatedAt === 'string' &&
 		typeof value.archived === 'boolean' &&
+		(value.voice === undefined || value.voice === true) &&
 		(value.project === undefined ||
 			(typeof value.project === 'string' &&
 				value.project.length > 0 &&
@@ -254,6 +268,8 @@ export function brigadirChatPrompt(input: {
 	setups: string;
 	/** spec/todo-and-slack-inbox#todo-chat-tools: the Todo module is on, so todo_add and todo_lists are there. */
 	todo?: boolean;
+	/** spec/voice#voice-agent: the person talks; their phrases arrive as `<realtime_delegation>` blocks and the voice reads the answer aloud. */
+	voice?: boolean;
 }): string {
 	const fallback = input.language === 'uk' ? 'Ukrainian' : 'English';
 	return [
@@ -283,7 +299,9 @@ export function brigadirChatPrompt(input: {
 			: []),
 		'- Only what a tool returned happened: never say a setting changed, a task was made or a token connected before the tool said so. When a tool fails, say so in one line and what to do.',
 		`- Answer in the language the person writes in (when it is unclear, ${fallback}), short, in Markdown. Code only where it helps.`,
-		`Message:\n${cut(input.text, 20_000)}`,
+		input.voice
+			? "The person talks to you by voice: each phrase they hand over arrives as a <realtime_delegation> block, and a voice model reads your answer to them. Keep the answer short and plain — no tables and no code unless asked — and still in Markdown for the chat's log. Buttons on cards (start a task, apply a setting) are answered by hand, never by voice."
+			: `Message:\n${cut(input.text, 20_000)}`,
 	].join('\n\n');
 }
 /** spec/settings-modules-and-onboarding#brigadir-chat-entry: the Helper agent names a chat from its first message (English prompt, rule 12). */

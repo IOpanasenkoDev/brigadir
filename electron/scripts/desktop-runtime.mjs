@@ -10,6 +10,7 @@ export const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const desktop = join(workspace, 'apps/desktop');
 const require = createRequire(join(desktop, 'package.json'));
 /** The text macOS shows when Brigadir first looks for or connects to computers on the local network (spec/remote-access-and-mobile#networking). */
+export const microphoneUsage = 'Brigadir hears you only while voice is on.';
 export const localNetworkUsage =
 	'Brigadir finds your paired computers on the local network and connects to them for remote access.';
 async function iconDigest(directory) {
@@ -43,7 +44,13 @@ export async function desktopRuntime() {
 	);
 	const bundle = join(root, 'Brigadir.app'),
 		marker = join(root, 'ready.json');
-	const expected = { version, name: 'Brigadir', id: 'com.karaushu.brigadir.dev', iconHash };
+	const expected = {
+		version,
+		name: 'Brigadir',
+		id: 'com.karaushu.brigadir.dev',
+		iconHash,
+		microphone: microphoneUsage,
+	};
 	try {
 		if (JSON.stringify(JSON.parse(await readFile(marker, 'utf8'))) === JSON.stringify(expected))
 			return join(bundle, 'Contents/MacOS/Electron');
@@ -88,6 +95,8 @@ export async function desktopRuntime() {
 			`Add :NSLocalNetworkUsageDescription string ${localNetworkUsage}`,
 			'Add :NSBonjourServices array',
 			'Add :NSBonjourServices:0 string _brigadir._tcp',
+			// spec/voice#voice-microphone: the dev app asks for the microphone as the release build does.
+			`Add :NSMicrophoneUsageDescription string ${microphoneUsage}`,
 		])
 			await run('/usr/libexec/PlistBuddy', ['-c', command, plist]);
 		await run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', copy]);

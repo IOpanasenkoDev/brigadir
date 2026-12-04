@@ -192,3 +192,28 @@ describe('the web class (spec/remote-access-and-mobile#phone-network)', () => {
 		expect(saved.modules).toEqual(defaultAppSettings.modules);
 	});
 });
+
+describe('voice (spec/voice#voice-session: the phone has no voice)', () => {
+	it('denies every voice row to the phone', () => {
+		const voice = (Object.keys(ipcTable) as IpcMethod[]).filter((method) => {
+			const row = ipcTable[method];
+			return 'channel' in row && row.channel.startsWith('voice:');
+		});
+		expect(voice).toEqual(
+			expect.arrayContaining([
+				'onVoiceLevel',
+				'onVoiceOpenNote',
+				'onVoiceState',
+				'readVoice',
+				'readVoiceOptions',
+				'setVoicePlace',
+				'voiceCard',
+				'voiceCardHover',
+				'voiceCommand',
+			])
+		);
+		for (const method of voice) expect([method, webChannels[method]]).toEqual([method, 'deny']);
+		for (const channel of ['voice:state', 'voice:level', 'voice:open-note'])
+			expect(webEventAllowed(channel)).toBe(false);
+	});
+});

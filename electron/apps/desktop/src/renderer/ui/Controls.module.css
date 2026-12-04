@@ -138,6 +138,11 @@
 	background-color: var(--tint2);
 	color: var(--ap-text, var(--fg));
 }
+/* spec/voice#voice-start: a held ghost toggle (the muted microphone) — the pressed neutral fill, its glyph quieter. */
+.button.button[data-held][data-variant='ghost']:not(:disabled) {
+	background-color: var(--tint2);
+	color: var(--fg2);
+}
 .button svg {
 	flex: none;
 }

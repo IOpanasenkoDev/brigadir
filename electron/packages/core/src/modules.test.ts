@@ -39,6 +39,7 @@ it('keeps the browser, pull requests, commands and remote access on and the simu
 		schedules: true,
 		slack: false,
 		todo: true,
+		voice: false,
 	});
 	expect(withModuleDefaults({ browser: false, simulator: true })).toEqual({
 		browser: false,
@@ -50,6 +51,7 @@ it('keeps the browser, pull requests, commands and remote access on and the simu
 		schedules: true,
 		slack: false,
 		todo: true,
+		voice: false,
 	});
 	expect(isAppModules({ browser: true })).toBe(false);
 	expect(isAppModules({ browser: true, simulator: 1 })).toBe(false);
@@ -71,6 +73,7 @@ it('keeps the shortcuts of a module switched off free in the keymap', () => {
 			schedules: true,
 			slack: false,
 			todo: true,
+			voice: false,
 		})
 	).toEqual({ kind: 'command', commandId: 'simulator-home' });
 	expect(
@@ -84,6 +87,17 @@ it('keeps the shortcuts of a module switched off free in the keymap', () => {
 			schedules: true,
 			slack: false,
 			todo: true,
+			voice: false,
 		}).some((command) => command.id === 'pull-requests' || command.id.startsWith('command'))
 	).toBe(false);
+});
+it('keeps Talk to Brigadir and its key out of the keymap while Voice is off (spec/voice#voice-module)', () => {
+	expect(commandModule('voice')).toBe('voice');
+	expect(defaultAppSettings.modules.voice).toBe(false);
+	expect(keymapCommands().some((command) => command.id === 'voice')).toBe(false);
+	expect(
+		keymapCommands({ ...defaultAppSettings.modules, voice: true }).some(
+			(command) => command.id === 'voice'
+		)
+	).toBe(true);
 });

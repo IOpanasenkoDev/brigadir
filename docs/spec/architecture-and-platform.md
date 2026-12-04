@@ -63,6 +63,8 @@ Renderer libraries: `xterm.js` with the WebGL renderer for terminals, CodeMirror
 | CLI hooks / statusline | the agent CLI | per hook call | `zsh -f hook.zsh` on macOS, native `cli-relay` on Linux |
 | Worker threads | main | pooled, exit after 30 s idle | diff, syntax, reanchoring |
 | LSP servers, Prettier, Android helper | main | on demand | run on `process.execPath` with `ELECTRON_RUN_AS_NODE` |
+| Voice window and screen panel | main | the voice window while a [voice session](voice.md#voice-transport) is live; the panel while Brigadir is in the background during one | the voice window is hidden and holds the microphone and the WebRTC peer; the panel is always on top and never takes the focus; both are sandboxed renderers of our own bundle |
+| `codex app-server` (voice) | main | while a voice-made chat is open or a voice session is live | the `codex` binary of the person's install, newline JSON-RPC on stdio |
 
 The host is a plain child process, not a `utilityProcess`: the same process must run without Electron (tests, CLI use) and must not be tied to the app's lifetime.
 
@@ -75,6 +77,7 @@ The host is a plain child process, not a `utilityProcess`: the same process must
 - **Subscriptions** return an unsubscribe function and never pass the Electron event object to the renderer.
 - **Navigation.** The window loads only the local build or the exact dev-server origin. `will-navigate` is cancelled and `setWindowOpenHandler` denies new windows; a page-initiated reload also goes through `will-navigate`, so reloads are requested from main (`window:reload`). A CSP limits scripts to the app's own bundle.
 - **Remote pages** in the in-task browser have no app preload, a separate session and separate permissions.
+- **Permissions.** Every window's session answers no to every permission request. The one exception is the [voice window](voice.md#voice-microphone): its own session allows `media` with audio and nothing else. Its CSP adds no `connect-src`: the WebRTC peer needs none, and the SDP goes through main.
 - **Renderer errors** reach main only through `renderer:error`, which accepts an object of bounded-length string fields.
 
 Why: TypeScript types do not check messages at runtime, so every crossing is validated where it lands.
@@ -354,7 +357,7 @@ Full builds only: macOS (DMG) and Linux (AppImage, `.deb`, `.rpm`). Each build i
 
 - `pnpm dist:mac` (`--x64`, `--all`) builds `dist/Brigadir-<version>-arm64.dmg` and/or `-x64.dmg` (two per-arch DMGs, not universal). Helpers compile fat (`BRIGADIR_MAC_ARCHS=arm64,x86_64`) with `clang`, so both DMGs share one `services`; `node-pty` ships only its arch's prebuild. Electron comes from the `@electron/get` cache.
 - Identity: `appId` `com.karaushu.brigadir`, `productName` `Brigadir`, icon compiled by `actool` from `resources/brigadir.icon` (Icon Composer) into `Assets.car` and `brigadir.icns`. `CFBundleVersion` is the commit count.
-- Signing: always hardened runtime with entitlements `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`; no App Sandbox (so no Mac App Store); the `RunAsNode` fuse stays on because hosts need it.
+- Signing: always hardened runtime with entitlements `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `device.audio-input` (for [Voice](voice.md#voice-microphone), with `NSMicrophoneUsageDescription` in `Info.plist`); no App Sandbox (so no Mac App Store); the `RunAsNode` fuse stays on because hosts need it.
   - no env: ad-hoc signature, no notarization, with a warning that Gatekeeper blocks the downloaded DMG on other Macs;
   - `CSC_LINK` (+ `CSC_KEY_PASSWORD`) or `CSC_NAME`: Developer ID Application;
   - plus `APPLE_API_KEY` + `APPLE_API_KEY_ID` + `APPLE_API_ISSUER`, or `APPLE_ID` + `APPLE_APP_SPECIFIC_PASSWORD` + `APPLE_TEAM_ID`, or `APPLE_KEYCHAIN_PROFILE`: notarization with stapling. Notarization without Developer ID is a script error.

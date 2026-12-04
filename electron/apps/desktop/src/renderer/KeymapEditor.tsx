@@ -22,6 +22,7 @@ import { useWorkspace } from './store';
 import { Glyph } from './ui/Glyph';
 import { ClearField } from './ui/ClearField';
 import { PopupClose } from './ui/PopupClose';
+import { ShortcutField, shortcutConflictText } from './ui/ShortcutField';
 import styles from './KeymapEditor.module.css';
 const presetLabels: Record<KeymapSettings['preset'], MessageKey> = {
 	brigadir: 'Brigadir',
@@ -91,17 +92,7 @@ export function KeymapEditor({
 				}),
 		}))
 		.filter((group) => group.items.length > 0);
-	function record(commandId: string, event: React.KeyboardEvent) {
-		if (recording !== commandId) return;
-		event.preventDefault();
-		event.stopPropagation();
-		if (event.key === 'Escape') {
-			setRecording(null);
-			return;
-		}
-		const accelerator = acceleratorFromKey(event);
-		if (!accelerator) return;
-		setRecording(null);
+	function assign(commandId: string, accelerator: string) {
 		const conflict = shortcutConflict(keymap, commandId, accelerator, modules);
 		if (conflict) {
 			setPending({ commandId, accelerator, conflict });
@@ -109,24 +100,8 @@ export function KeymapEditor({
 		}
 		onChange(assignShortcut(keymap, commandId, accelerator, false, modules));
 	}
-	const conflictText = (item: NonNullable<typeof pending>) => {
-		const key = formatAccelerator(item.accelerator);
-		const c = item.conflict;
-		return c.kind === 'command'
-			? t(locale, '{key} is already used by “{name}”.')
-					.replace('{key}', key)
-					.replace('{name}', name(c.commandId))
-			: t(
-					locale,
-					c.owner === 'macOS'
-						? '{key} is reserved by macOS: {name}.'
-						: c.owner === 'system'
-							? '{key} is reserved by the system: {name}.'
-							: '{key} is reserved by the app: {name}.'
-				)
-					.replace('{key}', key)
-					.replace('{name}', t(locale, c.name as MessageKey));
-	};
+	const conflictText = (item: NonNullable<typeof pending>) =>
+		shortcutConflictText(locale, item.accelerator, item.conflict);
 	return (
 		<div className={styles.editor} data-size="s" data-keymap-editor data-card={card || undefined}>
 			<div className={styles.presetRow}>
@@ -188,28 +163,20 @@ export function KeymapEditor({
 												↺
 											</IconButton>
 										)}
-										<Button
-											className={styles.chip}
-											data-recording={isRecording}
-											data-empty={!isRecording && !key ? true : undefined}
+										<ShortcutField
+											locale={locale}
+											label={label(locale, command.label)}
+											value={key ?? null}
+											recording={isRecording}
+											conflict={warn}
+											card={card}
 											disabled={disabled}
-											aria-label={`${label(locale, command.label)} · ${key ? formatAccelerator(key) : '—'}`}
-											onClick={() => {
+											onRecording={(on) => {
 												setPending(null);
-												setRecording(isRecording ? null : command.id);
+												setRecording(on ? command.id : null);
 											}}
-											onKeyDown={(event) => record(command.id, event)}
-											onBlur={() => {
-												if (isRecording) setRecording(null);
-											}}>
-											{isRecording ? (
-												<span className={styles.press}>{t(locale, 'Press keys…')}</span>
-											) : key ? (
-												formatAccelerator(key)
-											) : (
-												'—'
-											)}
-										</Button>
+											onKey={(accelerator) => assign(command.id, accelerator)}
+										/>
 									</div>
 									{pending?.commandId === command.id && (
 										<div className={styles.conflict} role="alert">

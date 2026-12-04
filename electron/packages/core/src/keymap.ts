@@ -238,6 +238,8 @@ const pcKeys: Record<string, string> = {
 	'section-prs': 'Alt+2',
 	schedules: 'Alt+4',
 	'section-brigadir': 'Alt+5',
+	// spec/voice#voice-start: ⌃⌥⌘Space reads Ctrl+Alt+Shift+Space; Ctrl+Alt+Space alone is taken by input-method switches.
+	voice: 'Ctrl+Alt+Shift+Space',
 	'section-todo': 'Alt+6',
 	// spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section, ⌃⌘7.
 	'section-slack': 'Alt+7',

@@ -132,6 +132,9 @@ export async function checkDmg(dmg, { arch, developerId }) {
 			problems.push('no NSLocalNetworkUsageDescription');
 		if (!(await plist('NSBonjourServices.0').catch(() => '')).includes('_brigadir._tcp'))
 			problems.push('NSBonjourServices does not list _brigadir._tcp');
+		// spec/voice#voice-microphone: without the key macOS refuses the microphone without asking.
+		if (!(await plist('NSMicrophoneUsageDescription').catch(() => '')))
+			problems.push('no NSMicrophoneUsageDescription');
 		notes.push(
 			`version ${await plist('CFBundleShortVersionString')} (${await plist('CFBundleVersion')}), LSMinimumSystemVersion ${await plist('LSMinimumSystemVersion')}`
 		);
@@ -155,7 +158,10 @@ export async function checkDmg(dmg, { arch, developerId }) {
 			'package.json',
 			'out/main/index.js',
 			'out/preload/index.cjs',
+			'out/preload/voice.cjs',
 			'out/renderer/index.html',
+			'out/renderer/voice.html',
+			'out/renderer/voice-panel.html',
 			'out/renderer-mobile/index.html',
 			'out/renderer-mobile/bundle-manifest.json',
 		])
@@ -213,6 +219,7 @@ export async function checkDmg(dmg, { arch, developerId }) {
 			'com.apple.security.cs.allow-jit',
 			'com.apple.security.cs.allow-unsigned-executable-memory',
 			'com.apple.security.cs.disable-library-validation',
+			'com.apple.security.device.audio-input',
 		])
 			if (!entitlements.includes(key)) problems.push(`entitlement ${key} missing`);
 		const helperSignatures = [];

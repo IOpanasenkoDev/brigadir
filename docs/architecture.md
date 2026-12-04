@@ -14,6 +14,8 @@ Behaviour lives in the [spec](spec/README.md); this file is about structure. All
 | Mobile renderer | `apps/desktop/src/renderer-mobile` | a phone's browser | web client served by main's web listener (`packages/remote`) |
 | Task host | `packages/host` → `out/services/host.cjs` | main (`spawn(process.execPath, …, {detached: true})`, `ELECTRON_RUN_AS_NODE=1`); a crew host spawns its worker hosts the same way | one per task; survives window close, quit and crash of the app |
 | Agent adapter / CLI | `packages/transport` (ACP), `packages/host` (PTY) | the host | while the host runs a session |
+| Voice window, screen panel | `apps/desktop/src/renderer` (their own entries) | main | the hidden voice window while a voice session is live (microphone, WebRTC peer); the panel while Brigadir is in the background during one |
+| `codex app-server` | `packages/transport` (`CodexAppServer`) | main | while a voice-made chat is open or a voice session is live |
 | Worker threads | `diff.cjs`, `syntax.cjs` | main (`main/worker.ts` pool) | pooled, exit after 30 s idle |
 | Node services | `prettier.cjs`, `android.cjs`, bundled TypeScript language server | main, on `process.execPath` | on demand |
 | Native helpers | see [Natives](#natives) | main, the host or the agent | per call or per device/session |
@@ -42,7 +44,7 @@ pnpm workspace `electron/pnpm-workspace.yaml`: `apps/*` and `packages/*`. Packag
 | `@brigadir/forge` | core | `gh` CLI: pull requests, CI runs | main |
 | `@brigadir/lsp` | core, `typescript-language-server` | LSP client, server pool, document mirror, Prettier pool | main |
 | `@brigadir/orchestrator` | core | crew briefs, tool sets per role, plan parsing, reports | host |
-| `@brigadir/transport` | core, `@agentclientprotocol/sdk` | ACP client, adapter launch, ACP → domain mapping (`mapper.ts`), catalog, quota/usage readers, one-shot sessions; `./cli-hooks` | host, main |
+| `@brigadir/transport` | core, `@agentclientprotocol/sdk` | ACP client, adapter launch, ACP → domain mapping (`mapper.ts`), catalog, quota/usage readers, one-shot sessions; the Codex app-server client for voice (`codex-app-server.ts`, the same `AgentEvent` contract); `./cli-hooks` | host, main |
 | `@brigadir/git` | core, persistence | git CLI, scope discovery, snapshot trees and refs, worktrees, history, merge, branch switch | host, main |
 | `@brigadir/remote` | core, persistence, `ws`, `@noble/*`, `bonjour-service` | remote-access identity, pairing (CPace), mTLS gateway, web gateway, mDNS; `./web` is Node-free for the phone bundle | main, mobile renderer (`./web`) |
 | `@brigadir/host` | core, diff, git, orchestrator, persistence, transport, `node-pty`, `@xterm/headless`, `zod` | task host server (`entry.ts`), terminals, MCP server, crew host, hook entry; `./client` is the socket client main uses | host process; main imports `./client`, `./login-shell`, `./mcp-list` only |

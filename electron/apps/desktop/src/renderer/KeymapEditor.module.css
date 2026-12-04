@@ -71,9 +71,6 @@
 .editor[data-card] .list h3 {
 	background: linear-gradient(var(--tint), var(--tint)) var(--glass-c-solid);
 }
-.editor[data-card] .chip.chip:not([data-empty], [data-recording='true']) {
-	background-color: var(--tint2);
-}
 .list h3 {
 	position: sticky;
 	top: 0;
@@ -118,57 +115,6 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-.chip.chip {
-	height: 22px;
-	min-width: 30px;
-	padding: 0 7px;
-	border-radius: 6px;
-	background-color: var(--tint);
-	box-shadow: none;
-	color: var(--fg2);
-	font-size: var(--text-12);
-	font-weight: 400;
-	letter-spacing: 0.4px;
-	font-variant-numeric: tabular-nums;
-}
-.chip.chip:hover {
-	background-color: var(--tint2);
-	background-image: none;
-	color: var(--fg);
-}
-/* No shortcut: the dash without a fill until hovered. */
-.chip.chip[data-empty] {
-	background-color: transparent;
-	color: var(--fg3);
-}
-.chip.chip[data-empty]:hover {
-	background-color: var(--tint);
-}
-.chip.chip[data-recording='true'] {
-	background-color: var(--accent-soft);
-	box-shadow: var(--ring-soft);
-	color: var(--accent);
-	letter-spacing: 0;
-}
-.row[data-conflict='true'] .chip.chip {
-	background-color: var(--amber-soft);
-	color: var(--amber);
-}
-.press {
-	color: var(--accent);
-	font-family: var(--ui-family);
-	animation: keymap-breath 1.6s ease-in-out infinite;
-}
-@keyframes keymap-breath {
-	50% {
-		opacity: 0.55;
-	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.press {
-		animation: none;
-	}
 }
 .conflict {
 	display: flex;
