@@ -1,0 +1,168 @@
+# Voice
+
+The person talks to Brigadir from anywhere in the app, and from any other app with a system-wide shortcut. Voice is a layer over the whole product, not a screen: a floating strip shows that the microphone is on and what Brigadir does, and the window stays where it was. The voice is the [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat) agent with the same tools; a full-duplex voice model carries the conversation and hands the work to it. This file covers the module, the ways in, the strip, the session and its log, the agent, the transport to Codex, the microphone and the problems.
+
+Related: the agent, its tools and its chats in [Settings, modules and onboarding](settings-modules-and-onboarding.md#brigadir-chat); the transport seam and provider terms in [Agents and providers](agents-and-providers.md); the keymap in [Search, menus and commands](search-menus-and-commands.md#keymap).
+
+<a id="voice-scope"></a>
+## What voice is for
+
+- **Questions and work for Brigadir**, in the person's own words and language: «what is the status of the ATT task?», «add a note: check the consent flow on Android», «make a task in b2c from master: …», «tell the socket task to also fix the timeout», «three columns instead of two».
+- **Not dictation.** Voice never types into a task's composer, an editor or a field. A message for a task goes through the agent's `send_to_task` tool, in the agent's words or the person's as the person asks.
+- **The app does not navigate.** A voice request never switches the section, the task or the focus. What it made or changed shows as a [result card](#voice-cards) with one action.
+
+<a id="voice-module"></a>
+## Module
+
+`voice` is a [module](settings-modules-and-onboarding.md#modules), **off** by default: it opens the microphone and sends sound to the voice provider.
+
+- Row in `Settings ▸ Modules`: `Voice`, second line `Talk to Brigadir from any app.`
+- Off removes the rail tile, the `View` menu item with its key (also the system-wide registration), the strip, the voice window and the voice transport. The chats that voice sessions made stay in the Brigadir section.
+- Its settings popup:
+
+  | Row | Control | Stored as |
+  | --- | --- | --- |
+  | `Voice` | a list of the voices the provider reports for this account, the provider's default first | `voice.voice` (a name, or null for the default) |
+  | `Microphone` | `System default` and the input devices | `voice.microphone` (a device id, or null) |
+  | `Shortcut` | the key of `Talk to Brigadir` with the keymap's key field; `Taken by another app` in amber when the system refuses the registration | the keymap override of `voice` |
+
+<a id="voice-start"></a>
+## Ways in
+
+One command, `voice` (`Talk to Brigadir`), starts a session; the same command ends a live one.
+
+| Way | Detail |
+| --- | --- |
+| Rail foot tile | glyph `mic`, above `Notifications`; hint `Talk to Brigadir · <key>`. While a session is live the glyph is `--accent` and the tile has an accent dot. See [rail foot](sidebar.md#rail-foot). |
+| Menu | `View ▸ Talk to Brigadir`, after `Brigadir` ([rule 11](../../AGENTS.md)). Search Everywhere lists it in `Actions` like any command. |
+| System-wide shortcut | the command's keymap key, registered with the operating system while the module is on, so it works when another app is in front. Default `⌃⌥⌘Space` · `Ctrl+Alt+Shift+Space`. Changing the key in the keymap changes the registration. |
+
+- From another app the shortcut does not raise Brigadir's window and does not take the keyboard focus: the strip appears [on the screen](#voice-strip-background).
+- A system key that another app already holds is not taken by force: the command keeps its menu item and works inside Brigadir, and the module's popup says `Taken by another app`.
+- The first start asks for the [microphone](#voice-microphone).
+
+<a id="voice-strip"></a>
+## The strip
+
+A glass capsule that floats over the content, 44 px high, centred 16 px over the bottom edge of the window. It takes no space in the layout and never covers a control that has the focus: it moves up over an open composer. One component, `ui/VoiceStrip`, draws it in the window and on the screen.
+
+From the left: the helmet glyph, the level bars, the state, the line, `Mute`, `End`.
+
+| State | Shows |
+| --- | --- |
+| `Connecting…` | spinner in the helmet's place; no line |
+| `Listening` | level bars follow the microphone; the line is empty, or what the person says as it is heard |
+| `Working…` | the line names the running tool as the chat's tool row does (`Asking «Fix socket path»`, `Creating a task`) |
+| `Speaking` | level bars follow the voice; the line is what Brigadir says |
+| `Muted` | glyph `mic-muted`, bars still; `Mute` reads `Unmute`. Brigadir still speaks and works. |
+| `Waiting for you` | a consent card is open ([below](#voice-cards)) |
+
+- The line is one line with an ellipsis; the whole conversation is in the [chat](#voice-session).
+- `Mute` and `End` are pill buttons of the strip's control size ([rule 16](../../AGENTS.md)) with hover, pressed and focus states. The strip is not modal, so it has `End` and no `Esc` ([rule 14](../../AGENTS.md)); `Esc` keeps its meaning for whatever has the focus.
+- The person can speak while Brigadir speaks: the voice stops and listens.
+- Motion: the strip and its cards rise and fade with the shared motion tokens; the level bars are the only thing that moves continuously, and they stand still under `prefers-reduced-motion`.
+
+<a id="voice-cards"></a>
+### Result cards
+
+A card stands above the strip for 8 s, or until the next one; hovering it keeps it. The cards are `ui/ChatCard`, the same as in the chat.
+
+| Card | Action |
+| --- | --- |
+| `Task created` · title · project | `Open` (the task) |
+| `Note added` · first line | `Open` (the note) |
+| `Sent to {task}` · first line | `Open` (the task) |
+| `Setting changed` · label and new value | `Undo` |
+| Consent (`Post to Slack as …`, a project command, a folder) | the permission card's own two actions; it stays until answered and the strip reads `Waiting for you` |
+
+- A spoken answer (a status, an explanation) has no card.
+- `Open` raises Brigadir's window when it is in the background.
+- Consent is never given by voice: the card is answered with the pointer or the keyboard.
+
+<a id="voice-strip-background"></a>
+### Brigadir in the background
+
+When Brigadir's window is not the front window, the same strip and cards show in a panel on the screen that has the pointer: centred 24 px over the bottom of its work area, above other windows, on every Space. The panel never takes the focus and is not in the window list or the app switcher. Clicks on `Mute`, `End` and the cards work without activating the app; only `Open` activates it. When Brigadir's window comes to the front the strip moves into it.
+
+<a id="voice-session"></a>
+## The session
+
+- **A session is a Brigadir chat.** Each start opens a new chat in the Brigadir section's `Chats`, named and kept like any other; the person can go on in it by typing. Starting voice while a voice-made chat is open in the Brigadir section continues that chat.
+- **The log** holds what the chat needs and nothing else: each phrase of the person as their message once it is heard to the end, the agent's tool rows, and the agent's answer in Markdown. What the voice says between them («one moment») is not logged.
+- **Where the person is.** The agent's prompt names the open project and task at the start, and again when the person opens another one during the session, so «this task» and «here» mean what is on screen.
+- **End**: `End`, the command again, 2 min without speech while nothing runs, the module switched off, or quitting the app. A turn of the agent that is running goes on to its end and its card still shows; the chat's row has the result.
+- **One session at a time**, on this machine only: the remote window and the phone have no voice ([Later](#later)).
+- Sound is never written to disk. `voice.started` and `voice.closed` (`reason`, `audioMs`) bound the session in the chat's `events.jsonl`; the strip's states are not journaled.
+
+<a id="voice-agent"></a>
+## The agent
+
+- The [Brigadir chat agent](settings-modules-and-onboarding.md#brigadir-chat-session): the same prompt, the same read-only access to every project and the same tools (`create_task`, `send_to_task`, `ask_task`, `open_task`, `note`, `watch`, `settings_set`, `todo_add`, …), filtered by modules as there.
+- **It always runs on Codex**, whatever agent `Brigadir chat` has in Customize per action: the voice model hands work only to the Codex thread it is attached to. A chat that voice made stays on Codex when the person types in it.
+- The voice model's instructions (English, [rule 12](../../AGENTS.md)): speak briefly, in the person's language; hand anything about tasks, projects, notes or settings to the agent; while a consent card is open, say that it waits and do not report a failure.
+- Tools that need [no consent](agents-and-providers.md#agent-tools) run at once. The others ask with the same card as in the chat.
+
+<a id="voice-transport"></a>
+## Transport
+
+Voice reaches Codex through its own `codex app-server` (newline JSON-RPC on stdio), not through `codex-acp`: ACP carries no sound. `packages/transport` has a second client, `CodexAppServer`, with the same contract as `AgentTransport` (`onEvent(AgentEvent)`, `requestPermission`, `preapprove`, `send`), so the chat code does not know which one it holds and the UI sees only domain events ([rule 1](../../AGENTS.md)).
+
+- **One thread per chat.** `thread/start` (`thread/resume` later) with the session folder, read-only sandbox, `approvalPolicy: "on-request"` and the chat's MCP server in `CODEX_CONFIG` as for [ACP](agents-and-providers.md#transport). Typed messages are `turn/start`; voice is `thread/realtime/*` on the same thread.
+- **Capability, not a table** ([rule 7](../../AGENTS.md)): `initialize` with `experimentalApi: true`, then `thread/realtime/listVoices`. Voice is available when it answers with `v3` voices and the account is a ChatGPT sign-in. Brigadir keeps no list of versions or plans.
+- **Sound does not pass through main.** A hidden window, the voice window, holds the microphone and one `RTCPeerConnection` to the provider. It sends its SDP offer to main, main calls `thread/realtime/start` (`version: "v3"`, `outputModality: "audio"`, `transport: {type: "webrtc", sdp}`, `voice`, the instructions), and the `thread/realtime/sdp` answer goes back. The strip in the window and the panel on the screen only show the state main publishes.
+- **Mapping.** `thread/realtime/transcript/done` of role `user` → the person's `message.delta`; `item/*` of the thread → `tool.changed` and the assistant's `message.delta` as `mapper.ts` does for ACP; `mcpServer/elicitation/request` → `permission.requested`, answered at once for a preapproved tool; `thread/realtime/started` / `closed` / `error` → `voice.started` / `voice.closed`; anything else → `unhandled`.
+
+<a id="voice-verified"></a>
+### Verified behaviour
+
+Measured with Codex 0.173.0 on a ChatGPT sign-in.
+
+| Fact | Detail |
+| --- | --- |
+| Sign-in | `transport: webrtc` with `version: v3` starts on the subscription. `websocket`, and any transport with `v2`, answer `realtime conversation requires API key auth`. |
+| Output | `v3` accepts `outputModality: "audio"` only. |
+| Text into the session | `thread/realtime/appendText` adds context and starts no turn. |
+| Silence | a session that receives no sound closes with `session.closed`, reason `expired`, after 30 s. |
+| Hand-over | the voice model sends `handoff_request`; the thread gets the phrase as a user message in a `<realtime_delegation>` block and runs a normal turn. About 1 s from the end of a phrase to the hand-over, 7 s more to an MCP call, 16 s to the spoken result. |
+| Consent | with `approvalPolicy: "never"` every MCP call fails (`MCP tool call requires approval`); with `on-request` the client gets `mcpServer/elicitation/request` (`_meta.codex_approval_kind: "mcp_tool_call"`, tool name and parameters) and answers `{action: "accept"}`. |
+| Languages | Ukrainian speech is heard, handed over and answered in Ukrainian. |
+| Usage | the data channel sends `session.usage.updated` with `audio_duration_ms` and `usage_limit {status, reset_seconds}`; the thread's turns count in the Codex window as any turn. |
+
+<a id="voice-microphone"></a>
+## Microphone and privacy
+
+- The microphone opens only in the voice window and only while a session is live. The permission handler of that window's session allows `media` with audio; every other window still answers no.
+- macOS asks once (`NSMicrophoneUsageDescription`: `Brigadir listens only while you talk to it.`); the package has the `com.apple.security.device.audio-input` entitlement ([packaging](architecture-and-platform.md#macos-package)).
+- Sound goes from this machine straight to the voice provider (OpenAI) and nowhere else. Brigadir keeps the text of the chat, never the sound.
+- A live microphone is always visible: the strip (in the window or on the screen) and the rail tile, besides the system's own indicator.
+
+<a id="voice-problems"></a>
+## Problems
+
+A problem shows as a card above the strip's place and ends the session; the chat, if one began, stays.
+
+| Problem | Card | Action |
+| --- | --- | --- |
+| The system denies the microphone | `Microphone access is off` | `Open System Settings` |
+| Codex is not signed in, or the sign-in expired | `Codex sign-in needed` | `Sign in to Codex…` ([the same flow](agents-and-providers.md#sign-in-recovery)) |
+| Codex has no voice for this account or version | `Voice is not available for this Codex account` | none |
+| The provider's voice limit | `Voice limit reached · resets in {time}` | none |
+| The connection drops | `Connection lost. Voice ended.` | `Talk again` |
+
+<a id="later"></a>
+## Later
+
+- Voice in the remote window and on the phone.
+- A session attached to one task (talking to the task's own agent).
+- Voice minutes in the quota popover.
+- A menu-bar item of the operating system.
+- Checks that are still owed: interrupting a long spoken answer, a session of an hour, the provider's limit card.
+
+<a id="non-goals"></a>
+## Non-goals
+
+- Dictation into fields.
+- Consent given by voice.
+- A wake word, or a microphone that listens with no session.
+- Recording or replaying sound.
+- A voice provider reached with an API key Brigadir stores.

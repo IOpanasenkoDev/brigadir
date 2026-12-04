@@ -55,6 +55,8 @@ Code comments refer to these as "rule N"; keep the numbering. Code paths are rel
    ([chat#row-engine](docs/spec/chat.md#row-engine)).
 7. **Providers are exactly what ACP gives.** No registry of knowledge about agents; capabilities come from
    `initialize` and the provider's option catalog ([agents-and-providers#providers](docs/spec/agents-and-providers.md#providers)).
+   The same holds for the voice transport: what Codex can do comes from its app-server's answers
+   ([voice#voice-transport](docs/spec/voice.md#voice-transport)).
 8. **All visible text goes through the message catalog** in `packages/core/src/messages.ts`: `t(locale, key)`, shared
    by main and renderer, with the English text as the key. Native menus and dialogs included
    ([appearance#i18n](docs/spec/appearance.md#i18n)).

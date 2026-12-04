@@ -88,6 +88,9 @@ today, one file per area. Start with [Overview](overview.md).
 - [Search, menus and commands](search-menus-and-commands.md): keyboard shortcuts and the menu-bar rule, Search
   Everywhere and related finders, native menu audit and menu glyphs, context confirmation via a native menu, and
   project commands (toolbar button, agent runs, `package.json` scripts, command editor).
+- [Voice](voice.md): talking to Brigadir from anywhere in the app and from other apps: the module, the rail tile and
+  the system-wide shortcut, the floating strip and result cards, the session as a Brigadir chat, the Codex app-server
+  transport, the microphone and problems.
 - [Settings, modules and onboarding](settings-modules-and-onboarding.md): the settings window and its rows, launch
   defaults, modules that switch features off (browser and simulator, PR, Commands) with their popup settings, and the
   first-run intro.
