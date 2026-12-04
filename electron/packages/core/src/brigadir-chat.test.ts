@@ -70,6 +70,7 @@ describe('Brigadir chat (spec/settings-modules-and-onboarding#brigadir-chat)', (
 		expect(manifest.features.bot_user.display_name).toBe('Jarvis');
 		expect(manifest.settings.socket_mode_enabled).toBe(true);
 		expect(manifest.oauth_config.scopes.bot).toContain('users:read');
+		expect(manifest.oauth_config.scopes.bot).not.toContain('reactions:write');
 		const link = slackManifestLink('Jarvis');
 		expect(link.startsWith('https://api.slack.com/apps?new_app=1&manifest_json=')).toBe(true);
 		expect(JSON.parse(decodeURIComponent(link.split('manifest_json=')[1]!))).toEqual(manifest);
@@ -80,7 +81,8 @@ describe('Brigadir chat (spec/settings-modules-and-onboarding#brigadir-chat)', (
 	});
 	it('names the scopes a token lacks', () => {
 		expect(missingSlackScopes('chat:write,users:read')).toContain('im:history');
-		expect(missingSlackScopes(null)).toHaveLength(9);
+		expect(missingSlackScopes(null)).toHaveLength(8);
+		expect(missingSlackScopes(null)).not.toContain('reactions:write');
 	});
 });
 

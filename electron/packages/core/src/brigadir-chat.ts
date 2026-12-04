@@ -322,7 +322,6 @@ export const slackBotScopes = [
 	'channels:history',
 	'groups:history',
 	'im:history',
-	'reactions:write',
 ] as const;
 export const slackBotEvents = [
 	'app_mention',

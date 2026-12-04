@@ -495,9 +495,10 @@ function click(
 const ephemerals = (test: Awaited<ReturnType<typeof listening>>) =>
 	test.calls.filter((call) => call.method === 'chat.postEphemeral').map((call) => call.body);
 
-it('sends a listed person’s reply in a task’s thread to its agent and says so', async () => {
+it('sends a listed person’s reply in a task’s thread to its agent and says nothing in Slack', async () => {
 	const test = await listening();
 	const { ts } = await taskThread(test);
+	const before = test.calls.length;
 	test.sockets[0]!.emit(threadReply('U2CD', ts, 'use <https://e164.test|E.164> please'));
 	await test.settle();
 	expect(test.sent).toEqual([
@@ -506,14 +507,15 @@ it('sends a listed person’s reply in a task’s thread to its agent and says s
 			text: "A reply from @U2CD in this task's Slack thread:\n\nuse E.164 (https://e164.test) please",
 		},
 	]);
-	// A ✅ reaction on the reply, no message in the thread.
-	expect(test.calls.find((call) => call.method === 'reactions.add')?.body).toMatchObject({
-		channel: 'C0DEPLOY',
-		name: 'white_check_mark',
-	});
-	expect(test.posts().some((post) => String(post.body.text).includes('Sent to the agent'))).toBe(
-		false
-	);
+	// spec/notifications-slack-notes-and-schedules#slack-replies: a reply passed on gets no reaction and no message.
+	expect(
+		test.calls
+			.slice(before)
+			.map((call) => call.method)
+			.filter((method) =>
+				['reactions.add', 'chat.postMessage', 'chat.postEphemeral'].includes(method)
+			)
+	).toEqual([]);
 	// The bot's own, an edit, a mention of the bot (the mentions answer it) and a thread that is no task's are not sent.
 	for (const envelope of [
 		threadReply('U2CD', ts, 'bot says', { bot_id: 'B1' }),

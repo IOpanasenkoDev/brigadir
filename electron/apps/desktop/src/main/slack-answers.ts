@@ -68,16 +68,8 @@ export class SlackAnswers {
 			await this.reply(where, slackReply.failed(reason(error)));
 			return true;
 		}
-		// spec/notifications-slack-notes-and-schedules#slack: a ✅ reaction on the reply, not a message in the thread; no scope — silent.
-		if (result === 'sent')
-			await this.deps
-				.api('reactions.add', {
-					channel: reply.channel,
-					timestamp: reply.ts,
-					name: 'white_check_mark',
-				})
-				.catch(() => {});
-		else await this.ephemeral(where, slackAnswerReply[result]);
+		// spec/notifications-slack-notes-and-schedules#slack-replies: a reply passed on gets no message and no reaction; only a refusal is said.
+		if (result !== 'sent') await this.ephemeral(where, slackAnswerReply[result]);
 		return true;
 	}
 	/** A click on one of our answer buttons; the mentions' buttons are not ours. */
