@@ -1,6 +1,6 @@
 # Voice
 
-The person talks to Brigadir from anywhere in the app, and from any other app with a system-wide shortcut. Voice is a layer over the whole product, not a screen: a floating strip shows that the microphone is on and what Brigadir does, and the window stays where it was. The voice is the [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat) agent with the same tools; a full-duplex voice model carries the conversation and hands the work to it. This file covers the module, the ways in, the strip, the session and its log, the agent, the transport to Codex, the microphone and the problems.
+The person talks to Brigadir from anywhere in the app, and from any other app with a system-wide shortcut. Voice is a layer over the whole product, not a screen: a strip in the window's title strip, or on the screen when another app is in front, shows that the microphone is on and what Brigadir does, and the window stays where it was. The voice is the [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat) agent with the same tools; a full-duplex voice model carries the conversation and hands the work to it. This file covers the module, the ways in, the strip, the session and its log, the agent, the transport to Codex, the microphone and the problems.
 
 Related: the agent, its tools and its chats in [Settings, modules and onboarding](settings-modules-and-onboarding.md#brigadir-chat); the transport seam and provider terms in [Agents and providers](agents-and-providers.md); the keymap in [Search, menus and commands](search-menus-and-commands.md#keymap).
 
@@ -44,7 +44,12 @@ One command, `voice` (`Talk to Brigadir`), starts a session; the same command en
 <a id="voice-strip"></a>
 ## The strip
 
-A glass capsule that floats over the content, 44 px high, centred 16 px over the bottom edge of the window. It takes no space in the layout and never covers a control that has the focus: it moves up over an open composer. One component, `ui/VoiceStrip`, draws it in the window and on the screen.
+One component, `ui/VoiceStrip`, in two places: in Brigadir's window it is a capsule in the 48 px [title strip](task-window.md); [on the screen](#voice-strip-background) it is a larger capsule over other apps.
+
+- **In the window** the capsule is 30 px high (the strip's control size, `data-size` of the strip's row), up to 340 px wide, centred in the free space between the title block and the toolbar. Every section has the same strip, so the capsule stands there in Tasks, the project board, Notes, Slack and the Brigadir chat alike.
+- It takes no space in the layout: the title block and the toolbar keep their places and sizes.
+- **A narrow strip.** With less than 340 px free the line goes first: the helmet, the bars, the state, the microphone button and `End` stay (about 200 px). With less than that free, the capsule lies over the right part of the title block; the task's title is still in its sidebar row. The state word is never cut.
+- A modal surface of ours (Settings, Search Everywhere, a sheet, a dialog) does not cover the capsule or its cards, so the microphone button and `End` stay in reach.
 
 From the left: the helmet glyph, the level bars, the state, the line, the microphone button, `End`.
 
@@ -60,12 +65,12 @@ From the left: the helmet glyph, the level bars, the state, the line, the microp
 - The line is one line with an ellipsis; the whole conversation is in the [chat](#voice-session).
 - The microphone button is an icon button (`Mute microphone` / `Unmute microphone`; `--accent` glyph while the microphone listens, inactive while connecting) and `End` a pill button, both of the strip's control size ([rule 16](../../AGENTS.md)) with hover, pressed and focus states. The strip is not modal, so it has `End` and no `Esc` ([rule 14](../../AGENTS.md)); `Esc` keeps its meaning for whatever has the focus.
 - The person can speak while Brigadir speaks: the voice stops and listens.
-- Motion: the strip and its cards rise and fade with the shared motion tokens; the level bars are the only thing that moves continuously, and they stand still under `prefers-reduced-motion`.
+- Motion: the strip and its cards appear and leave with the shared motion tokens (a short fade and 4 px of travel from the strip); the level bars are the only thing that moves continuously, and they stand still under `prefers-reduced-motion`.
 
 <a id="voice-cards"></a>
 ### Result cards
 
-A card stands above the strip for 8 s or until its action; a newer card stands nearer the strip and older ones move up; hovering a card keeps it. The cards are `ui/ChatCard` with the texts of the [chat's cards](settings-modules-and-onboarding.md#brigadir-chat).
+A card stands by the strip for 8 s or until its action: under the capsule in the window, above it on the screen, of the capsule's width (340 px in the window whatever the capsule's own width), 6 px apart. A newer card stands nearer the strip and older ones move away from it; hovering a card keeps it. The cards are `ui/ChatCard` with the texts of the [chat's cards](settings-modules-and-onboarding.md#brigadir-chat).
 
 | Card | Action |
 | --- | --- |
@@ -84,7 +89,7 @@ A card stands above the strip for 8 s or until its action; a newer card stands n
 <a id="voice-strip-background"></a>
 ### Brigadir in the background
 
-When Brigadir's window is not the front window, the same strip and cards show in a panel on the screen that has the pointer: centred 24 px over the bottom of its work area, above other windows, on every Space. The panel never takes the focus and is not in the window list or the app switcher. Clicks on the microphone button, `End` and the cards work without activating the app; only `Open` activates it. When Brigadir's window comes to the front the strip moves into it.
+When Brigadir's window is not the front window, the strip and its cards show in a panel on the screen that has the pointer: a glass capsule 44 px high and up to 460 px wide, centred 24 px over the bottom of the screen's work area, with the cards above it, over other windows and on every Space. The panel never takes the focus and is not in the window list or the app switcher. Clicks on the microphone button, `End` and the cards work without activating the app; only `Open` activates it. When Brigadir's window comes to the front the panel closes and the strip is in the window's title strip.
 
 <a id="voice-session"></a>
 ## The session
@@ -141,7 +146,7 @@ Measured with Codex 0.173.0 on a ChatGPT sign-in.
 <a id="voice-problems"></a>
 ## Problems
 
-A problem ends the session, and the strip becomes a toast-like row in its place: the helmet, a warning glyph, the text, one action and `Esc` (no microphone button, no `End`). The chat, if one began, stays.
+A problem ends the session, and the strip becomes a toast-like row in its place (the title strip, or the screen panel when Brigadir is in the background): the helmet, a warning glyph, the text, one action and `Esc` (no microphone button, no `End`). The chat, if one began, stays.
 
 | Problem | Text | Action |
 | --- | --- | --- |
