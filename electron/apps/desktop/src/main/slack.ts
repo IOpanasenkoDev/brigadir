@@ -52,6 +52,8 @@ export type SlackDeps = {
 	/** spec/notifications-slack-notes-and-schedules#slack «watch and tell me here»: the PR, CI and task reads of a watch; without it no watches. */
 	watching?: SlackWatching;
 	watchPollMs?: number;
+	/** spec/notifications-slack-notes-and-schedules#slack-working: how often the working line is set again (tests shorten it). */
+	workingEveryMs?: number;
 	/** Socket Mode's WebSocket; the global one of Electron's main by default, a fake in tests. */
 	socket?: SocketFactory;
 	backoff?: (attempt: number) => number;
@@ -217,6 +219,7 @@ export class Slack {
 					channelName: (channel) => this.channelName(channel),
 					taskOfThread: (channel, ts) => this.taskOfThread(channel, ts),
 					threadStarted: (task, thread) => this.threadStarted(task, thread),
+					...(deps.workingEveryMs ? { workingEveryMs: deps.workingEveryMs } : {}),
 					...(watches
 						? {
 								watch: (inputs) => watches.add(inputs),

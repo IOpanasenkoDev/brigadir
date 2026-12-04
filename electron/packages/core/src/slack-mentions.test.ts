@@ -15,6 +15,7 @@ import {
 	slackProjectsNamed,
 	slackVerbatim,
 	slackReply,
+	slackStatus,
 	slackThreadText,
 	type SlackTaskInfo,
 	slackNamedProject,
@@ -322,5 +323,48 @@ describe('notes from Slack', () => {
 		expect(slackProjectsNamed('admin-api', list).map((item) => item.id)).toEqual(['p2']);
 		expect(slackProjectsNamed('p3', list).map((item) => item.id)).toEqual(['p3']);
 		expect(slackProjectsNamed('shop', list)).toEqual([]);
+	});
+});
+
+describe('the working line under a thread (spec/notifications-slack-notes-and-schedules#slack-working)', () => {
+	it('says the agent is working or asking a task’s agent, in the request’s language', () => {
+		expect(slackStatus.working('en')).toBe('is working…');
+		expect(slackStatus.working('uk')).toBe('працює…');
+		expect(slackStatus.asking('Phone validation', 'en')).toBe(
+			'is asking the agent of «Phone validation»…'
+		);
+		expect(slackStatus.asking('Phone validation', 'uk')).toBe(
+			'питає агента задачі «Phone validation»…'
+		);
+	});
+	it('puts the agent’s ACK after «is working:» with the sentence start lowered', () => {
+		expect(slackStatus.doing('Пішов дивитись, що зарелізили сьогодні', 'uk')).toBe(
+			'працює: пішов дивитись, що зарелізили сьогодні'
+		);
+		expect(slackStatus.doing('Going to look at today’s releases', 'en')).toBe(
+			'is working: going to look at today’s releases'
+		);
+		// An abbreviation is no sentence start: it keeps its capitals.
+		expect(slackStatus.doing('CI is red, reading the run', 'en')).toBe(
+			'is working: CI is red, reading the run'
+		);
+		expect(slackStatus.doing('PR #12 дивлюсь', 'uk')).toBe('працює: PR #12 дивлюсь');
+	});
+	it('keeps the ACK plain: a link’s label, no mrkdwn marks, one space between words', () => {
+		expect(
+			slackStatus.doing(
+				'Reading <https://github.com/acme/app/pull/12|PR #12> and *the* `deploy`   log\t now ',
+				'en'
+			)
+		).toBe('is working: reading PR #12 and the deploy log now');
+	});
+	it('cuts a long ACK to 150 characters with an ellipsis', () => {
+		const whole = 'x'.repeat(150);
+		expect(slackStatus.doing(whole, 'en')).toBe(`is working: ${whole}`);
+		expect(slackStatus.doing(`${whole}x`, 'en')).toBe(`is working: ${'x'.repeat(149)}…`);
+		const cut = slackStatus.doing(`Дивлюсь ${'реліз '.repeat(60)}`, 'uk').slice('працює: '.length);
+		expect(cut).toHaveLength(150);
+		expect(cut.startsWith('дивлюсь реліз реліз')).toBe(true);
+		expect(cut.endsWith('…')).toBe(true);
 	});
 });

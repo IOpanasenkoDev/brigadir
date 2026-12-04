@@ -33,6 +33,7 @@ import {
 	type SlackLanguage,
 	slackProjectPrefix,
 	slackReply,
+	slackStatus,
 	slackSummaryPrompt,
 	slackTaskTitle,
 	slackThreadText,
@@ -130,6 +131,8 @@ export type SlackMentionDeps = SlackBrigadir & {
 	/** One pass over the watches right after a new one: what already happened is answered now. */
 	watchNow?(): void;
 	now?(): number;
+	/** spec/notifications-slack-notes-and-schedules#slack-working: how often the working line is set again; a minute by default. */
+	workingEveryMs?: number;
 };
 /** A PR a watch may read: the task that has it and its repo's scope. */
 type WatchPick = {
@@ -179,6 +182,8 @@ type Mention = {
 	language: SlackLanguage;
 	/** spec/notifications-slack-notes-and-schedules#slack-agent: while the agent's actions run, what the bot said about them — the agent's next message tells it. */
 	log?: string[];
+	/** spec/notifications-slack-notes-and-schedules#slack-working: Slack refused the working line for this request; it is not asked again. */
+	noStatus?: boolean;
 };
 type Pending = {
 	mention: Mention;
@@ -188,7 +193,61 @@ type Pending = {
 	notes?: NoteDraft[];
 };
 const pendingMs = 5 * 60_000,
-	seenLimit = 300;
+	seenLimit = 300,
+	/** Slack drops a status after two minutes without a message. */
+	workingEveryMs = 60_000;
+
+/**
+ * spec/notifications-slack-notes-and-schedules#slack-working: «<bot> is working…» under one thread while an agent prepares the answer.
+ * Slack takes the line away when the bot posts and after two minutes of silence, so it is set again every minute until `stop`.
+ * A status Slack refuses is not tried again for this request: the caller says it with a message.
+ */
+class Working {
+	private shown: string | null = null;
+	private timer: ReturnType<typeof setInterval> | null = null;
+	private last: Promise<unknown> = Promise.resolve();
+	constructor(
+		private readonly set: (status: string) => Promise<unknown>,
+		private readonly everyMs: number,
+		/** Slack refused the line earlier in this request. */
+		public refused = false
+	) {}
+	/** `false` — Slack does not show it. Lines go out in the order they were asked for. */
+	show(status: string): Promise<boolean> {
+		const sent = this.last.then(async () => {
+			if (this.refused) return false;
+			try {
+				await this.set(status);
+			} catch {
+				this.refused = this.shown === null;
+				return false;
+			}
+			this.shown = status;
+			return true;
+		});
+		this.last = sent;
+		if (!this.timer) {
+			this.timer = setInterval(() => {
+				if (this.shown) void this.set(this.shown).catch(() => {});
+			}, this.everyMs);
+			this.timer.unref?.();
+		}
+		return sent;
+	}
+	/** The work ended: the line is not set again; a message that follows takes it away. */
+	stop() {
+		if (this.timer) clearInterval(this.timer);
+		this.timer = null;
+	}
+	/** The work ended and no message follows. */
+	async clear() {
+		this.stop();
+		await this.last;
+		if (this.shown === null) return;
+		this.shown = null;
+		await this.set('').catch(() => {});
+	}
+}
 
 /**
  * spec/notifications-slack-notes-and-schedules#slack: an `@bot` mention — a task, the state of one, a note, or buttons when unclear. Everyone but the allowed
@@ -566,7 +625,9 @@ export class SlackMentions {
 	}
 	/** «⏳ Asking the agent of …», then its answer with fenced code cut, or a short «did not answer». */
 	private async askTaskAgent(mention: Mention, task: SlackTaskInfo) {
-		await this.reply(mention, slackReply.askingAgent(task.title));
+		const working = this.working(mention, mention.noStatus);
+		if (!(await working.show(slackStatus.asking(task.title, mention.language))))
+			await this.reply(mention, slackReply.askingAgent(task.title));
 		const reply = await this.deps
 			.askAgent(
 				{ projectId: task.projectId, id: task.id },
@@ -575,8 +636,22 @@ export class SlackMentions {
 				// Its own side session: the Slack agent's session of this thread stays.
 				{ ...this.sideThread(mention), ts: `${mention.replyTs}/task` }
 			)
-			.catch(() => null);
+			.catch(() => null)
+			.finally(() => working.stop());
 		await this.agentReply(mention, reply);
+	}
+	/** spec/notifications-slack-notes-and-schedules#slack-working: the line under this mention's thread. */
+	private working(where: Pick<Mention, 'channel' | 'replyTs'>, refused = false) {
+		return new Working(
+			(status) =>
+				this.deps.api('assistant.threads.setStatus', {
+					channel_id: where.channel,
+					thread_ts: where.replyTs,
+					status,
+				}),
+			this.deps.workingEveryMs ?? workingEveryMs,
+			refused
+		);
 	}
 	/**
 	 * spec/notifications-slack-notes-and-schedules#slack-agent: the bot only carries the message. The agent gets it with the thread, every
@@ -594,8 +669,9 @@ export class SlackMentions {
 			projectId =
 				mention.projectId ?? own?.projectId ?? (side?.mode === 'aboutCode' ? side.projectId : null),
 			{ facts, tasks } = await this.facts(own),
-			where = { channel: mention.channel, replyTs: mention.replyTs };
-		let acked: Promise<unknown> = Promise.resolve();
+			where = { channel: mention.channel, replyTs: mention.replyTs },
+			working = this.working(where);
+		let acked: Promise<unknown> = working.show(slackStatus.working(mention.language));
 		const reply = await this.deps
 			.askCode(
 				projectId,
@@ -606,11 +682,16 @@ export class SlackMentions {
 					facts,
 					ack: (text) => {
 						const said = slackModelAnswer(text);
-						if (said) acked = this.reply(where, `⏳ ${said}`).catch(() => {});
+						if (said)
+							acked = working
+								.show(slackStatus.doing(said, mention.language))
+								.then((shown) => (shown ? null : this.reply(where, `⏳ ${said}`)))
+								.catch(() => {});
 					},
 				}
 			)
-			.catch(() => null);
+			.catch(() => null)
+			.finally(() => working.stop());
 		await acked;
 		if (!reply) {
 			await this.reply(mention, slackReply.agentSilent);
@@ -618,8 +699,10 @@ export class SlackMentions {
 		}
 		const { text, actions } = slackAgentSteps(reply),
 			said = text ? slackAgentAnswer(text) : null;
+		// A message takes the line away; an answer that is only actions leaves none, so the line is cleared.
 		if (said) await this.reply(where, said);
-		const acting = { ...mention, log: [] as string[] };
+		else await working.clear();
+		const acting = { ...mention, log: [] as string[], noStatus: working.refused };
 		for (const action of actions) await this.step(acting, action, tasks);
 		// The agent learns what its actions did: it never claims a task that was not made.
 		if (actions.length)
