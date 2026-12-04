@@ -33,7 +33,7 @@ One command, `voice` (`Talk to Brigadir`), starts a session; the same command en
 
 | Way | Detail |
 | --- | --- |
-| Rail foot tile | glyph `mic`, above `Notifications`; hint `Talk to Brigadir · <key>`. While a session is live the glyph is `--accent` and the tile has an accent dot. See [rail foot](sidebar.md#rail-foot). |
+| Rail foot tile | glyph `mic`, above `Notifications`; hint `Talk to Brigadir · <key>`. While a session is live the glyph is `--accent` and the tile has an accent dot; with the microphone muted the glyph is `mic-muted` on the pressed fill, without the dot. See [rail foot](sidebar.md#rail-foot). |
 | Menu | `View ▸ Talk to Brigadir`, after `Brigadir` ([rule 11](../../AGENTS.md)). Search Everywhere lists it in `Actions` like any command. |
 | System-wide shortcut | the command's keymap key, registered with the operating system while the module is on, so it works when another app is in front. Default `⌃⌥⌘Space` · `Ctrl+Alt+Shift+Space`. Changing the key in the keymap changes the registration. |
 
@@ -46,9 +46,9 @@ One command, `voice` (`Talk to Brigadir`), starts a session; the same command en
 
 One component, `ui/VoiceStrip`, in two places: in Brigadir's window it is a capsule in the 48 px [title strip](task-window.md); [on the screen](#voice-strip-background) it is a larger capsule over other apps.
 
-- **In the window** the capsule is 30 px high (the strip's control size, `data-size` of the strip's row), up to 340 px wide, centred in the free space between the title block and the toolbar. Every section has the same strip, so the capsule stands there in Tasks, the project board, Notes, Slack and the Brigadir chat alike.
+- **In the window** the capsule is 30 px high (the strip's control size, `data-size` of the strip's row), 340 px wide whenever that much is free (the width does not follow the line), centred in the free space between the title block and the toolbar. Every section has the same strip, so the capsule stands there in Tasks, the project board, Notes, Slack and the Brigadir chat alike.
 - It takes no space in the layout: the title block and the toolbar keep their places and sizes.
-- **A narrow strip.** With less than 340 px free the line goes first: the helmet, the bars, the state, the microphone button and `End` stay (about 200 px). With less than that free, the capsule lies over the right part of the title block; the task's title is still in its sidebar row. The state word is never cut.
+- **A narrow strip.** With less than 340 px free the line goes first: the helmet, the bars, the state, the microphone button and `End` stay (about 200 px). With less than that free, the capsule lies over the right part of the title block, against the toolbar, on an opaque fill; the task's title is still in its sidebar row. The state word is never cut.
 - A modal surface of ours (Settings, Search Everywhere, a sheet, a dialog) does not cover the capsule or its cards, so the microphone button and `End` stay in reach.
 
 From the left: the helmet glyph, the level bars, the state, the line, the microphone button, `End`.
@@ -83,7 +83,7 @@ A card stands by the strip for 8 s or until its action: under the capsule in the
 
 - A spoken answer (a status, an explanation) has no card.
 - `Open` raises Brigadir's window when it is in the background.
-- A consent card has an amber ring and stays until answered; the strip reads `Needs you`.
+- A consent card has an amber ring and stays until answered; the strip reads `Needs you`. It shows its text in full, with the two actions on a row of their own.
 - Consent is never given by voice: the card is answered with the pointer or the keyboard.
 
 <a id="voice-strip-background"></a>
@@ -146,7 +146,7 @@ Measured with Codex 0.173.0 on a ChatGPT sign-in.
 <a id="voice-problems"></a>
 ## Problems
 
-A problem ends the session, and the strip becomes a toast-like row in its place (the title strip, or the screen panel when Brigadir is in the background): the helmet, a warning glyph, the text, one action and `Esc` (no microphone button, no `End`). The chat, if one began, stays.
+A problem ends the session, and the strip becomes a toast-like row in its place (the title strip, or the screen panel when Brigadir is in the background): a warning glyph, the text, one action and `Esc` (no microphone button, no `End`). The row is as wide as its text, so it can be wider than the capsule. The chat, if one began, stays.
 
 | Problem | Text | Action |
 | --- | --- | --- |
