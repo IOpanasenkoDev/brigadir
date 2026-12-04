@@ -46,7 +46,11 @@ export function appServerTool(item: unknown): ToolPatch | null {
 			id: item.id,
 			title: command,
 			category: 'execute',
-			status: toolStatus(item.status),
+			// spec/agents-and-providers#mapper-rules: a command that exits non-zero failed.
+			status:
+				typeof item.exitCode === 'number' && item.exitCode !== 0 && item.status === 'completed'
+					? 'failed'
+					: toolStatus(item.status),
 			input: JSON.stringify({ command }),
 			...(typeof item.aggregatedOutput === 'string' ? { output: item.aggregatedOutput } : {}),
 			...(typeof item.exitCode === 'number' ? { exitCode: item.exitCode } : {}),
@@ -103,6 +107,12 @@ const quiet = new Set([
 	'hook/started',
 	'hook/completed',
 	'turn/moderationMetadata',
+	'thread/started',
+	'thread/readState/changed',
+	'account/updated',
+	'thread/realtime/itemAdded',
+	'thread/realtime/item/started',
+	'thread/realtime/item/completed',
 ]);
 /**
  * Maps one notification. Turn starts and ends, the realtime lifecycle and the SDP answer are the client's own business

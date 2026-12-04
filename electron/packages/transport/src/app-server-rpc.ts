@@ -48,16 +48,7 @@ export class AppServerRpc {
 			this.child.stderr.setEncoding('utf8');
 			this.child.stderr.on('data', (chunk: string) => handlers.diagnostic?.(chunk));
 		} else this.child.stderr.resume();
-		const end = (error: Error) => {
-			if (this.ended) return;
-			this.ended = error;
-			for (const [, request] of this.pending) {
-				clearTimeout(request.timer);
-				request.reject(error);
-			}
-			this.pending.clear();
-			handlers.exit?.(error);
-		};
+		const end = (error: Error) => this.fail(error);
 		this.child.once('error', end);
 		this.child.once('exit', (code, signal) =>
 			end(new Error(`codex app-server exited (${signal ?? code})`))
@@ -70,7 +61,8 @@ export class AppServerRpc {
 	private read(chunk: string) {
 		this.buffer += chunk;
 		if (this.buffer.length > 4_000_000) {
-			this.close();
+			this.kill();
+			this.fail(new Error('codex app-server sent a message too long to read'));
 			return;
 		}
 		for (let index = this.buffer.indexOf('\n'); index >= 0; index = this.buffer.indexOf('\n')) {
@@ -149,8 +141,23 @@ export class AppServerRpc {
 			this.write({ id, method, params });
 		});
 	}
-	close() {
+	/** The child ended or broke the protocol: every pending request fails and the owner hears it once. */
+	private fail(error: Error) {
+		if (this.ended) return;
+		this.ended = error;
+		for (const [, request] of this.pending) {
+			clearTimeout(request.timer);
+			request.reject(error);
+		}
+		this.pending.clear();
+		this.handlers.exit?.(error);
+	}
+	private kill() {
 		if (this.child.exitCode === null && this.child.signalCode === null) this.child.kill('SIGTERM');
+	}
+	/** The owner closes it: pending requests fail, the exit handler is not called. */
+	close() {
+		this.kill();
 		if (!this.ended) {
 			this.ended = new Error('codex app-server closed');
 			for (const [, request] of this.pending) {

@@ -46,7 +46,9 @@ async function initialize(rpc: AppServerRpc, timeoutMs: number) {
 }
 /** spec/voice#voice-transport: capability, not a table (rule 7) — a ChatGPT sign-in and `v3` voices from `thread/realtime/listVoices`. */
 async function availability(rpc: AppServerRpc): Promise<VoiceAvailability> {
-	const account = await rpc.request('account/read', { refreshToken: false }).catch(() => null);
+	const account = await rpc.request('account/read', { refreshToken: false }).catch(() => undefined);
+	// A failed read says nothing about the sign-in: voice is just not available now.
+	if (account === undefined) return { kind: 'unavailable' };
 	const type =
 		isRecord(account) && isRecord(account.account) ? account.account.type : (null as unknown);
 	if (type !== 'chatgpt')
@@ -75,6 +77,7 @@ export async function readVoiceAvailability(input: {
 type Turn = {
 	id: string | null;
 	own: boolean;
+	cancelled?: boolean;
 	done(end: { reason: string; error: string | null }): void;
 };
 /**
@@ -170,7 +173,8 @@ export class CodexAppServer {
 		this.eventTail = this.eventTail.then(() => this.config.onEvent(event)).catch(() => {});
 		return this.eventTail;
 	}
-	private ended(error: Error) {
+	/** `requested` — we closed it ourselves; anything else ended it under us. */
+	private ended(error: Error, requested = false) {
 		for (const controller of this.permissionControllers) controller.abort();
 		this.voice.answer?.reject(error);
 		this.voice.answer = null;
@@ -178,9 +182,9 @@ export class CodexAppServer {
 			this.voice.live = false;
 			void this.emit({
 				kind: 'voice.closed',
-				reason: 'error',
+				reason: requested ? 'requested' : 'error',
 				audioMs: this.voice.audioMs,
-				message: error.message,
+				...(requested ? {} : { message: error.message }),
 			});
 		}
 		this.turn?.done({ reason: 'cancelled', error: error.message });
@@ -196,6 +200,7 @@ export class CodexAppServer {
 				const id = isRecord(p.turn) && typeof p.turn.id === 'string' ? p.turn.id : null;
 				if (this.sending && this.turn?.own && this.turn.id === null) {
 					this.turn.id = id;
+					this.interruptIfCancelled();
 					return;
 				}
 				if (this.turn) return;
@@ -208,7 +213,12 @@ export class CodexAppServer {
 				const end = appServerTurnEnd(params);
 				this.turn = null;
 				this.seen.clear();
-				void this.emit({ kind: 'turn.completed', reason: end.reason }).then(() => turn.done(end));
+				// A failed turn ends as AgentTransport ends one: `session.failed`, no `turn.completed`.
+				void this.emit(
+					end.error
+						? { kind: 'session.failed', message: end.error }
+						: { kind: 'turn.completed', reason: end.reason }
+				).then(() => turn.done(end));
 				return;
 			}
 			case 'thread/realtime/started':
@@ -268,8 +278,9 @@ export class CodexAppServer {
 		if (method === 'mcpServer/elicitation/request') {
 			const request = appServerPermission(String(id), params);
 			if (!request) return { action: 'decline', content: null };
+			const optionIds = new Set(request.options.map((option) => option.id));
 			const preset = this.config.preapprove?.(request) ?? null;
-			let choice = preset;
+			let choice = preset !== null && optionIds.has(preset) ? preset : null;
 			if (choice === null) {
 				const controller = new AbortController();
 				this.permissionControllers.add(controller);
@@ -296,6 +307,14 @@ export class CodexAppServer {
 			return { decision: 'denied' };
 		throw new Error(`Brigadir does not handle ${method}`);
 	}
+	private async interruptIfCancelled() {
+		const turn = this.turn;
+		if (!turn?.cancelled || !turn.id || !this.threadId) return;
+		turn.cancelled = false;
+		await this.rpc
+			.request('turn/interrupt', { threadId: this.threadId, turnId: turn.id })
+			.catch(() => {});
+	}
 	// ---------- commands ----------
 	async send(command: AgentCommand, attachments: PromptInput[] = []): Promise<void> {
 		if (this.stopping) throw new Error('Agent connection is closed');
@@ -303,8 +322,10 @@ export class CodexAppServer {
 		if (command.kind === 'cancel') {
 			for (const controller of this.permissionControllers) controller.abort();
 			const turn = this.turn;
-			if (turn?.id)
-				await this.rpc.request('turn/interrupt', { threadId, turnId: turn.id }).catch(() => {});
+			if (!turn) return;
+			// Before `turn/start` is answered the turn has no id yet: it is interrupted as soon as it has one.
+			turn.cancelled = true;
+			await this.interruptIfCancelled();
 			return;
 		}
 		if (command.kind !== 'prompt') throw new Error('This agent does not support it');
@@ -323,7 +344,10 @@ export class CodexAppServer {
 				60_000
 			);
 			const id = isRecord(result) && isRecord(result.turn) ? result.turn.id : null;
-			if (this.turn?.own && this.turn.id === null && typeof id === 'string') this.turn.id = id;
+			if (this.turn?.own && this.turn.id === null && typeof id === 'string') {
+				this.turn.id = id;
+				void this.interruptIfCancelled();
+			}
 		} catch (error) {
 			this.turn = null;
 			throw error;
@@ -342,16 +366,21 @@ export class CodexAppServer {
 	async startVoice(input: {
 		sdp: string;
 		voice: string | null;
+		/** The voice model's instructions. */
 		prompt: string;
+		/** Developer instructions the thread's agent gets as the session starts (`realtimeStartInstructions`). */
+		agentInstructions?: string;
 		timeoutMs?: number;
 	}): Promise<string> {
 		const threadId = this.id;
 		if (this.voice.live || this.voice.answer) throw new Error('A voice session is already live');
 		const timeoutMs = input.timeoutMs ?? 30_000;
 		const answer = new Promise<string>((resolve, reject) => {
-			this.voice.answer = { resolve, reject };
+			const slot = { resolve, reject };
+			this.voice.answer = slot;
+			// Only this start's own slot times out: a later start keeps its own.
 			setTimeout(() => {
-				if (!this.voice.answer) return;
+				if (this.voice.answer !== slot) return;
 				this.voice.answer = null;
 				reject(new Error('The voice session did not answer'));
 			}, timeoutMs).unref?.();
@@ -366,6 +395,9 @@ export class CodexAppServer {
 					version: 'v3',
 					transport: { type: 'webrtc', sdp: input.sdp },
 					prompt: input.prompt,
+					...(input.agentInstructions
+						? { realtimeStartInstructions: input.agentInstructions }
+						: {}),
 					...(input.voice ? { voice: input.voice } : {}),
 				},
 				timeoutMs
@@ -398,7 +430,7 @@ export class CodexAppServer {
 		this.stopping = true;
 		this.config.signal?.removeEventListener('abort', this.abort);
 		this.rpc.close();
-		this.ended(new Error('codex app-server closed'));
+		this.ended(new Error('codex app-server closed'), true);
 	}
 }
 /** spec/voice#voice-transport: the chat's MCP server for this thread, as `mcp_servers` of its config. Brigadir's tools may wait for the person. */
