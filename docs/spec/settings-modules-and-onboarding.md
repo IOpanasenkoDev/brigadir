@@ -143,7 +143,7 @@ A module is a part of the app that switches off whole: its column or section, to
 | `schedules` | `Scheduled tasks` | Run a task later or on repeat. | on | no |
 | `todo` | `Todo` | To-do lists, by project or without one. | on | no |
 | `slack` | `Slack` | Task and CI messages from your CI bot, and your mentions. | off | yes |
-| `voice` | `Voice` | Talk to Brigadir from any app. | off | yes ([Voice](voice.md#voice-module)) |
+| `voice` | `Voice` | Talk to Brigadir by voice from any screen. | off | yes ([Voice](voice.md#voice-module)) |
 
 - `withModuleDefaults`: a file written before a module existed takes that module's default, and the keys it has stay as read. Main and host parse it the same way.
 - The simulator is off by default because only projects with a mobile app need it, and its tools cost context in every session. The other modules shipped as on before they could be switched off, so an update must not remove them.
