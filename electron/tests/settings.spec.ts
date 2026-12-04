@@ -245,6 +245,7 @@ test('settings persist theme and restart language, retain dirty edits and match 
 			updates: defaultAppSettings.updates,
 			auto: defaultAppSettings.auto,
 			reviews: defaultAppSettings.reviews,
+			voice: defaultAppSettings.voice,
 		});
 		app = await launch(['--brigadir-interactive']);
 		page = await app.firstWindow();
