@@ -1,0 +1,55 @@
+/* spec/settings-modules-and-onboarding#settings-keys: the shortcut a 22 px --tint chip of radius 6; recording — accent with a soft ring and a breathing
+   `Press keys…`; a conflict — amber; none — the dash without a fill until hovered. */
+.chip.chip {
+	height: 22px;
+	min-width: 30px;
+	padding: 0 7px;
+	border-radius: 6px;
+	background-color: var(--tint);
+	box-shadow: none;
+	color: var(--fg2);
+	font-size: var(--text-12);
+	font-weight: 400;
+	letter-spacing: 0.4px;
+	font-variant-numeric: tabular-nums;
+}
+.chip.chip[data-card]:not([data-empty], [data-recording='true']) {
+	background-color: var(--tint2);
+}
+.chip.chip:hover {
+	background-color: var(--tint2);
+	background-image: none;
+	color: var(--fg);
+}
+.chip.chip[data-empty] {
+	background-color: transparent;
+	color: var(--fg3);
+}
+.chip.chip[data-empty]:hover {
+	background-color: var(--tint);
+}
+.chip.chip[data-recording='true'] {
+	background-color: var(--accent-soft);
+	box-shadow: var(--ring-soft);
+	color: var(--accent);
+	letter-spacing: 0;
+}
+.chip.chip[data-conflict] {
+	background-color: var(--amber-soft);
+	color: var(--amber);
+}
+.press {
+	color: var(--accent);
+	font-family: var(--ui-family);
+	animation: shortcut-breath 1.6s ease-in-out infinite;
+}
+@keyframes shortcut-breath {
+	50% {
+		opacity: 0.55;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.press {
+		animation: none;
+	}
+}

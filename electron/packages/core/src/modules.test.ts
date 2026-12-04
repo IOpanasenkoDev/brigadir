@@ -91,3 +91,13 @@ it('keeps the shortcuts of a module switched off free in the keymap', () => {
 		}).some((command) => command.id === 'pull-requests' || command.id.startsWith('command'))
 	).toBe(false);
 });
+it('keeps Talk to Brigadir and its key out of the keymap while Voice is off (spec/voice#voice-module)', () => {
+	expect(commandModule('voice')).toBe('voice');
+	expect(defaultAppSettings.modules.voice).toBe(false);
+	expect(keymapCommands().some((command) => command.id === 'voice')).toBe(false);
+	expect(
+		keymapCommands({ ...defaultAppSettings.modules, voice: true }).some(
+			(command) => command.id === 'voice'
+		)
+	).toBe(true);
+});

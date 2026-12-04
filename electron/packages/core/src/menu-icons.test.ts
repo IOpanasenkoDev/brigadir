@@ -120,3 +120,7 @@ describe('native menu glyphs (spec/search-menus-and-commands#menu-glyphs)', () =
 		).toBe(false);
 	});
 });
+it('gives Talk to Brigadir the `mic` glyph (spec/voice#voice-start)', () => {
+	expect(menuCommandIcons.voice).toBe('mic');
+	expect(menuIconNames).toContain('mic');
+});

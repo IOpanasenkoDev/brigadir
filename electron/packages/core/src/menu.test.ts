@@ -198,3 +198,21 @@ it('gives ⇧⌘U to Mark as read while the Slack section is on screen, to Turns
 	expect(menuCommandEnabled(clear, { ...slack, slackMany: false })).toBe(false);
 	expect(menuCommandEnabled(clear, { ...slack, slackMany: true })).toBe(true);
 });
+it('has View ▸ Talk to Brigadir after Brigadir, on ⌃⌥⌘Space, always there (spec/voice#voice-start)', () => {
+	const voice = menuCommands.find((command) => command.id === 'voice')!;
+	expect(voice).toMatchObject({
+		group: 'View',
+		label: 'Talk to Brigadir',
+		action: 'voice',
+		accelerator: 'Ctrl+Alt+Command+Space',
+		when: 'always',
+		channel: 'workspace',
+	});
+	const view = menuCommands
+		.filter((command) => command.group === 'View')
+		.map((command) => command.id);
+	expect(view.indexOf('voice')).toBe(view.indexOf('section-brigadir') + 1);
+	// The same command ends a live session, so it acts in every context but a modal.
+	expect(menuCommandEnabled(voice, emptyMenuContext)).toBe(true);
+	expect(menuCommandEnabled(voice, { ...emptyMenuContext, task: true, editor: true })).toBe(true);
+});

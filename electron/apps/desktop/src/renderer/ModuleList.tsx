@@ -36,6 +36,7 @@ const moduleRows: Record<AppModule, { glyph: GlyphName; name: MessageKey; detail
 		name: 'Remote access',
 		detail: 'Control this machine from another computer.',
 	},
+	voice: { glyph: 'mic', name: 'Voice', detail: 'Talk to Brigadir by voice from any screen.' },
 	notes: { glyph: 'note', name: 'Notes', detail: 'Markdown notes with their own agent chat.' },
 	schedules: {
 		glyph: 'schedule',
@@ -52,6 +53,7 @@ const settingsLabels: Partial<Record<AppModule, MessageKey>> = {
 	pullRequests: 'Pull request settings',
 	remoteAccess: 'Remote access settings',
 	slack: 'Slack settings',
+	voice: 'Voice settings',
 };
 /** A module's name as its row shows it — the title of its settings popup too (spec/settings-modules-and-onboarding#module-settings-popup). */
 export const moduleNames = Object.fromEntries(

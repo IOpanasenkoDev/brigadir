@@ -11,6 +11,7 @@ import { SettingsOption, SettingsRow, SettingsSection } from './SettingsForm';
 import { moduleNames } from './ModuleList';
 import { RemoteSettings, type RemoteDialog, type RemotePart } from './RemoteSettings';
 import { SlackSettings } from './SlackSettings';
+import { VoiceSettings } from './VoiceSettings';
 import s from './ModuleSettings.module.css';
 
 /** spec/settings-modules-and-onboarding#module-settings-popup: the modules that have settings of their own; the others have no settings button. */
@@ -20,6 +21,7 @@ export const modulesWithSettings: readonly AppModule[] = [
 	'pullRequests',
 	'remoteAccess',
 	'slack',
+	'voice',
 ];
 /** Which module's popup is open, with a remote access dialog or part to show first (a toast, the chip's menu). */
 export type ModuleSettingsTarget = {
@@ -118,6 +120,9 @@ export function ModuleSettingsDialog({
 				) : module === 'slack' ? (
 					// spec/notifications-slack-notes-and-schedules#slack: the bot, where its messages go and which events.
 					<SlackSettings locale={locale} settings={settings} busy={busy} update={update} />
+				) : module === 'voice' ? (
+					// spec/voice#voice-module: the voice, the system-wide key and the microphone.
+					<VoiceSettings locale={locale} settings={settings} busy={busy} update={update} />
 				) : null}
 			</div>
 		</ModalDialog>

@@ -71,6 +71,7 @@ export const menuIconNames = [
 	'group-previous',
 	'helmet',
 	'helmet-chat',
+	'mic',
 	'hide-others',
 	'history',
 	'image',
