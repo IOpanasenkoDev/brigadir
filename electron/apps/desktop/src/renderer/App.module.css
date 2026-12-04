@@ -310,7 +310,8 @@
 }
 .sidebarToggle {
 	position: absolute;
-	z-index: 2;
+	/* Above the strip it moves into once the sidebar is gone: the task toolbar and the project header are raised to 6. */
+	z-index: 7;
 	top: calc((var(--strip-h) - var(--control-h-m)) / 2);
 	left: calc(var(--rail-w) + var(--sidebar-w) - 10px - var(--control-h-m));
 	width: var(--control-h-m);

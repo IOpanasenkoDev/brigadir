@@ -69,8 +69,10 @@ Everything in the list stands on one grid, so nothing looks shifted (measured fr
   toggle stands 10 px after the rail. When the Remote chip is shown it follows the toggle.
 - The toggle and the resize grip are placed last in the DOM: Electron resolves `-webkit-app-region` in document order,
   so a `no-drag` control before a drag strip would be swallowed.
-- Hiding fades the list out (`opacity`, `--motion-fast`), then collapses its width to 0; the hidden list is `inert` and
-  `aria-hidden`. The rail stays.
+- The toggle and the Remote chip stand above the strip they are in: the task toolbar and the project header are raised
+  over the work area, and a toggle under them could not be seen or clicked.
+- Hiding snaps ([appearance#motion](appearance.md#motion)): the list is gone at once and its width is 0; the hidden list
+  is `inert` and `aria-hidden`. The rail stays.
 
 <a id="width"></a>
 ### Width

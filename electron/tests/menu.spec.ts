@@ -135,16 +135,6 @@ test('menu availability follows focus, sidebar commands work and document shortc
 		await expect(filter).not.toBeFocused();
 		await action('sidebar-toggle');
 		const sidebar = page.locator('[data-app-sidebar]');
-		const midway = await sidebar.evaluate(
-			(node) =>
-				new Promise<number>((resolve) =>
-					requestAnimationFrame(() =>
-						requestAnimationFrame(() => resolve(Number(getComputedStyle(node).opacity)))
-					)
-				)
-		);
-		expect(midway).toBeGreaterThan(0);
-		expect(midway).toBeLessThan(1);
 		await expect(page.getByRole('complementary', { name: 'Projects' })).toHaveCount(0);
 		await expect.poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().width)).toBe(0);
 		await page.screenshot({ animations: 'disabled', path: info.outputPath('sidebar-hidden.png') });
@@ -231,11 +221,6 @@ test('menu availability follows focus, sidebar commands work and document shortc
 		await expect.poll(() => enabled('files')).toBe(false);
 		expect(await enabled('sidebar-toggle')).toBe(false);
 		await page.keyboard.press('Escape');
-		await page.emulateMedia({ reducedMotion: 'reduce' });
-		await action('sidebar-toggle');
-		await expect.poll(() => sidebar.evaluate((node) => node.getBoundingClientRect().width)).toBe(0);
-		await action('sidebar-toggle');
-		await page.emulateMedia({ reducedMotion: 'no-preference' });
 		await action('close-task');
 		await expect(page.locator('[data-project-screen]')).toBeVisible();
 		expect(await readFile(join(repo, 'first.ts'), 'utf8')).not.toContain('retained draft');

@@ -5,7 +5,8 @@
    regions. Over the sidebar it stands 4 px before the toggle (S on macOS, M on Windows and Linux). */
 .chip {
 	position: absolute;
-	z-index: 2;
+	/* Above the strip, like the sidebar toggle it follows (App.module.css). */
+	z-index: 7;
 	top: calc((var(--strip-h) - var(--c-h)) / 2);
 	left: calc(var(--sidebar-w, 280px) - 10px - var(--control-h-m) - 4px - var(--c-h));
 	display: inline-flex;
