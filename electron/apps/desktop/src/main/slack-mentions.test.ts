@@ -72,6 +72,16 @@ let agentReply: (task: { projectId: string; id: string }, question: string) => s
 	null;
 let helperReply: (prompt: string) => string | null = () => null;
 let codeReply: (question: string) => string = () => '';
+/** While set, the Slack agent is silent after its `ACK: …` line (or before any word) until the test lets it answer. */
+let codeHold: Promise<void> | null = null;
+function hold() {
+	let release = () => {};
+	codeHold = new Promise<void>((resolve) => (release = resolve));
+	return () => {
+		codeHold = null;
+		release();
+	};
+}
 async function setup(
 	mentions: Partial<SlackSettings['mentions']> = {},
 	extra: Partial<SlackDeps> = {}
@@ -91,6 +101,8 @@ async function setup(
 	const tasks: SlackTaskInfo[] = [];
 	const sent: { task: { projectId: string; id: string }; text: string }[] = [];
 	const answers: SlackAnswer[] = [];
+	/** What Slack answers to a method instead of the fake's own reply: a refusal a test sets. */
+	const slackSays: Record<string, Record<string, unknown>> = {};
 	// spec/notifications-slack-notes-and-schedules#slack: the side sessions over a fake QuickAsks — what opened, what followed up, what closed.
 	const quick = {
 		asks: [] as {
@@ -108,8 +120,20 @@ async function setup(
 	};
 	const listeners = new Map<string, (event: any) => void>();
 	const answer = (id: string, question: string) => {
-		listeners.get(id)?.({ id, kind: 'text', text: codeReply(question) });
-		listeners.get(id)?.({ id, kind: 'done', milliseconds: 1, stopped: false });
+		const text = codeReply(question),
+			say = (part: string) => listeners.get(id)?.({ id, kind: 'text', text: part }),
+			done = () => listeners.get(id)?.({ id, kind: 'done', milliseconds: 1, stopped: false });
+		if (!codeHold) {
+			say(text);
+			done();
+			return;
+		}
+		const cut = text.startsWith('ACK:') ? text.indexOf('\n') + 1 : 0;
+		if (cut) say(text.slice(0, cut));
+		void codeHold.then(() => {
+			say(text.slice(cut));
+			done();
+		});
 	};
 	let sessionIds = 0;
 	const side = new SlackSessions({
@@ -214,7 +238,8 @@ async function setup(
 				auth: (init.headers as Record<string, string>).authorization ?? '',
 			});
 			const reply =
-				method === 'auth.test'
+				slackSays[method] ??
+				(method === 'auth.test'
 					? { ok: true, user: 'dev_ci_bot', user_id: 'UBOT', team: 'acme-team' }
 					: method === 'apps.connections.open'
 						? { ok: true, url: `wss://wss.slack.test/link/?n=${calls.length}` }
@@ -230,7 +255,7 @@ async function setup(
 								? { ok: true, permalink }
 								: method === 'conversations.info'
 									? { ok: false, error: 'missing_scope' }
-									: { ok: true, channel: 'C0DEPLOY', ts: `${calls.length}.0` };
+									: { ok: true, channel: 'C0DEPLOY', ts: `${calls.length}.0` });
 			return new Response(JSON.stringify(reply));
 		}) as typeof fetch,
 		...extra,
@@ -256,7 +281,13 @@ async function setup(
 		settle,
 		quick,
 		notesOff: () => (notesOn = false),
+		slackSays,
 		posts: () => calls.filter((call) => call.method === 'chat.postMessage'),
+		/** spec/notifications-slack-notes-and-schedules#slack-working: every working line the bot set, in order. */
+		statuses: () =>
+			calls
+				.filter((call) => call.method === 'assistant.threads.setStatus')
+				.map((call) => call.body),
 	};
 }
 async function listening(extra: Partial<SlackDeps> = {}) {
@@ -620,7 +651,7 @@ it('takes a message in the bot’s DM as a mention — Slack sends no app_mentio
 });
 
 it('asks a task’s agent when the Slack agent says so, and cuts the code out of its answer', async () => {
-	const { sockets, tasks, posts, settle } = await listening();
+	const { sockets, tasks, posts, statuses, settle } = await listening();
 	tasks.push({
 		projectId: 'p',
 		id: 'a',
@@ -631,9 +662,11 @@ it('asks a task’s agent when the Slack agent says so, and cuts the code out of
 		updatedAt: null,
 	});
 	const asked: string[] = [];
+	let shown: unknown[] = [];
 	codeReply = () => 'ACTION ask_task {"task": "a", "question": "чому так довго?"}';
 	agentReply = (task, question) => {
 		asked.push(`${task.id}: ${question}`);
+		shown = statuses().map((status) => status.status);
 		return 'Чекаємо на E.164.\n```ts\nconst secret = 1;\n```';
 	};
 	try {
@@ -644,9 +677,50 @@ it('asks a task’s agent when the Slack agent says so, and cuts the code out of
 		agentReply = () => null;
 	}
 	expect(asked).toEqual(['a: чому так довго?']);
-	const texts = posts().map((post) => post.body.text);
-	expect(texts.at(-2)).toBe('⏳ Питаю агента задачі «Phone validation»…');
-	expect(texts.at(-1)).toBe('Чекаємо на E.164.\n_(code omitted)_');
+	// spec/notifications-slack-notes-and-schedules#slack-working: the wait is the working line under the thread, set before the task's
+	// agent is asked — after the Slack agent's own line, cleared because it said nothing itself.
+	expect(shown).toEqual(['працює…', '', 'питає агента задачі «Phone validation»…']);
+	expect(statuses().map((status) => [status.channel_id, status.thread_ts])).toEqual(
+		shown.map(() => ['C0DEPLOY', thread])
+	);
+	// No «⏳ Asking…» message: the answer is the only one.
+	expect(posts().map((post) => post.body.text)).toEqual(['Чекаємо на E.164.\n_(code omitted)_']);
+});
+
+it('posts «⏳ Asking the agent…» as a message when Slack refuses the working line', async () => {
+	const { sockets, tasks, posts, slackSays, settle } = await listening();
+	slackSays['assistant.threads.setStatus'] = {
+		ok: false,
+		error: 'method_not_supported_for_channel_type',
+	};
+	tasks.push({
+		projectId: 'p',
+		id: 'a',
+		title: 'Phone validation',
+		status: 'working',
+		branch: 'claude/phone',
+		prs: [],
+		updatedAt: null,
+	});
+	let before: unknown[] = [];
+	codeReply = () => 'ACTION ask_task {"task": "a", "question": "чому так довго?"}';
+	agentReply = () => {
+		before = posts().map((post) => post.body.text);
+		return 'Чекаємо на E.164.';
+	};
+	try {
+		sockets[0]!.emit(mention('U1AB', 'чому phone validation так довго?'));
+		await settle();
+	} finally {
+		codeReply = () => '';
+		agentReply = () => null;
+	}
+	// The wait is said before the task's agent is asked, then its answer.
+	expect(before).toEqual(['⏳ Питаю агента задачі «Phone validation»…']);
+	expect(posts().map((post) => post.body.text)).toEqual([
+		'⏳ Питаю агента задачі «Phone validation»…',
+		'Чекаємо на E.164.',
+	]);
 });
 
 it('watches a PR’s CI and merge from the task’s thread, asks what to watch when unclear, and stops — each as the agent asks', async () => {
@@ -817,8 +891,8 @@ it('keeps one agent session per thread for ten minutes: a mention or a plain rep
 	}
 });
 
-it('posts the agent’s «going to look» first, then its answer (spec/notifications-slack-notes-and-schedules#slack-agent)', async () => {
-	const { sockets, posts, settle, quick, settings } = await listening();
+it('shows the agent’s «going to look» in the working line, then posts its answer (spec/notifications-slack-notes-and-schedules#slack-agent)', async () => {
+	const { sockets, posts, statuses, settle, quick, settings } = await listening();
 	// No channel project: the agent starts in the first project and works it out.
 	settings.projects = {};
 	codeReply = () =>
@@ -832,12 +906,150 @@ it('posts the agent’s «going to look» first, then its answer (spec/notificat
 		codeReply = () => '';
 	}
 	expect(quick.asks[0]!.key).toEqual({ projectId: 'p', id: 'main-tree' });
-	const texts = posts().map((post) => post.body.text);
-	expect(texts.slice(-2)).toEqual([
-		'⏳ Пішов дивитись, що зарелізили сьогодні',
-		'Сьогодні в production пішли #1171 і #1216 (деплой о 14:02).',
+	// The mention is a reply in a thread: the line stands under the thread's root, in the request's language.
+	expect(statuses()).toEqual([
+		{ channel_id: 'C0OTHER', thread_ts: thread, status: 'працює…' },
+		{
+			channel_id: 'C0OTHER',
+			thread_ts: thread,
+			status: 'працює: пішов дивитись, що зарелізили сьогодні',
+		},
 	]);
+	// The ACK is no message of its own: only the answer is posted.
+	const texts = posts().map((post) => post.body.text);
+	expect(texts).toEqual(['Сьогодні в production пішли #1171 і #1216 (деплой о 14:02).']);
 	expect(texts.join('\n')).not.toContain('Який проєкт');
+});
+
+it('sets «is working…» under a top-level mention as soon as it reaches the agent (spec/notifications-slack-notes-and-schedules#slack-working)', async () => {
+	const { sockets, posts, statuses, settle, quick } = await listening();
+	codeReply = () => 'Phone validation is in progress.';
+	const answerNow = hold();
+	try {
+		sockets[0]!.emit(mention('U1AB', 'what is in progress in business?', { thread_ts: undefined }));
+		await settle();
+		// The agent has the message and has said nothing yet: the line is already there, under the mention itself.
+		expect(quick.asks).toHaveLength(1);
+		expect(statuses()).toEqual([
+			{ channel_id: 'C0DEPLOY', thread_ts: mentionTs, status: 'is working…' },
+		]);
+		expect(posts()).toEqual([]);
+		answerNow();
+		await settle();
+	} finally {
+		answerNow();
+		codeReply = () => '';
+	}
+	// The answer is a message (it takes the line away): no empty status after it.
+	expect(posts().map((post) => post.body)).toMatchObject([
+		{ channel: 'C0DEPLOY', thread_ts: mentionTs, text: 'Phone validation is in progress.' },
+	]);
+	expect(statuses()).toHaveLength(1);
+});
+
+it('sets the working line again while the agent is silent, and no more after the answer', async () => {
+	const { sockets, posts, statuses, settle } = await listening({ workingEveryMs: 20 });
+	codeReply = () => 'ACK: Looking at today’s deploys\nTwo deploys went out today.';
+	const answerNow = hold();
+	try {
+		sockets[0]!.emit(mention('U1AB', 'what went to production today?'));
+		await settle();
+		await settle();
+		const silent = statuses().map((status) => status.status);
+		expect(silent.slice(0, 2)).toEqual(['is working…', 'is working: looking at today’s deploys']);
+		// Slack drops a line after two minutes of silence: the one that stands is sent again and again.
+		expect(silent.length).toBeGreaterThanOrEqual(4);
+		expect([...new Set(silent.slice(2))]).toEqual(['is working: looking at today’s deploys']);
+		expect(posts()).toEqual([]);
+		answerNow();
+		await settle();
+	} finally {
+		answerNow();
+		codeReply = () => '';
+	}
+	expect(posts().map((post) => post.body.text)).toEqual(['Two deploys went out today.']);
+	const answered = statuses().length;
+	await settle();
+	expect(statuses()).toHaveLength(answered);
+});
+
+it.each(['method_not_supported_for_channel_type', 'missing_scope'])(
+	'posts the «going to look» as a message when Slack refuses the working line (%s), and does not ask again for that request',
+	async (error) => {
+		const { sockets, slack, slackSays, posts, statuses, settle } = await listening({
+			workingEveryMs: 20,
+		});
+		const state = slack.state().state;
+		slackSays['assistant.threads.setStatus'] = { ok: false, error };
+		codeReply = () =>
+			'ACK: Пішов дивитись, що зарелізили сьогодні\nСьогодні в production пішли #1171 і #1216.';
+		const answerNow = hold();
+		try {
+			sockets[0]!.emit(mention('U1AB', 'що залили сьогодні в прод?'));
+			await settle();
+			// Nothing is said before the ACK; the ACK is a message, as it was without the line.
+			expect(posts().map((post) => post.body.text)).toEqual([
+				'⏳ Пішов дивитись, що зарелізили сьогодні',
+			]);
+			answerNow();
+			await settle();
+			expect(posts().map((post) => post.body.text)).toEqual([
+				'⏳ Пішов дивитись, що зарелізили сьогодні',
+				'Сьогодні в production пішли #1171 і #1216.',
+			]);
+			// One refusal is enough: neither the ACK nor the timer of the silent agent tried the line again.
+			expect(statuses()).toHaveLength(1);
+			// A refused line is not a dead token: the bot stays as it was and keeps listening.
+			expect(slack.state().state).toBe(state);
+			expect(slack.state().state).not.toBe('token');
+			expect(slack.state().listen).toEqual({ state: 'on' });
+			// The refusal holds for that request only: the next one asks Slack again.
+			delete slackSays['assistant.threads.setStatus'];
+			codeReply = () => 'Більше нічого.';
+			sockets[0]!.emit(mention('U1AB', 'а ще щось?'));
+			await settle();
+			expect(statuses().length).toBeGreaterThan(1);
+			expect(statuses().at(-1)?.status).toBe('працює…');
+		} finally {
+			answerNow();
+			codeReply = () => '';
+		}
+	}
+);
+
+it('clears the working line when the agent answers with actions only (spec/notifications-slack-notes-and-schedules#slack-working)', async () => {
+	const { sockets, tasks, calls, sent, settle } = await listening();
+	tasks.push({
+		projectId: 'p',
+		id: 'b',
+		title: 'Signup button',
+		status: 'done',
+		branch: 'claude/button',
+		prs: [],
+		updatedAt: null,
+	});
+	codeReply = () =>
+		'ACTION send_to_task {"task": "b", "text": "Make the signup button blue, as asked in Slack."}';
+	try {
+		sockets[0]!.emit(mention('U1AB', 'зроби кнопку реєстрації синьою'));
+		await settle();
+	} finally {
+		codeReply = () => '';
+	}
+	expect(sent).toHaveLength(1);
+	// No answer of the agent's own takes the line away: an empty status does, before the action says what it did.
+	const said = calls.flatMap((call) =>
+		call.method === 'assistant.threads.setStatus'
+			? [{ status: call.body.status }]
+			: call.method === 'chat.postMessage'
+				? [call.body.text]
+				: []
+	);
+	expect(said).toEqual([
+		{ status: 'працює…' },
+		{ status: '' },
+		'📨 *Передав агенту задачі* «Signup button»',
+	]);
 });
 
 it('hands a change to the agent of the task that covers it', async () => {

@@ -336,7 +336,7 @@ export function quickCodePrompt(input: {
 		`Brigadir’s tasks (id, title, project, state, branch, PR, CI):\n${input.facts?.trim() ? cut(input.facts, 12_000) : '(none)'}`,
 		'How to work:',
 		'- Answer from the tasks above when they tell enough. Otherwise find it yourself — read the code and run commands that only read: `git log`, `git show`, `gh pr list --state merged`, `gh run list`, `gh run view`, `gh api repos/{owner}/{repo}/deployments` and its statuses. Never tell them to check something you can check.',
-		`- Before you look something up or act, write one short first line \`ACK: <what you are about to do>\` in the language of their message (e.g. \`ACK: Пішов дивитись, що зарелізили сьогодні\`); Brigadir posts it at once. Then do it, then write the answer. A quick answer needs no ACK.`,
+		`- Before you look something up or act, write one short first line \`ACK: <what you are about to do>\` in the language of their message (e.g. \`ACK: Пішов дивитись, що зарелізили сьогодні\`); Brigadir shows it at once. Then do it, then write the answer. A quick answer needs no ACK.`,
 		'- To change something in work a task above covers, hand it to that task’s agent: `ACTION send_to_task {"task": "<task id>", "text": "<what to change>"}`.',
 		'- New work no task covers: `ACTION create_task {"projects": ["<project name>", …], "title": "<at most 80 characters, in their language>", "prompt": "<the request, complete on its own>", "base": "<branch>"}` — the main project first; the others join as folders. `base` only when they name the branch to start from (`від мастера` → `master`); without it the project\'s base.',
 		'- Why something was done or what was decided in one task: `ACTION ask_task {"task": "<task id>", "question": "<the question>"}`.',

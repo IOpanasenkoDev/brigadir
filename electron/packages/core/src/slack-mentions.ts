@@ -426,6 +426,26 @@ export const slackReply = {
 	handedTo: (title: string) => `📨 *Passed to the agent of* «${slackEscape(title)}»`,
 	failed: (reason: string) => `⛔ *Could not do it* — ${slackEscape(reason)}`,
 } as const;
+/**
+ * spec/notifications-slack-notes-and-schedules#slack-working: what stands after the bot's name under a thread while an agent prepares the
+ * answer — Slack writes «<bot> <status>». Plain text in the request's language; an ACK keeps the agent's words.
+ */
+export const slackStatus = {
+	working: (language: SlackLanguage) => (language === 'uk' ? 'працює…' : 'is working…'),
+	doing: (ack: string, language: SlackLanguage) => {
+		const plain = ack
+				.replace(/<[^|>]*\|([^>]*)>/g, '$1')
+				.replace(/[*`]/g, '')
+				.replace(/\s+/g, ' ')
+				.trim(),
+			// «Brigadir is working: going to look…» — a sentence start is lowered, an abbreviation (`CI …`) stays.
+			text = /^\p{Lu}\p{Ll}/u.test(plain) ? plain[0]!.toLowerCase() + plain.slice(1) : plain,
+			shown = text.length > 150 ? `${text.slice(0, 149).trimEnd()}…` : text;
+		return `${language === 'uk' ? 'працює' : 'is working'}: ${shown}`;
+	},
+	asking: (title: string, language: SlackLanguage) =>
+		language === 'uk' ? `питає агента задачі «${title}»…` : `is asking the agent of «${title}»…`,
+} as const;
 
 /** One line of names (already `slackName`d): at most five, `… and N more` after them. */
 function slackList(names: readonly string[]): string {
@@ -765,7 +785,7 @@ export function slackAgentSteps(answer: string): { text: string; actions: SlackA
 }
 /**
  * spec/notifications-slack-notes-and-schedules#slack-agent: «ACK: Пішов дивитись…» — the line the agent writes before it looks something
- * up; the bot posts it at once. `null` while the first line is not finished, or is no ACK.
+ * up; the bot shows it at once. `null` while the first line is not finished, or is no ACK.
  */
 export function slackAckOf(streamed: string): { ack: string; rest: string } | null {
 	const match = /^\s*ACK:\s*([^\n]*)\n([\s\S]*)$/.exec(streamed);
