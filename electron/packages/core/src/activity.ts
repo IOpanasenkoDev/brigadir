@@ -313,12 +313,29 @@ export function activityRows(records: EventRecord[]): ActivityRow[] {
 					rows.pop();
 				}
 			}
-			rows.push({
+			const row: ActivityRow = {
 				id: `event-${record.seq}`,
 				kind: 'event',
 				record,
 				...(detail ? { detail } : {}),
-			});
+			};
+			// spec/chat-turns-plans-and-questions#hire-card: a hire of testers has no request before it, so its decided row takes the place a
+			// card would have had — before the rows of its own start (the agent's commit for the hire, its workers).
+			if (e.kind === 'crew.hire.resolved' && e.hire) {
+				const own = new Set(e.hired.map((item) => item.taskId));
+				let at = rows.length;
+				while (at > 0) {
+					const before = rows[at - 1]!,
+						event = before.kind === 'event' ? before.record.event : null;
+					if (!(
+						(event?.kind === 'crew.worker.created' && own.has(event.taskId)) ||
+						(event?.kind === 'crew.lead.committed' && event.reason === 'hire')
+					))
+						break;
+					at -= 1;
+				}
+				rows.splice(at, 0, row);
+			} else rows.push(row);
 		}
 	}
 	return rows;

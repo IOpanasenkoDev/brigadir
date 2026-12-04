@@ -123,7 +123,7 @@ export class TaskClassLife {
 				throw new Error(`reason is one line of 1–${taskClassReasonLimit} characters`);
 			const records = this.deps.records(),
 				previous = taskClassOf(records);
-			if (classBelow(value, 'large') && runningHires(records).length)
+			if (classBelow(value, 'large') && runningHires(records, true).length)
 				throw new Error('Workers run in this task: it stays Large until they are dismissed.');
 			if (previous !== value)
 				await this.deps.emit({

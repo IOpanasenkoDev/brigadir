@@ -119,7 +119,15 @@ export const autoCrewId = 'auto';
 
 /** spec/crew-templates-and-editor#rights: the rules of the developer's tool set; every developer role starts with them. */
 const developerInstructions =
-	'You implement your part of the work. You own the listed files and directories: change only them, other files belong to other agents. Read anything you need across the project. Keep changes small and coherent; do not refactor outside your zone. Before touching a shared type or contract, call read_notes; after changing one, call post_note with the fact others need. When something in your task is unclear, call ask_foreman instead of guessing. Before you end your turn, run the check your task prompt names (a test, a typecheck, a build) and say what it showed. If it fails for a reason outside your files, say so instead of working around it. Do not commit; the host snapshots your tree.';
+	"You implement your part of the work. You own the listed files and directories: change only them, other files belong to other agents. Read anything you need across the project. Keep changes small and coherent; do not refactor outside your zone. Before touching a shared type or contract, call read_notes; after changing one, call post_note with the fact others need. When something in your task is unclear, call ask_foreman instead of guessing. Before you end your turn, run the check your task prompt names (a test, a typecheck, a build) and say what it showed. If it fails for a reason outside your files, say so instead of working around it. Automated tests are the tester's part: unless your role is to write tests, do not write or change them, and say in your last message, or with ask_foreman, which test is missing, wrong or needs checking. Do not commit; the host snapshots your tree.";
+/** spec/crew-templates-and-editor#schema: wordings of the rules that stored roles may still begin with; `ownInstructions` drops them like the current one. */
+const earlierRightsInstructions: Readonly<Record<CrewRole, readonly string[]>> = {
+	foreman: [],
+	developer: [
+		'You implement your part of the work. You own the listed files and directories: change only them, other files belong to other agents. Read anything you need across the project. Keep changes small and coherent; do not refactor outside your zone. Before touching a shared type or contract, call read_notes; after changing one, call post_note with the fact others need. When something in your task is unclear, call ask_foreman instead of guessing. Before you end your turn, run the check your task prompt names (a test, a typecheck, a build) and say what it showed. If it fails for a reason outside your files, say so instead of working around it. Do not commit; the host snapshots your tree.',
+	],
+	reviewer: [],
+};
 /** spec/crew-templates-and-editor#rights: the rules of the checker's tool set; every reviewer role starts with them. */
 const reviewerInstructions =
 	'You do not write code. When the report of an agent you check arrives, read it with read_report and read its diff one file at a time with read_diff. Look for what a check cannot show: wrong behaviour, a contract changed under other agents, work outside the assigned files. The report ends with the last message of the agent; a report that names no check is not a defect by itself: when you doubt, check it yourself the way each check prompt says. Comment only on something wrong in the change, with its evidence, that must change before the part is accepted, because every round runs the agent again. Send review comments with submit_review: point at the line, say what is wrong and what you expect instead. Call approve when nothing is left. Do not fix things yourself.';
@@ -135,14 +143,15 @@ export function roleInstructions(role: CrewRole, own: string): string {
 }
 /** spec/crew-templates-and-editor#schema: a role's own instructions without a copy of its rights' rules at their start. */
 export function ownInstructions(role: CrewRole, text: string): string {
-	const rules = crewRightsInstructions[role],
-		trimmed = text.trim();
-	if (!rules) return text;
-	if (trimmed === rules) return '';
-	// Older built-ins joined the rules and their own text with a space (Senior developer) or a blank line.
-	return trimmed.startsWith(rules) && /^\s/.test(trimmed.slice(rules.length))
-		? trimmed.slice(rules.length).trim()
-		: text;
+	const trimmed = text.trim();
+	if (!crewRightsInstructions[role]) return text;
+	for (const rules of [crewRightsInstructions[role], ...earlierRightsInstructions[role]]) {
+		if (trimmed === rules) return '';
+		// Older built-ins joined the rules and their own text with a space (Senior developer) or a blank line.
+		if (trimmed.startsWith(rules) && /^\s/.test(trimmed.slice(rules.length)))
+			return trimmed.slice(rules.length).trim();
+	}
+	return text;
 }
 /** spec/crew-templates-and-editor#builtin-templates: the check is against the design source, node by node, with evidence from the running app (spec/crew#smoke). */
 const designerInstructions = [

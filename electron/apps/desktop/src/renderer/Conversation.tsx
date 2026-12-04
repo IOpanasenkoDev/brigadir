@@ -1420,6 +1420,24 @@ export function Conversation({
 					/>
 				);
 			}
+			// spec/crew#auto-tests: a hire of testers has no card; its decided row stands at the place of its `crew.hire.resolved`.
+			if (e.kind === 'crew.hire.resolved' && e.hire) {
+				const summary = disclosure(row.id, false);
+				return (
+					<HireSummary
+						hire={e.hire}
+						parts={e.parts}
+						approved={e.approved}
+						noWorktree={e.reason === 'no-worktree'}
+						hired={e.hired}
+						at={row.record.at}
+						task={task}
+						locale={locale}
+						open={summary.open}
+						onToggle={summary.onToggle}
+					/>
+				);
+			}
 			// spec/chat-turns-plans-and-questions#model-card: the model question waits as a card; its answer is a row of its own.
 			if (e.kind === 'crew.model.requested') {
 				const request = pending.crewModels.find((item) => item.id === e.request.id);

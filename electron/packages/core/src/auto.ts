@@ -9,6 +9,7 @@ import {
 	whenToUseLine,
 	zonePrefix,
 	crewAgentsPerNodeLimit,
+	testerTemplateId,
 	type CrewSpec,
 	type CrewSpecAgent,
 } from './crew';
@@ -254,10 +255,23 @@ export function zonesOverlap(a: readonly string[], b: readonly string[]): string
 	return null;
 }
 /**
- * spec/crew#auto-gates: the host's verdict on each part, in order. A part too small for a worker, or whose zone overlaps an earlier
+ * spec/crew#auto-gates: the host's verdict on each part, in order. A part too small for a worker (a tester's is never too small), or whose zone overlaps an earlier
  * hireable part or a running worker, is refused and stays with the agent; the rest can be hired. English messages for the agent (rule 12);
  * the card words them from the codes.
  */
+/**
+ * spec/crew#auto-tests: a part for the tester — the built-in role, or an own role with its name that stands in for it. Tests are never the
+ * Auto agent's own, so such a part has no size gate, and a hire of testers only has no card.
+ */
+export function isTesterPart(part: Pick<AutoHirePart, 'role' | 'roleName'>): boolean {
+	return (
+		part.role === testerTemplateId || part.roleName.trim().toLocaleLowerCase('en') === 'tester'
+	);
+}
+/** spec/crew#auto-tests: the host decides this hire itself — every part is a tester's. */
+export function isTesterHire(parts: readonly Pick<AutoHirePart, 'role' | 'roleName'>[]): boolean {
+	return parts.length > 0 && parts.every(isTesterPart);
+}
 export function autoHireGates(
 	parts: readonly AutoHirePart[],
 	running: readonly { name: string; zone: readonly string[] }[],
@@ -266,7 +280,7 @@ export function autoHireGates(
 	const passed: { index: number; zone: readonly string[] }[] = [];
 	return parts.map((part, index) => {
 		const { refused: _old, ...rest } = part;
-		if (part.estimate.lines < minLines) {
+		if (!isTesterPart(part) && part.estimate.lines < minLines) {
 			const files = Math.max(part.estimate.files, 1);
 			return {
 				...rest,

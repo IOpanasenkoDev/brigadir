@@ -59,7 +59,7 @@ The rights are the tool sets the host gives: `foreman`, `developer`, `reviewer`.
 | Rights | Rules in code |
 | --- | --- |
 | `foreman` | None here: the foreman brief in code is the whole role ([Crew](crew.md#foreman-brief)). |
-| `developer` | Implement your part; own the listed files only; `read_notes` / `post_note` around shared contracts; `ask_foreman` instead of guessing; run the check the prompt names before ending the turn and say what it showed; a check that fails for a reason outside the zone is reported, not worked around; do not commit. |
+| `developer` | Implement your part; own the listed files only; `read_notes` / `post_note` around shared contracts; `ask_foreman` instead of guessing; run the check the prompt names before ending the turn and say what it showed; a check that fails for a reason outside the zone is reported, not worked around; automated tests are the tester's part ([Crew](crew.md#auto-tests)): a role that is not there to write tests writes and changes none, and says in its last message, or with `ask_foreman`, which test is missing, wrong or needs checking; do not commit. |
 | `reviewer` | Write no code; `read_report`, then `read_diff` one file at a time; look for what a check cannot show (wrong behaviour, a changed contract, work outside the files); a report that names no check is not a defect by itself: a doubt is checked by the reviewer as its check prompt says ([Reviews](reviews.md#findings)); comment only on something wrong in the change, with its evidence, that must change before acceptance, because every round runs the developer again; `submit_review` with line comments; `approve` when nothing is left. |
 
 A crew agent's role text is its rights' rules, then the role's instructions, joined by a blank line ([Resolution](#resolution)).
@@ -70,7 +70,7 @@ A crew agent's role text is its rights' rules, then the role's instructions, joi
 Role and crew files are `{ schemaVersion: 2, template }`. A file with `schemaVersion: 1` loads unchanged in meaning and is written as version 2 at its next save (`upgradeAgentTemplateDocument`, `upgradeCrewTemplateDocument`):
 
 - its `summary` (the line's former name) becomes `whenToUse`, in a role and in every node of a crew;
-- an own role whose instructions begin with the rules of its rights followed by a space or a line break (a duplicate of Developer, Reviewer or Senior developer, a node saved as a role) loses that copy, so the rules are not given twice; any other text stays as written.
+- an own role whose instructions begin with the rules of its rights followed by a space or a line break (a duplicate of Developer, Reviewer or Senior developer, a node saved as a role) loses that copy, so the rules are not given twice; any other text stays as written. A copy of an earlier wording of the rules is dropped the same way (`earlierRightsInstructions`).
 
 The same holds for an imported file and for a schedule's one-off crew. A task's crew snapshot is never rewritten: an older one keeps the line as `summary`, read as When to use (`specWhenToUse`), and its instructions as resolved then.
 

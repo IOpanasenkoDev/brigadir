@@ -4,6 +4,8 @@ import {
 	defaultSmallTaskLimit,
 	hiredPartsBack,
 	isReviewSettings,
+	newestHire,
+	owedRaise,
 	smokeMinutesOf,
 	overSmallTask,
 	runningHires,
@@ -58,6 +60,29 @@ const hire = (taskIds: string[]): SessionEvent => ({
 		name: 'Developer',
 		role: 'Developer',
 	})),
+});
+/** spec/crew#auto-tests: a hire of testers the host decided itself — its `crew.hire.resolved` carries the hire. */
+const testerHire = (taskIds: string[]): SessionEvent => ({
+	kind: 'crew.hire.resolved',
+	id: 'tests',
+	approved: true,
+	parts: null,
+	hired: taskIds.map((taskId) => ({ partId: taskId, taskId, name: 'Tester', role: 'Tester' })),
+	hire: {
+		id: 'tests',
+		summary: '',
+		parts: taskIds.map((taskId) => ({
+			id: taskId,
+			title: 'Tests',
+			role: 'tester',
+			roleName: 'Tester',
+			prompt: 'Cover the change.',
+			zone: [`src/${taskId}.test.ts`],
+			scopes: [],
+			budget: { minutes: 40, tokens: 400_000 },
+			estimate: { files: 1, lines: 20 },
+		})),
+	},
 });
 const dismissed = (
 	taskId: string,
@@ -182,6 +207,109 @@ describe('spec/reviews#large-review', () => {
 			hired: true,
 		});
 		expect(hiredPartsBack(records)).toBe(false);
+	});
+});
+
+describe('spec/reviews#class-raise: a hire of testers the host decided itself (spec/crew#auto-tests)', () => {
+	const small: SessionEvent = {
+		kind: 'task.class',
+		class: 'small',
+		reason: 'one file',
+		by: 'agent',
+	};
+	const raised: SessionEvent = {
+		kind: 'task.class',
+		class: 'large',
+		reason: '',
+		by: 'host',
+		previous: 'small',
+		cause: 'hire',
+	};
+	const midReview: SessionEvent = {
+		kind: 'task-review.started',
+		id: 'r1',
+		point: 'mid',
+		startedBy: 'host',
+		reviewers: ['Codex'],
+		hired: true,
+	};
+	it('an approved hire that started a worker is owed the raise to Large', () => {
+		expect(owedRaise(journal(small, hire(['w1'])))).toEqual({
+			kind: 'task.class',
+			class: 'large',
+			reason: '',
+			by: 'host',
+			previous: 'small',
+			cause: 'hire',
+		});
+		expect(owedRaise(journal(small, hire(['w1']), raised))).toBeNull();
+	});
+	it('a hire of testers raises nothing, with a class or without one', () => {
+		expect(owedRaise(journal(small, testerHire(['t1'])))).toBeNull();
+		expect(owedRaise(journal(testerHire(['t1'])))).toBeNull();
+		expect(newestHire(journal(small, testerHire(['t1'])))).toBeUndefined();
+		expect(taskClassOf(journal(small, testerHire(['t1'])))).toBe('small');
+	});
+	it('an ordinary hire before a hire of testers is still the one the class counts from', () => {
+		const records = journal(small, hire(['w1']), testerHire(['t1']));
+		expect(newestHire(records)?.seq).toBe(2);
+		expect(owedRaise(records)).toMatchObject({ class: 'large', cause: 'hire', previous: 'small' });
+		// The agent lowered the class once its workers were gone; a later hire of testers does not raise it again.
+		expect(
+			owedRaise(
+				journal(
+					small,
+					hire(['w1']),
+					raised,
+					dismissed('w1'),
+					{
+						kind: 'task.class',
+						class: 'medium',
+						reason: 'one API',
+						by: 'agent',
+						previous: 'large',
+					},
+					testerHire(['t1'])
+				)
+			)
+		).toBeNull();
+	});
+	it('a tester still counts as a running worker until it is dismissed', () => {
+		expect(runningHires(journal(testerHire(['t1'])))).toEqual(['t1']);
+		expect(runningHires(journal(hire(['w1']), testerHire(['t1']), dismissed('w1')))).toEqual([
+			't1',
+		]);
+		expect(runningHires(journal(testerHire(['t1']), dismissed('t1')))).toEqual([]);
+	});
+	it('testers hold no class: only the workers of an ordinary hire count for it', () => {
+		// spec/reviews#class-tool: `ordinary` is what a class below Large is refused by.
+		expect(runningHires(journal(testerHire(['t1'])), true)).toEqual([]);
+		expect(runningHires(journal(hire(['w1'])), true)).toEqual(['w1']);
+		expect(runningHires(journal(hire(['w1', 'w2']), testerHire(['t1'])), true)).toEqual([
+			'w1',
+			'w2',
+		]);
+		expect(runningHires(journal(hire(['w1']), testerHire(['t1']), dismissed('w1')), true)).toEqual(
+			[]
+		);
+		// A tester the person approved on a card (an ordinary hire, no `hire` in its row) counts like any worker.
+		const carded = hire(['t2']);
+		expect(runningHires(journal(carded), true)).toEqual(['t2']);
+	});
+	it('the mid-task review does not count from a hire of testers', () => {
+		// Testers alone: no hire whose parts could be back.
+		expect(hiredPartsBack(journal(testerHire(['t1']), dismissed('t1')))).toBe(false);
+		// With an ordinary hire before it, the review counts from that hire and waits for every worker, the tester too.
+		expect(hiredPartsBack(journal(hire(['w1']), testerHire(['t1']), dismissed('w1')))).toBe(false);
+		expect(
+			hiredPartsBack(journal(hire(['w1']), testerHire(['t1']), dismissed('w1'), dismissed('t1')))
+		).toBe(true);
+		// The review of the ordinary hire ran already: the tester's accepted part starts no second one.
+		expect(
+			hiredPartsBack(
+				journal(hire(['w1']), dismissed('w1'), midReview, testerHire(['t1']), dismissed('t1'))
+			)
+		).toBe(false);
 	});
 });
 

@@ -3,6 +3,8 @@ import {
 	autoBudgetLimits,
 	autoHireTotal,
 	autoHireable,
+	isTesterHire,
+	isTesterPart,
 	autoRootName,
 	budgetLabel,
 	crewLabel,
@@ -320,7 +322,8 @@ export function HireSummary({
 		return (
 			<span key={part.id} className={styles.summaryAgent}>
 				{taken && role ? <Glyph name={agentGlyph(role)} size={10} /> : null}
-				{taken ? crewLabel(locale, taken.role) : agent}
+				{/* spec/crew#auto-tests: a tester's part nobody took is not the agent's. */}
+				{taken ? crewLabel(locale, taken.role) : isTesterPart(part) ? '' : agent}
 			</span>
 		);
 	};
@@ -334,7 +337,10 @@ export function HireSummary({
 					items.filter((part) => hired.some((item) => item.partId === part.id)).map(who)
 				) : (
 					<>
-						<small>{t(locale, '{agent} does it itself').replace('{agent}', agent)}</small>
+						{/* spec/crew#auto-tests: a tester's part that did not start is not the agent's to write. */}
+						{!isTesterHire(items) && (
+							<small>{t(locale, '{agent} does it itself').replace('{agent}', agent)}</small>
+						)}
 						{noWorktree && <small>{t(locale, 'no worktree')}</small>}
 					</>
 				)

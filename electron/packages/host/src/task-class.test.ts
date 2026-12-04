@@ -136,6 +136,70 @@ describe('TaskClassLife (spec/reviews#classes)', () => {
 			'Workers run in this task: it stays Large until they are dismissed.'
 		);
 	});
+	it('testers of a hire the host decided itself do not hold the class at Large; workers of an ordinary hire still do (spec/crew#auto-tests)', async () => {
+		const { value, records, emit } = life({ auto: true });
+		// The host's own hire of testers: its row carries the hire.
+		await emit({
+			kind: 'crew.hire.resolved',
+			id: 'tests',
+			approved: true,
+			parts: null,
+			hired: [{ partId: 't1', taskId: 't1', name: 'Tester', role: 'Tester' }],
+			hire: {
+				id: 'tests',
+				summary: '',
+				parts: [
+					{
+						id: 't1',
+						title: 'Tests',
+						role: 'tester',
+						roleName: 'Tester',
+						prompt: 'Cover the change.',
+						zone: ['src/a.test.ts'],
+						scopes: [],
+						budget: { minutes: 40, tokens: 400_000 },
+						estimate: { files: 1, lines: 20 },
+					},
+				],
+			},
+		});
+		// The tester runs: the agent states a class below Large, and changes it, as in a task with no worker.
+		expect(await value.set({ class: 'small', reason: 'one file' })).toMatchObject({
+			class: 'small',
+		});
+		expect(await value.set({ class: 'medium', reason: 'an API' })).toMatchObject({
+			class: 'medium',
+			previous: 'small',
+		});
+		expect(classes(records).map((event) => [event.class, event.by])).toEqual([
+			['small', 'agent'],
+			['medium', 'agent'],
+		]);
+		// A worker of an ordinary hire beside the tester holds it, as before.
+		await emit({
+			kind: 'crew.hire.resolved',
+			id: 'h1',
+			approved: true,
+			parts: null,
+			hired: [{ partId: 'p1', taskId: 'w1', name: 'Developer', role: 'Developer' }],
+		});
+		await expect(value.set({ class: 'small', reason: 'smaller' })).rejects.toThrow(
+			'Workers run in this task: it stays Large until they are dismissed.'
+		);
+		// That worker is dismissed; the tester still runs and holds nothing.
+		await emit({
+			kind: 'crew.worker.dismissed',
+			taskId: 'w1',
+			nodeId: 'w1',
+			name: 'Developer',
+			title: 'Part',
+			reason: 'accepted',
+		});
+		expect(await value.set({ class: 'small', reason: 'smaller' })).toMatchObject({
+			class: 'small',
+			previous: 'medium',
+		});
+	});
 	it('the next step names the plan by the session plan mode (spec/reviews#plan-mode) and, in an Auto task, the hire', () => {
 		const limit = { files: 15, lines: 300 };
 		const available = classNext('medium', { planMode: 'available', auto: false, limit });
