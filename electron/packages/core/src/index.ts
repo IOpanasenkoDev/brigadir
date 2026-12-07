@@ -147,6 +147,7 @@ export * from './task-proposal';
 export * from './editor-groups';
 export * from './closed-tabs';
 export * from './surface';
+export * from './panel-window';
 export * from './utf8';
 export * from './ipc-channels';
 export * from './remote-access';

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { createDesktopBridge } from '@brigadir/core';
+import { createDesktopBridge, isPanelTab } from '@brigadir/core';
 // One ipcRenderer listener per channel fans out to every renderer subscriber. Many surfaces legitimately
 // listen to one channel (workspace:action has about twenty), and a listener each trips Node's
 // MaxListenersExceededWarning past ten. A throwing subscriber does not stop the rest; its error stays uncaught.
@@ -57,6 +57,8 @@ const bridge = createDesktopBridge(
 			argument('brigadir-remote-name'),
 			argument('brigadir-remote-device')
 		),
+		// spec/task-window#detached-panel: main opens a panel tab's own window with the tab.
+		panelWindow: ((tab) => (isPanelTab(tab) ? tab : null))(argument('brigadir-panel')),
 	}
 );
 contextBridge.exposeInMainWorld('brigadir', bridge);

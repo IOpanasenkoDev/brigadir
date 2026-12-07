@@ -1017,6 +1017,13 @@ const uk = {
 	'Create snapshot and refresh changes': 'Створити знімок і оновити зміни',
 	'Open in default browser': 'Відкрити в системному браузері',
 	'Show ignored files': 'Показати ігноровані файли',
+	// spec/task-window#detached-panel: a panel tab in a window of its own.
+	'Open in a separate window': 'Відкрити в окремому вікні',
+	'Return to the main window': 'Повернути в головне вікно',
+	'Opened in a separate window': 'Відкрито в окремому вікні',
+	'Return here': 'Повернути сюди',
+	'No task is open': 'Жодна задача не відкрита',
+	'{tab} — {task}': '{tab} — {task}',
 	Ignored: 'Ігнорується',
 	Modified: 'Змінено',
 	Added: 'Додано',

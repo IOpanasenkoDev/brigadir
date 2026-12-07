@@ -115,6 +115,24 @@ Order, left to right:
 - The Changes tab (Diff / History / Turns modes, base chip, roots, commit strip) is specified in [Diff and review](diff-and-review.md) and [Git](git.md); the PR tab in [Pull requests and CI](pull-requests-and-ci.md).
 - Diffs open as work-area tabs, not inside the panel; opening the file from a diff opens a neighbouring tab instead of replacing the diff. The same tab engine serves both column choices.
 
+<a id="detached-panel"></a>
+### Panel tab in a separate window
+
+Each panel tab can move to a window of its own, so Files, Changes and PR can sit beside the task window or on another display.
+
+- **Button.** The last control of each tab's header row is `Open in a separate window` (glyph `window-out`, an S icon button of the row): in Files after `Show ignored files`, in Changes after the mode's last control (in every mode, not while the header is the search field), in PR after `Open on GitHub` of the list and of an open pull request. The same row in the separate window has `Return to the main window` in its place. The remote window and the phone have neither (`remote: 'forbidden'`).
+- **One window per tab,** up to three. A tab is in its window or in the panel, never both. `Open in a separate window` on a tab that is already out shows its window.
+- **The window follows the task window.** It shows the task (or the main tree) the main window shows; choosing another task switches it too. With no task on screen (project screen, notes, Todo, …) it shows `No task is open`. It never shows another task than the main window.
+- **The window.** Title `{tab} — {task}`; a 48 px title strip with the task's title block (title and repo, [title strip](#title-strip)) and nothing else; the body is the tab's content as in the panel. Minimum 320 × 360. The same frame per platform as the main window ([window frame](architecture-and-platform.md#window-frame)), the same theme, accent and language.
+- **What stays in the panel.** The tab's segment stays; its content is a placeholder (`ui/PanelEmpty`): `Opened in a separate window`, buttons `Show window` (raises and focuses it) and `Return here`. With every tab out the panel still opens and shows the placeholder of its tab.
+- **Where things open.** What the tab opens — a file, a diff, a commit file, a PR file, the PR overview, a turn — opens in the main window's work area as from the panel. The main window is not raised and the focus stays in the separate window. An action that opens a dialog (commit, conflicts, editor settings) raises the main window, since the dialog is there.
+- **One owner.** The main window owns the task's state: its changes, timeline and session reads, `surface.json`, the chosen file and change range. The separate window receives them from the main window through main and sends its actions back; it reads only what its own tab shows (file tree, pull requests, history, turns), which the main window then does not read. The tab's own view state (folded roots, filter, scroll, PR list filters) lives in the separate window's memory and is not written to `surface.json`.
+- **Stale actions.** Every action of the separate window names the task and the generation of the main window's place it was made for. The main window drops an action made for a task it no longer shows. On a new place the separate window drops its reads in flight for the previous task.
+- **Start.** A new or restored window subscribes first, then reads main's last place and data snapshot, so it never waits for a change to show the task.
+- **Return.** `Return to the main window`, `Return here` or closing the window puts the tab back in the panel and shows it there.
+- **Kept.** Which tabs are out and each window's size and place are stored as `panels` in `surface-layout.json`. Closing the main window closes the separate windows; they open again with it and after a restart. A window off every connected display goes to the primary one.
+- **Menus and keys.** While a separate window has focus, the Edit menu and Find act in it; other commands go to the main window. `Esc` in the separate window does not hide anything.
+
 <a id="files-tree"></a>
 ## Files tree
 
