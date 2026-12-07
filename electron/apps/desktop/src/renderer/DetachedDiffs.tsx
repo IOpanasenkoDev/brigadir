@@ -66,6 +66,7 @@ export function DetachedDiffs({
 	projectName,
 	feed,
 	send,
+	request,
 	list,
 }: {
 	task: AgentTask;
@@ -73,6 +74,8 @@ export function DetachedDiffs({
 	projectName: string;
 	feed: PanelFeed | null;
 	send(action: PanelWireAction): void;
+	/** An action whose outcome the main window answers: code for the composer. */
+	request(action: PanelWireAction): Promise<boolean>;
 	/** The tab's list, with its clicks opening here and its rows pressed for what is shown here. */
 	list(
 		openers: DiffOpeners,
@@ -205,9 +208,10 @@ export function DetachedDiffs({
 							)
 					);
 				},
+				// A file link or `Go to Definition`: the main window's editor (or the Files window) without raising it.
 				editor: (target, id, line) => {
 					if (`${target.projectId}/${target.id}` === taskKey)
-						latest.current.send({ kind: 'showFile', id, line });
+						latest.current.send({ kind: 'editFile', id, line });
 				},
 			}),
 		[taskKey]
@@ -224,16 +228,9 @@ export function DetachedDiffs({
 				? { scopeId: opening.scopeId, number: opening.number, path: opening.path }
 				: null,
 	};
-	const compose = async (
-		text: string,
-		focus = true,
-		immediate = false,
-		name?: string,
-		after?: string
-	) => {
-		send({ kind: 'compose', text, focus, immediate, name: name ?? null, after: after ?? null });
-		return true;
-	};
+	// The review draft here clears only when the main window's composer took the code.
+	const compose = (text: string, focus = true, immediate = false, name?: string, after?: string) =>
+		request({ kind: 'compose', text, focus, immediate, name: name ?? null, after: after ?? null });
 
 	const stripTab = (tab: DiffTab): DocumentStripTab => {
 		if (tab.kind === 'overview')

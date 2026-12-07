@@ -27,8 +27,13 @@ function local() {
 		findTask: vi.fn((key: { projectId: string; id: string }) => (key.id === 't' ? task : null)),
 		readHistoryDiff: vi.fn(),
 		showFile: vi.fn(),
+		editFile: vi.fn(),
+		claimFile: vi.fn(() => true),
 		editorFiles: vi.fn(),
 		compose: vi.fn(),
+		openReview: vi.fn(),
+		reviewLaunch: vi.fn(),
+		quickTask: vi.fn(),
 	};
 }
 

@@ -46,7 +46,7 @@ export type ReviewChoice = {
 };
 /** spec/pull-requests-and-ci#review-launch: who opens the dialog and what starts the review; `start` answers whether the task started. */
 export type ReviewLaunchRequest = PullRequestReviewRequest | TaskReviewRequest;
-type PullRequestReviewRequest = {
+export type PullRequestReviewRequest = {
 	kind?: 'pr';
 	projectId: string;
 	scopeId: string;
@@ -97,8 +97,21 @@ export const useReviewLaunch = create<LaunchStore>((set) => ({
 	openNotes: (projectId) => set({ notes: { projectId } }),
 	closeNotes: () => set({ notes: null }),
 }));
+/**
+ * spec/task-window#detached-panel «Where things open»: a panel tab's own window has no dialogs; its PR's launch dialog opens in
+ * the main window, whose own `start` runs the review.
+ */
+let launchElsewhere: ((request: PullRequestReviewRequest) => void) | null = null;
+export function setReviewLaunchElsewhere(open: (request: PullRequestReviewRequest) => void) {
+	launchElsewhere = open;
+	return () => {
+		if (launchElsewhere === open) launchElsewhere = null;
+	};
+}
 export const openReviewLaunch = (request: ReviewLaunchRequest) =>
-	useReviewLaunch.getState().openLaunch(request);
+	launchElsewhere && request.kind !== 'task'
+		? launchElsewhere(request)
+		: useReviewLaunch.getState().openLaunch(request);
 export const openReviewNotes = (projectId: string) =>
 	useReviewLaunch.getState().openNotes(projectId);
 

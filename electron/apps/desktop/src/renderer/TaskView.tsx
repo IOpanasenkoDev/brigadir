@@ -33,6 +33,7 @@ import { LayoutSwitch } from './LayoutSwitch';
 import { ToolsButton, ToolsMenu, toolGlyph, toolTabName, useAgentOnTools } from './ToolsMenu';
 import { tabStripStyles } from './ui/TabStrip';
 import { FileIcon } from './ui/FileIcon';
+import { DocumentTabView, documentStripKeys } from './ui/DocumentStrip';
 import {
 	agentMark,
 	agentStepText,
@@ -42,7 +43,7 @@ import {
 } from './browser-tabs';
 import { useSecondTick } from './ui/second-tick';
 import { openReviewTask } from './PullRequestPanel';
-import type { ReviewChoice } from './ReviewLaunch';
+import { openReviewLaunch, type ReviewChoice } from './ReviewLaunch';
 import { QuickTaskBar, type QuickTaskRequest } from './QuickTask';
 import { ToastHost, showToast, notify, toastError, toastWarning, resolveToast } from './ui/Toast';
 import { restartLanguageServers } from './code-intel';
@@ -138,6 +139,7 @@ import {
 	openCommitDialog,
 	openTaskBrowser,
 	panelSharedKeys,
+	setEditorGate,
 	type PanelSharedPatch,
 	type MarkdownView,
 } from './task-state';
@@ -164,7 +166,7 @@ import {
 	type CommitDiffSource,
 } from './commit-diffs';
 import { PRDiffView, PRFileOpening, type PRCrumb, type PROpening } from './PRDiffView';
-import { closeReview, readReview, readDetail, useReviewOpen } from './pr-review';
+import { closeReview, openReview, readReview, readDetail, useReviewOpen } from './pr-review';
 import { PROverview } from './PROverview';
 import { PRReviewModal } from './PRReviewModal';
 import { deliverPrompt, prFixQuickTask } from './pr-agent';
@@ -391,6 +393,7 @@ export function TaskView({
 			terminalRestored,
 			commitDialog,
 			conflictsDialog,
+			prHanded,
 		},
 		setTask,
 	] = useTaskState(task);
@@ -1180,11 +1183,7 @@ export function TaskView({
 				return;
 			}
 			// spec/task-window#detached-panel «One file, one window»: a file the Files window has open is shown there.
-			if (panelFilesNow.current.includes(document.id)) {
-				void window.brigadir.showPanelWindow('files');
-				setRevealFile((last) => ({ id: document.id, line: line ?? null, n: (last?.n ?? 0) + 1 }));
-				return;
-			}
+			if (filesOwn(document.id, line ?? null)) return;
 			const shown = line !== undefined ? 'code' : view;
 			setTask((state) => ({
 				editorTabs: withBuffer(state, document),
@@ -2356,19 +2355,37 @@ export function TaskView({
 	/** A git change of the task (a checkpoint, the changed files): History, the conflicts banner and dialog read again. */
 	const changesKey = changesKeyOf(changes);
 	// spec/task-window#detached-panel: the panel's clicks — here, and from a tab's own window through main.
-	const panelWindows = usePanelWindows();
+	// spec/task-window#detached-panel «Return»: a tab back from its window shows in the panel.
+	const panelWindows = usePanelWindows((tab) => setTask({ panel: tab, panelShown: true }));
 	// spec/task-window#detached-panel «One file, one window»: the files the Files window has open, and the last one shown there.
 	const [panelFiles, setPanelFiles] = useState<string[]>([]),
 		[revealFile, setRevealFile] = useState<{ id: string; line: number | null; n: number } | null>(
 			null
 		),
 		filesOut = panelWindows.includes('files');
+	// Files the Files window was granted and has not listed yet: a claim counts at once, before its list comes.
+	const claimedFiles = useRef(new Set<string>());
 	const panelFilesNow = useRef<string[]>([]);
-	panelFilesNow.current = filesOut ? panelFiles : [];
+	panelFilesNow.current = filesOut ? [...new Set([...panelFiles, ...claimedFiles.current])] : [];
 	useEffect(() => {
 		setPanelFiles([]);
 		setRevealFile(null);
+		claimedFiles.current.clear();
 	}, [filesOut, task.projectId, task.id]);
+	/** The one ownership check of every way into this task's editor: a file of the Files window is shown there. */
+	function filesOwn(id: string, line: number | null) {
+		if (!panelFilesNow.current.includes(id)) return false;
+		void window.brigadir.showPanelWindow('files');
+		setRevealFile((last) => ({ id, line, n: (last?.n ?? 0) + 1 }));
+		return true;
+	}
+	const ownership = useRef(filesOwn);
+	ownership.current = filesOwn;
+	// Search, file links and Go to Definition open through `openTaskEditor`, which asks the same check.
+	useEffect(
+		() => setEditorGate(task, (id, line) => ownership.current(id, line)),
+		[task.projectId, task.id]
+	);
 	const editorFiles = useMemo(
 		() => [...editorTabs.map((tab) => tab.document.id), ...evictedEditors.keys()],
 		[editorTabs, evictedEditors]
@@ -2436,7 +2453,7 @@ export function TaskView({
 			activeChange: panelData.activeChange,
 			prActive: panelData.prActive,
 			prOpening: panelData.prOpening,
-			shared: { selected, surface, changeRange, commitDiffs },
+			shared: { selected, surface, changeRange, commitDiffs, prHanded },
 			editorFiles,
 			revealFile,
 		}),
@@ -2454,6 +2471,7 @@ export function TaskView({
 			surface,
 			changeRange,
 			commitDiffs,
+			prHanded,
 			editorFiles,
 			revealFile,
 		]
@@ -2495,9 +2513,35 @@ export function TaskView({
 			);
 		},
 		showFile: (id, line) => void openEditor(id, false, line ?? undefined),
-		editorFiles: setPanelFiles,
-		compose: (text, focus, immediate, name, after) =>
-			void compose(text, focus, immediate, name, after),
+		editFile: (id, line) => void openEditor(id, false, line ?? undefined),
+		claimFile: (id) => {
+			// spec/task-window#detached-panel «One file, one window»: answered here, in the order of this window's own opens.
+			const state = parkedTaskState(task);
+			if (state?.editorTabs.some((tab) => tab.document.id === id) || state?.evictedEditors.has(id))
+				return false;
+			claimedFiles.current.add(id);
+			if (!panelFilesNow.current.includes(id))
+				panelFilesNow.current = [...panelFilesNow.current, id];
+			return true;
+		},
+		editorFiles: (ids) => {
+			for (const id of ids) claimedFiles.current.delete(id);
+			setPanelFiles(ids);
+		},
+		compose,
+		openReview: (ref) => openReview(task, ref),
+		reviewLaunch: (ref, title, action) =>
+			openReviewLaunch({
+				projectId: task.projectId,
+				scopeId: ref.scopeId,
+				number: ref.number,
+				title,
+				action,
+				start: (choice) => agentReview(ref, choice, action === 'reviewSuggestions'),
+			}),
+		quickTask: (request) => {
+			if (mainTree) onQuickTask?.(request);
+		},
 	});
 	const shownInToolbar = (key: OverflowKey) =>
 		toolbarPresent.includes(key) && !toolbarFit.step.out.includes(key);
@@ -2939,21 +2983,6 @@ export function TaskView({
 		// The pinned row is the tablist then (the Chat tab is one of its tabs); its own tabs scroll in a run inside it.
 		const pinned = !!chatHome && chatHome.id === group.id,
 			shownId = pinned && chatInTab ? null : group.activeDocument;
-		const stripKeys = (event: React.KeyboardEvent<HTMLElement>) => {
-			if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-			const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-			const index = tabs.indexOf(event.target as HTMLButtonElement);
-			if (index < 0) return;
-			event.preventDefault();
-			const next =
-				event.key === 'Home'
-					? 0
-					: event.key === 'End'
-						? tabs.length - 1
-						: (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-			tabs[next]?.click();
-			tabs[next]?.focus();
-		};
 		const strip = (
 			<div
 				ref={pinned ? pinnedStrip : focused ? documentStrip : undefined}
@@ -2972,7 +3001,11 @@ export function TaskView({
 				onDrop={(event) => stripDrop(event, group)}
 				{...(pinned
 					? {}
-					: { role: 'tablist', 'aria-label': t(locale, 'Documents'), onKeyDown: stripKeys })}>
+					: {
+							role: 'tablist',
+							'aria-label': t(locale, 'Documents'),
+							onKeyDown: documentStripKeys,
+						})}>
 				{shownTabs.map((tab, index) => {
 					const buffer =
 						tab.kind === 'file'
@@ -2994,75 +3027,27 @@ export function TaskView({
 					// spec/browser-and-simulator#tab-sound: a browser tab that plays sound, or that the person muted, shows the speaker.
 					const sound = tab.kind === 'browser' ? browserInfo?.[tab.target] : undefined;
 					return (
-						<div
+						<DocumentTabView
 							key={tab.id}
-							className={tabStripStyles.tab}
-							data-tool={isToolTab(tab) ? tab.kind : undefined}
-							data-agent={mark ?? undefined}
-							data-document-tab
-							data-active={shownId === tab.id}
-							data-dirty={!!buffer?.dirty && !buffer.saving}
-							data-drop-before={
-								(stripTarget?.group === group.id && stripTarget.index === index) || undefined
+							selected={shownId === tab.id}
+							name={tool ?? (overview ? t(locale, 'Overview') : (tab.path.split('/').at(-1) ?? ''))}
+							tail={tail}
+							label={
+								tool ??
+								(overview
+									? `${t(locale, 'Overview')} · #${overview}`
+									: tab.kind === 'diff'
+										? `${t(locale, 'Diff')} · ${tab.path}`
+										: tab.path)
 							}
-							draggable
-							onDragStart={(event) =>
-								startTabDrag(event, { group: group.id, tab: tab.id }, tab.path)
+							// spec/appearance#evolution-redesign: the whole path from the repo's root on every tab.
+							title={
+								mark && step
+									? `${t(locale, 'Agent in the browser')} · ${agentStepText(locale, step, mark === 'waiting')}`
+									: (tool ?? (overview ? `${t(locale, 'Overview')} · #${overview}` : tab.path))
 							}
-							onDragEnd={() => {
-								endTabDrag();
-								setStripTarget(null);
-							}}
-							onMouseDown={(event) => {
-								if (event.button === 1) event.preventDefault();
-							}}
-							onAuxClick={(event) => {
-								if (event.button !== 1) return;
-								event.preventDefault();
-								if (!buffer?.saving) inGroup(group, () => closeDocumentTab(tab, buffer));
-							}}
-							onContextMenu={(event) => {
-								event.preventDefault();
-								inGroup(group, () => documentTabMenu(tab, null, group.documents));
-							}}
-							onKeyDown={(event) => {
-								if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
-									event.preventDefault();
-									event.stopPropagation();
-									const box = event.currentTarget.getBoundingClientRect();
-									inGroup(group, () =>
-										documentTabMenu(tab, { x: box.left, y: box.bottom }, group.documents)
-									);
-								}
-							}}>
-							<button
-								role="tab"
-								aria-selected={shownId === tab.id}
-								tabIndex={shownId === tab.id ? 0 : -1}
-								aria-label={
-									tool ??
-									(overview
-										? `${t(locale, 'Overview')} · #${overview}`
-										: tab.kind === 'diff'
-											? `${t(locale, 'Diff')} · ${tab.path}`
-											: tab.path)
-								}
-								// spec/appearance#evolution-redesign: the whole path from the repo's root on every tab.
-								title={
-									mark && step
-										? `${t(locale, 'Agent in the browser')} · ${agentStepText(locale, step, mark === 'waiting')}`
-										: (tool ?? (overview ? `${t(locale, 'Overview')} · #${overview}` : tab.path))
-								}
-								onClick={() => {
-									if (focused) activateDocument(tab);
-									else
-										runGroups((groups) =>
-											dropTab(groups, group.id, tab.id, { group: group.id, at: 'center' }, false)
-										);
-									// spec/task-window-workspace#two-columns: a tab of the chat's group takes the group back from the Chat tab.
-									if (pinned) setTask({ chatTab: false });
-								}}>
-								{opening ? (
+							icon={
+								opening ? (
 									<span
 										className={tabStripStyles.opening}
 										data-opening
@@ -3088,81 +3073,102 @@ export function TaskView({
 									)
 								) : (
 									<FileIcon name={tab.path.split('/').at(-1) ?? tab.path} />
-								)}
-								<span className={tabStripStyles.label}>
-									<span className={tabStripStyles.name}>
-										{tool ?? (overview ? t(locale, 'Overview') : tab.path.split('/').at(-1))}
-									</span>
-									{/* The marks keep `…/` before the folder while the tail gives way from its head. */}
-									{tail && <span className={tabStripStyles.tail}>{`‎${tail}‎`}</span>}
-								</span>
-								{(mark === 'acting' || mark === 'waiting') && (
-									<span className={tabStripStyles.agentTag}>{t(locale, 'agent (tab)')}</span>
-								)}
-								{mark === 'recent' && (
-									<span
-										className={tabStripStyles.agentDot}
-										role="img"
-										aria-label={t(locale, 'Agent in the browser')}
-									/>
-								)}
-								{(overview || prFile) && (
-									<small className={tabStripStyles.mark}>#{overview ?? prFile}</small>
-								)}
-								{commit && <small className={tabStripStyles.mark}>@{commit}</small>}
-								{(buffer
+								)
+							}
+							badges={
+								<>
+									{(mark === 'acting' || mark === 'waiting') && (
+										<span className={tabStripStyles.agentTag}>{t(locale, 'agent (tab)')}</span>
+									)}
+									{mark === 'recent' && (
+										<span
+											className={tabStripStyles.agentDot}
+											role="img"
+											aria-label={t(locale, 'Agent in the browser')}
+										/>
+									)}
+								</>
+							}
+							mark={
+								overview || prFile ? `#${overview ?? prFile}` : commit ? `@${commit}` : undefined
+							}
+							conflict={
+								!!(buffer
 									? conflictMarked(buffer.state.doc)
-									: tab.kind === 'file' && evictedEditors.get(tab.target)?.conflict) && (
-									<span
-										className={tabStripStyles.conflictDot}
-										role="img"
-										aria-label={t(locale, 'Conflict place')}
-									/>
-								)}
-								{/* Unsaved: a dot in the ×'s place (the × comes back under the pointer). */}
-								{buffer?.dirty && !buffer.saving && (
-									<span
-										className={tabStripStyles.dirty}
-										role="img"
-										aria-label={t(locale, 'Unsaved')}
-									/>
-								)}
-							</button>
-							{sound && (sound.audible || sound.muted) && (
-								<button
-									className={tabStripStyles.sound}
-									data-muted={sound.muted}
-									aria-label={t(locale, sound.muted ? 'Unmute tab' : 'Mute tab')}
-									title={t(locale, sound.muted ? 'Unmute tab' : 'Mute tab')}
-									onClick={() => {
-										void window.brigadir
-											.browserCommand(task, {
-												kind: 'mute',
-												muted: !sound.muted,
-												tab: tab.target,
-											})
-											.catch(() => {});
-									}}>
-									<Glyph name={sound.muted ? 'speaker-muted' : 'speaker'} size={12} />
-								</button>
-							)}
-							<button
-								className={tabStripStyles.close}
-								disabled={buffer?.saving}
-								aria-label={`${t(
-									locale,
-									tab.kind === 'terminal'
-										? 'Close terminal'
-										: isToolTab(tab)
-											? 'Close tab'
-											: tab.kind === 'diff'
-												? 'Close diff'
-												: 'Close file'
-								)} · ${tool ?? tab.path}`}
-								onClick={() => inGroup(group, () => closeDocumentTab(tab, buffer))}>
-								<Glyph name="close" size={9} />
-							</button>
-						</div>
+									: tab.kind === 'file' && evictedEditors.get(tab.target)?.conflict)
+							}
+							dirty={buffer?.dirty}
+							busy={buffer?.saving}
+							after={
+								sound &&
+								(sound.audible || sound.muted) && (
+									<button
+										className={tabStripStyles.sound}
+										data-muted={sound.muted}
+										aria-label={t(locale, sound.muted ? 'Unmute tab' : 'Mute tab')}
+										title={t(locale, sound.muted ? 'Unmute tab' : 'Mute tab')}
+										onClick={() => {
+											void window.brigadir
+												.browserCommand(task, {
+													kind: 'mute',
+													muted: !sound.muted,
+													tab: tab.target,
+												})
+												.catch(() => {});
+										}}>
+										<Glyph name={sound.muted ? 'speaker-muted' : 'speaker'} size={12} />
+									</button>
+								)
+							}
+							closeLabel={`${t(
+								locale,
+								tab.kind === 'terminal'
+									? 'Close terminal'
+									: isToolTab(tab)
+										? 'Close tab'
+										: tab.kind === 'diff'
+											? 'Close diff'
+											: 'Close file'
+							)} · ${tool ?? tab.path}`}
+							locale={locale}
+							onSelect={() => {
+								if (focused) activateDocument(tab);
+								else
+									runGroups((groups) =>
+										dropTab(groups, group.id, tab.id, { group: group.id, at: 'center' }, false)
+									);
+								// spec/task-window-workspace#two-columns: a tab of the chat's group takes the group back from the Chat tab.
+								if (pinned) setTask({ chatTab: false });
+							}}
+							onClose={() => inGroup(group, () => closeDocumentTab(tab, buffer))}
+							rootProps={{
+								'data-tool': isToolTab(tab) ? tab.kind : undefined,
+								'data-agent': mark ?? undefined,
+								'data-drop-before':
+									(stripTarget?.group === group.id && stripTarget.index === index) || undefined,
+								draggable: true,
+								onDragStart: (event) =>
+									startTabDrag(event, { group: group.id, tab: tab.id }, tab.path),
+								onDragEnd: () => {
+									endTabDrag();
+									setStripTarget(null);
+								},
+								onContextMenu: (event) => {
+									event.preventDefault();
+									inGroup(group, () => documentTabMenu(tab, null, group.documents));
+								},
+								onKeyDown: (event) => {
+									if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+										event.preventDefault();
+										event.stopPropagation();
+										const box = event.currentTarget.getBoundingClientRect();
+										inGroup(group, () =>
+											documentTabMenu(tab, { x: box.left, y: box.bottom }, group.documents)
+										);
+									}
+								},
+							}}
+						/>
 					);
 				})}
 				{stripTarget?.group === group.id && stripTarget.index === group.documents.length && (
@@ -3187,7 +3193,7 @@ export function TaskView({
 				data-group-focused={focused}
 				role="tablist"
 				aria-label={t(locale, 'Documents')}
-				onKeyDown={stripKeys}>
+				onKeyDown={documentStripKeys}>
 				{chatTabNode(group, focused)}
 				{/* spec/task-window-workspace#two-columns (chat only): no file tabs — Tools follows the Chat tab without a divider. */}
 				{group.documents.length > 0 && (

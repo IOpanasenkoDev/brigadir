@@ -72,6 +72,8 @@ export type PanelWireAction =
 	  }
 	| { kind: 'patch'; patch: PanelSharedPatch }
 	| { kind: 'showFile'; id: string; line: number | null }
+	| { kind: 'editFile'; id: string; line: number | null }
+	| { kind: 'claimFile'; id: string }
 	| { kind: 'editorFiles'; ids: string[] }
 	| {
 			kind: 'compose';
@@ -81,6 +83,9 @@ export type PanelWireAction =
 			name: string | null;
 			after: string | null;
 	  }
+	| { kind: 'openReview'; ref: Ref }
+	| { kind: 'reviewLaunch'; ref: Ref; title: string; action: 'review' | 'reviewSuggestions' }
+	| { kind: 'quickTask'; scopeId: string | null; title: string; prompt: string }
 	| DetachedHelperAction;
 
 /**
@@ -136,10 +141,26 @@ export type PanelLocalActions = {
 	readHistoryDiff(key: string, source: CommitDiffSource): void;
 	/** spec/task-window#detached-panel «One file, one window»: a file open here, shown here at `line`. */
 	showFile(id: string, line: number | null): void;
+	/** A file for this window's editor, opened as its own entry points open one (the Files window when it has the file). */
+	editFile(id: string, line: number | null): void;
+	/** The Files window may open `id` (true) unless this window has it open; a granted file counts as the Files window's at once. */
+	claimFile(id: string): boolean;
 	/** The files the Files window has open now. */
 	editorFiles(ids: string[]): void;
-	/** Code of the Files window's editor for the composer, as the main window's own editor hands it. */
-	compose(text: string, focus: boolean, immediate: boolean, name?: string, after?: string): void;
+	/** Code of a separate window's editor or diff for the composer, as the main window's own editor hands it; whether it went. */
+	compose(
+		text: string,
+		focus: boolean,
+		immediate: boolean,
+		name?: string,
+		after?: string
+	): boolean | Promise<boolean>;
+	/** spec/pull-requests-and-ci#review-modal: the review modal of a pull request. */
+	openReview(ref: Ref): void;
+	/** spec/pull-requests-and-ci#review-launch: the launch dialog of a pull request's review by an agent. */
+	reviewLaunch(ref: Ref, title: string, action: 'review' | 'reviewSuggestions'): void;
+	/** spec/git#pull-agent: a main tree's stopped pull, handed to a quick task. */
+	quickTask(request: { scopeId: string | null; title: string; prompt: string }): void;
 };
 /**
  * spec/task-window#detached-panel «Stale actions»: the main window runs an action only for the place it shows now — the
@@ -210,17 +231,27 @@ export function runPanelAction(
 			return (on.patch(action.patch), true);
 		case 'showFile':
 			return (on.showFile(action.id, action.line), true);
+		case 'editFile':
+			return (on.editFile(action.id, action.line), true);
+		case 'claimFile':
+			return on.claimFile(action.id);
 		case 'editorFiles':
-			return (on.editorFiles(action.ids.filter((id) => typeof id === 'string')), true);
+			return (on.editorFiles(action.ids), true);
 		case 'compose':
+			return on.compose(
+				action.text,
+				action.focus,
+				action.immediate,
+				action.name ?? undefined,
+				action.after ?? undefined
+			);
+		case 'openReview':
+			return (on.openReview(action.ref), true);
+		case 'reviewLaunch':
+			return (on.reviewLaunch(action.ref, action.title, action.action), true);
+		case 'quickTask':
 			return (
-				on.compose(
-					action.text,
-					action.focus,
-					action.immediate,
-					action.name ?? undefined,
-					action.after ?? undefined
-				),
+				on.quickTask({ scopeId: action.scopeId, title: action.title, prompt: action.prompt }),
 				true
 			);
 		case 'attachFile':

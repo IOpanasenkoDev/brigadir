@@ -19,13 +19,10 @@ import { deliverPrompt } from './pr-agent';
 import { onSessionEvent } from './session-events';
 import { mergeRecords, sessionReads } from './session-read';
 import { useScopeLocks } from './use-scope-locks';
-import {
-	applyPanelShared,
-	detachTaskState,
-	useTaskState,
-	type PanelSharedPatch,
-} from './task-state';
+import { applyPanelShared, detachTaskState, useTaskState, type PanelFedState } from './task-state';
 import { remotePanelHost, type PanelHost, type PanelWireAction } from './panel-actions';
+import { setReviewElsewhere } from './pr-review';
+import { setReviewLaunchElsewhere } from './ReviewLaunch';
 import { TaskPanelBody, lockViews, type TaskPanelData } from './TaskPanel';
 import { DetachedFiles } from './DetachedFiles';
 import { DetachedDiffs } from './DetachedDiffs';
@@ -44,61 +41,79 @@ import taskStyles from './TaskView.module.css';
  * clicks back as actions for that place; the task state here lives in memory only.
  */
 let currentPlace: PanelPlace | null = null;
-function send(action: PanelWireAction) {
-	const place = currentPlace;
-	if (!place?.target) return;
+/**
+ * spec/task-window#detached-panel «Stale actions»: an action of `place` goes out only while this window still shows that place;
+ * one that comes later (a menu's answer, a read) is dropped here. Null: dropped.
+ */
+function deliver(place: PanelPlace, action: PanelWireAction, reply?: string) {
+	const now = currentPlace;
+	if (
+		!place.target ||
+		!now?.target ||
+		now.generation !== place.generation ||
+		now.target.task.projectId !== place.target.task.projectId ||
+		now.target.task.id !== place.target.task.id
+	)
+		return null;
 	const { projectId, id } = place.target.task;
-	void window.brigadir
-		.panelAction({
-			generation: place.generation,
-			target: { projectId, id },
-			action: action as unknown as Parameters<typeof window.brigadir.panelAction>[0]['action'],
-		})
-		.catch(() => {});
+	return window.brigadir.panelAction({
+		generation: place.generation,
+		target: { projectId, id },
+		action: action as unknown as Parameters<typeof window.brigadir.panelAction>[0]['action'],
+		...(reply ? { reply } : {}),
+	});
 }
 /** Actions waiting for the main window's answer, by reply id; one that hears nothing in a minute counts as not done. */
 const waiting = new Map<string, (ok: boolean) => void>();
 let listening = false;
-function request(action: PanelWireAction): Promise<boolean> {
-	const place = currentPlace;
-	if (!place?.target) return Promise.resolve(false);
-	if (!listening) {
-		listening = true;
-		window.brigadir.onPanelResult(({ reply, ok }) => {
-			waiting.get(reply)?.(ok);
-			waiting.delete(reply);
-		});
-	}
-	const reply = crypto.randomUUID();
-	const { projectId, id } = place.target.task;
-	return new Promise<boolean>((resolve) => {
-		const timer = setTimeout(() => {
-			waiting.delete(reply);
-			resolve(false);
-		}, 60_000);
-		waiting.set(reply, (ok) => {
-			clearTimeout(timer);
-			resolve(ok);
-		});
-		window.brigadir
-			.panelAction({
-				generation: place.generation,
-				target: { projectId, id },
-				action: action as unknown as Parameters<typeof window.brigadir.panelAction>[0]['action'],
-				reply,
-			})
-			.catch(() => {
-				waiting.delete(reply);
-				clearTimeout(timer);
-				resolve(false);
+/** What one place's clicks send: `send` without an answer, `request` waiting for the main window's (`reply`). */
+type PlaceSender = {
+	send(action: PanelWireAction): void;
+	request(action: PanelWireAction): Promise<boolean>;
+};
+function placeSender(place: PanelPlace): PlaceSender {
+	return {
+		send: (action) => void deliver(place, action)?.catch(() => {}),
+		request: (action) => {
+			if (!listening) {
+				listening = true;
+				window.brigadir.onPanelResult(({ reply, ok }) => {
+					waiting.get(reply)?.(ok);
+					waiting.delete(reply);
+				});
+			}
+			const reply = crypto.randomUUID();
+			return new Promise<boolean>((resolve) => {
+				const timer = setTimeout(() => {
+					waiting.delete(reply);
+					resolve(false);
+				}, 60_000);
+				const done = (ok: boolean) => {
+					waiting.delete(reply);
+					clearTimeout(timer);
+					resolve(ok);
+				};
+				waiting.set(reply, done);
+				const sent = deliver(place, action, reply);
+				if (!sent) done(false);
+				else sent.catch(() => done(false));
 			});
-	});
+		},
+	};
 }
-/** Called before the first render: every task state of this window relays its shared fields and helpers to the main window. */
+/**
+ * Called before the first render: every task state of this window relays its shared fields and helpers to the main window, for
+ * the place that shows its task now.
+ */
 export function startDetachedPanel() {
+	const relay = (task: AgentTask, action: PanelWireAction) => {
+		const place = currentPlace;
+		if (place?.target?.task.projectId === task.projectId && place.target.task.id === task.id)
+			void deliver(place, action)?.catch(() => {});
+	};
 	detachTaskState({
-		patch: (_task, patch) => send({ kind: 'patch', patch }),
-		action: (_task, action) => send(action),
+		patch: (task, patch) => relay(task, { kind: 'patch', patch }),
+		action: relay,
 	});
 }
 /** A hand-over the main window dropped or could not make says so here, where the person pressed it. */
@@ -106,17 +121,20 @@ const failed = (text: Parameters<typeof t>[1]) => (ok: boolean) => {
 	if (!ok) toastError(t(useWorkspace.getState().appearance.locale, text));
 	return ok;
 };
-const host = remotePanelHost(send, (action) =>
-	request(action).then(
-		failed(
-			action.kind === 'prFix'
-				? 'Could not hand the fixes to the agent.'
-				: action.kind === 'prHandThreads'
-					? 'Could not hand the threads to the agent.'
-					: 'Could not hand the review to the agent.'
-		)
-	)
-);
+const placeHost = (sender: PlaceSender) =>
+	remotePanelHost(sender.send, (action) =>
+		sender
+			.request(action)
+			.then(
+				failed(
+					action.kind === 'prFix'
+						? 'Could not hand the fixes to the agent.'
+						: action.kind === 'prHandThreads'
+							? 'Could not hand the threads to the agent.'
+							: 'Could not hand the review to the agent.'
+				)
+			)
+	);
 
 const tabName = (locale: Locale, tab: PanelTab) =>
 	tab === 'files' ? t(locale, 'Files') : tab === 'changes' ? t(locale, 'Changes') : 'PR';
@@ -179,6 +197,7 @@ function useTaskRecords(task: AgentTask, enabled: boolean) {
 
 function PanelOfTask({
 	tab,
+	place,
 	task,
 	locale,
 	projectName,
@@ -186,12 +205,30 @@ function PanelOfTask({
 	feed,
 }: {
 	tab: PanelTab;
+	place: PanelPlace;
 	task: AgentTask;
 	locale: Locale;
 	projectName: string;
 	mainTree: { scopeId: string | null } | null;
 	feed: PanelFeed | null;
 }) {
+	// spec/task-window#detached-panel «Stale actions»: every click of this render belongs to its place, however late it is sent.
+	const sender = useMemo(() => placeSender(place), [place.generation]);
+	const host = useMemo(() => placeHost(sender), [sender]);
+	// spec/task-window#detached-panel «Where things open»: the review modal and the launch dialog are the main window's.
+	useEffect(() => setReviewElsewhere((ref) => sender.send({ kind: 'openReview', ref })), [sender]);
+	useEffect(
+		() =>
+			setReviewLaunchElsewhere((request) =>
+				sender.send({
+					kind: 'reviewLaunch',
+					ref: { scopeId: request.scopeId, number: request.number },
+					title: request.title,
+					action: request.action,
+				})
+			),
+		[sender]
+	);
 	const project = useWorkspace((state) =>
 		state.workspace?.projects.find((item) => item.id === task.projectId)
 	);
@@ -203,7 +240,13 @@ function PanelOfTask({
 		mainTree?.scopeId ?? null,
 		// spec/git#pull-agent: a stopped rebase goes to the task's agent; a main tree's quick task starts from the main window.
 		(request) => {
-			if (mainTree) return;
+			if (mainTree)
+				return sender.send({
+					kind: 'quickTask',
+					scopeId: request.scopeId,
+					title: request.title,
+					prompt: request.prompt,
+				});
 			void deliverPrompt(task, request.prompt).then(
 				() => showToast(t(locale, 'The conflict is with the agent.')),
 				() => toastError(t(locale, 'Could not hand the conflict to the agent.'))
@@ -212,10 +255,16 @@ function PanelOfTask({
 	);
 	const { locks } = useScopeLocks(task),
 		{ contended, heldByOthers } = useMemo(() => lockViews(locks, task), [locks, task]);
-	const [, setTask] = useTaskState(task);
-	const records = useTaskRecords(task, tab === 'changes');
-	// The main window's values of the shared fields: what its work area shows, the range, the commit tabs.
-	const shared = feed?.shared as PanelSharedPatch | undefined;
+	const [{ changesView }, setTask] = useTaskState(task);
+	// The session records only once the Turns mode is shown; then they stay read while the window shows the task.
+	const turnsShown = tab === 'changes' && changesView === 'turns';
+	const [readTurns, setReadTurns] = useState(false);
+	useEffect(() => {
+		if (turnsShown) setReadTurns(true);
+	}, [turnsShown]);
+	const records = useTaskRecords(task, turnsShown || readTurns);
+	// The main window's values of the shared fields (what its work area shows, the range, the commit tabs) and the handed threads.
+	const shared = feed?.shared as PanelFedState | undefined;
 	useEffect(() => {
 		if (shared) applyPanelShared(task, shared);
 	}, [shared, task]);
@@ -270,7 +319,8 @@ function PanelOfTask({
 					task={task}
 					locale={locale}
 					feed={feed}
-					send={send}
+					send={sender.send}
+					request={sender.request}
 					tree={(open) => body({ ...host, openFile: open })}
 				/>
 			) : (
@@ -280,7 +330,8 @@ function PanelOfTask({
 					locale={locale}
 					projectName={projectName}
 					feed={feed}
-					send={send}
+					send={sender.send}
+					request={sender.request}
 					list={(openers, shown) => body({ ...host, ...openers }, shown)}
 				/>
 			)}
@@ -354,6 +405,7 @@ export function DetachedPanel({ tab }: { tab: PanelTab }) {
 							<SurfaceBoundary surface="panel" locale={locale} resetKey={tab}>
 								<PanelOfTask
 									tab={tab}
+									place={place!}
 									task={target.task}
 									locale={locale}
 									projectName={target.projectName}
