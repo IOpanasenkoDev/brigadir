@@ -186,7 +186,7 @@ Each device pairs once. After that it connects with one click and the password.
 ## One active client, the cover and taking control
 
 - **Only one client is in control.** The gateway tracks who controls. These belong to the active client: main's state (`visibleTask`, `menuContext`, the active browser), the PTY size, and the per-client calls (`notifications:visible`, `menu:context`, `terminal:command` with `resize`, `browser:command` with `mount`). A client without control gets those calls answered with no effect. Everything else keeps working under the cover, so `Take back` shows fresh state.
-- **Someone at the machine (`localPresent`).** This means the machine's window is focused and has had input in the last 2 min. Then:
+- **Someone at the machine (`localPresent`).** This means the machine's window or one of its separate panel windows ([task-window#detached-panel](task-window.md#detached-panel)) is focused and has had input in the last 2 min. Then:
   - A login without `takeOver` is refused with reason `local` after the password check.
   - The device asks `Take control?` through `ui/ConfirmDialog`, explaining that a cover will close the window on that machine, and logs in again with `takeOver`.
   - With nobody present, a login takes control at once.
