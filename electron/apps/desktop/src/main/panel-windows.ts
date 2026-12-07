@@ -32,7 +32,10 @@ export interface PanelWindowHandle {
 	focus(): void;
 	maximize(): void;
 	close(): void;
-	on(event: 'close' | 'closed' | 'resize' | 'move' | 'focus' | 'blur', listener: () => void): void;
+	on(
+		event: 'close' | 'closed' | 'resize' | 'move' | 'focus' | 'blur',
+		listener: (event?: { preventDefault(): void }) => void
+	): void;
 	once(event: 'ready-to-show', listener: () => void): void;
 	webContents: { send(channel: string, value: unknown): void };
 }
@@ -66,6 +69,16 @@ export type PanelWindowsOptions = {
 	quitting(): boolean;
 	/** A panel window took or lost the focus: the menu bar follows it. */
 	focusChanged?(): void;
+	/**
+	 * spec/task-window#detached-panel «Unsaved changes on close»: the paths of the window's unsaved buffers, the question over it
+	 * (true — discard), dropping them, and a quit stopped by «Keep editing». Without them a window closes without asking.
+	 */
+	unsaved?: {
+		paths(client: Client): string[];
+		confirmDiscard(window: PanelWindowHandle, paths: string[]): boolean;
+		discard(client: Client): void;
+		stopQuit(): void;
+	};
 	/** The wait before a moved or resized window's bounds are written; 500 ms, as the main window's. */
 	saveDelay?: number;
 };
@@ -74,7 +87,9 @@ export type PanelWindowsOptions = {
  * agents' context and changes the route (spec/task-window#detached-panel «One owner»).
  */
 const mainOnly = new Set<string>(['surface:flush', 'context:request', 'navigation:route']);
-const defaultSize = { width: 420, height: 720 };
+/** Files opens files in its own editor (spec/task-window#detached-panel «Editor of the Files window»), so it starts wider. */
+const defaultSize = (tab: PanelTab) =>
+	tab === 'files' ? { width: 1000, height: 760 } : { width: 420, height: 720 };
 const gap = 8;
 
 type Open = { window: PanelWindowHandle; client: Client; removeClient: () => void };
@@ -238,7 +253,13 @@ export class PanelWindows {
 			window.on(event, () => this.remember(tab, window));
 		window.on('focus', () => this.options.focusChanged?.());
 		window.on('blur', () => this.options.focusChanged?.());
-		window.on('close', () => this.remember(tab, window, true));
+		window.on('close', (event) => {
+			if (!this.askUnsaved(item, window)) {
+				event?.preventDefault();
+				return;
+			}
+			this.remember(tab, window, true);
+		});
 		window.on('closed', () => {
 			clearTimeout(this.timers.get(tab));
 			this.timers.delete(tab);
@@ -249,6 +270,22 @@ export class PanelWindows {
 			// Closing a window by the person returns its tab; with the main window or the app it stays out.
 			if (!this.keeping && !this.options.quitting()) this.putBack(tab);
 		});
+	}
+	/**
+	 * Whether the window may close. With the main window it closes as is: the main window's own close asked about every unsaved
+	 * buffer already. Otherwise unsaved buffers ask; «Keep editing» keeps the window and, during a quit, the app.
+	 */
+	private askUnsaved(item: Open, window: PanelWindowHandle): boolean {
+		const unsaved = this.options.unsaved;
+		if (!unsaved) return true;
+		const paths = unsaved.paths(item.client);
+		if (!paths.length) return true;
+		if (!this.keeping && !unsaved.confirmDiscard(window, paths)) {
+			if (this.options.quitting()) unsaved.stopQuit();
+			return false;
+		}
+		unsaved.discard(item.client);
+		return true;
 	}
 	private putBack(tab: PanelTab) {
 		if (!this.detached.includes(tab)) return;
@@ -262,8 +299,9 @@ export class PanelWindows {
 		const anchor =
 			main && !main.isDestroyed() ? main.getBounds() : { ...this.options.screen.primary() };
 		const area = this.options.screen.nearest(anchor);
-		const width = Math.min(defaultSize.width, area.width),
-			height = Math.min(defaultSize.height, area.height);
+		const size = defaultSize(tab),
+			width = Math.min(size.width, area.width),
+			height = Math.min(size.height, area.height);
 		const step = panelTabs.indexOf(tab) * 32;
 		const right = anchor.x + anchor.width + gap;
 		const x =

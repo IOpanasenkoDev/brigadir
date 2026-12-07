@@ -596,7 +596,15 @@ export function useTaskState(task: AgentTask) {
 					!model.getState().editorTabs.some((tab) => tab.dirty || tab.saving)
 			);
 			if (!entry) break;
+			const editorIds = [
+				...entry[1].getState().editorTabs.map((tab) => tab.document.id),
+				...entry[1].getState().evictedEditors.keys(),
+			];
 			if (detachedRelay) {
+				// spec/task-window#detached-panel «Editor of the Files window»: clean tabs of a task long gone give their files back.
+				const [projectId, id] = entry[0].split('/') as [string, string];
+				for (const file of editorIds)
+					void window.brigadir.releaseEditorFile({ projectId, id }, file).catch(() => {});
 				parked.delete(entry[0]);
 				continue;
 			}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
 	t,
 	type AgentTask,
@@ -25,8 +25,10 @@ import {
 	useTaskState,
 	type PanelSharedPatch,
 } from './task-state';
-import { remotePanelHost, type PanelWireAction } from './panel-actions';
+import { remotePanelHost, type PanelHost, type PanelWireAction } from './panel-actions';
 import { TaskPanelBody, lockViews, type TaskPanelData } from './TaskPanel';
+import { DetachedFiles } from './DetachedFiles';
+import { useMenuContext } from './menu-context';
 import { ToastHost, showToast, toastError } from './ui/Toast';
 import { IconButton } from './ui/Controls';
 import { Glyph } from './ui/Glyph';
@@ -188,25 +190,57 @@ function PanelOfTask({
 		contended,
 		heldByOthers,
 	};
+	const body = (panelHost: PanelHost) => (
+		<TaskPanelBody
+			tab={tab}
+			task={task}
+			locale={locale}
+			projectName={projectName}
+			data={data}
+			host={panelHost}
+			headerEnd={
+				<IconButton
+					label={t(locale, 'Return to the main window')}
+					data-testid="panel-attach"
+					onClick={() => void window.brigadir.attachPanel(tab)}>
+					<Glyph name="window-in" size={14} />
+				</IconButton>
+			}
+		/>
+	);
 	return (
 		<ReposProvider value={reposState}>
-			<TaskPanelBody
-				tab={tab}
-				task={task}
-				locale={locale}
-				projectName={projectName}
-				data={data}
-				host={host}
-				headerEnd={
-					<IconButton
-						label={t(locale, 'Return to the main window')}
-						data-testid="panel-attach"
-						onClick={() => void window.brigadir.attachPanel(tab)}>
-						<Glyph name="window-in" size={14} />
-					</IconButton>
-				}
-			/>
+			{tab === 'files' ? (
+				// spec/task-window#detached-panel «Editor of the Files window»: files open here, beside the tree.
+				<DetachedFiles
+					task={task}
+					locale={locale}
+					feed={feed}
+					send={send}
+					tree={(open) => body({ ...host, openFile: open })}
+				/>
+			) : (
+				<PanelFrame tab={tab} locale={locale}>
+					{body(host)}
+				</PanelFrame>
+			)}
 		</ReposProvider>
+	);
+}
+/** The panel's own frame from the task window (its header, list and foot rules), at the window's width. */
+function PanelFrame({
+	tab,
+	locale,
+	children,
+}: {
+	tab: PanelTab;
+	locale: Locale;
+	children: ReactNode;
+}) {
+	return (
+		<section className={`${taskStyles.changes} ${styles.panel}`} aria-label={tabName(locale, tab)}>
+			{children}
+		</section>
 	);
 }
 
@@ -222,6 +256,8 @@ export function DetachedPanel({ tab }: { tab: PanelTab }) {
 	useApplyAppearance(appearance);
 	const locale = appearance.locale;
 	const { place, feed } = usePanelLink();
+	// spec/task-window#detached-panel «Menus and keys»: main reads this window's context for the Editor menu.
+	useMenuContext(Boolean(place?.target), Boolean(place?.target), false);
 	const target = place?.target ?? null;
 	// A new place: the workspace may know a task the window has not read yet (a new task, a renamed one).
 	const generation = place?.generation;
@@ -249,32 +285,29 @@ export function DetachedPanel({ tab }: { tab: PanelTab }) {
 				{target && <span className={styles.project}>{target.projectName}</span>}
 			</header>
 			<main className={styles.body}>
-				{/* The panel's own frame from the task window (its header, list and foot rules), at the window's width. */}
-				<section
-					className={`${taskStyles.changes} ${styles.panel}`}
-					aria-label={tabName(locale, tab)}>
-					{target ? (
-						<ForgeProvider
-							key={`${target.task.projectId}/${target.task.id}/${place!.generation}`}
-							task={target.task}
-							locale={locale}>
-							<PullRequestsProvider projectId={target.task.projectId} taskId={target.task.id}>
-								<SurfaceBoundary surface="panel" locale={locale} resetKey={tab}>
-									<PanelOfTask
-										tab={tab}
-										task={target.task}
-										locale={locale}
-										projectName={target.projectName}
-										mainTree={target.mainTree}
-										feed={feed}
-									/>
-								</SurfaceBoundary>
-							</PullRequestsProvider>
-						</ForgeProvider>
-					) : (
+				{target ? (
+					<ForgeProvider
+						key={`${target.task.projectId}/${target.task.id}/${place!.generation}`}
+						task={target.task}
+						locale={locale}>
+						<PullRequestsProvider projectId={target.task.projectId} taskId={target.task.id}>
+							<SurfaceBoundary surface="panel" locale={locale} resetKey={tab}>
+								<PanelOfTask
+									tab={tab}
+									task={target.task}
+									locale={locale}
+									projectName={target.projectName}
+									mainTree={target.mainTree}
+									feed={feed}
+								/>
+							</SurfaceBoundary>
+						</PullRequestsProvider>
+					</ForgeProvider>
+				) : (
+					<PanelFrame tab={tab} locale={locale}>
 						<PanelEmpty glyph="window-out" title={t(locale, 'No task is open')} />
-					)}
-				</section>
+					</PanelFrame>
+				)}
 			</main>
 			<ToastHost locale={locale} />
 		</div>

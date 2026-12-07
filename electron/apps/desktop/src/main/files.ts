@@ -1138,6 +1138,17 @@ export class Files {
 	unsaved(pick: (id: string) => boolean) {
 		return [...this.dirty].filter(([id]) => pick(id)).map(([, path]) => path);
 	}
+	/** spec/task-window#detached-panel «Unsaved changes on close»: a closed window's unsaved buffers, discarded and released. */
+	discardUnsaved(pick: (id: string) => boolean) {
+		for (const id of [...this.dirty.keys()].filter(pick)) {
+			const resource = this.resources.get(id);
+			this.dirty.delete(id);
+			if (!resource) continue;
+			this.onClosed(resource.key, id);
+			const path = join(resource.root, resource.path);
+			if (this.leases.get(path) === name(resource.key)) this.leases.delete(path);
+		}
+	}
 	resetEditors() {
 		this.onClosed(null, null);
 		this.dirty.clear();

@@ -26,6 +26,9 @@ function local() {
 		helper: vi.fn(),
 		findTask: vi.fn((key: { projectId: string; id: string }) => (key.id === 't' ? task : null)),
 		readHistoryDiff: vi.fn(),
+		showFile: vi.fn(),
+		editorFiles: vi.fn(),
+		compose: vi.fn(),
 	};
 }
 
@@ -73,6 +76,31 @@ describe('actions of a panel window (spec/task-window#detached-panel)', () => {
 				on
 			)
 		).toBe(false);
+	});
+	it('the Files window’s editor: its files, a file shown in the main window and code for the composer', () => {
+		const on = local();
+		runPanelAction(place, envelope({ kind: 'editorFiles', ids: ['a', 'b'] }), on);
+		runPanelAction(place, envelope({ kind: 'showFile', id: 'a', line: 4 }), on);
+		runPanelAction(
+			place,
+			envelope({
+				kind: 'compose',
+				text: 'x',
+				focus: true,
+				immediate: false,
+				name: 'a.ts',
+				after: null,
+			}),
+			on
+		);
+		expect(on.editorFiles).toHaveBeenCalledWith(['a', 'b']);
+		expect(on.showFile).toHaveBeenCalledWith('a', 4);
+		expect(on.compose).toHaveBeenCalledWith('x', true, false, 'a.ts', undefined);
+		// A Files window of a task the main window left opens nothing there.
+		expect(runPanelAction(place, envelope({ kind: 'showFile', id: 'a', line: null }, 6), on)).toBe(
+			false
+		);
+		expect(on.showFile).toHaveBeenCalledOnce();
 	});
 	it('a commit file is read again by the main window: no diff crosses the windows', () => {
 		const sent: PanelWireAction[] = [];

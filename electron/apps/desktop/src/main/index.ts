@@ -713,6 +713,33 @@ const panelWindows = new PanelWindows({
 	addClient: (client) => clients.add(client),
 	quitting: () => quitRequested,
 	focusChanged: () => syncMenuFocus(),
+	// spec/task-window#detached-panel «Unsaved changes on close»: the Files window's own editor buffers.
+	unsaved: {
+		paths: (client) => files.unsaved((id) => dirtyOwners.get(id) === client.id),
+		confirmDiscard: (target, paths) => {
+			const locale = currentLocale();
+			return (
+				dialog.showMessageBoxSync(target as unknown as BrowserWindow, {
+					type: 'warning',
+					message: t(locale, 'There are unsaved changes.'),
+					detail: paths.join('\n'),
+					buttons: [t(locale, 'Keep editing'), t(locale, 'Discard changes')],
+					defaultId: 0,
+					cancelId: 0,
+				}) === 1
+			);
+		},
+		discard: (client) => {
+			const owned = (id: string) => dirtyOwners.get(id) === client.id;
+			files.discardUnsaved(owned);
+			for (const [id, owner] of [...dirtyOwners]) if (owner === client.id) dirtyOwners.delete(id);
+		},
+		stopQuit: () => {
+			quitRequested = false;
+			restartRequested = false;
+			quitGuard.cancel();
+		},
+	},
 });
 /** spec/remote-access-and-mobile#client-ui-seam: menus and dialogs open over the window of the client that asked; a device gets them as data. */
 const ui = new ClientUi(electronUi, () => (window && !window.isDestroyed() ? window : null));
@@ -2586,17 +2613,22 @@ function menuFocus(): { context: MenuContext; ready: boolean; machine: boolean }
 /** spec/task-window#detached-panel «Menus and keys»: Find acts in a separate window in front; every other command goes to the main window. */
 const panelFindActions = new Set(['find', 'find-next', 'find-previous']);
 /** The separate window in front when the command is one of its Find commands; null otherwise. */
+/** spec/task-window#detached-panel «Menus»: Find always, and the Editor menu with the focus in the separate window's editor. */
 function panelCommandWindow(command: (typeof menuCommands)[number]) {
-	if (command.channel !== 'editor' || !panelFindActions.has(command.action)) return null;
-	return panelWindows.focused();
+	if (command.channel !== 'editor') return null;
+	const panel = panelWindows.focused();
+	if (!panel) return null;
+	if (panelFindActions.has(command.action)) return panel;
+	return machineMenuContexts.get(panel.client.id)?.editor ? panel : null;
 }
-/** A separate window's Find follows the context it reported; before its first, only Find itself is on. */
+/** Find is always on in a separate window (its tab's search answers); the rest follows the context it reported. */
 function panelCommandEnabled(
 	command: (typeof menuCommands)[number],
 	panel: NonNullable<ReturnType<typeof panelCommandWindow>>
 ) {
+	if (command.action === 'find') return true;
 	const context = machineMenuContexts.get(panel.client.id);
-	return context ? menuCommandEnabled(command, context) : command.action === 'find';
+	return !!context && menuCommandEnabled(command, context);
 }
 function syncMenuFocus() {
 	const menu = Menu.getApplicationMenu();
@@ -6534,6 +6566,9 @@ void app.whenReady().then(async () => {
 								!(!focus.machine && browsers.isFocused())
 							)
 								(remoteAccess.focusedClient() ?? localClient).send('editor:action', role);
+							// The Files window's editor keeps its own history (spec/task-window#detached-panel «Menus»).
+							else if (panel && machineMenuContexts.get(panel.client.id)?.editor)
+								panel.client.send('editor:action', role);
 							// spec/todo-and-slack-inbox#todo-item: ⌘Z on the Todo screen (not in a field) brings back the deleted to-do.
 							else if (
 								!panel &&

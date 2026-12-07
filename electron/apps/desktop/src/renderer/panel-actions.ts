@@ -70,6 +70,16 @@ export type PanelWireAction =
 			pr: number | null;
 	  }
 	| { kind: 'patch'; patch: PanelSharedPatch }
+	| { kind: 'showFile'; id: string; line: number | null }
+	| { kind: 'editorFiles'; ids: string[] }
+	| {
+			kind: 'compose';
+			text: string;
+			focus: boolean;
+			immediate: boolean;
+			name: string | null;
+			after: string | null;
+	  }
 	| DetachedHelperAction;
 
 /** A tab's own window: every host method becomes an action for the main window's place. */
@@ -118,6 +128,12 @@ export type PanelLocalActions = {
 	findTask(key: TaskKey): AgentTask | null;
 	/** Reads a commit file again and opens it as `openHistoryDiff` does. */
 	readHistoryDiff(key: string, source: CommitDiffSource): void;
+	/** spec/task-window#detached-panel «One file, one window»: a file open here, shown here at `line`. */
+	showFile(id: string, line: number | null): void;
+	/** The files the Files window has open now. */
+	editorFiles(ids: string[]): void;
+	/** Code of the Files window's editor for the composer, as the main window's own editor hands it. */
+	compose(text: string, focus: boolean, immediate: boolean, name?: string, after?: string): void;
 };
 /**
  * spec/task-window#detached-panel «Stale actions»: the main window runs an action only for the place it shows now — the
@@ -133,55 +149,70 @@ export function runPanelAction(
 		host = on.host;
 	switch (action.kind) {
 		case 'reload':
-			return host.reload(), true;
+			return (host.reload(), true);
 		case 'openFile':
-			return host.openFile(action.id, action.path ?? undefined), true;
+			return (host.openFile(action.id, action.path ?? undefined), true);
 		case 'openChanges':
-			return host.openChanges(), true;
+			return (host.openChanges(), true);
 		case 'selectChange':
-			return host.selectChange(action.key), true;
+			return (host.selectChange(action.key), true);
 		case 'openChange':
-			return host.openChange(action.fileId), true;
+			return (host.openChange(action.fileId), true);
 		case 'whyChange':
-			return host.whyChange(action.fileId, action.key), true;
+			return (host.whyChange(action.fileId, action.key), true);
 		case 'changeRange':
-			return host.changeRange(action.range), true;
+			return (host.changeRange(action.range), true);
 		case 'editorSettings':
-			return host.editorSettings(), true;
+			return (host.editorSettings(), true);
 		case 'openHistoryDiff':
-			return on.readHistoryDiff(action.key, action.source), true;
+			return (on.readHistoryDiff(action.key, action.source), true);
 		case 'openHistoryFile':
-			return host.openHistoryFile(action.scopeId, action.path), true;
+			return (host.openHistoryFile(action.scopeId, action.path), true);
 		case 'openTask': {
 			const task = on.findTask(action.task);
 			if (task) host.openTask(task);
 			return !!task;
 		}
 		case 'openPROverview':
-			return host.openPROverview(action.ref), true;
+			return (host.openPROverview(action.ref), true);
 		case 'openPRFile':
-			return host.openPRFile(action.ref, action.path, action.line), true;
+			return (host.openPRFile(action.ref, action.path, action.line), true);
 		case 'prFix':
-			return void host.prFix(action.ref, action.sendComments), true;
+			return (void host.prFix(action.ref, action.sendComments), true);
 		case 'prReview':
-			return void host.prReview(action.ref, action.choice), true;
+			return (void host.prReview(action.ref, action.choice), true);
 		case 'prResolveConflicts':
-			return host.prResolveConflicts(action.ref), true;
+			return (host.prResolveConflicts(action.ref), true);
 		case 'prHandThreads':
-			return void host.prHandThreads(action.detail, action.ref, action.threads), true;
+			return (void host.prHandThreads(action.detail, action.ref, action.threads), true);
 		case 'ciFix':
 			return (
 				host.ciFix(action.scopeId, action.detail, action.job, action.step, action.pr ?? undefined),
 				true
 			);
 		case 'patch':
-			return on.patch(action.patch), true;
+			return (on.patch(action.patch), true);
+		case 'showFile':
+			return (on.showFile(action.id, action.line), true);
+		case 'editorFiles':
+			return (on.editorFiles(action.ids.filter((id) => typeof id === 'string')), true);
+		case 'compose':
+			return (
+				on.compose(
+					action.text,
+					action.focus,
+					action.immediate,
+					action.name ?? undefined,
+					action.after ?? undefined
+				),
+				true
+			);
 		case 'attachFile':
 		case 'openTerminal':
 		case 'openCommit':
 		case 'openConflicts':
 		case 'openInBrowser':
-			return on.helper(action), true;
+			return (on.helper(action), true);
 	}
 	return false;
 }

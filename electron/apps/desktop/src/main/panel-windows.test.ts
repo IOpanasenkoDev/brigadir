@@ -11,7 +11,7 @@ class FakeWindow implements PanelWindowHandle {
 	visible = false;
 	maximized = false;
 	sent: [string, unknown][] = [];
-	private listeners = new Map<string, (() => void)[]>();
+	private listeners = new Map<string, ((event?: { preventDefault(): void }) => void)[]>();
 	constructor(
 		public tab: PanelTab,
 		public bounds: Rect
@@ -38,18 +38,24 @@ class FakeWindow implements PanelWindowHandle {
 		this.maximized = true;
 	};
 	close = () => {
-		this.emit('close');
+		let prevented = false;
+		this.emit('close', {
+			preventDefault: () => {
+				prevented = true;
+			},
+		});
+		if (prevented) return;
 		this.destroyed = true;
 		this.emit('closed');
 	};
-	on(event: string, listener: () => void) {
+	on(event: string, listener: (event?: { preventDefault(): void }) => void) {
 		this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]);
 	}
 	once(event: string, listener: () => void) {
 		this.on(event, listener);
 	}
-	emit(event: string) {
-		for (const listener of this.listeners.get(event) ?? []) listener();
+	emit(event: string, value?: { preventDefault(): void }) {
+		for (const listener of this.listeners.get(event) ?? []) listener(value);
 	}
 	sentOn(channel: string) {
 		return this.sent.filter(([name]) => name === channel).map(([, value]) => value);
@@ -62,6 +68,7 @@ function setup(
 		panels?: PanelWindowsLayout;
 		displays?: Rect[];
 		quitting?: () => boolean;
+		unsaved?: ConstructorParameters<typeof PanelWindows>[0]['unsaved'];
 	} = {}
 ) {
 	const clients = new Clients();
@@ -109,6 +116,7 @@ function setup(
 		},
 		addClient: (client) => clients.add(client),
 		quitting: options.quitting ?? (() => false),
+		...(options.unsaved ? { unsaved: options.unsaved } : {}),
 		saveDelay: 0,
 	});
 	const clientOf = (window: FakeWindow) =>
@@ -197,6 +205,60 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 		windows[2]!.emit('ready-to-show');
 		expect(windows[2]!.visible && !windows[2]!.focused).toBe(true);
 	});
+	describe('unsaved files of the window (spec/task-window#detached-panel «Unsaved changes on close»)', () => {
+		const unsavedSetup = (answer: boolean, quitting = () => false) => {
+			let dirty = ['src/a.ts'];
+			const asked: string[][] = [],
+				stopQuit = vi.fn();
+			const env = setup({
+				quitting,
+				unsaved: {
+					paths: (client) => (client.id === 'panel:files' ? dirty : []),
+					confirmDiscard: (_window, paths) => {
+						asked.push(paths);
+						return answer;
+					},
+					discard: () => {
+						dirty = [];
+					},
+					stopQuit,
+				},
+			});
+			return { ...env, asked, stopQuit, dirty: () => dirty };
+		};
+		it('Keep editing keeps the window and its tab out', async () => {
+			const { panels, windows, local, asked, dirty } = unsavedSetup(false);
+			await panels.detach('files', local);
+			await panels.attach('files', local);
+			expect(asked).toEqual([['src/a.ts']]);
+			expect(windows[0]!.destroyed).toBe(false);
+			expect(panels.state().windows).toEqual(['files']);
+			expect(dirty()).toEqual(['src/a.ts']);
+		});
+		it('Discard changes drops the buffers and returns the tab', async () => {
+			const { panels, windows, local, dirty } = unsavedSetup(true);
+			await panels.detach('files', local);
+			windows[0]!.close();
+			expect(windows[0]!.destroyed).toBe(true);
+			expect(dirty()).toEqual([]);
+			expect(panels.state().windows).toEqual([]);
+		});
+		it('Keep editing during a quit stops the quit', async () => {
+			const { panels, windows, local, stopQuit } = unsavedSetup(false, () => true);
+			await panels.detach('files', local);
+			windows[0]!.close();
+			expect(windows[0]!.destroyed).toBe(false);
+			expect(stopQuit).toHaveBeenCalledOnce();
+		});
+		it('closing with the main window does not ask again', async () => {
+			const { panels, windows, local, asked, dirty } = unsavedSetup(false);
+			await panels.detach('files', local);
+			panels.closeAll();
+			expect(asked).toEqual([]);
+			expect(windows[0]!.destroyed).toBe(true);
+			expect(dirty()).toEqual([]);
+		});
+	});
 	it('a quit keeps the tabs out', async () => {
 		let quitting = false;
 		const { panels, windows, local } = setup({ quitting: () => quitting });
@@ -240,7 +302,8 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 		try {
 			const { panels, windows, saved, local } = setup();
 			await panels.detach('files', local);
-			expect(windows[0]!.bounds).toEqual({ x: 1288, y: 100, width: 420, height: 720 });
+			// Files opens wide for its editor and, without room on the right, over the main window's right edge.
+			expect(windows[0]!.bounds).toEqual({ x: 272, y: 100, width: 1000, height: 760 });
 			windows[0]!.bounds = { x: 300, y: 200, width: 500, height: 600 };
 			windows[0]!.emit('move');
 			windows[0]!.emit('resize');

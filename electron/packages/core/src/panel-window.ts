@@ -59,14 +59,22 @@ export const panelActionKinds = [
 	'openCommit',
 	'openConflicts',
 	'openInBrowser',
+	/** spec/task-window#detached-panel «One file, one window»: a file the main window has open, shown there. */
+	'showFile',
+	/** The files the Files window has open in its editor, so the main window shows them there. */
+	'editorFiles',
+	/** Code of the Files window's editor, handed to the task's composer (spec/editor#ask-agent). */
+	'compose',
 ] as const;
 export type PanelActionKind = (typeof panelActionKinds)[number];
-/** Actions that open a dialog: main raises the main window, where the dialog is. */
+/** Actions that raise the main window: a dialog opens there, the file asked for is open there, or its composer takes the code. */
 export const panelDialogActions: readonly PanelActionKind[] = [
 	'editorSettings',
 	'openConflicts',
 	'openCommit',
 	'prResolveConflicts',
+	'showFile',
+	'compose',
 ];
 /** The action of `kind` with its arguments; the renderer narrows them (`renderer/panel-actions.ts`). */
 export type PanelAction = { kind: PanelActionKind } & Record<string, unknown>;

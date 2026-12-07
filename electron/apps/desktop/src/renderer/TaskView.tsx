@@ -22,11 +22,7 @@ import { ContentionChip } from './ContentionChip';
 import { ReadOnlyChip, UnavailableChip } from './TaskNotices';
 import { Preparation } from './Preparation';
 import { useWorkspace } from './store';
-import {
-	ReposProvider,
-	TaskRepoLine,
-	useReposState,
-} from './Repos';
+import { ReposProvider, TaskRepoLine, useReposState } from './Repos';
 import { ReviewDeleteDialog } from './ui/ReviewDeleteDialog';
 import { TextInput } from './ui/Input';
 import { useTabStrip } from './ui/use-tab-strip';
@@ -178,9 +174,16 @@ watchBrowserTabs();
 import { SimulatorPanel } from './SimulatorPanel';
 import { CodeEditor } from './CodeEditor';
 import type { EditorModel } from './editor-model';
+import { ClosingNotice } from './ClosingNotice';
 import { TaskPanelBody, changesKeyOf, type TaskPanelData } from './TaskPanel';
 import type { PanelHost } from './panel-actions';
-import { canDetachPanel, usePanelActs, usePanelFeed, usePanelPlace, usePanelWindows } from './panel-link';
+import {
+	canDetachPanel,
+	usePanelActs,
+	usePanelFeed,
+	usePanelPlace,
+	usePanelWindows,
+} from './panel-link';
 import editorStyles from './CodeEditor.module.css';
 import { Conversation } from './Conversation';
 import { DiffView } from './DiffView';
@@ -424,23 +427,23 @@ export function TaskView({
 		state.workspace?.projects.find((item) => item.id === task.projectId)
 	);
 	const reposState = useReposState(
-			reposProject,
-			task,
-			Boolean(mainTree),
-			locale,
-			mainTree?.scopeId ?? null,
-			// spec/git#pull-agent: a stopped rebase — a quick task in the main tree, this task's agent otherwise.
-			(request) => {
-				if (mainTree) {
-					onQuickTask?.({ scopeId: request.scopeId, title: request.title, prompt: request.prompt });
-					return;
-				}
-				void deliverPrompt(task, request.prompt).then(
-					() => showToast(t(locale, 'The conflict is with the agent.')),
-					() => toastError(t(locale, 'Could not hand the conflict to the agent.'))
-				);
+		reposProject,
+		task,
+		Boolean(mainTree),
+		locale,
+		mainTree?.scopeId ?? null,
+		// spec/git#pull-agent: a stopped rebase — a quick task in the main tree, this task's agent otherwise.
+		(request) => {
+			if (mainTree) {
+				onQuickTask?.({ scopeId: request.scopeId, title: request.title, prompt: request.prompt });
+				return;
 			}
-		);
+			void deliverPrompt(task, request.prompt).then(
+				() => showToast(t(locale, 'The conflict is with the agent.')),
+				() => toastError(t(locale, 'Could not hand the conflict to the agent.'))
+			);
+		}
+	);
 	const modules = useWorkspace((state) => state.appearance.modules);
 	// spec/settings-modules-and-onboarding#module-off: with pull requests off a stored `prs` panel shows Changes and comes back with the module, like the browser column.
 	const panel = storedPanel === 'prs' && !modules.pullRequests ? 'changes' : storedPanel;
@@ -1174,6 +1177,12 @@ export function TaskView({
 						: '{file} is too large for the editor.',
 					{ kind: 'info', file: fileName(document.path) }
 				);
+				return;
+			}
+			// spec/task-window#detached-panel «One file, one window»: a file the Files window has open is shown there.
+			if (panelFilesNow.current.includes(document.id)) {
+				void window.brigadir.showPanelWindow('files');
+				setRevealFile((last) => ({ id: document.id, line: line ?? null, n: (last?.n ?? 0) + 1 }));
 				return;
 			}
 			const shown = line !== undefined ? 'code' : view;
@@ -2348,6 +2357,22 @@ export function TaskView({
 	const changesKey = changesKeyOf(changes);
 	// spec/task-window#detached-panel: the panel's clicks — here, and from a tab's own window through main.
 	const panelWindows = usePanelWindows();
+	// spec/task-window#detached-panel «One file, one window»: the files the Files window has open, and the last one shown there.
+	const [panelFiles, setPanelFiles] = useState<string[]>([]),
+		[revealFile, setRevealFile] = useState<{ id: string; line: number | null; n: number } | null>(
+			null
+		),
+		filesOut = panelWindows.includes('files');
+	const panelFilesNow = useRef<string[]>([]);
+	panelFilesNow.current = filesOut ? panelFiles : [];
+	useEffect(() => {
+		setPanelFiles([]);
+		setRevealFile(null);
+	}, [filesOut, task.projectId, task.id]);
+	const editorFiles = useMemo(
+		() => [...editorTabs.map((tab) => tab.document.id), ...evictedEditors.keys()],
+		[editorTabs, evictedEditors]
+	);
 	const panelHost: PanelHost = {
 		reload: () => void load(),
 		openFile: (id, path) => void openEditor(id, false, undefined, undefined, path),
@@ -2412,6 +2437,8 @@ export function TaskView({
 			prActive: panelData.prActive,
 			prOpening: panelData.prOpening,
 			shared: { selected, surface, changeRange, commitDiffs },
+			editorFiles,
+			revealFile,
 		}),
 		[
 			changes,
@@ -2427,6 +2454,8 @@ export function TaskView({
 			surface,
 			changeRange,
 			commitDiffs,
+			editorFiles,
+			revealFile,
 		]
 	);
 	usePanelFeed(panelPlace, panelWindows, panelFeed);
@@ -2434,11 +2463,15 @@ export function TaskView({
 		host: panelHost,
 		patch: (patch) => {
 			const allowed = Object.fromEntries(
-				Object.entries(patch).filter(([key]) => (panelSharedKeys as readonly string[]).includes(key))
+				Object.entries(patch).filter(([key]) =>
+					(panelSharedKeys as readonly string[]).includes(key)
+				)
 			) as PanelSharedPatch;
 			setTask((state) => ({
 				...allowed,
-				...(allowed.commitDiffs ? { commitDiffs: { ...state.commitDiffs, ...allowed.commitDiffs } } : {}),
+				...(allowed.commitDiffs
+					? { commitDiffs: { ...state.commitDiffs, ...allowed.commitDiffs } }
+					: {}),
 			}));
 		},
 		helper: (action) => {
@@ -2457,9 +2490,14 @@ export function TaskView({
 		readHistoryDiff: (key, source) => {
 			void readSource(task, source).then(
 				(diff) => openHistoryDiff(key, diff, source),
-				() => fail('Could not open {file}.', { file: fileName(key.slice(key.lastIndexOf('/') + 1)) })
+				() =>
+					fail('Could not open {file}.', { file: fileName(key.slice(key.lastIndexOf('/') + 1)) })
 			);
 		},
+		showFile: (id, line) => void openEditor(id, false, line ?? undefined),
+		editorFiles: setPanelFiles,
+		compose: (text, focus, immediate, name, after) =>
+			void compose(text, focus, immediate, name, after),
 	});
 	const shownInToolbar = (key: OverflowKey) =>
 		toolbarPresent.includes(key) && !toolbarFit.step.out.includes(key);
@@ -2673,22 +2711,15 @@ export function TaskView({
 		</SurfaceBoundary>
 	);
 	// spec/editor#editor-groups: editor groups. The focused group is the live documents surface; the others show their tab passively.
-	const closingNotice = closing.length > 0 && (
-		// Closing with unsaved changes: the strip over the editor in the row's S, Discard solid red.
-		<div role="alert" className={editorStyles.notice} data-size="s" data-closing-notice>
-			{t(locale, 'There are unsaved changes.')}{' '}
-			{closing.map((model) => model.document.path).join(', ')}{' '}
-			<Button onClick={() => setClosing([])}>{t(locale, 'Keep editing')}</Button>{' '}
-			<Button
-				appearance="danger"
-				variant="solid"
-				disabled={closing.some((model) => model.saving)}
-				onClick={() => {
-					for (const model of closing) void closeEditor(model);
-				}}>
-				{t(locale, 'Discard changes')}
-			</Button>
-		</div>
+	const closingNotice = (
+		<ClosingNotice
+			locale={locale}
+			closing={closing}
+			onKeep={() => setClosing([])}
+			onDiscard={() => {
+				for (const model of closing) void closeEditor(model);
+			}}
+		/>
 	);
 	const liveDocument = (
 		<SurfaceBoundary surface="documents" locale={locale} resetKey={activeDocument ?? ''}>
