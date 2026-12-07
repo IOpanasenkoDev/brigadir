@@ -627,7 +627,9 @@ const flushKept = new Set<string>(),
 	flushDraftTasks = new Map<string, TaskKey>();
 /** The unsaved buffers this close would lose: those hot exit could not keep (the main tree, a buffer past the limit). */
 function unkeptPaths() {
-	if (hotExitKept === 'all') return [];
+	// spec/task-window#detached-panel «Unsaved changes on close»: the Files window's buffers are not in the main window's hot exit.
+	if (hotExitKept === 'all')
+		return files.unsaved((id) => dirtyOwners.get(id)?.startsWith('panel:') ?? false);
 	return files.unsavedExcept(hotExitKept === 'none' ? new Set() : hotExitKept);
 }
 /** spec/task-window-workspace#restore-window: the window's last size and place; read once at start, kept current as the window moves. */
