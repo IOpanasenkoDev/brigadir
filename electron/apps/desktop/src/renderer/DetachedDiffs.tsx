@@ -9,8 +9,8 @@ import {
 	type PanelFeed,
 	type ReviewSnapshot,
 } from '@brigadir/core';
-import { useTaskState } from './task-state';
-import type { CommitDiffSource } from './commit-diffs';
+import { setDetachedViewer, useTaskState } from './task-state';
+import { readCommitDiff, type CommitDiffSource } from './commit-diffs';
 import type { PanelHost, PanelWireAction } from './panel-actions';
 import type { TaskPanelData } from './TaskPanel';
 import { DiffView } from './DiffView';
@@ -185,6 +185,33 @@ export function DetachedDiffs({
 		openPROverview: (ref) => show({ kind: 'overview', key: overviewKey(ref), ref }),
 		openPRFile: (ref, path, line) => void openPRFile(ref, path, line),
 	};
+	// A diff or a file the task state is asked to show (a quick question, a History file, a link) comes here, not to the main window.
+	const latest = useRef({ show, send, locale });
+	latest.current = { show, send, locale };
+	useEffect(
+		() =>
+			setDetachedViewer({
+				diff: (target, key, entry) => {
+					if (`${target.projectId}/${target.id}` !== taskKey) return;
+					if (!entry) return latest.current.show({ kind: 'change', key });
+					readCommitDiff(target, key, entry).then(
+						(diff) => latest.current.show({ kind: 'commit', key, diff, source: entry.source }),
+						() =>
+							toastError(
+								t(latest.current.locale, 'Could not open {file}.').replace(
+									'{file}',
+									fileName(entry.file.path)
+								)
+							)
+					);
+				},
+				editor: (target, id, line) => {
+					if (`${target.projectId}/${target.id}` === taskKey)
+						latest.current.send({ kind: 'showFile', id, line });
+				},
+			}),
+		[taskKey]
+	);
 	const activeFile = active?.kind === 'change' ? changeFile(active.key) : undefined;
 	const shown = {
 		activeChange: activeFile?.id ?? null,

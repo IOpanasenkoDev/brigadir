@@ -253,6 +253,22 @@ export function detachTaskState(relay: DetachedRelay) {
 	detachedRelay = relay;
 }
 export const taskStateDetached = () => detachedRelay !== null;
+/**
+ * spec/task-window#detached-panel «Where things open»: the viewer of a Changes or PR window. A diff the task state is asked to
+ * show (a quick question's diff, a History file) opens in it instead of the main window, and a file for the editor goes to the
+ * main window, which shows it there or in the Files window. The Files window registers none: its editor is the task state's.
+ */
+export type DetachedViewer = {
+	diff(task: AgentTask, key: string, entry: CommitDiffEntry | undefined): void;
+	editor(task: AgentTask, id: string, line: number | null): void;
+};
+let detachedViewer: DetachedViewer | null = null;
+export function setDetachedViewer(viewer: DetachedViewer) {
+	detachedViewer = viewer;
+	return () => {
+		if (detachedViewer === viewer) detachedViewer = null;
+	};
+}
 /** The shared part of a patch; `commitDiffs` carries only the entries that changed. */
 export function sharedPart(patch: Partial<TaskState>, current: TaskState): PanelSharedPatch {
 	const shared: Record<string, unknown> = {};
@@ -380,9 +396,20 @@ function makeState(task: AgentTask) {
 	if (detachedRelay) {
 		const relay = detachedRelay;
 		store.setState = ((update: Partial<TaskState> | ((state: TaskState) => Partial<TaskState>)) => {
-			const current = store.getState(),
-				patch = typeof update === 'function' ? update(current) : update;
+			const current = store.getState();
+			let patch = typeof update === 'function' ? update(current) : update;
 			if (patch === current) return;
+			if (
+				!applying &&
+				detachedViewer &&
+				patch.surface === 'diff' &&
+				typeof patch.selected === 'string'
+			) {
+				// What the work area would show opens in this window's viewer; neither window's work area changes.
+				detachedViewer.diff(task, patch.selected, patch.commitDiffs?.[patch.selected]);
+				const { selected: _s, surface: _f, commitDiffs: _c, diffLineTarget: _l, ...rest } = patch;
+				patch = rest;
+			}
 			const shared = applying ? {} : sharedPart(patch, current);
 			write({ ...current, ...patch }, true);
 			if (Object.keys(shared).length) relay.patch(task, shared);
@@ -706,6 +733,7 @@ export async function openTaskEditor(
 	/** spec/chat#code-pills: select `line`…`end` and take the keyboard. */ end?: number
 ) {
 	if (document.state !== 'text') throw new Error('File is not text');
+	if (detachedViewer) return detachedViewer.editor(task, document.id, line ?? null);
 	const key = `${task.projectId}/${task.id}`;
 	const store = parked.get(key) ?? makeState(task);
 	parked.set(key, store);
