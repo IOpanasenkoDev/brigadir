@@ -12,11 +12,9 @@ import {
 } from './toolbar-overflow';
 import { CommandsButton } from './ProjectCommands';
 import { onSessionEvent } from './session-events';
-import { ScopeForgeActions, requestForgeAction, useForge } from './Forge';
-import { CommitStrip } from './CommitStrip';
+import { requestForgeAction } from './Forge';
 import { CommitDialog } from './CommitDialog';
 import { ConflictsDialog } from './ConflictsDialog';
-import { ConflictsBanner } from './ConflictsBanner';
 import { TaskProposalCard } from './TaskProposal';
 import { TaskLinksChip } from './RelayLinks';
 import { useScopeLocks } from './use-scope-locks';
@@ -25,16 +23,11 @@ import { ReadOnlyChip, UnavailableChip } from './TaskNotices';
 import { Preparation } from './Preparation';
 import { useWorkspace } from './store';
 import {
-	AddFolderRow,
-	PanelRepoRoot,
-	RepoLock,
 	ReposProvider,
 	TaskRepoLine,
 	useReposState,
-	type RepoScope,
 } from './Repos';
 import { ReviewDeleteDialog } from './ui/ReviewDeleteDialog';
-import { DiffOptions } from './ui/DiffOptions';
 import { TextInput } from './ui/Input';
 import { useTabStrip } from './ui/use-tab-strip';
 import { ResizeHandle } from './ui/ResizeHandle';
@@ -52,14 +45,12 @@ import {
 	watchBrowserTabs,
 } from './browser-tabs';
 import { useSecondTick } from './ui/second-tick';
-import { TurnsPanel } from './TurnsPanel';
-import { PullRequestPanel, openReviewTask } from './PullRequestPanel';
+import { openReviewTask } from './PullRequestPanel';
 import type { ReviewChoice } from './ReviewLaunch';
 import { QuickTaskBar, type QuickTaskRequest } from './QuickTask';
 import { ToastHost, showToast, notify, toastError, toastWarning, resolveToast } from './ui/Toast';
 import { restartLanguageServers } from './code-intel';
 import { PopupClose } from './ui/PopupClose';
-import { PanelSearch, SearchToggle } from './ui/PanelSearch';
 import { CliAttachments } from './ui/AttachmentChips';
 import {
 	lazy,
@@ -103,8 +94,6 @@ import {
 	type FileDiff,
 	type Locale,
 	type ReviewSnapshot,
-	type Scope,
-	type ChangedFile,
 	type PullRequestDetail,
 	type PRThread,
 	type CIRunDetail,
@@ -136,7 +125,6 @@ import {
 	useTaskState,
 	parkedTaskState,
 	attachTaskContext,
-	rowPosition,
 	openTaskEditor,
 	withBuffer,
 	openTaskPR,
@@ -149,6 +137,12 @@ import {
 	newBrowserTab,
 	showTaskTool,
 	openTaskFileTab,
+	attachTaskFile,
+	openTaskTerminal,
+	openCommitDialog,
+	openTaskBrowser,
+	panelSharedKeys,
+	type PanelSharedPatch,
 	type MarkdownView,
 } from './task-state';
 import { NewFilePopover } from './NewFile';
@@ -170,6 +164,7 @@ import {
 	forgetCommitDiff,
 	keepCommitDiff,
 	readCommitDiff,
+	readSource,
 	type CommitDiffSource,
 } from './commit-diffs';
 import { PRDiffView, PRFileOpening, type PRCrumb, type PROpening } from './PRDiffView';
@@ -183,16 +178,15 @@ watchBrowserTabs();
 import { SimulatorPanel } from './SimulatorPanel';
 import { CodeEditor } from './CodeEditor';
 import type { EditorModel } from './editor-model';
-import { FileTree } from './FileTree';
+import { TaskPanelBody, changesKeyOf, type TaskPanelData } from './TaskPanel';
+import type { PanelHost } from './panel-actions';
+import { canDetachPanel, usePanelActs, usePanelFeed, usePanelPlace, usePanelWindows } from './panel-link';
 import editorStyles from './CodeEditor.module.css';
 import { Conversation } from './Conversation';
 import { DiffView } from './DiffView';
 import { ReviewList } from './ReviewList';
-import { GitHistory, ChangesViewSwitch } from './GitHistory';
-import { DiffBaseChip } from './ui/DiffBaseChip';
 import { QuestionText } from './QuestionText';
 import { useHeaderMinimum } from './header-minimum';
-import { Rows } from './ui/Rows';
 import { Question, PermissionCard } from './ui/SessionInputs';
 import { PlanApprovalNotice } from './PlanApproval';
 import { SkeletonText } from './ui/Loading';
@@ -234,8 +228,6 @@ import { Glyph } from './ui/Glyph';
 import { SurfaceBoundary } from './ui/ErrorBoundary';
 import { Button, Chevron, IconButton, Segments } from './ui/Controls';
 import styles from './TaskView.module.css';
-import { ChangeCounts } from './ui/ChangeCounts';
-import { StatusLetter, gitFileStatus } from './ui/StatusLetter';
 import { PanelEmpty } from './ui/PanelEmpty';
 import { chatCeiling, chatMinimum } from './chat-width';
 const TerminalPanel = lazy(() => import('./TerminalPanel'));
@@ -365,16 +357,12 @@ export function TaskView({
 	const [
 		{
 			prCrumb,
-			changesView,
 			changesSearch,
-			changesFolded,
 			commitDiffs,
-			scopeTarget,
 			documents,
 			activeDocument,
 			editorGroups,
 			reviewOpen,
-			positions,
 			answers,
 			changeRange,
 			chatShown,
@@ -388,7 +376,6 @@ export function TaskView({
 			reviewCompact,
 			surface,
 			selected,
-			filter,
 			commentDraft,
 			editorDraft,
 			editorTabs,
@@ -453,8 +440,7 @@ export function TaskView({
 					() => toastError(t(locale, 'Could not hand the conflict to the agent.'))
 				);
 			}
-		),
-		repos = reposState.repos;
+		);
 	const modules = useWorkspace((state) => state.appearance.modules);
 	// spec/settings-modules-and-onboarding#module-off: with pull requests off a stored `prs` panel shows Changes and comes back with the module, like the browser column.
 	const panel = storedPanel === 'prs' && !modules.pullRequests ? 'changes' : storedPanel;
@@ -699,8 +685,6 @@ export function TaskView({
 		underChat = chatVisible && bottomUnderChat && !!bottom;
 	const fromBottom = (from: { group: string }) => !!bottom && from.group === bottom.id;
 	const setSurface = (surface: 'chat' | 'diff' | 'editor') => setTask({ surface });
-	const setSelected = (selected: string) => setTask({ selected });
-	const setFilter = (filter: string) => setTask({ filter });
 	const [records, setRecords] = useState<EventRecord[]>([]);
 	const pending = useMemo(() => pendingInputs(records), [records]);
 	const [answering, setAnswering] = useState(false);
@@ -792,20 +776,9 @@ export function TaskView({
 			setAnswering(false);
 		}
 	}
-	/** spec/git#merge: History mounts its Merge button into the shared header of the changes panel. */
-	const [historyActions, setHistoryActions] = useState<HTMLSpanElement | null>(null);
 	/** spec/diff-and-review#changes-header: the Changes tab gives way only down to its header in one line; 360 is where the base chip keeps its icon. */
 	const [changesHeader, setChangesHeader] = useState<HTMLElement | null>(null);
 	const changesMinimum = useHeaderMinimum(changesSearch ? null : changesHeader, 360, locale);
-	/** spec/diff-and-review#changes-header: past that minimum the header scrolls sideways, by wheel too, like a tab strip. */
-	const changesStrip = useTabStrip(null);
-	const changesHeaderRef = useCallback(
-		(node: HTMLElement | null) => {
-			setChangesHeader(node);
-			changesStrip(node);
-		},
-		[changesStrip]
-	);
 	/** spec/task-window#width-rules: the chat handle goes as far as the work area keeps its minimum; past that ceiling it starts from the ceiling. */
 	const taskBody = useRef<HTMLDivElement>(null),
 		[bodyWidth, setBodyWidth] = useState(0);
@@ -824,8 +797,6 @@ export function TaskView({
 				)
 			: columnWidth('chatWidth'),
 		chatNow = Math.min(columnWidth('chatWidth'), chatMax);
-	/** Search in the History and Turns modes; in Changes the field filters the files. */
-	const [changesQuery, setChangesQuery] = useState('');
 	/** ⌘F in the changes or PR panel expands its search (spec/pull-requests-and-ci#pr-panel); in the file tree, the tree's own. */
 	const changesPanel = useRef<HTMLElement>(null);
 	useEffect(
@@ -1902,17 +1873,6 @@ export function TaskView({
 		}
 	}
 
-	const refreshControl = (
-		<IconButton
-			label={t(locale, 'Create snapshot and refresh changes')}
-			onClick={() => {
-				void window.brigadir
-					.sendCommand(task, { kind: 'checkpoint' })
-					.then(load, () => fail('Could not refresh the changes.'));
-			}}>
-			<Glyph name="refresh" size={14} />
-		</IconButton>
-	);
 	const reviewDraft = Boolean(
 		generalDraft.trim() || commentDraft?.text.trim() || editorDraft?.text.trim()
 	);
@@ -1958,7 +1918,6 @@ export function TaskView({
 	// spec/diff-and-review#footer: under the document; without one — the work area hidden, empty or not (spec/task-window-workspace#empty-work-area) — under the chat; with
 	// neither of them on screen, under the task's empty state.
 	const showReviewFooter = !mainTree && !reviewOpen && (reviewSummary.count > 0 || reviewDraft);
-	const forge = useForge();
 	/** spec/pull-requests-and-ci#pr-threads: a PR file is an editor diff tab (`File.tsx · #421`), scrolled to the thread's line or the summary. */
 	const prDiffKey = (ref: { scopeId: string; number: number }, path: string) =>
 		`pr:${ref.number}:${ref.scopeId}/${path}`;
@@ -2386,40 +2345,122 @@ export function TaskView({
 				}
 			: undefined;
 	/** A git change of the task (a checkpoint, the changed files): History, the conflicts banner and dialog read again. */
-	const changesKey = `${changes?.checkpoint ?? ''}:${changes?.files.map((file) => file.id).join(',') ?? ''}`;
-	// spec/appearance#evolution-redesign: each repo of the task is a root of Changes with its files under it; «Add folder…» ends the list.
-	const repoScopes = repos?.data?.scopes;
-	const fileRows = useMemo(() => {
-		const rows: (
-			| { id: string; scope: Scope; repo?: RepoScope }
-			| { id: string; file: ChangedFile }
-			| { id: 'add-folder'; add: true }
-		)[] = [];
-		// A repo the changes know and the repo read does not (a released worktree, a read that failed) keeps its old header.
-		const roots: (Scope & { repo?: RepoScope })[] = [
-			...(repoScopes ?? []).map((repo) => ({ ...repo, repo })),
-			...(changes?.scopes ?? []).filter(
-				(scope) => !repoScopes?.some((repo) => repo.id === scope.id)
-			),
-		];
-		for (const scope of roots) {
-			const files = (changes?.files ?? []).filter(
-				(f) =>
-					f.scopeId === scope.id && f.path.toLocaleLowerCase().includes(filter.toLocaleLowerCase())
+	const changesKey = changesKeyOf(changes);
+	// spec/task-window#detached-panel: the panel's clicks — here, and from a tab's own window through main.
+	const panelWindows = usePanelWindows();
+	const panelHost: PanelHost = {
+		reload: () => void load(),
+		openFile: (id, path) => void openEditor(id, false, undefined, undefined, path),
+		openChanges: () =>
+			panelWindows.includes('changes')
+				? void window.brigadir.showPanelWindow('changes')
+				: setTask({ panel: 'changes', changesView: 'diff' }),
+		selectChange: (key) => setTask({ selected: key, surface: 'diff' }),
+		openChange: (fileId) => void openEditor(fileId, true),
+		whyChange: (fileId, key) => setTask({ selected: key, surface: 'diff', whyFile: fileId }),
+		changeRange: (range) => setTask({ changeRange: range }),
+		editorSettings: onEditorSettings,
+		openHistoryDiff,
+		openHistoryFile: (scopeId, path) => {
+			const file = changes?.files.find((item) => item.scopeId === scopeId && item.path === path);
+			if (file) void openEditor(file.id, true);
+			else fail('{file} is not among the task changes.', { kind: 'info', file: fileName(path) });
+		},
+		openTask: onOpenTask,
+		openPROverview: (ref) => setTask({ selected: overviewKey(ref), surface: 'diff' }),
+		openPRFile: (ref, path, line) => void openPRFile(ref, path, line),
+		prFix: agentFix,
+		prReview: (ref, choice) => agentReview(ref, choice),
+		prResolveConflicts: (ref) =>
+			void resolveConflicts(ref, 'manual').then((reason) => reason && toastError(reason)),
+		prHandThreads: handThreads,
+		ciFix: (scopeId, detail, job, step, pr) => void ciFix(scopeId, detail, job, step, pr),
+	};
+	const panelData: TaskPanelData = {
+		changes,
+		timeline,
+		records,
+		agentBusy,
+		connected,
+		needsPreparation,
+		diffBase,
+		activeChange: documentSurface === 'diff' ? (file?.id ?? null) : null,
+		prActive:
+			selectedPR && commitDiff?.file.path ? { ...selectedPR, path: commitDiff.file.path } : null,
+		prOpening:
+			prFileOpening && prFileOpening.phase !== 'failed'
+				? { scopeId: prFileOpening.scopeId, number: prFileOpening.number, path: prFileOpening.path }
+				: null,
+		contended,
+		heldByOthers,
+	};
+	const panelPlace = usePanelPlace({
+		task,
+		projectName,
+		mainTree: mainTree ? { scopeId: mainTree.scopeId } : null,
+	});
+	// What a tab's own window draws: the snapshot of this place, without the session records and the locks it reads itself.
+	const panelFeed = useMemo(
+		() => ({
+			changes,
+			timeline,
+			agentBusy,
+			connected,
+			needsPreparation,
+			diffBase,
+			activeChange: panelData.activeChange,
+			prActive: panelData.prActive,
+			prOpening: panelData.prOpening,
+			shared: { selected, surface, changeRange, commitDiffs },
+		}),
+		[
+			changes,
+			timeline,
+			agentBusy,
+			connected,
+			needsPreparation,
+			diffBase,
+			panelData.activeChange,
+			JSON.stringify(panelData.prActive),
+			JSON.stringify(panelData.prOpening),
+			selected,
+			surface,
+			changeRange,
+			commitDiffs,
+		]
+	);
+	usePanelFeed(panelPlace, panelWindows, panelFeed);
+	usePanelActs(panelPlace, {
+		host: panelHost,
+		patch: (patch) => {
+			const allowed = Object.fromEntries(
+				Object.entries(patch).filter(([key]) => (panelSharedKeys as readonly string[]).includes(key))
+			) as PanelSharedPatch;
+			setTask((state) => ({
+				...allowed,
+				...(allowed.commitDiffs ? { commitDiffs: { ...state.commitDiffs, ...allowed.commitDiffs } } : {}),
+			}));
+		},
+		helper: (action) => {
+			if (action.kind === 'attachFile') void attachTaskFile(task, action.id);
+			else if (action.kind === 'openTerminal') void openTaskTerminal(task, action.id);
+			else if (action.kind === 'openCommit') openCommitDialog(task, action.scopeId);
+			else if (action.kind === 'openConflicts')
+				openConflictsDialog(task, action.scopeId, action.file, action.abort);
+			else void openTaskBrowser(task, action.url);
+		},
+		findTask: (key) =>
+			useWorkspace
+				.getState()
+				.workspace?.tasks.find((item) => item.projectId === key.projectId && item.id === key.id) ??
+			null,
+		readHistoryDiff: (key, source) => {
+			void readSource(task, source).then(
+				(diff) => openHistoryDiff(key, diff, source),
+				() => fail('Could not open {file}.', { file: fileName(key.slice(key.lastIndexOf('/') + 1)) })
 			);
-			if (
-				scope.repo ||
-				files.length ||
-				forge?.data?.scopes.some((item) => item.scope.id === scope.id && item.git.remote)
-			) {
-				rows.push({ id: `scope-${scope.id}`, scope, ...(scope.repo ? { repo: scope.repo } : {}) });
-				if (!changesFolded.has(scope.id))
-					rows.push(...files.map((file) => ({ id: file.id, file })));
-			}
-		}
-		if (repos && !repos.mainTree) rows.push({ id: 'add-folder', add: true });
-		return rows;
-	}, [changes, filter, forge?.data, repoScopes, changesFolded, repos?.mainTree]);
+		},
+	});
 	const shownInToolbar = (key: OverflowKey) =>
 		toolbarPresent.includes(key) && !toolbarFit.step.out.includes(key);
 	const accelerator = (id: string) => {
@@ -3582,371 +3623,42 @@ export function TaskView({
 									/>
 								</div>
 								<SurfaceBoundary surface="panel" locale={locale} resetKey={panel}>
-									{panel === 'changes' && (
-										<header ref={changesHeaderRef} className={styles.diffToolbar} data-size="s">
-											{changesSearch ? (
-												<PanelSearch
-													locale={locale}
-													label={t(
-														locale,
-														changesView === 'turns'
-															? 'Find a turn'
-															: changesView === 'history'
-																? 'Find a commit'
-																: 'Find file'
-													)}
-													value={changesView === 'diff' ? filter : changesQuery}
-													count={
-														changesView === 'diff'
-															? fileCount(locale, fileRows.filter((row) => 'file' in row).length)
-															: undefined
-													}
-													onChange={(value) =>
-														changesView === 'diff' ? setFilter(value) : setChangesQuery(value)
-													}
-													onClose={() => setTask({ changesSearch: false })}
-												/>
-											) : (
+									{panelWindows.includes(panel) ? (
+										// spec/task-window#detached-panel: the tab is in a window of its own; here it says so and offers the way back.
+										<PanelEmpty
+											glyph="window-out"
+											title={t(locale, 'Opened in a separate window')}
+											actions={
 												<>
-													<div className={styles.diffModes}>
-														<ChangesViewSwitch
-															locale={locale}
-															value={changesView}
-															onChange={(changesView) => {
-																setChangesQuery('');
-																setTask({ changesView });
-															}}
-														/>
-													</div>
-													{changesView === 'history' ? (
-														<span ref={setHistoryActions} className={styles.historyActions} />
-													) : changesView === 'turns' ? (
-														<span className={styles.headerSpace} />
-													) : (
-														<>
-															<DiffBaseChip
-																locale={locale}
-																base={diffBase}
-																range={changeRange}
-																onSettings={onEditorSettings}
-																onAllChanges={() => setTask({ changeRange: null })}
-															/>
-															<span className={styles.headerSpace} />
-														</>
-													)}
-													<SearchToggle
-														label={t(
-															locale,
-															changesView === 'turns'
-																? 'Find a turn'
-																: changesView === 'history'
-																	? 'Find a commit'
-																	: 'Find file'
-														)}
-														onOpen={() => setTask({ changesSearch: true })}
-													/>
-													{changesView === 'diff' && (
-														<>
-															{refreshControl}
-															<DiffOptions
-																locale={locale}
-																range={changeRange}
-																timeline={timeline}
-																onRange={(changeRange) => setTask({ changeRange })}
-															/>
-														</>
-													)}
+													<Button onClick={() => void window.brigadir.showPanelWindow(panel)}>
+														{t(locale, 'Show window')}
+													</Button>
+													<Button onClick={() => void window.brigadir.attachPanel(panel)}>
+														{t(locale, 'Return here')}
+													</Button>
 												</>
-											)}
-										</header>
-									)}
-									{/* spec/appearance#evolution-redesign: a merge or rebase that stopped — the way into the Conflicts dialog. */}
-									{panel === 'changes' && changesView !== 'turns' && (
-										<ConflictsBanner
-											task={task}
-											locale={locale}
-											agentBusy={agentBusy}
-											refreshKey={changesKey}
+											}
 										/>
-									)}
-									{panel === 'changes' && changesView === 'history' ? (
-										<GitHistory
+									) : (
+										<TaskPanelBody
+											tab={panel}
 											task={task}
 											locale={locale}
 											projectName={projectName}
-											agentBusy={agentBusy}
-											query={changesQuery}
-											refreshKey={changesKey}
-											actions={historyActions}
-											onOpenDiff={(key, diff, source) => {
-												const entry = keepCommitDiff(task, key, diff, source);
-												setTask((state) => ({
-													commitDiffs: { ...state.commitDiffs, [key]: entry },
-													selected: key,
-													surface: 'diff',
-												}));
-											}}
-											onOpenFile={(scopeId, path) => {
-												const file = changes?.files.find(
-													(item) => item.scopeId === scopeId && item.path === path
-												);
-												if (file) void openEditor(file.id, true);
-												else
-													fail('{file} is not among the task changes.', {
-														kind: 'info',
-														file: fileName(path),
-													});
-											}}
-										/>
-									) : panel === 'changes' && changesView === 'turns' ? (
-										<TurnsPanel
-											task={task}
-											locale={locale}
-											records={records}
-											query={changesQuery}
-											changes={changes}
-										/>
-									) : panel === 'prs' ? (
-										<PullRequestPanel
-											task={task}
-											locale={locale}
-											projectName={projectName}
-											onOpenTask={onOpenTask}
-											onAgentFix={(detail, scopeId, _drafts, _body, sendComments) =>
-												agentFix({ scopeId, number: detail.summary.number }, sendComments)
-											}
-											onCIFix={(scopeId, detail, job, step, pr) => {
-												void ciFix(scopeId, detail, job, step, pr);
-											}}
-											onAgentReview={(detail, scopeId, choice) =>
-												agentReview({ scopeId, number: detail.summary.number }, choice)
-											}
-											onResolveConflicts={(ref) => {
-												void resolveConflicts(ref, 'manual').then(
-													(reason) => reason && toastError(reason)
-												);
-											}}
-											onHandThreads={(detail, scopeId, threads) =>
-												handThreads(detail, { scopeId, number: detail.summary.number }, threads)
-											}
-											onOverview={(ref) => setTask({ selected: overviewKey(ref), surface: 'diff' })}
-											activeFile={
-												selectedPR && commitDiff?.file.path
-													? { ...selectedPR, path: commitDiff.file.path }
-													: null
-											}
-											openingFile={
-												prFileOpening && prFileOpening.phase !== 'failed' ? prFileOpening : null
-											}
-											onOpenFile={(ref, path, line) => {
-												void openPRFile(ref, path, line);
-											}}
-											onOpenCommitFile={(scopeId, sha, value, fileId) =>
-												openHistoryDiff(
-													`history:${sha.slice(0, 7)}:${scopeId}/${value.file.path}`,
-													value,
-													{ kind: 'history', scopeId, sha, id: fileId }
+											data={panelData}
+											host={panelHost}
+											onChangesHeader={setChangesHeader}
+											headerEnd={
+												canDetachPanel && (
+													<IconButton
+														label={t(locale, 'Open in a separate window')}
+														data-testid="panel-detach"
+														onClick={() => void window.brigadir.detachPanel(panel)}>
+														<Glyph name="window-out" size={14} />
+													</IconButton>
 												)
 											}
 										/>
-									) : panel === 'files' ? (
-										<FileTree
-											task={task}
-											locale={locale}
-											projectName={projectName}
-											scopes={changes?.scopes ?? []}
-											refreshControl={refreshControl}
-											changeCount={changes?.files.length ?? 0}
-											openChanges={() => setTask({ panel: 'changes', changesView: 'diff' })}
-											open={(id, path) => {
-												void openEditor(id, false, undefined, undefined, path);
-											}}
-										/>
-									) : (
-										<>
-											<div className={styles.files}>
-												<Rows
-													targetId={scopeTarget ?? undefined}
-													onInteract={() => setTask({ scopeTarget: null })}
-													position={rowPosition(positions, 'changes')}
-													rows={fileRows}
-													role="list"
-													label={t(locale, 'Files')}
-													followOutput={false}
-													estimatedHeight={28}
-													render={(row) =>
-														'add' in row ? (
-															<AddFolderRow />
-														) : 'scope' in row && row.repo ? (
-															<PanelRepoRoot
-																scope={row.repo}
-																expanded={!changesFolded.has(row.scope.id)}
-																onToggle={() =>
-																	setTask((state) => {
-																		const next = new Set(state.changesFolded);
-																		if (next.has(row.scope.id)) next.delete(row.scope.id);
-																		else next.add(row.scope.id);
-																		return { changesFolded: next };
-																	})
-																}
-																rowProps={{ role: 'listitem' }}
-																lock={!contended.some((scope) => scope.path === row.scope.path)}
-																notices={
-																	<>
-																		{row.scope.available === false && (
-																			<UnavailableChip
-																				task={task}
-																				locale={locale}
-																				scopes={[row.scope]}
-																				projectName={projectName}
-																				placement="repo"
-																			/>
-																		)}
-																		{contended.some((scope) => scope.path === row.scope.path) && (
-																			<ContentionChip
-																				task={task}
-																				locale={locale}
-																				placement="repo"
-																				scopes={contended.filter(
-																					(scope) => scope.path === row.scope.path
-																				)}
-																			/>
-																		)}
-																	</>
-																}
-															/>
-														) : 'scope' in row ? (
-															<h3 title={row.scope.path}>
-																{row.scope.kind === 'root' && row.scope.name === '.'
-																	? projectName
-																	: row.scope.name}
-																<small>{row.scope.branch}</small>
-																{row.scope.available === false && (
-																	<UnavailableChip
-																		task={task}
-																		locale={locale}
-																		scopes={[row.scope]}
-																		projectName={projectName}
-																		placement="repo"
-																	/>
-																)}
-																{contended.some((scope) => scope.path === row.scope.path) ? (
-																	<ContentionChip
-																		task={task}
-																		locale={locale}
-																		placement="repo"
-																		scopes={contended.filter(
-																			(scope) => scope.path === row.scope.path
-																		)}
-																	/>
-																) : heldByOthers.get(row.scope.path)?.length ? (
-																	<RepoLock
-																		locale={locale}
-																		owners={heldByOthers.get(row.scope.path)!}
-																	/>
-																) : null}
-																<ScopeForgeActions scopeId={row.scope.id} />
-															</h3>
-														) : (
-															<button
-																title={
-																	row.file.oldPath !== row.file.path
-																		? `${row.file.oldPath} → ${row.file.path}`
-																		: row.file.path
-																}
-																className={styles.file}
-																aria-pressed={
-																	file?.id === row.file.id && documentSurface === 'diff'
-																}
-																onContextMenu={(event) => {
-																	event.preventDefault();
-																	void window.brigadir.fileMenu(task, row.file.id, 'changes').then(
-																		(action) => {
-																			if (action === 'open') void openEditor(row.file.id, true);
-																			if (action === 'revert')
-																				void window.brigadir
-																					.revertFile(task, row.file.id)
-																					.then(load, () =>
-																						fail('Could not revert {file}.', {
-																							file: fileName(row.file.path),
-																						})
-																					);
-																			if (action === 'why')
-																				setTask({
-																					selected: `${row.file.scopeId}/${row.file.path}`,
-																					surface: 'diff',
-																					whyFile: row.file.id,
-																				});
-																		},
-																		() => fail('Could not open the menu.')
-																	);
-																}}
-																onClick={() => {
-																	setSelected(`${row.file.scopeId}/${row.file.path}`);
-																	setSurface('diff');
-																}}>
-																{/* spec/task-window#panel: the git letter, then the name over its folder; the repo is the root above. */}
-																<StatusLetter
-																	status={gitFileStatus(row.file.status)}
-																	letter={row.file.status.charAt(0) || 'M'}
-																/>
-																<span className={styles.fileText}>
-																	<span className={styles.fileName}>
-																		{row.file.path.split('/').at(-1)}
-																	</span>
-																	{row.file.path.includes('/') && (
-																		<span className={styles.fileDir}>
-																			{row.file.path.slice(0, row.file.path.lastIndexOf('/'))}
-																		</span>
-																	)}
-																</span>
-																{row.file.binary ? (
-																	<span className={styles.fileBinary}>
-																		{t(locale, 'Binary file')}
-																	</span>
-																) : (
-																	<ChangeCounts
-																		additions={row.file.additions}
-																		deletions={row.file.deletions}
-																		locale={locale}
-																		className={styles.counts}
-																		split
-																	/>
-																)}
-															</button>
-														)
-													}
-												/>
-												{changes && !changes.files.length && (
-													<PanelEmpty
-														glyph="diff"
-														title={t(
-															locale,
-															changes.checkpoint === null ? 'No Git snapshots' : 'No changes'
-														)}
-													/>
-												)}
-											</div>
-											{/* spec/git#commit-dialog: the foot of the Diff tab is one row — the snapshot picker and the commit. */}
-											<CommitStrip
-												task={task}
-												locale={locale}
-												commit={!needsPreparation}
-												snapshot={`${t(locale, connected ? 'Current snapshot' : 'Saved snapshots')}${
-													changes?.checkpoint !== null && changes?.checkpoint !== undefined
-														? ` · ${changes.checkpoint}`
-														: ''
-												}`}
-												snapshotShort={
-													changes?.checkpoint !== null && changes?.checkpoint !== undefined
-														? `#${changes.checkpoint}`
-														: ''
-												}
-												range={changeRange}
-												timeline={timeline}
-												onRange={(changeRange) => setTask({ changeRange })}
-											/>
-										</>
 									)}
 								</SurfaceBoundary>
 							</aside>

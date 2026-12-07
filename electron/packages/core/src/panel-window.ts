@@ -49,17 +49,16 @@ export const panelActionKinds = [
 	'openTask',
 	'openPROverview',
 	'openPRFile',
-	'openPRCommitFile',
 	'prFix',
 	'prReview',
 	'prResolveConflicts',
 	'prHandThreads',
 	'ciFix',
-	'openRun',
-	'openInBrowser',
-	'openConflicts',
+	'attachFile',
+	'openTerminal',
 	'openCommit',
-	'quickTask',
+	'openConflicts',
+	'openInBrowser',
 ] as const;
 export type PanelActionKind = (typeof panelActionKinds)[number];
 /** Actions that open a dialog: main raises the main window, where the dialog is. */
@@ -67,7 +66,7 @@ export const panelDialogActions: readonly PanelActionKind[] = [
 	'editorSettings',
 	'openConflicts',
 	'openCommit',
-	'prReview',
+	'prResolveConflicts',
 ];
 /** The action of `kind` with its arguments; the renderer narrows them (`renderer/panel-actions.ts`). */
 export type PanelAction = { kind: PanelActionKind } & Record<string, unknown>;

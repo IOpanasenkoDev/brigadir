@@ -58,6 +58,8 @@ export type GlyphName =
 	| 'zoom'
 	| 'fullscreen'
 	| 'front'
+	| 'window-out'
+	| 'window-in'
 	| 'hide-others'
 	| 'font-larger'
 	| 'font-smaller'
@@ -989,6 +991,19 @@ export function Glyph({ name, size = 12 }: { name: GlyphName; size?: number }) {
 				<Line name={name} size={size}>
 					<rect x="4.6" y="5.2" width="9.6" height="8.2" rx="1.6" />
 					<path d="M1.8 10.4V3.8a1.2 1.2 0 0 1 1.2-1.2h7.6" />
+				</Line>
+			);
+		// spec/task-window#detached-panel: a window with an arrow out of it — the tab into a window of its own; in — back to the main one.
+		case 'window-out':
+			return (
+				<Line name={name} size={size}>
+					<path d="M13.6 8.8v3.4a1.2 1.2 0 0 1-1.2 1.2H3.6a1.2 1.2 0 0 1-1.2-1.2V3.8a1.2 1.2 0 0 1 1.2-1.2h3.6M2.4 5.6h4.8M9.8 2.4h3.8v3.8M13.6 2.4 8.4 7.6" />
+				</Line>
+			);
+		case 'window-in':
+			return (
+				<Line name={name} size={size}>
+					<path d="M13.6 8.8v3.4a1.2 1.2 0 0 1-1.2 1.2H3.6a1.2 1.2 0 0 1-1.2-1.2V3.8a1.2 1.2 0 0 1 1.2-1.2h3.6M2.4 5.6h4.8M8.4 3.8v3.8h3.8M8.4 7.6l5.2-5.2" />
 				</Line>
 			);
 		case 'hide-others':

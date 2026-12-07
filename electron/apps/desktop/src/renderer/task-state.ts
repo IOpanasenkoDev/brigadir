@@ -221,6 +221,68 @@ export type TaskState = DocumentTabs & {
 	historyLoaded: boolean;
 };
 const parked = new Map<string, ReturnType<typeof makeState>>();
+/**
+ * spec/task-window#detached-panel «One owner»: in a panel tab's own window the task's state lives in memory only — no
+ * `surface.json`, no editor drafts, nothing of the task closed when it leaves the window. What it shares with the main
+ * window's work area goes there as an action (`relay`), and comes back with the main window's data (`applyPanelShared`).
+ */
+export type DetachedRelay = {
+	/** Fields of the work area the tab set: the main window applies them. */
+	patch(task: AgentTask, patch: PanelSharedPatch): void;
+	/** A helper that opens something in the main window: a file attached to the composer, a terminal, a dialog, a page. */
+	action(task: AgentTask, action: DetachedHelperAction): void;
+};
+export type DetachedHelperAction =
+	| { kind: 'attachFile'; id: string }
+	| { kind: 'openTerminal'; id: string }
+	| { kind: 'openCommit'; scopeId: string | null }
+	| { kind: 'openConflicts'; scopeId: string; file: string | null; abort: boolean }
+	| { kind: 'openInBrowser'; url: string };
+/** The fields a separate window shares with the main window: what the work area shows and the change range. */
+export const panelSharedKeys = [
+	'selected',
+	'surface',
+	'focusTurn',
+	'changeRange',
+	'whyFile',
+	'diffLineTarget',
+	'commitDiffs',
+] as const;
+export type PanelSharedPatch = Partial<Pick<TaskState, (typeof panelSharedKeys)[number]>>;
+let detachedRelay: DetachedRelay | null = null;
+/** Called once at the start of a panel tab's own window, before any task state is made. */
+export function detachTaskState(relay: DetachedRelay) {
+	detachedRelay = relay;
+}
+export const taskStateDetached = () => detachedRelay !== null;
+/** The shared part of a patch; `commitDiffs` carries only the entries that changed. */
+export function sharedPart(patch: Partial<TaskState>, current: TaskState): PanelSharedPatch {
+	const shared: Record<string, unknown> = {};
+	for (const key of panelSharedKeys) {
+		if (!(key in patch)) continue;
+		if (key === 'commitDiffs') {
+			const next = patch.commitDiffs ?? {},
+				changed = Object.fromEntries(
+					Object.entries(next).filter(([tab, entry]) => current.commitDiffs[tab] !== entry)
+				);
+			if (Object.keys(changed).length) shared.commitDiffs = changed;
+		} else if (!Object.is(patch[key], current[key])) shared[key] = patch[key];
+	}
+	return shared as PanelSharedPatch;
+}
+/** The main window's values of the shared fields, written without going back to it. */
+export function applyPanelShared(task: AgentTask, values: PanelSharedPatch) {
+	const key = `${task.projectId}/${task.id}`,
+		store = parked.get(key);
+	if (!store) return;
+	applying = true;
+	try {
+		store.setState(values);
+	} finally {
+		applying = false;
+	}
+}
+let applying = false;
 function makeState(task: AgentTask) {
 	const mainTree = isMainTree(task);
 	const store = createStore<TaskState>(() => ({
@@ -317,6 +379,18 @@ function makeState(task: AgentTask) {
 		historyLoaded: false,
 	}));
 	const write = store.setState;
+	if (detachedRelay) {
+		const relay = detachedRelay;
+		store.setState = ((update: Partial<TaskState> | ((state: TaskState) => Partial<TaskState>)) => {
+			const current = store.getState(),
+				patch = typeof update === 'function' ? update(current) : update;
+			if (patch === current) return;
+			const shared = applying ? {} : sharedPart(patch, current);
+			write({ ...current, ...patch }, true);
+			if (Object.keys(shared).length) relay.patch(task, shared);
+		}) as typeof store.setState;
+		return store;
+	}
 	store.setState = ((
 		update: Partial<TaskState> | ((state: TaskState) => Partial<TaskState>),
 		replace?: boolean
@@ -522,6 +596,10 @@ export function useTaskState(task: AgentTask) {
 					!model.getState().editorTabs.some((tab) => tab.dirty || tab.saving)
 			);
 			if (!entry) break;
+			if (detachedRelay) {
+				parked.delete(entry[0]);
+				continue;
+			}
 			for (const tab of [
 				...entry[1].getState().editorTabs.map((tab) => tab.document.id),
 				...entry[1].getState().evictedEditors.keys(),
@@ -731,6 +809,11 @@ function addTaskFiles(task: AgentTask, picked: PromptAttachment[], focus: boolea
 }
 /** `place: false` — the caller puts the token in the text itself (a pick in the `@` menu stands in place of its word). */
 export async function attachTaskFile(task: AgentTask, id: string, place = true) {
+	// spec/task-window#detached-panel: a tab's own window has no composer; the main window attaches, and no caller there reads the answer.
+	if (detachedRelay)
+		return detachedRelay.action(task, { kind: 'attachFile', id }) as unknown as ReturnType<
+			typeof attachTaskAsset
+		>;
 	return attachTaskAsset(task, await window.brigadir.attachFile(task, id), true, place);
 }
 /** spec/composer#paste: ⌘V with an image on the clipboard. The caret stays where the person pasted, so the composer is not refocused. */
@@ -833,6 +916,7 @@ export function openTaskFileTab(task: AgentTask, document: EditorDocument) {
 	});
 }
 export async function openTaskTerminal(task: AgentTask, id: string) {
+	if (detachedRelay) return detachedRelay.action(task, { kind: 'openTerminal', id });
 	const item = await window.brigadir.openFileTerminal(task, id);
 	showTaskTool(task, documentForTerminal(item.id, item.title), 'bottom');
 }
@@ -967,6 +1051,7 @@ export function updateTaskState(
 }
 /** spec/git#commit-dialog: the commit dialog of the task; `scopeId` — the repo it was opened for (the repo «…» menu). */
 export function openCommitDialog(task: AgentTask, scopeId: string | null = null) {
+	if (detachedRelay) return detachedRelay.action(task, { kind: 'openCommit', scopeId });
 	updateTaskState(task, { commitDialog: { scopeId } });
 }
 export function showTaskDiff(task: AgentTask) {
@@ -988,6 +1073,8 @@ export function openConflictsDialog(
 	file: string | null = null,
 	/** `Abort merge…` of the repo «…» menu: the dialog opens with its abort confirmation. */ abort = false
 ) {
+	if (detachedRelay)
+		return detachedRelay.action(task, { kind: 'openConflicts', scopeId, file, abort });
 	updateTaskState(task, { conflictsDialog: { scopeId, file, ...(abort ? { abort } : {}) } });
 }
 /** spec/editor#line-author: History narrowed to one file, in the repo that owns it, on that repo's current branch. */
@@ -1048,6 +1135,10 @@ export function lastToolTab(
 }
 /** A page of the person's (a link, a command's port) opens in the task's last browser tab, or in a new one. */
 export function openTaskBrowser(task: AgentTask, url: string) {
+	if (detachedRelay) {
+		detachedRelay.action(task, { kind: 'openInBrowser', url });
+		return Promise.resolve();
+	}
 	const key = `${task.projectId}/${task.id}`,
 		store = parked.get(key) ?? makeState(task);
 	parked.set(key, store);

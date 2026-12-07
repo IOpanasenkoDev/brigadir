@@ -27,7 +27,7 @@ const cacheKey = (task: AgentTask, key: string, revision: string) =>
 const revisionOf = (source: CommitDiffSource) =>
 	source.kind === 'history' ? source.sha : source.revision;
 /** spec/pull-requests-and-ci#pr-threads: a PR file is the merge-base diff against head; the revision is the head SHA, so a new push reads again. */
-const readSource = (task: AgentTask, source: CommitDiffSource) =>
+export const readSource = (task: AgentTask, source: CommitDiffSource) =>
 	source.kind === 'history'
 		? window.brigadir.readHistoryFile(task, source.scopeId, source.sha, source.id)
 		: source.kind === 'pr'

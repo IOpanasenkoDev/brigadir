@@ -58,6 +58,7 @@ export function FileTree({
 	changeCount,
 	openChanges,
 	open,
+	headerEnd,
 }: {
 	task: AgentTask;
 	locale: Locale;
@@ -67,6 +68,8 @@ export function FileTree({
 	changeCount: number;
 	openChanges(): void;
 	open(id: string, path?: string): void;
+	/** spec/task-window#detached-panel: the last control of the header row — the separate-window button. */
+	headerEnd?: ReactNode;
 }) {
 	const [
 		{
@@ -405,6 +408,7 @@ export function FileTree({
 					onClick={() => setIgnored(!showIgnored)}>
 					<Glyph name="tree-eye" size={14} />
 				</IconButton>
+				{headerEnd}
 			</header>
 			{truncated && (
 				<p role="status" className={styles.truncated}>

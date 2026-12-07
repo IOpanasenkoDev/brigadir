@@ -1,0 +1,187 @@
+import {
+	panelPlaceMatches,
+	type AgentTask,
+	type ChangeRange,
+	type CIJob,
+	type CIRunDetail,
+	type CIStep,
+	type FileDiff,
+	type PanelActionEnvelope,
+	type PanelPlace,
+	type PRThread,
+	type PullRequestDetail,
+	type TaskKey,
+} from '@brigadir/core';
+import type { CommitDiffSource } from './commit-diffs';
+import type { ReviewChoice } from './ReviewLaunch';
+import type { DetachedHelperAction, PanelSharedPatch } from './task-state';
+
+type Ref = { scopeId: string; number: number };
+/**
+ * spec/task-window#detached-panel «Where things open»: what a panel tab asks of the task window. In the main window the
+ * methods are TaskView's own functions; in a tab's own window each one is an action sent to the main window.
+ */
+export type PanelHost = {
+	/** Read the changes again (after a snapshot or a revert). */
+	reload(): void;
+	openFile(id: string, path?: string): void;
+	openChanges(): void;
+	selectChange(key: string): void;
+	openChange(fileId: string): void;
+	whyChange(fileId: string, key: string): void;
+	changeRange(range: ChangeRange | null): void;
+	editorSettings(): void;
+	openHistoryDiff(key: string, diff: FileDiff, source: CommitDiffSource): void;
+	openHistoryFile(scopeId: string, path: string): void;
+	openTask(task: AgentTask): void;
+	openPROverview(ref: Ref): void;
+	openPRFile(ref: Ref, path: string, line: number | null): void;
+	prFix(ref: Ref, sendComments: boolean): Promise<boolean>;
+	prReview(ref: Ref, choice: ReviewChoice): Promise<boolean>;
+	prResolveConflicts(ref: Ref): void;
+	prHandThreads(detail: PullRequestDetail, ref: Ref, threads: PRThread[]): Promise<void>;
+	ciFix(scopeId: string, detail: CIRunDetail, job: CIJob, step: CIStep | null, pr?: number): void;
+};
+/** The actions on the wire, one per host method plus the shared fields and the task-state helpers. */
+export type PanelWireAction =
+	| { kind: 'reload' }
+	| { kind: 'openFile'; id: string; path: string | null }
+	| { kind: 'openChanges' }
+	| { kind: 'selectChange'; key: string }
+	| { kind: 'openChange'; fileId: string }
+	| { kind: 'whyChange'; fileId: string; key: string }
+	| { kind: 'changeRange'; range: ChangeRange | null }
+	| { kind: 'editorSettings' }
+	| { kind: 'openHistoryDiff'; key: string; source: CommitDiffSource }
+	| { kind: 'openHistoryFile'; scopeId: string; path: string }
+	| { kind: 'openTask'; task: TaskKey }
+	| { kind: 'openPROverview'; ref: Ref }
+	| { kind: 'openPRFile'; ref: Ref; path: string; line: number | null }
+	| { kind: 'prFix'; ref: Ref; sendComments: boolean }
+	| { kind: 'prReview'; ref: Ref; choice: ReviewChoice }
+	| { kind: 'prResolveConflicts'; ref: Ref }
+	| { kind: 'prHandThreads'; ref: Ref; detail: PullRequestDetail; threads: PRThread[] }
+	| {
+			kind: 'ciFix';
+			scopeId: string;
+			detail: CIRunDetail;
+			job: CIJob;
+			step: CIStep | null;
+			pr: number | null;
+	  }
+	| { kind: 'patch'; patch: PanelSharedPatch }
+	| DetachedHelperAction;
+
+/** A tab's own window: every host method becomes an action for the main window's place. */
+export function remotePanelHost(send: (action: PanelWireAction) => void): PanelHost {
+	return {
+		reload: () => send({ kind: 'reload' }),
+		openFile: (id, path) => send({ kind: 'openFile', id, path: path ?? null }),
+		openChanges: () => send({ kind: 'openChanges' }),
+		selectChange: (key) => send({ kind: 'selectChange', key }),
+		openChange: (fileId) => send({ kind: 'openChange', fileId }),
+		whyChange: (fileId, key) => send({ kind: 'whyChange', fileId, key }),
+		changeRange: (range) => send({ kind: 'changeRange', range }),
+		editorSettings: () => send({ kind: 'editorSettings' }),
+		// The main window reads the diff again from its source: no diff crosses the windows.
+		openHistoryDiff: (key, _diff, source) => send({ kind: 'openHistoryDiff', key, source }),
+		openHistoryFile: (scopeId, path) => send({ kind: 'openHistoryFile', scopeId, path }),
+		openTask: (task) =>
+			send({ kind: 'openTask', task: { projectId: task.projectId, id: task.id } }),
+		openPROverview: (ref) => send({ kind: 'openPROverview', ref }),
+		openPRFile: (ref, path, line) => send({ kind: 'openPRFile', ref, path, line }),
+		prFix: (ref, sendComments) => {
+			send({ kind: 'prFix', ref, sendComments });
+			return Promise.resolve(true);
+		},
+		prReview: (ref, choice) => {
+			send({ kind: 'prReview', ref, choice });
+			return Promise.resolve(true);
+		},
+		prResolveConflicts: (ref) => send({ kind: 'prResolveConflicts', ref }),
+		prHandThreads: (detail, ref, threads) => {
+			send({ kind: 'prHandThreads', ref, detail, threads });
+			return Promise.resolve();
+		},
+		ciFix: (scopeId, detail, job, step, pr) =>
+			send({ kind: 'ciFix', scopeId, detail, job, step, pr: pr ?? null }),
+	};
+}
+
+/** What the main window does with the actions that are not host methods. */
+export type PanelLocalActions = {
+	host: PanelHost;
+	/** The shared fields, merged into the task state (`commitDiffs` entry by entry). */
+	patch(patch: PanelSharedPatch): void;
+	helper(action: DetachedHelperAction): void;
+	/** A task of the workspace by key; null when it is gone. */
+	findTask(key: TaskKey): AgentTask | null;
+	/** Reads a commit file again and opens it as `openHistoryDiff` does. */
+	readHistoryDiff(key: string, source: CommitDiffSource): void;
+};
+/**
+ * spec/task-window#detached-panel «Stale actions»: the main window runs an action only for the place it shows now — the
+ * same generation and the same task; anything else is dropped without a side effect. Answers whether it ran.
+ */
+export function runPanelAction(
+	place: PanelPlace | null,
+	envelope: PanelActionEnvelope,
+	on: PanelLocalActions
+): boolean {
+	if (!panelPlaceMatches(place, envelope.generation, envelope.target)) return false;
+	const action = envelope.action as unknown as PanelWireAction,
+		host = on.host;
+	switch (action.kind) {
+		case 'reload':
+			return host.reload(), true;
+		case 'openFile':
+			return host.openFile(action.id, action.path ?? undefined), true;
+		case 'openChanges':
+			return host.openChanges(), true;
+		case 'selectChange':
+			return host.selectChange(action.key), true;
+		case 'openChange':
+			return host.openChange(action.fileId), true;
+		case 'whyChange':
+			return host.whyChange(action.fileId, action.key), true;
+		case 'changeRange':
+			return host.changeRange(action.range), true;
+		case 'editorSettings':
+			return host.editorSettings(), true;
+		case 'openHistoryDiff':
+			return on.readHistoryDiff(action.key, action.source), true;
+		case 'openHistoryFile':
+			return host.openHistoryFile(action.scopeId, action.path), true;
+		case 'openTask': {
+			const task = on.findTask(action.task);
+			if (task) host.openTask(task);
+			return !!task;
+		}
+		case 'openPROverview':
+			return host.openPROverview(action.ref), true;
+		case 'openPRFile':
+			return host.openPRFile(action.ref, action.path, action.line), true;
+		case 'prFix':
+			return void host.prFix(action.ref, action.sendComments), true;
+		case 'prReview':
+			return void host.prReview(action.ref, action.choice), true;
+		case 'prResolveConflicts':
+			return host.prResolveConflicts(action.ref), true;
+		case 'prHandThreads':
+			return void host.prHandThreads(action.detail, action.ref, action.threads), true;
+		case 'ciFix':
+			return (
+				host.ciFix(action.scopeId, action.detail, action.job, action.step, action.pr ?? undefined),
+				true
+			);
+		case 'patch':
+			return on.patch(action.patch), true;
+		case 'attachFile':
+		case 'openTerminal':
+		case 'openCommit':
+		case 'openConflicts':
+		case 'openInBrowser':
+			return on.helper(action), true;
+	}
+	return false;
+}
