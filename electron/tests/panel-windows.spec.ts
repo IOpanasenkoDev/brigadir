@@ -69,14 +69,16 @@ test('a panel tab in its own window opens files in the main window and returns @
 		await expect(page.getByRole('button', { name: 'Return here', exact: true })).toBeVisible();
 		await expect(page.getByRole('list', { name: 'Files', exact: true })).toHaveCount(0);
 
-		// A file clicked in the separate window opens in the main window's work area.
+		// A file clicked in the separate window opens its diff there, beside the list; the main work area stays as it was.
+		const diffsBefore = await page.getByRole('log', { name: 'Diff', exact: true }).count();
 		await panel
 			.getByRole('list', { name: 'Files', exact: true })
 			.getByRole('button', { name: /example.ts/ })
 			.click();
-		await expect(page.getByRole('log', { name: 'Diff', exact: true })).toContainText(
+		await expect(panel.getByRole('log', { name: 'Diff', exact: true })).toContainText(
 			'export const count = 2;'
 		);
+		await expect(page.getByRole('log', { name: 'Diff', exact: true })).toHaveCount(diffsBefore);
 
 		// Returning the tab closes its window and brings the list back.
 		const closed = panel.waitForEvent('close');
