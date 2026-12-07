@@ -158,12 +158,17 @@ function Row({
 					},
 				]
 			: []),
-		{ value: NEW, label: t(locale, 'New branch…'), icon: <Glyph name="plus" size={11} /> },
+		{
+			value: NEW,
+			label: t(locale, 'New branch…'),
+			icon: <Glyph name="plus" size={11} />,
+			always: true,
+		},
 	];
-	const pick = (value: string) => {
+	const pick = (value: string, query: string) => {
 		if (value === NEW) {
 			setCreating({
-				name: '',
+				name: query,
 				base: branches.find((branch) => branch.current)?.upstream ?? current ?? 'main',
 			});
 			return;

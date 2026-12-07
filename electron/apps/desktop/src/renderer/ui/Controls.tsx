@@ -283,6 +283,7 @@ type Option = {
 	/** Second line under the label in the open list; the accessible name stays the label (spec/settings-modules-and-onboarding#intro). */ description?: string;
 	/** Shown but not selectable, e.g. an unavailable repo (spec/git#merge). */ disabled?: boolean;
 	/** The description is a warning — amber; the option stays selectable (spec/git#sheet-branches). */ warning?: boolean;
+	/** Stays in the list whatever the search — «New branch…», which takes the search text along (spec/git#sheet-branches). */ always?: boolean;
 	/** Tooltip in place of the label, e.g. what a click on the chosen segment does (spec/task-window#layout-overview); the accessible name stays the label. */ hint?: string;
 	/** Key of the group the option belongs to in a Popup with `groups` (spec/composer-steering-queue-and-ghost#ghost-headless). */ group?: string;
 	/** spec/pull-requests-and-ci#from-into: the label is a git ref — mono 11.5, and a long one gives way in the middle (`BranchName`). */ branch?: boolean;
@@ -722,7 +723,10 @@ export function Popup({
 	label: string;
 	options: Option[];
 	value: string;
-	onChange(value: string): void;
+	/** `query` — the search text at the choice, for an `always` option. */ onChange(
+		value: string,
+		query: string
+	): void;
 	chip?: boolean;
 	/** spec/chat-turns-plans-and-questions#plan-row: a chip on the tint — 24 px, 12 px text, --tint2 on hover, the accent's soft fill while
 	 *  its list is open (the plan's and the hire's agent chip). spec/tasks#sheet-rail: a field popup on the tint instead of raised —
@@ -763,10 +767,12 @@ export function Popup({
 	const needle = query.trim().toLocaleLowerCase();
 	const shown =
 		search && needle
-			? options.filter((option) =>
-					`${option.value} ${typeof option.label === 'string' ? option.label : ''}`
-						.toLocaleLowerCase()
-						.includes(needle)
+			? options.filter(
+					(option) =>
+						option.always ||
+						`${option.value} ${typeof option.label === 'string' ? option.label : ''}`
+							.toLocaleLowerCase()
+							.includes(needle)
 				)
 			: options;
 	useEffect(() => {
@@ -830,7 +836,7 @@ export function Popup({
 	}, [open, align, pin]);
 	function finish(index?: number) {
 		if (index !== undefined && shown[index]?.disabled) return;
-		if (index !== undefined && shown[index]) onChange(shown[index].value);
+		if (index !== undefined && shown[index]) onChange(shown[index].value, query.trim());
 		setOpen(false);
 		trigger.current?.focus();
 	}
@@ -1134,7 +1140,9 @@ export function Popup({
 							<section id={id} role="listbox" aria-label={label}>
 								{optionRows}
 							</section>
-							{!shown.length && <p className={s.menuEmpty}>{search.empty}</p>}
+							{!shown.some((option) => !option.always) && (
+								<p className={s.menuEmpty}>{search.empty}</p>
+							)}
 						</>
 					) : (
 						optionRows

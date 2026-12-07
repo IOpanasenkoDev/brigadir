@@ -1,5 +1,5 @@
 import { shortcutHint } from './ui/shortcut-hint';
-import { promptDisplayText } from '@brigadir/core';
+import { launchLocked, promptDisplayText } from '@brigadir/core';
 import { RelayChips } from './RelayChips';
 import { QuotaButton } from './Quota';
 import type {
@@ -1369,7 +1369,9 @@ export function NewTask({
 									</>
 								)}
 								{launch && (
-									<fieldset disabled={!!editing?.preparation} className={styles.settings}>
+									<fieldset
+										disabled={!!editing && launchLocked(editing)}
+										className={styles.settings}>
 										<div className={styles.group}>
 											<span className={styles.railLabel}>{t(locale, 'Isolation')}</span>
 											<Segments

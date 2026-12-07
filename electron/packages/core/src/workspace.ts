@@ -209,6 +209,13 @@ export type WorkspaceSnapshot = {
 export type ProjectDocument = { schemaVersion: 1; project: Project };
 export type TaskDocument = { schemaVersion: 1; task: AgentTask };
 
+/** spec/tasks#backlog-edit: a preparation fixes the launch settings, except a failed one without isolation — it changed nothing. */
+export function launchLocked(task: Pick<AgentTask, 'preparation' | 'launch'>): boolean {
+	return (
+		!!task.preparation &&
+		!(task.preparation.state === 'failed' && task.launch?.isolation === 'in-place')
+	);
+}
 export function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

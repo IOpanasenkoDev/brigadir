@@ -252,3 +252,44 @@ it('edits a backlog task with the sheet: name, model options and attachments', a
 	});
 	expect(plain).toMatchObject({ title: 'Only text now', modelName: 'Opus', attachments: [] });
 });
+// spec/tasks#backlog-edit: a failed preparation without isolation locks nothing; new settings forget it. Any other preparation fixes the launch.
+it('lets a failed in-place preparation take new launch settings and keeps a worktree preparation locked', async () => {
+	const { store, task, boards } = await setup();
+	const scopeId = 'a1b2c3d4e5f60718';
+	const inPlace = {
+		isolation: 'in-place' as const,
+		branch: '',
+		baseRef: 'HEAD',
+		setupCommand: '',
+		scopes: [],
+		switches: [{ scopeId, branch: 'staging' }],
+	};
+	await store.updateTask(task, {
+		launch: inPlace,
+		preparation: { state: 'failed', step: 'switch:x', error: 'Branch staging is missing' },
+	});
+	const changed = { ...inPlace, switches: [{ scopeId, branch: 'main' }] };
+	const updated = await boards.edit(task, 'Original intent', 'claude', 'gui', changed);
+	expect(updated.launch).toEqual(changed);
+	const saved = await store.task(task);
+	expect(saved.launch).toEqual(changed);
+	expect(saved.preparation).toBeUndefined();
+
+	const worktree = {
+		isolation: 'worktree' as const,
+		branch: 'feature/x',
+		baseRef: 'HEAD',
+		setupCommand: '',
+		scopes: [],
+	};
+	await store.updateTask(task, {
+		launch: worktree,
+		preparation: { state: 'failed', step: 'worktree', error: 'boom' },
+	});
+	await expect(
+		boards.edit(task, 'Original intent', 'claude', 'gui', { ...worktree, branch: 'feature/y' })
+	).rejects.toThrow('Launch settings cannot change after workspace preparation');
+	const kept = await store.task(task);
+	expect(kept.launch).toEqual(worktree);
+	expect(kept.preparation).toMatchObject({ state: 'failed', step: 'worktree' });
+});

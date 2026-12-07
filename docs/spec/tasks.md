@@ -287,6 +287,7 @@ Shown at launch (and when a busy repo is chosen), before anything starts. Title 
 ### Editing a backlog task
 
 - `Edit task…` exists only for a backlog task the agent has not seen (`!hasStarted`). It opens the same sheet with the stored manual title, model, options (`launchOptions`) and attachments; saving writes the same `task.json` and validates options against the chosen model's catalog. An empty name returns to the auto title.
+- After a workspace preparation the launch settings (isolation, branches, repos) stay as they were prepared and dim. A failed preparation without isolation changed nothing, so it locks nothing: the settings stay editable, and saving changed ones forgets that preparation, so the next start prepares anew.
 - First prompt: the host adds the task's `attachments[]` to the first prompt together with relay attachments — GUI as ACP blocks (`image`, `attached_context` with a file link), CLI as `<attached_image>` / `<attached_context>`. A task with no text but with attachments still sends a first prompt. Total with relay ≤ 10.
 - A backlog card with attachments shows a paperclip with a count (board, list, sidebar second line); it disappears after start.
 - `Duplicate task…` opens the sheet seeded from the source (name, prompt, repos, crew) but does not copy attachments.

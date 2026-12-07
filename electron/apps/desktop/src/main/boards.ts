@@ -1,4 +1,4 @@
-import { promptDisplayText } from '@brigadir/core';
+import { launchLocked, promptDisplayText } from '@brigadir/core';
 import {
 	agentOptionKind,
 	boardColumn,
@@ -92,10 +92,13 @@ export class Boards {
 			if (journal.issue) throw new Error(journal.issue);
 			if (journal.records.some((record) => record.event.kind === 'turn.started'))
 				throw new Error('A prompt already sent to an agent cannot be edited');
-			if (task.preparation && launch && JSON.stringify(task.launch) !== JSON.stringify(launch))
+			const relaunch = !!launch && JSON.stringify(task.launch) !== JSON.stringify(launch);
+			if (relaunch && launchLocked(task))
 				throw new Error(
 					'Launch settings cannot change after workspace preparation. Create a new task.'
 				);
+			// spec/tasks#backlog-edit: a failed preparation without isolation is forgotten with new settings — the next start prepares anew.
+			if (relaunch && task.preparation) await store.clearPreparation(key);
 			// spec/tasks#backlog-edit: with a relay's handoff the first prompt carries at most 10 attachments together.
 			if (sheet.attachments?.length && task.continuesTaskId) {
 				const handoff = await readRelayHandoff(store, key);

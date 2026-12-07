@@ -314,6 +314,7 @@ All confirmations are dialogs with Esc in the header. IPC `main-tree:stashes`, `
 In the New task sheet with isolation off, the worktree fields are replaced by a `Branch` group (`SheetBranches`): one row per selected git repo, `Branch of {repo}`, with the same list as the picker (search, groups, tails, worktree branches with the amber line, `New branch…`).
 
 - Default is the current branch; the choice is not remembered for the project (`launch.switches`).
+- `New branch…` stays in the list whatever the search, and the search text becomes the new branch's name (as in the picker).
 - A different branch adds `Before the start, {repo} switches from {from} to {to}.` (or `… switches to a new branch {to} from {from}.`).
 - A chosen branch checked out in another worktree repeats the amber `Checked out in the worktree of {task}.` under the row.
 - Dirty tree: segments `Stash | Bring them` and `Commit first…` (the task goes to the backlog with the chosen branch and the repo's main tree opens on Changes). Discarding is not offered in the sheet.
