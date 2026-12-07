@@ -266,7 +266,7 @@ export function BranchPicker({
 	const local = data?.branches.filter((branch) => !branch.remote && matches(branch, query)) ?? [],
 		remote = data?.branches.filter((branch) => branch.remote && matches(branch, query)) ?? [];
 	const held = data?.heldBy ?? null,
-		first = [...local, ...remote].find((branch) => !branch.worktree && !branch.current);
+		first = [...local, ...remote].find((branch) => !branch.current);
 	async function run(target: string, mode: SwitchMode, extra: { discardPaths?: string[] } = {}) {
 		setBusy(true);
 		const ok = await runSwitch(repo, locale, target, mode, extra);
@@ -274,7 +274,7 @@ export function BranchPicker({
 		if (ok) onClose();
 	}
 	function pick(branch: SwitchBranch) {
-		if (!data || held || branch.worktree) return;
+		if (!data || held) return;
 		if (branch.current) {
 			onClose();
 			return;
@@ -301,9 +301,10 @@ export function BranchPicker({
 				kind="radio"
 				keepOpen
 				checked={branch.current}
-				disabled={!!held || !!branch.worktree || busy}
+				disabled={!!held || busy}
 				tail={branchTail(locale, branch)}
-				reason={branch.worktree && !held ? worktreeReason(locale, branch) : undefined}
+				description={branch.worktree ? worktreeReason(locale, branch) : undefined}
+				warning={!!branch.worktree}
 				data-branch={branch.name}
 				onSelect={() => pick(branch)}>
 				<code className={styles.name}>{branch.name}</code>

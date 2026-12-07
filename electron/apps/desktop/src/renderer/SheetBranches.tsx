@@ -144,9 +144,8 @@ function Row({
 			label: branch.name,
 			branch: true,
 			group: branch.remote ? 'remote' : 'local',
-			disabled: !!branch.worktree,
 			...(branchTail(locale, branch) ? { tail: branchTail(locale, branch)! } : {}),
-			...(branch.worktree ? { description: worktreeReason(locale, branch) } : {}),
+			...(branch.worktree ? { description: worktreeReason(locale, branch), warning: true } : {}),
 		})),
 		...(chosen?.create
 			? [
@@ -177,6 +176,11 @@ function Row({
 		choose({ scopeId: scope.id, branch: value, ...(chosen?.dirty ? { dirty: chosen.dirty } : {}) });
 	};
 	const dirty = !!state?.dirty.length && !!chosen && !chosen.create;
+	// spec/git#sheet-branches: the chosen branch is also another worktree's — said again under the row.
+	const shared =
+		chosen && !chosen.create
+			? branches.find((branch) => branch.name === chosen.branch && branch.worktree)
+			: undefined;
 	// spec/git#pull: staying on a branch that is behind origin — the start pulls it, unless the person turns it off.
 	const behind = !chosen ? (branches.find((branch) => branch.current)?.behind ?? 0) : 0;
 	const line = !chosen
@@ -247,6 +251,12 @@ function Row({
 							target ?? ''
 						)}
 					</span>
+				</p>
+			)}
+			{shared && !held && (
+				<p className={styles.line} data-tone="amber" data-worktree-line>
+					<Glyph name="review-warning" size={11} />
+					<span>{worktreeReason(locale, shared)}</span>
 				</p>
 			)}
 			{behind > 0 && !held && (

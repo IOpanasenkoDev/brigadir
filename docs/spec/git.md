@@ -250,14 +250,14 @@ Only on the person's explicit request; nothing resolves conflicts automatically.
 ### Branch picker
 
 - In the Repo section without a task and in the main tree, the branch name in a repo's second line is a button that looks like text at rest; on hover it gets a fill and a chevron, tooltip `Switch branch · <repo>`. In a task repo the branch is not a button (in a worktree it belongs to the task).
-- The picker (`BranchPicker`, `ui/Popover`, title `Branch · <repo>`, Esc) has `Search branches` and groups `Local branches` / `Remote branches`. The current branch has a check and `current`; local branches show `↓N` / `↑N` against upstream. A remote branch with a local pair is not duplicated. A branch checked out in another worktree is disabled with `Checked out in the worktree of {task}.` At the bottom: `New branch…`.
+- The picker (`BranchPicker`, `ui/Popover`, title `Branch · <repo>`, Esc) has `Search branches` and groups `Local branches` / `Remote branches`. The current branch has a check and `current`; local branches show `↓N` / `↑N` against upstream. A remote branch with a local pair is not duplicated. A branch checked out in another worktree stays selectable: its second line in amber says `Checked out in the worktree of {task}.` (or `Checked out in another worktree.`). At the bottom: `New branch…`.
 - Opening reads local refs immediately; `fetch --prune origin` runs in the background at most once a minute per repo and refreshes the list.
 - Keyboard: Tab to the branch button, ↩/Space opens, arrows and ↩ in search, Esc steps back, then closes and returns focus.
 
 <a id="branch-switch"></a>
 ### Switching
 
-- Local branch: `switch <b>`; remote-only: `switch -c <b> --track <remote>/<b>`.
+- Local branch: `switch --ignore-other-worktrees <b>` (another worktree on the same branch, a task's included, is left as it is); remote-only: `switch -c <b> --track <remote>/<b>`.
 - Before switching, `fetch` of that branch from origin; afterwards a local branch that is only behind upstream is fast-forwarded (`merge --ff-only`); a diverged one is only switched (`↓↑` stays visible). Fetch failure: error toast with `Switch without pull`. Success toast `<repo> → <b>`, with `pulled {commits}` when commits came.
 - Submodules are not touched (no `submodule update`); each submodule is its own row with its own branch.
 - IPC: `main-tree:branch`, `main-tree:switch`, `main-tree:switch-state`, `main-tree:switch-to`, `main-tree:create-branch`.
@@ -311,10 +311,11 @@ All confirmations are dialogs with Esc in the header. IPC `main-tree:stashes`, `
 <a id="sheet-branches"></a>
 ## Branch and pull at task start (no isolation)
 
-In the New task sheet with isolation off, the worktree fields are replaced by a `Branch` group (`SheetBranches`): one row per selected git repo, `Branch of {repo}`, with the same list as the picker (search, groups, tails, disabled worktree branches, `New branch…`).
+In the New task sheet with isolation off, the worktree fields are replaced by a `Branch` group (`SheetBranches`): one row per selected git repo, `Branch of {repo}`, with the same list as the picker (search, groups, tails, worktree branches with the amber line, `New branch…`).
 
 - Default is the current branch; the choice is not remembered for the project (`launch.switches`).
 - A different branch adds `Before the start, {repo} switches from {from} to {to}.` (or `… switches to a new branch {to} from {from}.`).
+- A chosen branch checked out in another worktree repeats the amber `Checked out in the worktree of {task}.` under the row.
 - Dirty tree: segments `Stash | Bring them` and `Commit first…` (the task goes to the backlog with the chosen branch and the repo's main tree opens on Changes). Discarding is not offered in the sheet.
 - A repo held by another task: list disabled, reason in a line.
 - When the branch that stays is behind origin: `Before the start, {repo} pulls {commits} from origin.` with the switch `Pull before the start`, on by default (`launch.pull`, never remembered for the project).

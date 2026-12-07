@@ -652,6 +652,7 @@ export function MenuItem({
 	kind = 'action',
 	checked = false,
 	description,
+	warning = false,
 	kbd,
 	tail,
 	disabled = false,
@@ -669,6 +670,7 @@ export function MenuItem({
 	kind?: 'action' | 'check' | 'radio';
 	checked?: boolean;
 	description?: ReactNode;
+	/** The second line is a warning — amber; the row stays selectable (spec/git#branch-picker). */ warning?: boolean;
 	kbd?: string | undefined;
 	tail?: ReactNode;
 	disabled?: boolean;
@@ -713,7 +715,7 @@ export function MenuItem({
 				{icon && <span className={s.icon}>{icon}</span>}
 				<span className={s.label}>
 					{children}
-					{description && <small>{description}</small>}
+					{description && <small data-tone={warning ? 'warning' : undefined}>{description}</small>}
 				</span>
 				{tail !== undefined && <span className={s.tail}>{tail}</span>}
 				{kbd && <kbd className={s.kbd}>{kbd}</kbd>}

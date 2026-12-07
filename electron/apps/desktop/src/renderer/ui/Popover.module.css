@@ -267,6 +267,9 @@
 	white-space: normal;
 	line-height: 1.35;
 }
+.label > small[data-tone='warning'] {
+	color: var(--amber-text);
+}
 .tail {
 	flex: none;
 	font-size: var(--text-11);

@@ -262,3 +262,27 @@ it('pulls a diverged branch by rebase; a dirty tree refuses, a conflict aborts a
 	expect(await gitText(repo, ['status', '--porcelain'])).toBe('');
 	expect(await readFile(join(repo, 's1.txt'), 'utf8')).toBe('local\n');
 });
+
+it('switches the main tree to a branch checked out in another worktree and leaves that worktree as it was (spec/git#branch-switch)', async () => {
+	const dir = await realpath(await mkdtemp(join(tmpdir(), 'brigadir-switch-')));
+	roots.push(dir);
+	const repo = join(dir, 'repo'),
+		wt = join(dir, 'wt');
+	await initRepo(repo, 2);
+	await gitText(repo, ['switch', '-q', '-c', 'stage']);
+	await commit(repo, 'stage.txt', 'stage\n');
+	await gitText(repo, ['switch', '-q', 'main']);
+	await gitText(repo, ['worktree', 'add', '-q', wt, 'stage']);
+	await writeFile(join(wt, 'd0', 'f0.txt'), 'task edit\n');
+	expect(
+		(await switchBranches(repo)).branches.find((branch) => branch.name === 'stage')?.worktree
+	).toBe(wt);
+	expect(
+		(await switchBranch(repo, { branch: 'stage', mode: 'clean', offline: true })).current
+	).toBe('stage');
+	expect(await gitText(repo, ['symbolic-ref', '--short', 'HEAD'])).toBe('stage');
+	expect(await readFile(join(repo, 'stage.txt'), 'utf8')).toBe('stage\n');
+	expect(await gitText(wt, ['symbolic-ref', '--short', 'HEAD'])).toBe('stage');
+	expect(await readFile(join(wt, 'd0', 'f0.txt'), 'utf8')).toBe('task edit\n');
+	expect(await gitText(wt, ['status', '--porcelain'])).toBe('M d0/f0.txt');
+});

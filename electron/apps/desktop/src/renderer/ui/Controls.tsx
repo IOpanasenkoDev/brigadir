@@ -282,6 +282,7 @@ type Option = {
 	/** Right-aligned secondary text in the list, like a count (LaunchCrew B). */ tail?: string;
 	/** Second line under the label in the open list; the accessible name stays the label (spec/settings-modules-and-onboarding#intro). */ description?: string;
 	/** Shown but not selectable, e.g. an unavailable repo (spec/git#merge). */ disabled?: boolean;
+	/** The description is a warning — amber; the option stays selectable (spec/git#sheet-branches). */ warning?: boolean;
 	/** Tooltip in place of the label, e.g. what a click on the chosen segment does (spec/task-window#layout-overview); the accessible name stays the label. */ hint?: string;
 	/** Key of the group the option belongs to in a Popup with `groups` (spec/composer-steering-queue-and-ghost#ghost-headless). */ group?: string;
 	/** spec/pull-requests-and-ci#from-into: the label is a git ref — mono 11.5, and a long one gives way in the middle (`BranchName`). */ branch?: boolean;
@@ -916,7 +917,9 @@ export function Popup({
 					) : (
 						<span>{option.label}</span>
 					)}
-					<small className={s.optionDescription}>{option.description}</small>
+					<small className={s.optionDescription} data-tone={option.warning ? 'warning' : undefined}>
+						{option.description}
+					</small>
 				</span>
 			) : option.branch ? (
 				<span className={s.optionLabel} data-branch style={option.labelStyle}>

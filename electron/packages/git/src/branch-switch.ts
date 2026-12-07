@@ -312,7 +312,8 @@ export async function switchBranch(path: string, request: SwitchRequest): Promis
 		await gitText(
 			path,
 			hasLocal
-				? ['switch', '-q', local]
+				? // A branch in another worktree (a task's) is the person's to take: both trees stay as they are.
+					['switch', '-q', '--ignore-other-worktrees', local]
 				: ['switch', '-q', '-c', local, '--track', `${source}/${remoteBranch}`]
 		);
 	} catch (error) {

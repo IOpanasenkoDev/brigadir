@@ -1032,6 +1032,9 @@
 	font-size: var(--text-11);
 	color: var(--fg2);
 }
+.optionDescription[data-tone='warning'] {
+	color: var(--amber-text);
+}
 [role='option'][data-active='true'] .optionDescription,
 [role='option'][data-active='true'] .mark {
 	color: inherit;
