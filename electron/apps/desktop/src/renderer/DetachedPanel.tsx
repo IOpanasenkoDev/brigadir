@@ -1,0 +1,282 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+	t,
+	type AgentTask,
+	type ChangesSnapshot,
+	type EventRecord,
+	type Locale,
+	type PanelFeed,
+	type PanelPlace,
+	type PanelTab,
+	type TimelineEntry,
+} from '@brigadir/core';
+import { useWorkspace } from './store';
+import { useApplyAppearance } from './apply-appearance';
+import { ForgeProvider } from './Forge';
+import { PullRequestsProvider } from './PullRequests';
+import { ReposProvider, useReposState } from './Repos';
+import { deliverPrompt } from './pr-agent';
+import { onSessionEvent } from './session-events';
+import { mergeRecords, sessionReads } from './session-read';
+import { useScopeLocks } from './use-scope-locks';
+import {
+	applyPanelShared,
+	detachTaskState,
+	useTaskState,
+	type PanelSharedPatch,
+} from './task-state';
+import { remotePanelHost, type PanelWireAction } from './panel-actions';
+import { TaskPanelBody, lockViews, type TaskPanelData } from './TaskPanel';
+import { ToastHost, showToast, toastError } from './ui/Toast';
+import { IconButton } from './ui/Controls';
+import { Glyph } from './ui/Glyph';
+import { PanelEmpty } from './ui/PanelEmpty';
+import { AppMenuButton } from './ui/AppMenuButton';
+import { SurfaceBoundary } from './ui/ErrorBoundary';
+import styles from './DetachedPanel.module.css';
+import taskStyles from './TaskView.module.css';
+
+/**
+ * spec/task-window#detached-panel: a panel tab in a window of its own. It shows the place the main window publishes and sends its
+ * clicks back as actions for that place; the task state here lives in memory only.
+ */
+let currentPlace: PanelPlace | null = null;
+function send(action: PanelWireAction) {
+	const place = currentPlace;
+	if (!place?.target) return;
+	const { projectId, id } = place.target.task;
+	void window.brigadir
+		.panelAction({
+			generation: place.generation,
+			target: { projectId, id },
+			action: action as unknown as Parameters<typeof window.brigadir.panelAction>[0]['action'],
+		})
+		.catch(() => {});
+}
+/** Called before the first render: every task state of this window relays its shared fields and helpers to the main window. */
+export function startDetachedPanel() {
+	detachTaskState({
+		patch: (_task, patch) => send({ kind: 'patch', patch }),
+		action: (_task, action) => send(action),
+	});
+}
+const host = remotePanelHost(send);
+
+const tabName = (locale: Locale, tab: PanelTab) =>
+	tab === 'files' ? t(locale, 'Files') : tab === 'changes' ? t(locale, 'Changes') : 'PR';
+
+/** The place and the data from main: events first, the snapshot after; nothing older replaces what came. */
+function usePanelLink() {
+	const [place, setPlace] = useState<PanelPlace | null>(null),
+		[feed, setFeed] = useState<PanelFeed | null>(null);
+	useEffect(() => {
+		let live = true;
+		const takePlace = (next: PanelPlace) =>
+			setPlace((held) => (held && held.generation > next.generation ? held : next));
+		const takeFeed = (next: PanelFeed) =>
+			setFeed((held) => (held && held.generation > next.generation ? held : next));
+		const stopPlace = window.brigadir.onPanelPlace(takePlace),
+			stopFeed = window.brigadir.onPanelFeed(takeFeed);
+		void window.brigadir.readPanelState().then(
+			(state) => {
+				if (!live) return;
+				if (state.place) takePlace(state.place);
+				if (state.feed) takeFeed(state.feed);
+			},
+			() => {}
+		);
+		return () => {
+			live = false;
+			stopPlace();
+			stopFeed();
+		};
+	}, []);
+	currentPlace = place;
+	return { place, feed: feed && place && feed.generation === place.generation ? feed : null };
+}
+
+/** The session records for the Turns mode, read here: the main window shows the placeholder instead of this tab. */
+function useTaskRecords(task: AgentTask, enabled: boolean) {
+	const [records, setRecords] = useState<EventRecord[]>([]);
+	useEffect(() => {
+		setRecords([]);
+		if (!enabled) return;
+		const reads = sessionReads(task, (snapshot) =>
+			setRecords((current) => mergeRecords(current, snapshot.records))
+		);
+		reads.refresh();
+		const stop = onSessionEvent(({ key, record }) => {
+			if (key.id !== task.id || key.projectId !== task.projectId) return;
+			if (record)
+				setRecords((current) =>
+					current.some((item) => item.seq === record.seq) ? current : [...current, record]
+				);
+			else reads.refresh();
+		});
+		return () => {
+			reads.stop();
+			stop();
+		};
+	}, [task.projectId, task.id, enabled]);
+	return records;
+}
+
+function PanelOfTask({
+	tab,
+	task,
+	locale,
+	projectName,
+	mainTree,
+	feed,
+}: {
+	tab: PanelTab;
+	task: AgentTask;
+	locale: Locale;
+	projectName: string;
+	mainTree: { scopeId: string | null } | null;
+	feed: PanelFeed | null;
+}) {
+	const project = useWorkspace((state) =>
+		state.workspace?.projects.find((item) => item.id === task.projectId)
+	);
+	const reposState = useReposState(
+		project,
+		task,
+		Boolean(mainTree),
+		locale,
+		mainTree?.scopeId ?? null,
+		// spec/git#pull-agent: a stopped rebase goes to the task's agent; a main tree's quick task starts from the main window.
+		(request) => {
+			if (mainTree) return;
+			void deliverPrompt(task, request.prompt).then(
+				() => showToast(t(locale, 'The conflict is with the agent.')),
+				() => toastError(t(locale, 'Could not hand the conflict to the agent.'))
+			);
+		}
+	);
+	const { locks } = useScopeLocks(task),
+		{ contended, heldByOthers } = useMemo(() => lockViews(locks, task), [locks, task]);
+	const [, setTask] = useTaskState(task);
+	const records = useTaskRecords(task, tab === 'changes');
+	// The main window's values of the shared fields: what its work area shows, the range, the commit tabs.
+	const shared = feed?.shared as PanelSharedPatch | undefined;
+	useEffect(() => {
+		if (shared) applyPanelShared(task, shared);
+	}, [shared, task]);
+	// ⌘F in this window: the search of the tab (spec/pull-requests-and-ci#pr-panel); the file tree answers on its own.
+	useEffect(
+		() =>
+			window.brigadir.onEditorAction((action) => {
+				if (action !== 'find') return;
+				if (tab === 'changes') setTask({ changesSearch: true });
+				if (tab === 'prs')
+					setTask((state) => (state.prOpen ? {} : { prSearch: state.prSearch ?? '' }));
+			}),
+		[tab]
+	);
+	const data: TaskPanelData = {
+		changes: (feed?.changes as ChangesSnapshot | null | undefined) ?? null,
+		timeline: (feed?.timeline as TimelineEntry[] | undefined) ?? [],
+		records,
+		agentBusy: Boolean(feed?.agentBusy),
+		connected: Boolean(feed?.connected),
+		needsPreparation: Boolean(feed?.needsPreparation),
+		diffBase: (feed?.diffBase as TaskPanelData['diffBase'] | undefined) ?? 'head',
+		activeChange: (feed?.activeChange as string | null | undefined) ?? null,
+		prActive: (feed?.prActive as TaskPanelData['prActive'] | undefined) ?? null,
+		prOpening: (feed?.prOpening as TaskPanelData['prOpening'] | undefined) ?? null,
+		contended,
+		heldByOthers,
+	};
+	return (
+		<ReposProvider value={reposState}>
+			<TaskPanelBody
+				tab={tab}
+				task={task}
+				locale={locale}
+				projectName={projectName}
+				data={data}
+				host={host}
+				headerEnd={
+					<IconButton
+						label={t(locale, 'Return to the main window')}
+						data-testid="panel-attach"
+						onClick={() => void window.brigadir.attachPanel(tab)}>
+						<Glyph name="window-in" size={14} />
+					</IconButton>
+				}
+			/>
+		</ReposProvider>
+	);
+}
+
+export function DetachedPanel({ tab }: { tab: PanelTab }) {
+	const appearance = useWorkspace((state) => state.appearance),
+		setAppearance = useWorkspace((state) => state.setAppearance),
+		load = useWorkspace((state) => state.load);
+	useEffect(() => {
+		const stop = window.brigadir.onAppearanceChanged(setAppearance);
+		void load();
+		return stop;
+	}, [load, setAppearance]);
+	useApplyAppearance(appearance);
+	const locale = appearance.locale;
+	const { place, feed } = usePanelLink();
+	const target = place?.target ?? null;
+	// A new place: the workspace may know a task the window has not read yet (a new task, a renamed one).
+	const generation = place?.generation;
+	const loaded = useRef<number | undefined>(undefined);
+	useEffect(() => {
+		if (generation === undefined || loaded.current === generation) return;
+		loaded.current = generation;
+		void load();
+	}, [generation, load]);
+	const title = target
+		? t(locale, '{tab} — {task}')
+				.replace('{tab}', tabName(locale, tab))
+				.replace('{task}', target.task.title)
+		: tabName(locale, tab);
+	useEffect(() => {
+		document.title = title;
+	}, [title]);
+	return (
+		<div className={styles.window} data-panel-window={tab}>
+			<header className={styles.strip}>
+				{window.brigadir.chromePlatform !== 'darwin' && <AppMenuButton locale={locale} />}
+				<span className={styles.title} title={title}>
+					{target ? target.task.title : tabName(locale, tab)}
+				</span>
+				{target && <span className={styles.project}>{target.projectName}</span>}
+			</header>
+			<main className={styles.body}>
+				{/* The panel's own frame from the task window (its header, list and foot rules), at the window's width. */}
+				<section
+					className={`${taskStyles.changes} ${styles.panel}`}
+					aria-label={tabName(locale, tab)}>
+					{target ? (
+						<ForgeProvider
+							key={`${target.task.projectId}/${target.task.id}/${place!.generation}`}
+							task={target.task}
+							locale={locale}>
+							<PullRequestsProvider projectId={target.task.projectId} taskId={target.task.id}>
+								<SurfaceBoundary surface="panel" locale={locale} resetKey={tab}>
+									<PanelOfTask
+										tab={tab}
+										task={target.task}
+										locale={locale}
+										projectName={target.projectName}
+										mainTree={target.mainTree}
+										feed={feed}
+									/>
+								</SurfaceBoundary>
+							</PullRequestsProvider>
+						</ForgeProvider>
+					) : (
+						<PanelEmpty glyph="window-out" title={t(locale, 'No task is open')} />
+					)}
+				</section>
+			</main>
+			<ToastHost locale={locale} />
+		</div>
+	);
+}

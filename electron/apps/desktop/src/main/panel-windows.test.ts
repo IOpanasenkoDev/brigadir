@@ -297,6 +297,8 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 		);
 		expect(main.raised).toBe(0);
 		expect(panels.action(envelope('prReview'), panel)).toBe(true);
+		expect(main.raised).toBe(0);
+		expect(panels.action(envelope('openCommit'), panel)).toBe(true);
 		expect(main.raised).toBe(1);
 	});
 	it('names the focused separate window for the menu bar', async () => {

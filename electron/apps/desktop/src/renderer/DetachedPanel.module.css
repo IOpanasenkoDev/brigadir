@@ -1,0 +1,59 @@
+/* spec/task-window#detached-panel: a panel tab's own window — the strip with the task, the tab under it. */
+.window {
+	height: 100vh;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	background: var(--bg);
+	color: var(--fg);
+}
+/* spec/architecture-and-platform#window-frame: the strip drags the window; macOS keeps room for its traffic lights, Windows and Linux for ☰ and the OS buttons. */
+.strip {
+	-webkit-app-region: drag;
+	height: var(--strip-h);
+	flex: none;
+	padding: 0 14px 0 84px;
+	background: var(--strip-bg);
+	border-bottom: 1px solid var(--sep);
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	overflow: hidden;
+	user-select: none;
+}
+:root:is([data-platform='win32'], [data-platform='linux']) .strip {
+	padding-left: calc(10px + var(--control-h-m) + 8px);
+	padding-right: calc(var(--os-controls-right) + 6px);
+}
+.title {
+	min-width: 0;
+	flex: 0 1 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+.project {
+	min-width: 0;
+	flex: 0 100 auto;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--text-11);
+	color: var(--fg3);
+}
+.body {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+}
+/* The task window's panel frame fills this window: no column width, no line on its left. */
+.body > .panel {
+	width: auto;
+	min-width: 0;
+	flex: 1;
+	min-height: 0;
+	box-shadow: none;
+}
