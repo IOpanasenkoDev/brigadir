@@ -1,7 +1,10 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { DetachedPanel, startDetachedPanel } from './DetachedPanel';
+import { announceMenuContext } from './menu-context';
+import { RemoteCover } from './RemoteChrome';
+import { followRemote, useRemote } from './remote-store';
 import { installChunkRecovery } from './crash-recovery';
 import { installContextAnswers } from './context-sources';
 import { installDevReload } from './dev-reload';
@@ -11,6 +14,21 @@ import { loadBundledFonts } from './typography';
 import { CrashProbe, ErrorBoundary, WindowCrash } from './ui/ErrorBoundary';
 import './tokens.css';
 import { setShortcutPlatform } from '@brigadir/core';
+/**
+ * spec/task-window#detached-panel «Remote control»: while a paired device controls this machine, a separate panel window is under the
+ * main window's cover too. Back in control, it says its menu context again.
+ */
+function DetachedRemoteCover() {
+	const locale = useWorkspace((state) => state.appearance.locale),
+		workspace = useWorkspace((state) => state.workspace),
+		remoteModule = useWorkspace((state) => state.appearance.modules.remoteAccess);
+	useEffect(() => followRemote(remoteModule, () => {}), [remoteModule]);
+	const epoch = useRemote((state) => state.epoch);
+	useEffect(() => {
+		if (epoch) announceMenuContext();
+	}, [epoch]);
+	return <RemoteCover locale={locale} workspace={workspace} />;
+}
 // spec/architecture-and-platform#window-frame: the frame decides the layout of the strips (traffic lights or OS buttons with ☰) and how shortcuts read.
 document.documentElement.dataset.platform = window.brigadir.chromePlatform;
 setShortcutPlatform(window.brigadir.chromePlatform);
@@ -35,7 +53,14 @@ void loadBundledFonts().then(() =>
 					<WindowCrash crash={crash} locale={useWorkspace.getState().appearance.locale} />
 				)}>
 				<CrashProbe surface="window" />
-				{panelWindow ? <DetachedPanel tab={panelWindow} /> : <App />}
+				{panelWindow ? (
+					<>
+						<DetachedPanel tab={panelWindow} />
+						<DetachedRemoteCover />
+					</>
+				) : (
+					<App />
+				)}
 			</ErrorBoundary>
 		</StrictMode>
 	)

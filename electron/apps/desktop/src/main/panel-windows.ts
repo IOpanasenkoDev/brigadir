@@ -80,6 +80,11 @@ export type PanelWindowsOptions = {
 		discard(client: Client): void;
 		stopQuit(): void;
 	};
+	/**
+	 * spec/task-window#detached-panel «Unsaved changes on close»: the window closed (by the person, a return, the main window or a quit) — what it held
+	 * for its client goes: the leases of the files open in its editor, clean ones included, for every task it kept tabs of.
+	 */
+	released?(client: Client): void;
 	/** The wait before a moved or resized window's bounds are written; 500 ms, as the main window's. */
 	saveDelay?: number;
 };
@@ -278,6 +283,7 @@ export class PanelWindows {
 			if (this.open.get(tab) !== item) return;
 			this.open.delete(tab);
 			item.removeClient();
+			this.options.released?.(item.client);
 			this.options.focusChanged?.();
 			// Closing a window by the person returns its tab; with the main window or the app it stays out.
 			if (!this.keeping && !this.options.quitting()) this.putBack(tab);

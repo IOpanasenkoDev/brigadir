@@ -641,6 +641,14 @@ const flushWaiters = new Map<number, () => void>();
 const deviceFlushes = new Map<string, { kept: Set<string>; tasks: Map<string, TaskKey> }>();
 /** Which client marked a buffer unsaved. */
 const dirtyOwners = new Map<string, string>();
+/** A document read for a window: the window is noted as having it open (spec/task-window#detached-panel «Unsaved changes on close»). */
+async function readBy<T extends { id: string }>(client: Client, reading: Promise<T>): Promise<T> {
+	const document = await reading;
+	files.readBy(document.id, client.id);
+	return document;
+}
+/** spec/task-window#detached-panel «Remote control»: a separate panel window speaks for this machine as its main window does. */
+const localSide = (client: Client) => (panelWindows.isPanel(client) ? localClient : client);
 /** One device's window writes its surfaces and its unsaved buffers (hot exit), as this machine's own does on close. */
 function flushClientSurfaces(client: Client): Promise<boolean> {
 	const id = ++flushSeq;
@@ -716,6 +724,7 @@ const panelWindows = new PanelWindows({
 	addClient: (client) => clients.add(client),
 	quitting: () => quitRequested,
 	focusChanged: () => syncMenuFocus(),
+	released: (client) => files.releaseReader(client.id),
 	// spec/task-window#detached-panel «Unsaved changes on close»: the Files window's own editor buffers.
 	unsaved: {
 		paths: (client) => files.unsaved((id) => dirtyOwners.get(id) === client.id),
@@ -763,7 +772,8 @@ const dispatch = (client: Client | null, channel: string, args: unknown[]): Prom
 		{
 			handlers,
 			guardSettings: (from, value) => remoteAccess.guardSettings(from, value),
-			isActive: (from) => remoteAccess.isActive(from),
+			// spec/task-window#detached-panel «Remote control»: a separate window is this machine's window, in control as the main one is.
+			isActive: (from) => remoteAccess.isActive(localSide(from)),
 			refused: (from, refusedChannel) => remoteAccess.callRefused(from, refusedChannel),
 		},
 		client,
@@ -786,11 +796,11 @@ const remoteAccess: RemoteAccess = new RemoteAccess({
 	entry,
 	development: Boolean(developmentUrl),
 	log: (line) => console.error(line),
-	// spec/remote-access-and-mobile#architecture: someone works here — this window in front and the keyboard or mouse used in the last two minutes.
+	// spec/remote-access-and-mobile#single-active-client: someone works here — this window or a separate panel window (spec/task-window#detached-panel
+	// «Remote control») in front and the keyboard or mouse used in the last two minutes.
 	localPresent: () =>
-		!!window &&
-		!window.isDestroyed() &&
-		window.isFocused() &&
+		((!!window && !window.isDestroyed() && window.isFocused()) ||
+			panelWindows.focused() !== null) &&
 		powerMonitor.getSystemIdleTime() < 120,
 	// spec/remote-access-and-mobile#client-ui-seam: what a connected machine asks this device to show, shown here.
 	device: deviceUi(),
@@ -3769,7 +3779,7 @@ void app.whenReady().then(async () => {
 	handle('remote:audit', (limit) => remoteAccess.readAudit(limit));
 	handle('remote:phone', (enabled) => remoteAccess.setPhone(enabled));
 	handle('remote:phone-check', () => remoteAccess.checkPhone());
-	handleClient('remote:take-control', (client) => remoteAccess.takeControl(client));
+	handleClient('remote:take-control', (client) => remoteAccess.takeControl(localSide(client)));
 	// The device's rows: this machine's own list of machines and its connections.
 	handle('remote:machines', () => remoteAccess.readMachines());
 	handle('remote:browse', (on) => remoteAccess.browse(on));
@@ -5397,7 +5407,9 @@ void app.whenReady().then(async () => {
 	);
 	handle('commits:split-stop', (key) => commits.stopSplit(key));
 	handle('commits:file', (key, revision, id) => commits.file(key, revision, id));
-	handle('commits:editor', (key, revision, id) => commits.editor(key, revision, id));
+	handleClient('commits:editor', (client, key, revision, id) =>
+		readBy(client, commits.editor(key, revision, id))
+	);
 	// spec/git#merge: the History mode of the changes panel — read only.
 	handle('git:scopes', (key) => gitHistory.scopes(key));
 	handle('git:branches', (key, scopeId) => gitHistory.branches(key, scopeId));
@@ -5965,13 +5977,24 @@ void app.whenReady().then(async () => {
 	);
 	handle('composer:read', (key) => composer.read(key));
 	handle('composer:save', (key, text) => composer.save(key, text));
-	handle('files:read', (key, id) => files.read(key, id));
-	handle('files:create', (key, path) => files.create(key, path));
+	// spec/task-window#detached-panel «Unsaved changes on close»: which window has each file open, so a closing separate window lets go of its files.
+	handleClient('files:read', (client, key, id) => readBy(client, files.read(key, id)));
+	handleClient('files:create', async (client, key, path) => {
+		const created = await files.create(key, path);
+		files.readBy(created.document.id, client.id);
+		return created;
+	});
 	handle('plans:open', (key, requestId, text) => files.plan(key, requestId, text));
 	handle('plans:text', (key, requestId, text) => files.planText(key, requestId, text));
-	handle('sources:open', (key, sourceId) => files.source(key, sourceId));
-	handle('files:check', (key, id, version) => files.check(key, id, version));
-	handle('files:diff', (key, id) => files.fromDiff(key, id));
+	handleClient('sources:open', (client, key, sourceId) =>
+		readBy(client, files.source(key, sourceId))
+	);
+	handleClient('files:check', async (client, key, id, version) => {
+		const document = await files.check(key, id, version);
+		files.readBy(id, client.id);
+		return document;
+	});
+	handleClient('files:diff', (client, key, id) => readBy(client, files.fromDiff(key, id)));
 	// spec/remote-access-and-mobile#client-ui-seam: the system browser and DevTools of this machine never open for a device.
 	handleClient('browser:command', (client, key, command) => {
 		if (client.device && (command.kind === 'external' || command.kind === 'inspect'))
@@ -6150,7 +6173,9 @@ void app.whenReady().then(async () => {
 	handle('review:note', (key, text) => reviews.addNote(key, text));
 	handle('review:add', (key, input) => reviews.add(key, input));
 	handle('review:edit', (key, id, text) => reviews.edit(key, id, text));
-	handle('review:file', async (key, id) => files.fromAnchor(key, await reviews.anchor(key, id)));
+	handleClient('review:file', async (client, key, id) =>
+		readBy(client, files.fromAnchor(key, await reviews.anchor(key, id)))
+	);
 	handle('review:resolve', (key, id, resolved) => reviews.resolve(key, id, resolved));
 	handle('review:remove-selection', async (key, selection) => {
 		await reviews.removeSelection(key, selection);
