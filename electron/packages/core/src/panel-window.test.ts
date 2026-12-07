@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	isPanelActionEnvelope,
+	isPanelActionResult,
 	isPanelFeed,
 	isPanelPlace,
 	panelPlaceMatches,
@@ -47,6 +48,23 @@ describe('panel window contract', () => {
 		expect(isPanelActionEnvelope(envelope)).toBe(true);
 		expect(isPanelActionEnvelope({ ...envelope, action: { kind: 'runShell' } })).toBe(false);
 		expect(isPanelActionEnvelope({ ...envelope, target: { projectId: 'p1' } })).toBe(false);
+		// An action the separate window waits for carries a short reply id.
+		expect(isPanelActionEnvelope({ ...envelope, reply: 'r1' })).toBe(true);
+		expect(isPanelActionEnvelope({ ...envelope, reply: 'x'.repeat(64) })).toBe(true);
+		expect(isPanelActionEnvelope({ ...envelope, reply: 'x'.repeat(65) })).toBe(false);
+		expect(isPanelActionEnvelope({ ...envelope, reply: '' })).toBe(false);
+		expect(isPanelActionEnvelope({ ...envelope, reply: 42 })).toBe(false);
+		expect(isPanelActionEnvelope({ ...envelope, reply: null })).toBe(false);
+	});
+	it('accepts an action result with its reply id and outcome', () => {
+		expect(isPanelActionResult({ reply: 'r1', ok: true })).toBe(true);
+		expect(isPanelActionResult({ reply: 'r1', ok: false })).toBe(true);
+		expect(isPanelActionResult({ reply: 'r1', ok: 'yes' })).toBe(false);
+		expect(isPanelActionResult({ reply: 'r1' })).toBe(false);
+		expect(isPanelActionResult({ ok: true })).toBe(false);
+		expect(isPanelActionResult({ reply: '', ok: true })).toBe(false);
+		expect(isPanelActionResult({ reply: 'x'.repeat(65), ok: true })).toBe(false);
+		expect(isPanelActionResult(null)).toBe(false);
 	});
 	it('matches an action only to the same generation and task', () => {
 		expect(panelPlaceMatches(place, 3, { projectId: 'p1', id: 't1' })).toBe(true);

@@ -56,6 +56,44 @@ function send(action: PanelWireAction) {
 		})
 		.catch(() => {});
 }
+/** Actions waiting for the main window's answer, by reply id; one that hears nothing in a minute counts as not done. */
+const waiting = new Map<string, (ok: boolean) => void>();
+let listening = false;
+function request(action: PanelWireAction): Promise<boolean> {
+	const place = currentPlace;
+	if (!place?.target) return Promise.resolve(false);
+	if (!listening) {
+		listening = true;
+		window.brigadir.onPanelResult(({ reply, ok }) => {
+			waiting.get(reply)?.(ok);
+			waiting.delete(reply);
+		});
+	}
+	const reply = crypto.randomUUID();
+	const { projectId, id } = place.target.task;
+	return new Promise<boolean>((resolve) => {
+		const timer = setTimeout(() => {
+			waiting.delete(reply);
+			resolve(false);
+		}, 60_000);
+		waiting.set(reply, (ok) => {
+			clearTimeout(timer);
+			resolve(ok);
+		});
+		window.brigadir
+			.panelAction({
+				generation: place.generation,
+				target: { projectId, id },
+				action: action as unknown as Parameters<typeof window.brigadir.panelAction>[0]['action'],
+				reply,
+			})
+			.catch(() => {
+				waiting.delete(reply);
+				clearTimeout(timer);
+				resolve(false);
+			});
+	});
+}
 /** Called before the first render: every task state of this window relays its shared fields and helpers to the main window. */
 export function startDetachedPanel() {
 	detachTaskState({
@@ -63,7 +101,22 @@ export function startDetachedPanel() {
 		action: (_task, action) => send(action),
 	});
 }
-const host = remotePanelHost(send);
+/** A hand-over the main window dropped or could not make says so here, where the person pressed it. */
+const failed = (text: Parameters<typeof t>[1]) => (ok: boolean) => {
+	if (!ok) toastError(t(useWorkspace.getState().appearance.locale, text));
+	return ok;
+};
+const host = remotePanelHost(send, (action) =>
+	request(action).then(
+		failed(
+			action.kind === 'prFix'
+				? 'Could not hand the fixes to the agent.'
+				: action.kind === 'prHandThreads'
+					? 'Could not hand the threads to the agent.'
+					: 'Could not hand the review to the agent.'
+		)
+	)
+);
 
 const tabName = (locale: Locale, tab: PanelTab) =>
 	tab === 'files' ? t(locale, 'Files') : tab === 'changes' ? t(locale, 'Changes') : 'PR';
@@ -294,7 +347,7 @@ export function DetachedPanel({ tab }: { tab: PanelTab }) {
 			<main className={styles.body}>
 				{target ? (
 					<ForgeProvider
-						key={`${target.task.projectId}/${target.task.id}/${place!.generation}`}
+						key={`${target.task.projectId}/${target.task.id}/${target.mainTree ? (target.mainTree.scopeId ?? '') : '-'}`}
 						task={target.task}
 						locale={locale}>
 						<PullRequestsProvider projectId={target.task.projectId} taskId={target.task.id}>

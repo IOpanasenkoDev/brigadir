@@ -44,7 +44,23 @@ export function DetachedFiles({
 	const failOpen = (path: string) =>
 		toastError(t(locale, 'Could not open {file}.').replace('{file}', fileName(path)));
 
+	// «One file, one window»: until the main window's data for this place has come, this window cannot know which files are
+	// open there, so a click waits for it instead of opening the file in both.
+	const [waiting, setWaiting] = useState<{ id: string; path?: string; line?: number } | null>(null);
+	useEffect(() => {
+		if (!feed || !waiting) return;
+		setWaiting(null);
+		void open(waiting.id, waiting.path, waiting.line);
+	}, [feed, waiting]);
 	async function open(id: string, path?: string, line?: number) {
+		if (!feed) {
+			setWaiting({
+				id,
+				...(path !== undefined ? { path } : {}),
+				...(line !== undefined ? { line } : {}),
+			});
+			return;
+		}
 		const showThere = (fileId: string) =>
 			send({ kind: 'showFile', id: fileId, line: line ?? null });
 		if (mainFiles.current.includes(id)) return showThere(id);

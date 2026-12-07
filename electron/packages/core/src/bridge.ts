@@ -332,13 +332,18 @@ export type DesktopBridge = {
 	setPanelFeed(feed: import('./panel-window').PanelFeed): Promise<void>;
 	/** A separate window: an action for the main window. */
 	panelAction(envelope: import('./panel-window').PanelActionEnvelope): Promise<void>;
+	/** The main window's answer to an action with `reply`; main passes it to the separate windows. */
+	panelActionResult(result: import('./panel-window').PanelActionResult): Promise<void>;
 	/** The tabs that are out, main's last place and data. */
 	readPanelState(): Promise<import('./panel-window').PanelState>;
 	onPanelWindows(listener: (tabs: import('./panel-window').PanelTab[]) => void): () => void;
 	onPanelPlace(listener: (place: import('./panel-window').PanelPlace) => void): () => void;
 	onPanelFeed(listener: (feed: import('./panel-window').PanelFeed) => void): () => void;
 	/** The main window: an action a separate window sent. */
-	onPanelAct(listener: (envelope: import('./panel-window').PanelActionEnvelope) => void): () => void;
+	onPanelAct(
+		listener: (envelope: import('./panel-window').PanelActionEnvelope) => void
+	): () => void;
+	onPanelResult(listener: (result: import('./panel-window').PanelActionResult) => void): () => void;
 	/** spec/voice#voice-strip: what the strip shows now. */
 	readVoice(): Promise<import('./voice').VoiceState>;
 	/** The strip's buttons, the problem row's action and the `voice` command. */

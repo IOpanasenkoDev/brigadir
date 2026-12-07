@@ -83,7 +83,16 @@ export type PanelActionEnvelope = {
 	/** The task the action was made for. */
 	target: TaskKey;
 	action: PanelAction;
+	/** An action whose outcome the separate window waits for (handing a PR to the agent): the main window answers with this id. */
+	reply?: string;
 };
+/** spec/task-window#detached-panel «Stale actions»: how an action with `reply` ended — false when it was dropped or failed. */
+export type PanelActionResult = { reply: string; ok: boolean };
+const isReply = (value: unknown): value is string =>
+	typeof value === 'string' && value.length > 0 && value.length <= 64;
+export function isPanelActionResult(value: unknown): value is PanelActionResult {
+	return isRecord(value) && isReply(value.reply) && typeof value.ok === 'boolean';
+}
 
 /** spec/task-window#detached-panel: the tabs that are out now, main's last place and data — what a new window starts from. */
 export type PanelState = {
@@ -126,7 +135,8 @@ export function isPanelActionEnvelope(value: unknown): value is PanelActionEnvel
 		isId(value.target.projectId) &&
 		isId(value.target.id) &&
 		isRecord(value.action) &&
-		panelActionKinds.includes(value.action.kind as PanelActionKind)
+		panelActionKinds.includes(value.action.kind as PanelActionKind) &&
+		(value.reply === undefined || isReply(value.reply))
 	);
 }
 /** A stored `panels` block back: unknown tabs and broken bounds are dropped, each tab once. */

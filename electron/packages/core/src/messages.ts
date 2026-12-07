@@ -3509,6 +3509,7 @@ const uk = {
 	'Could not hand the fixes to the agent.': 'Не вдалося передати виправлення агенту.',
 	'Could not start the review task.': 'Не вдалося запустити задачу ревʼю.',
 	'Could not hand the threads to the agent.': 'Не вдалося передати треди агенту.',
+	'Could not hand the review to the agent.': 'Не вдалося передати ревʼю агенту.',
 	'Could not send the text to the agent.': 'Не вдалося надіслати текст агенту.',
 	'Could not revert {file}.': 'Не вдалося відкотити {file}.',
 	'{file} is not among the task changes.': '{file} немає серед змін задачі.',

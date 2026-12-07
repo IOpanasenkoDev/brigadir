@@ -250,6 +250,25 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 			expect(windows[0]!.destroyed).toBe(false);
 			expect(stopQuit).toHaveBeenCalledOnce();
 		});
+		it('Keep editing during a quit opens again the windows the quit already closed', async () => {
+			let quitting = false;
+			const { panels, windows, local, stopQuit } = unsavedSetup(false, () => quitting);
+			await panels.detach('changes', local);
+			await panels.detach('files', local);
+			quitting = true;
+			// The quit closes Changes first (it stays out), then Files asks and the person keeps editing.
+			windows[0]!.close();
+			expect(windows[0]!.destroyed).toBe(true);
+			expect(panels.state().windows).toEqual(['files', 'changes']);
+			windows[1]!.close();
+			await panels.waitForWrites();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(stopQuit).toHaveBeenCalledOnce();
+			expect(windows[1]!.destroyed).toBe(false);
+			expect(windows.map((item) => item.tab)).toEqual(['changes', 'files', 'changes']);
+			expect(windows[2]!.destroyed).toBe(false);
+			expect(panels.state().windows).toEqual(['files', 'changes']);
+		});
 		it('closing with the main window does not ask again', async () => {
 			const { panels, windows, local, asked, dirty } = unsavedSetup(false);
 			await panels.detach('files', local);
@@ -266,6 +285,41 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 		quitting = true;
 		windows[0]!.close();
 		expect(panels.state().windows).toEqual(['prs']);
+	});
+	it('showing a tab that is out without a window opens its window again; a tab that is not out shows nothing', async () => {
+		let quitting = false;
+		const { panels, windows, local, remote, main } = setup({ quitting: () => quitting });
+		await panels.detach('changes', local);
+		// A quit closed the window and was then stopped: the tab is still out, with no window.
+		quitting = true;
+		windows[0]!.close();
+		quitting = false;
+		expect(windows[0]!.destroyed).toBe(true);
+		expect(panels.state().windows).toEqual(['changes']);
+		expect(panels.show('changes', remote)).toBe(false);
+		main.destroyed = true;
+		expect(panels.show('changes', local)).toBe(false);
+		main.destroyed = false;
+		expect(windows).toHaveLength(1);
+		expect(panels.show('changes', local)).toBe(true);
+		expect(windows.map((item) => item.tab)).toEqual(['changes', 'changes']);
+		windows[1]!.emit('ready-to-show');
+		expect(windows[1]!.visible && windows[1]!.focused).toBe(true);
+		expect(panels.show('prs', local)).toBe(false);
+		expect(windows).toHaveLength(2);
+	});
+	it('passes the main window’s answer to an action on to the separate windows only from the main window', async () => {
+		const { panels, windows, local, remote, toMain, clientOf } = setup();
+		await panels.detach('changes', local);
+		await panels.detach('files', local);
+		const result = { reply: 'r1', ok: true };
+		expect(panels.result(result, remote)).toBe(false);
+		expect(panels.result(result, clientOf(windows[0]!))).toBe(false);
+		expect(windows.flatMap((item) => item.sentOn('panel:result-changed'))).toEqual([]);
+		expect(panels.result(result, local)).toBe(true);
+		expect(windows[0]!.sentOn('panel:result-changed')).toEqual([result]);
+		expect(windows[1]!.sentOn('panel:result-changed')).toEqual([result]);
+		expect(toMain.filter(([channel]) => channel === 'panel:result-changed')).toEqual([]);
 	});
 	it('restores the saved tabs and bounds onto a connected display; a lost display sends a window to the primary', async () => {
 		const { panels, windows } = setup({

@@ -1376,7 +1376,11 @@ function PRDetailView({
 							detail,
 							target.scopeId,
 							threads.filter((thread) => chosen.has(thread.id))
-						).then(() => setPicked(null));
+							// A hand-over that did not go keeps the chosen threads (spec/task-window#detached-panel «Stale actions»).
+						).then(
+							() => setPicked(null),
+							() => {}
+						);
 					}}
 				/>
 			) : (

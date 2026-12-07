@@ -128,6 +128,61 @@ describe('actions of a panel window (spec/task-window#detached-panel)', () => {
 			'manual'
 		);
 	});
+	it('a PR hand-over of a separate window waits for the main window’s answer', async () => {
+		const ref = { scopeId: 's', number: 4 };
+		const sent: PanelWireAction[] = [];
+		let answer = false;
+		const request = vi.fn(async (_action: PanelWireAction) => answer);
+		const remote = remotePanelHost((action) => sent.push(action), request);
+		await expect(remote.prFix(ref, true)).resolves.toBe(false);
+		expect(request).toHaveBeenLastCalledWith({ kind: 'prFix', ref, sendComments: true });
+		answer = true;
+		await expect(remote.prFix(ref, false)).resolves.toBe(true);
+		await expect(remote.prReview(ref, 'agent' as never)).resolves.toBe(true);
+		expect(request).toHaveBeenLastCalledWith({ kind: 'prReview', ref, choice: 'agent' });
+		const detail = { number: 4 } as never,
+			threads = [] as never[];
+		await expect(remote.prHandThreads(detail, ref, threads)).resolves.toBeUndefined();
+		answer = false;
+		await expect(remote.prHandThreads(detail, ref, threads)).rejects.toThrow();
+		expect(request).toHaveBeenLastCalledWith({ kind: 'prHandThreads', ref, detail, threads });
+		// Requests do not also go out as plain actions.
+		expect(sent).toEqual([]);
+		// Without `request` the hand-over is sent and answers «sent».
+		const plain: PanelWireAction[] = [];
+		await expect(remotePanelHost((action) => plain.push(action)).prFix(ref, true)).resolves.toBe(
+			true
+		);
+		expect(plain).toEqual([{ kind: 'prFix', ref, sendComments: true }]);
+	});
+	it('the main window answers a PR hand-over with its outcome; a stale one with false', async () => {
+		const ref = { scopeId: 's', number: 4 };
+		const on = local();
+		vi.mocked(on.host.prFix).mockResolvedValue(false);
+		const ran = runPanelAction(place, envelope({ kind: 'prFix', ref, sendComments: true }), on);
+		expect(ran).toBeInstanceOf(Promise);
+		await expect(ran).resolves.toBe(false);
+		vi.mocked(on.host.prFix).mockResolvedValue(true);
+		await expect(
+			runPanelAction(place, envelope({ kind: 'prFix', ref, sendComments: false }), on)
+		).resolves.toBe(true);
+		expect(on.host.prFix).toHaveBeenLastCalledWith(ref, false);
+		vi.mocked(on.host.prReview).mockResolvedValue(true);
+		await expect(
+			runPanelAction(place, envelope({ kind: 'prReview', ref, choice: 'agent' as never }), on)
+		).resolves.toBe(true);
+		const hand = envelope({ kind: 'prHandThreads', ref, detail: {} as never, threads: [] });
+		vi.mocked(on.host.prHandThreads).mockResolvedValue(undefined);
+		await expect(runPanelAction(place, hand, on)).resolves.toBe(true);
+		vi.mocked(on.host.prHandThreads).mockRejectedValue(new Error('no'));
+		await expect(runPanelAction(place, hand, on)).resolves.toBe(false);
+		// A stale envelope answers false at once and runs nothing.
+		vi.mocked(on.host.prFix).mockClear();
+		expect(runPanelAction(place, envelope({ kind: 'prFix', ref, sendComments: true }, 6), on)).toBe(
+			false
+		);
+		expect(on.host.prFix).not.toHaveBeenCalled();
+	});
 });
 
 describe('shared fields of a panel window (spec/task-window#detached-panel «One owner»)', () => {

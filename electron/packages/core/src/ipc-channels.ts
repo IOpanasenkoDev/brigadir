@@ -48,7 +48,13 @@ import {
 	type VoiceCardAction,
 	type VoiceCommand,
 } from './voice';
-import { isPanelActionEnvelope, isPanelFeed, isPanelPlace, isPanelTab } from './panel-window';
+import {
+	isPanelActionEnvelope,
+	isPanelActionResult,
+	isPanelFeed,
+	isPanelPlace,
+	isPanelTab,
+} from './panel-window';
 import { isSlackConversationKey, isSlackInboxTarget, isSlackUserId } from './slack-inbox';
 import { isSlackRowMenu } from './slack-menu';
 import type { TaskSheet } from './bridge';
@@ -817,6 +823,14 @@ export const ipcTable = {
 		arity: 1,
 		validate: (a) => a.length === 1 && isPanelActionEnvelope(a[0]),
 	},
+	panelActionResult: {
+		kind: 'invoke',
+		channel: 'panel:result',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelActionResult(a[0]),
+	},
 	readPanelState: {
 		kind: 'invoke',
 		channel: 'panel:state',
@@ -829,6 +843,7 @@ export const ipcTable = {
 	onPanelPlace: { kind: 'subscribe', channel: 'panel:place-changed', class: 'client' },
 	onPanelFeed: { kind: 'subscribe', channel: 'panel:feed-changed', class: 'client' },
 	onPanelAct: { kind: 'subscribe', channel: 'panel:act', class: 'client' },
+	onPanelResult: { kind: 'subscribe', channel: 'panel:result-changed', class: 'client' },
 	// spec/voice: the voice strip and the panel on the screen read what main publishes and send its buttons; the session runs on this machine.
 	readVoice: { kind: 'invoke', channel: 'voice:read', class: 'client', arity: 0, validate: noArgs },
 	voiceCommand: {

@@ -275,6 +275,7 @@ import {
 	fitWindowBounds,
 	panelWindowMinimum,
 	type PanelActionEnvelope,
+	type PanelActionResult,
 	type PanelFeed,
 	type PanelPlace,
 	type PanelTab,
@@ -5944,6 +5945,9 @@ void app.whenReady().then(async () => {
 	});
 	handleClient('panel:action', (client, envelope: PanelActionEnvelope) => {
 		panelWindows.action(envelope, client);
+	});
+	handleClient('panel:result', (client, result: PanelActionResult) => {
+		panelWindows.result(result, client);
 	});
 	handleClient('panel:state', (client) => panelWindows.read(client));
 	handleClient('window:chrome-colors', (client, colors) => {

@@ -6,7 +6,8 @@ import { runPanelAction, type PanelLocalActions } from './panel-actions';
  * spec/task-window#detached-panel: the main window's side of the panel windows — which tabs are out, the place it publishes, the
  * data it feeds them and the actions it takes from them. A remote machine's window has no panel windows.
  */
-const panelWindowsLive = !remoteMachine && typeof window !== 'undefined' && !!window.brigadir?.readPanelState;
+const panelWindowsLive =
+	!remoteMachine && typeof window !== 'undefined' && !!window.brigadir?.readPanelState;
 
 /** The tabs in windows of their own now. */
 export function usePanelWindows(): PanelTab[] {
@@ -43,15 +44,16 @@ const nextGeneration = () => (generation = Math.max(generation + 1, Date.now()))
  * publishes «no task».
  */
 export function usePanelPlace(target: PanelTarget | null): PanelPlace {
+	// The place is the task and the main tree; its title or status changing is the same place (no new generation).
 	const key = target
-		? `${target.task.projectId}/${target.task.id}/${target.mainTree ? (target.mainTree.scopeId ?? '') : '-'}/${target.projectName}/${target.task.title}`
+		? `${target.task.projectId}/${target.task.id}/${target.mainTree ? (target.mainTree.scopeId ?? '') : '-'}`
 		: '';
 	const [place, setPlace] = useState<PanelPlace>(() => ({ generation: nextGeneration(), target }));
-	const current = useRef(place),
-		first = useRef(true);
+	const current = useRef(place);
 	useEffect(() => {
-		const next = first.current ? current.current : { generation: nextGeneration(), target };
-		first.current = false;
+		// The generation is taken here, not at render: a task view that replaces another mounts before the old one's cleanup
+		// publishes «no task», and a generation taken earlier would lose to it.
+		const next = { generation: nextGeneration(), target };
 		current.current = next;
 		setPlace(next);
 		if (panelWindowsLive) void window.brigadir.setPanelPlace(next).catch(() => {});
@@ -62,11 +64,30 @@ export function usePanelPlace(target: PanelTarget | null): PanelPlace {
 		};
 		// The key holds what the target means.
 	}, [key]);
+	// The same place with a fresher task or project name (a rename, the agent's title): published again under its generation,
+	// so the windows keep their state and the actions sent meanwhile stay valid.
+	const fresh = useRef(false);
+	useEffect(() => {
+		if (!fresh.current) {
+			fresh.current = true;
+			return;
+		}
+		const held = current.current;
+		if (!target || !held.target) return;
+		const next = { generation: held.generation, target };
+		current.current = next;
+		setPlace(next);
+		if (panelWindowsLive) void window.brigadir.setPanelPlace(next).catch(() => {});
+	}, [target?.task, target?.projectName]);
 	return place;
 }
 
 /** The data of the place for the windows, sent once a frame settles and only while a tab is out. */
-export function usePanelFeed(place: PanelPlace, windows: PanelTab[], feed: Record<string, unknown>) {
+export function usePanelFeed(
+	place: PanelPlace,
+	windows: PanelTab[],
+	feed: Record<string, unknown>
+) {
 	useEffect(() => {
 		if (!panelWindowsLive || !windows.length || !place.target) return;
 		const timer = setTimeout(() => {
@@ -83,7 +104,14 @@ export function usePanelActs(place: PanelPlace, on: PanelLocalActions) {
 	useEffect(() => {
 		if (!panelWindowsLive) return;
 		return window.brigadir.onPanelAct((envelope: PanelActionEnvelope) => {
-			runPanelAction(latest.current.place, envelope, latest.current.on);
+			const ran = runPanelAction(latest.current.place, envelope, latest.current.on);
+			// An action the separate window waits for gets its outcome back; a dropped one answers false.
+			const reply = envelope.reply;
+			if (reply)
+				void Promise.resolve(ran)
+					.catch(() => false)
+					.then((ok) => window.brigadir.panelActionResult({ reply, ok }))
+					.catch(() => {});
 		});
 	}, []);
 }

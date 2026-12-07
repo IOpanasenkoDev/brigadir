@@ -83,8 +83,17 @@ export type PanelWireAction =
 	  }
 	| DetachedHelperAction;
 
-/** A tab's own window: every host method becomes an action for the main window's place. */
-export function remotePanelHost(send: (action: PanelWireAction) => void): PanelHost {
+/**
+ * A tab's own window: every host method becomes an action for the main window's place. `request` sends one whose outcome the
+ * caller waits for (handing a PR to the agent closes the review only when it went); without it the answer is «sent».
+ */
+export function remotePanelHost(
+	send: (action: PanelWireAction) => void,
+	request: (action: PanelWireAction) => Promise<boolean> = (action) => (
+		send(action),
+		Promise.resolve(true)
+	)
+): PanelHost {
 	return {
 		reload: () => send({ kind: 'reload' }),
 		openFile: (id, path) => send({ kind: 'openFile', id, path: path ?? null }),
@@ -102,19 +111,13 @@ export function remotePanelHost(send: (action: PanelWireAction) => void): PanelH
 			send({ kind: 'openTask', task: { projectId: task.projectId, id: task.id } }),
 		openPROverview: (ref) => send({ kind: 'openPROverview', ref }),
 		openPRFile: (ref, path, line) => send({ kind: 'openPRFile', ref, path, line }),
-		prFix: (ref, sendComments) => {
-			send({ kind: 'prFix', ref, sendComments });
-			return Promise.resolve(true);
-		},
-		prReview: (ref, choice) => {
-			send({ kind: 'prReview', ref, choice });
-			return Promise.resolve(true);
-		},
+		prFix: (ref, sendComments) => request({ kind: 'prFix', ref, sendComments }),
+		prReview: (ref, choice) => request({ kind: 'prReview', ref, choice }),
 		prResolveConflicts: (ref, how) =>
 			send({ kind: 'prResolveConflicts', ref, ...(how ? { how } : {}) }),
-		prHandThreads: (detail, ref, threads) => {
-			send({ kind: 'prHandThreads', ref, detail, threads });
-			return Promise.resolve();
+		prHandThreads: async (detail, ref, threads) => {
+			if (!(await request({ kind: 'prHandThreads', ref, detail, threads })))
+				throw new Error('The main window did not hand the threads over.');
 		},
 		ciFix: (scopeId, detail, job, step, pr) =>
 			send({ kind: 'ciFix', scopeId, detail, job, step, pr: pr ?? null }),
@@ -140,13 +143,14 @@ export type PanelLocalActions = {
 };
 /**
  * spec/task-window#detached-panel «Stale actions»: the main window runs an action only for the place it shows now — the
- * same generation and the same task; anything else is dropped without a side effect. Answers whether it ran.
+ * same generation and the same task; anything else is dropped without a side effect. Answers whether it ran; for the PR
+ * hand-overs, whether they went.
  */
 export function runPanelAction(
 	place: PanelPlace | null,
 	envelope: PanelActionEnvelope,
 	on: PanelLocalActions
-): boolean {
+): boolean | Promise<boolean> {
 	if (!panelPlaceMatches(place, envelope.generation, envelope.target)) return false;
 	const action = envelope.action as unknown as PanelWireAction,
 		host = on.host;
@@ -184,16 +188,19 @@ export function runPanelAction(
 		case 'openPRFile':
 			return (host.openPRFile(action.ref, action.path, action.line), true);
 		case 'prFix':
-			return (void host.prFix(action.ref, action.sendComments), true);
+			return host.prFix(action.ref, action.sendComments);
 		case 'prReview':
-			return (void host.prReview(action.ref, action.choice), true);
+			return host.prReview(action.ref, action.choice);
 		case 'prResolveConflicts':
 			return (
 				host.prResolveConflicts(action.ref, action.how === 'agent' ? 'agent' : 'manual'),
 				true
 			);
 		case 'prHandThreads':
-			return (void host.prHandThreads(action.detail, action.ref, action.threads), true);
+			return host.prHandThreads(action.detail, action.ref, action.threads).then(
+				() => true,
+				() => false
+			);
 		case 'ciFix':
 			return (
 				host.ciFix(action.scopeId, action.detail, action.job, action.step, action.pr ?? undefined),

@@ -7,6 +7,7 @@ import {
 	type DisplayArea,
 	type IpcSubscribeChannel,
 	type PanelActionEnvelope,
+	type PanelActionResult,
 	type PanelFeed,
 	type PanelPlace,
 	type PanelState,
@@ -172,7 +173,12 @@ export class PanelWindows {
 	show(tab: PanelTab, client: Client): boolean {
 		if (!this.may(client)) return false;
 		const item = this.open.get(tab);
-		if (!item || item.window.isDestroyed()) return false;
+		if (!item || item.window.isDestroyed()) {
+			// A tab that is out without a window (closed by a quit that was then stopped) gets its window back.
+			if (!this.detached.includes(tab) || !this.options.mainWindow()) return false;
+			this.openWindow(tab, true);
+			return true;
+		}
 		item.window.show();
 		item.window.focus();
 		return true;
@@ -217,6 +223,12 @@ export class PanelWindows {
 				main.focus();
 			}
 		}
+		return true;
+	}
+	/** The main window's answer to an action that waits for it; the separate windows match it by `reply`. */
+	result(result: PanelActionResult, client: Client): boolean {
+		if (!client.local) return false;
+		this.sendPanels('panel:result-changed', result);
 		return true;
 	}
 	private openWindow(tab: PanelTab, focus: boolean) {
@@ -281,7 +293,11 @@ export class PanelWindows {
 		const paths = unsaved.paths(item.client);
 		if (!paths.length) return true;
 		if (!this.keeping && !unsaved.confirmDiscard(window, paths)) {
-			if (this.options.quitting()) unsaved.stopQuit();
+			if (this.options.quitting()) {
+				unsaved.stopQuit();
+				// The quit closed the other separate windows on its way; the app stays, so they open again.
+				void this.restore();
+			}
 			return false;
 		}
 		unsaved.discard(item.client);
