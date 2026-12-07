@@ -69,6 +69,7 @@ function setup(
 		displays?: Rect[];
 		quitting?: () => boolean;
 		unsaved?: ConstructorParameters<typeof PanelWindows>[0]['unsaved'];
+		released?: (client: Client) => void;
 	} = {}
 ) {
 	const clients = new Clients();
@@ -117,6 +118,7 @@ function setup(
 		addClient: (client) => clients.add(client),
 		quitting: options.quitting ?? (() => false),
 		...(options.unsaved ? { unsaved: options.unsaved } : {}),
+		...(options.released ? { released: options.released } : {}),
 		saveDelay: 0,
 	});
 	const clientOf = (window: FakeWindow) =>
@@ -426,5 +428,78 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 		expect(panels.focused()).toMatchObject({ tab: 'files' });
 		windows[0]!.focused = false;
 		expect(panels.focused()).toBeNull();
+	});
+	describe('a closed window lets go of what it held (spec/task-window#detached-panel «Unsaved changes on close»)', () => {
+		it('a window closed by the person, by Return or with the main window releases its client once', async () => {
+			const released = vi.fn<(client: Client) => void>();
+			const { panels, windows, local, clientOf } = setup({ released });
+			await panels.detach('files', local);
+			await panels.detach('changes', local);
+			await panels.detach('prs', local);
+			const [files, changes, prs] = windows;
+			expect(released).not.toHaveBeenCalled();
+			const filesClient = clientOf(files!);
+			files!.close();
+			expect(released).toHaveBeenCalledTimes(1);
+			expect(released).toHaveBeenLastCalledWith(filesClient);
+			expect(released.mock.calls[0]![0]).toMatchObject({ id: 'panel:files' });
+			await panels.attach('changes', clientOf(changes!));
+			expect(released).toHaveBeenCalledTimes(2);
+			expect(released.mock.calls[1]![0]).toMatchObject({ id: 'panel:changes' });
+			panels.closeAll();
+			expect(released).toHaveBeenCalledTimes(3);
+			expect(released.mock.calls[2]![0]).toMatchObject({ id: 'panel:prs' });
+			expect(prs!.destroyed).toBe(true);
+			// A window already gone is not released again.
+			files!.emit('closed');
+			expect(released).toHaveBeenCalledTimes(3);
+		});
+		it('a window closed by a quit releases its client too', async () => {
+			let quitting = false;
+			const released = vi.fn<(client: Client) => void>();
+			const { panels, windows, local } = setup({ released, quitting: () => quitting });
+			await panels.detach('files', local);
+			quitting = true;
+			windows[0]!.close();
+			expect(released).toHaveBeenCalledOnce();
+			expect(panels.state().windows).toEqual(['files']);
+		});
+		it('Keep editing releases nothing; Discard changes drops the buffers before the files go', async () => {
+			const order: string[] = [];
+			let answer = false;
+			const { panels, windows, local } = setup({
+				released: (client) => order.push(`released ${client.id}`),
+				unsaved: {
+					paths: () => (order.includes('discard') ? [] : ['src/a.ts']),
+					confirmDiscard: () => answer,
+					discard: (client) => {
+						order.push('discard');
+						expect(client.id).toBe('panel:files');
+					},
+					stopQuit: () => {},
+				},
+			});
+			await panels.detach('files', local);
+			windows[0]!.close();
+			expect(windows[0]!.destroyed).toBe(false);
+			expect(order).toEqual([]);
+			answer = true;
+			windows[0]!.close();
+			expect(order).toEqual(['discard', 'released panel:files']);
+		});
+	});
+	it('a file for the main window’s editor and a claim do not raise it; the dialogs of a pull request and the quick task do', async () => {
+		const { panels, windows, local, main, clientOf } = setup();
+		await panels.detach('prs', local);
+		const panel = clientOf(windows[0]!);
+		for (const kind of ['editFile', 'claimFile', 'editorFiles']) {
+			expect(panels.action(envelope(kind), panel)).toBe(true);
+			expect(main.raised, kind).toBe(0);
+		}
+		let raised = 0;
+		for (const kind of ['openReview', 'reviewLaunch', 'quickTask']) {
+			expect(panels.action(envelope(kind), panel)).toBe(true);
+			expect(main.raised, kind).toBe(++raised);
+		}
 	});
 });

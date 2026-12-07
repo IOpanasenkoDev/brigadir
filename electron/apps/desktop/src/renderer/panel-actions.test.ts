@@ -190,6 +190,92 @@ describe('actions of a panel window (spec/task-window#detached-panel)', () => {
 	});
 });
 
+describe('answers of the main window to a separate window (spec/task-window#detached-panel)', () => {
+	it('code for the composer answers whether the composer took it, as the main window’s composer says', async () => {
+		const on = local();
+		const compose = envelope({
+			kind: 'compose',
+			text: 'x',
+			focus: false,
+			immediate: true,
+			name: null,
+			after: 'a.ts:3',
+		});
+		on.compose.mockReturnValue(false);
+		expect(runPanelAction(place, compose, on)).toBe(false);
+		on.compose.mockReturnValue(true);
+		expect(runPanelAction(place, compose, on)).toBe(true);
+		expect(on.compose).toHaveBeenLastCalledWith('x', false, true, undefined, 'a.ts:3');
+		const waiting = Promise.resolve(false);
+		on.compose.mockReturnValue(waiting);
+		const ran = runPanelAction(place, compose, on);
+		expect(ran).toBe(waiting);
+		await expect(ran).resolves.toBe(false);
+		// A stale hand-over answers false and does not reach the composer.
+		on.compose.mockClear();
+		expect(runPanelAction(place, { ...compose, generation: 6 }, on)).toBe(false);
+		expect(on.compose).not.toHaveBeenCalled();
+	});
+	it('a claim of the Files window is answered at once, granted or refused', () => {
+		const on = local();
+		const claim = envelope({ kind: 'claimFile', id: 'f' });
+		on.claimFile.mockReturnValue(true);
+		expect(runPanelAction(place, claim, on)).toBe(true);
+		on.claimFile.mockReturnValue(false);
+		const refused = runPanelAction(place, claim, on);
+		expect(refused).toBe(false);
+		expect(refused).not.toBeInstanceOf(Promise);
+		expect(on.claimFile).toHaveBeenCalledTimes(2);
+		expect(on.claimFile).toHaveBeenLastCalledWith('f');
+		// A claim made for another task grants nothing.
+		on.claimFile.mockClear();
+		expect(
+			runPanelAction(
+				place,
+				envelope({ kind: 'claimFile', id: 'f' }, 7, { projectId: 'p', id: 'x' }),
+				on
+			)
+		).toBe(false);
+		expect(on.claimFile).not.toHaveBeenCalled();
+	});
+	it('a file for the main window’s editor opens there as its own entry points open one, not as a file shown there', () => {
+		const on = local();
+		expect(runPanelAction(place, envelope({ kind: 'editFile', id: 'f', line: 9 }), on)).toBe(true);
+		expect(runPanelAction(place, envelope({ kind: 'editFile', id: 'g', line: null }), on)).toBe(
+			true
+		);
+		expect(on.editFile.mock.calls).toEqual([
+			['f', 9],
+			['g', null],
+		]);
+		expect(on.showFile).not.toHaveBeenCalled();
+		expect(on.host.openFile).not.toHaveBeenCalled();
+	});
+	it('the dialogs of a pull request and the quick task open in the main window', () => {
+		const on = local();
+		const ref = { scopeId: 's', number: 4 };
+		expect(runPanelAction(place, envelope({ kind: 'openReview', ref }), on)).toBe(true);
+		expect(
+			runPanelAction(
+				place,
+				envelope({ kind: 'reviewLaunch', ref, title: 'Review #4', action: 'reviewSuggestions' }),
+				on
+			)
+		).toBe(true);
+		expect(
+			runPanelAction(
+				place,
+				envelope({ kind: 'quickTask', scopeId: null, title: 'Pull', prompt: 'Resolve' }),
+				on
+			)
+		).toBe(true);
+		expect(on.openReview).toHaveBeenCalledWith(ref);
+		expect(on.reviewLaunch).toHaveBeenCalledWith(ref, 'Review #4', 'reviewSuggestions');
+		expect(on.quickTask).toHaveBeenCalledWith({ scopeId: null, title: 'Pull', prompt: 'Resolve' });
+		expect(on.helper).not.toHaveBeenCalled();
+	});
+});
+
 describe('shared fields of a panel window (spec/task-window#detached-panel «One owner»)', () => {
 	const current = {
 		selected: null,

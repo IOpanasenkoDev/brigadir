@@ -597,3 +597,141 @@ it('spec/task-window#files-delete: deletes a tree file or folder, never a repo r
 	).entries[0]!;
 	expect((await files.read(other, again.id)).locked).toBe(false);
 });
+it('spec/task-window#detached-panel «Unsaved changes on close»: a closed window lets go of the clean files only it had open, of every task', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'brigadir-file-readers-'));
+	roots.push(root);
+	const repo = join(root, 'repo');
+	await mkdir(repo);
+	await git(repo, ['init', '-q']);
+	for (const file of ['a.txt', 'b.txt', 'c.txt']) await writeFile(join(repo, file), file);
+	const store = await SessionStore.at(join(root, 'data')),
+		project = await store.addProject(repo),
+		task = await store.createTask(project.id, 'Edit', 'claude'),
+		other = await store.createTask(project.id, 'Other', 'claude'),
+		probe = await store.createTask(project.id, 'Probe', 'claude');
+	const files = new Files(
+		new Changes(store.root, resolve('apps/desktop/out/services/diff.cjs')),
+		new Sessions(store.root, resolve('apps/desktop/out/services'), () => {})
+	);
+	const closed = vi.fn();
+	files.onClosed = closed;
+	const idOf = async (key: typeof task, name: string) =>
+		(await files.list(key, null)).entries.find((entry) => entry.name === name)!.id;
+	/** Whether another task than `probe` holds the file's lease; the probe lets go again at once. */
+	const held = async (name: string) => {
+		const id = await idOf(probe, name);
+		const { locked } = await files.read(probe, id);
+		if (!locked) await files.release(probe, id);
+		return locked;
+	};
+	const open = async (key: typeof task, name: string, ...readers: string[]) => {
+		const id = await idOf(key, name);
+		await files.read(key, id);
+		for (const reader of readers) files.readBy(id, reader);
+		return id;
+	};
+
+	// The Files window has a file of each task open, the main window a third one.
+	const a = await open(task, 'a.txt', 'panel:files'),
+		b = await open(other, 'b.txt', 'panel:files');
+	await open(task, 'c.txt', 'local');
+	expect([await held('a.txt'), await held('b.txt'), await held('c.txt')]).toEqual([
+		true,
+		true,
+		true,
+	]);
+	closed.mockClear();
+	files.releaseReader('panel:files');
+	expect([await held('a.txt'), await held('b.txt'), await held('c.txt')]).toEqual([
+		false,
+		false,
+		true,
+	]);
+	// Code intelligence closes them as their tabs would.
+	expect(closed.mock.calls).toEqual(
+		expect.arrayContaining([
+			[task, a],
+			[other, b],
+		])
+	);
+	expect(
+		closed.mock.calls.filter(([key]) => key?.id === task.id || key?.id === other.id)
+	).toHaveLength(2);
+	// Released once: the reader is forgotten.
+	closed.mockClear();
+	files.releaseReader('panel:files');
+	expect(closed).not.toHaveBeenCalled();
+
+	// A file another window still has open stays leased until the last of them closes.
+	await open(task, 'a.txt', 'panel:files', 'panel:changes');
+	files.releaseReader('panel:files');
+	expect(await held('a.txt')).toBe(true);
+	closed.mockClear();
+	files.releaseReader('panel:changes');
+	expect(await held('a.txt')).toBe(false);
+	expect(closed).toHaveBeenCalledWith(task, a);
+
+	// An unsaved buffer stays with its lease.
+	await open(task, 'a.txt', 'panel:files');
+	await files.markDirty(task, a, true);
+	closed.mockClear();
+	files.releaseReader('panel:files');
+	expect(await held('a.txt')).toBe(true);
+	expect(closed).not.toHaveBeenCalledWith(task, a);
+	await files.release(task, a);
+	expect(await held('a.txt')).toBe(false);
+
+	// An unknown file and a window that read nothing change nothing.
+	files.readBy('no-such-file', 'panel:files');
+	closed.mockClear();
+	files.releaseReader('panel:files');
+	files.releaseReader('panel:prs');
+	expect(closed).not.toHaveBeenCalled();
+	await files.release(task, await idOf(task, 'c.txt'));
+});
+it('spec/task-window#detached-panel «Unsaved changes on close»: release, forgetTask and resetEditors forget who had a file open', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'brigadir-file-readers-reset-'));
+	roots.push(root);
+	const repo = join(root, 'repo');
+	await mkdir(repo);
+	await git(repo, ['init', '-q']);
+	await writeFile(join(repo, 'a.txt'), 'a');
+	const store = await SessionStore.at(join(root, 'data')),
+		project = await store.addProject(repo),
+		task = await store.createTask(project.id, 'Edit', 'claude'),
+		probe = await store.createTask(project.id, 'Probe', 'claude');
+	const files = new Files(
+		new Changes(store.root, resolve('apps/desktop/out/services/diff.cjs')),
+		new Sessions(store.root, resolve('apps/desktop/out/services'), () => {})
+	);
+	const id = (await files.list(task, null)).entries[0]!.id,
+		probeId = (await files.list(probe, null)).entries[0]!.id;
+	const held = async () => {
+		const { locked } = await files.read(probe, probeId);
+		if (!locked) await files.release(probe, probeId);
+		return locked;
+	};
+	const forgets: [string, () => Promise<void> | void][] = [
+		['release', () => files.release(task, id)],
+		['forgetTask', () => files.forgetTask(task)],
+		['resetEditors', () => files.resetEditors()],
+	];
+	for (const [name, forget] of forgets) {
+		// A window had the file open; it was closed another way, then a second window opened it.
+		await files.read(task, id);
+		files.readBy(id, 'panel:files');
+		await forget();
+		expect(await held(), name).toBe(false);
+		await files.read(task, id);
+		files.readBy(id, 'panel:changes');
+		// The first window's earlier read does not keep the file once the second window closes.
+		files.releaseReader('panel:changes');
+		expect(await held(), name).toBe(false);
+		// Nor does the first window's close take the file from a later reader.
+		await files.read(task, id);
+		files.readBy(id, 'panel:changes');
+		files.releaseReader('panel:files');
+		expect(await held(), name).toBe(true);
+		await files.release(task, id);
+	}
+});
