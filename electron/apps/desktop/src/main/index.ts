@@ -2504,6 +2504,8 @@ const boards = new Boards(
 boards.preparations = preparations;
 // spec/notifications-slack-notes-and-schedules#slack: «Task completed» in Slack; a quiet scheduled run that closed itself is not news.
 boards.onCompleted = (key) => {
+	// spec/tasks#foreign-branch-release: the copy lets go of a branch other than the task's own.
+	void mainTrees.release(key).catch(() => {});
 	if (!appliedSettings.modules.slack || slack.state().state === 'off') return;
 	void slackTask(key)
 		.then(({ task, ref, repo, branch }) => {

@@ -11,6 +11,8 @@ import {
 	gitText,
 	lastCommit,
 	pullBranch,
+	releaseForeignBranches,
+	Worktrees,
 	stashDrop,
 	stashPush,
 	stashRestore,
@@ -157,15 +159,34 @@ export class MainTrees {
 			return;
 		throw new Error(`The task ${holder.title} is working in this repo without isolation.`);
 	}
-	/** Our worktrees live at `<data>/worktrees/<project>/<task>/…`: the title of the task that holds a branch there. */
-	private async worktreeTask(path: string): Promise<string | null> {
+	/** Our worktrees live at `<data>/worktrees/<project>/<task>/…`: the task that holds a branch there. */
+	private async worktreeTask(
+		path: string
+	): Promise<{ key: TaskKey; title: string; completed: boolean } | null> {
 		const store = await SessionStore.at(this.dataDir),
 			parts = relative(join(store.root, 'worktrees'), path).split(sep);
 		if (parts.length < 2 || parts[0] === '..' || !isId(parts[0]) || !isId(parts[1])) return null;
-		return store.task({ projectId: parts[0]!, id: parts[1]! }).then(
-			(task) => task.title,
+		const key = { projectId: parts[0]!, id: parts[1]! };
+		return store.task(key).then(
+			(task) => ({ key, title: task.title, completed: task.status === 'completed' }),
 			() => null
 		);
+	}
+	/** spec/tasks#foreign-branch-release: a completed worktree task whose agent is not working lets go of branches other than its own. */
+	async release(key: TaskKey): Promise<string[]> {
+		const store = await SessionStore.at(this.dataDir),
+			task = await store.task(key);
+		if (
+			task.status !== 'completed' ||
+			task.launch?.isolation !== 'worktree' ||
+			(await this.taskBusy(key))
+		)
+			return [];
+		const state = await new Worktrees(
+			store,
+			new ProcessCoordinator(join(this.services, 'process-owner'))
+		).read(key);
+		return state?.state === 'ready' ? releaseForeignBranches(state) : [];
 	}
 	/** spec/git#main-tree-branches: the picker's state. `fetch` refreshes the remotes first, at most once a minute per repo. */
 	async read(projectId: string, scopeId: string, fetch = false): Promise<BranchSwitchState> {
@@ -184,11 +205,26 @@ export class MainTrees {
 			this.holder(scope.path),
 			lastCommit(scope.path),
 		]);
-		for (const branch of branches)
-			if (branch.worktree)
-				branch.worktreeTask = await this.worktreeTask(
-					await realpath(branch.worktree).catch(() => branch.worktree!)
-				);
+		// spec/tasks#foreign-branch-release: a completed task that still holds another branch lets go of it now (once per task).
+		const freed = new Map<string, Promise<string[]>>(),
+			release = (key: TaskKey) => {
+				const id = `${key.projectId}/${key.id}`;
+				if (!freed.has(id))
+					freed.set(
+						id,
+						this.release(key).catch((): string[] => [])
+					);
+				return freed.get(id)!;
+			};
+		for (const branch of branches) {
+			if (!branch.worktree) continue;
+			const owner = await this.worktreeTask(
+				await realpath(branch.worktree).catch(() => branch.worktree!)
+			);
+			if (owner?.completed && (await release(owner.key)).includes(branch.name))
+				branch.worktree = null;
+			else branch.worktreeTask = owner?.title ?? null;
+		}
 		return {
 			scopeId,
 			current,

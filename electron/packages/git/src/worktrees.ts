@@ -378,6 +378,22 @@ export class Worktrees {
 }
 /** spec/git#worktree-env: `.env`, `.env.local`, `.envrc`… that Git ignores — tracked ones are already in the worktree. Ignored folders
  *  (`node_modules/`) come back as one entry and are skipped whole; a file the worktree already has stays as it is. */
+/**
+ * spec/tasks#foreign-branch-release: each copy that stands on a branch other than the task's own is detached at the same commit, so the
+ * branch is free for other trees; files and uncommitted changes stay. Returns the branches let go.
+ */
+export async function releaseForeignBranches(state: WorktreeState): Promise<string[]> {
+	const released: string[] = [];
+	for (const repository of state.repositories) {
+		if (!repository.ready || repository.removed) continue;
+		const path = join(state.root, repository.relativePath),
+			branch = await gitText(path, ['symbolic-ref', '--short', '-q', 'HEAD']).catch(() => '');
+		if (!branch || branch === state.branch) continue;
+		await gitText(path, ['switch', '-q', '--detach']);
+		released.push(branch);
+	}
+	return released;
+}
 export async function copyEnvFiles(source: string, target: string): Promise<string[]> {
 	const copied: string[] = [];
 	for (const path of (

@@ -3,7 +3,7 @@ import { mkdtemp, mkdir, readFile, realpath, rm, writeFile, symlink } from 'node
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { ProcessCoordinator, SessionStore } from '@brigadir/persistence';
-import { Worktrees } from './worktrees';
+import { Worktrees, releaseForeignBranches, type WorktreeState } from './worktrees';
 import { Snapshots } from './snapshots';
 import { gitText } from './command';
 import { discoverScopes, worktreePaths } from './scopes';
@@ -316,3 +316,41 @@ it('counts uncommitted files per repo without the submodule echo and prepares ag
 	).rejects.toThrow('already exists');
 	await store.task(task);
 }, 20000);
+it("lets go of a foreign branch checked out in a task copy and keeps its files, but leaves the task's own branch (spec/tasks#foreign-branch-release)", async () => {
+	const base = await mkdtemp(join(tmpdir(), 'brigadir-release-'));
+	roots.push(base);
+	const repo = join(base, 'repo'),
+		root = join(base, 'copy');
+	await repository(repo);
+	await gitText(repo, ['switch', '-q', '-c', 'stage']);
+	await writeFile(join(repo, 'stage.txt'), 'stage\n');
+	await gitText(repo, ['add', '.']);
+	await gitText(repo, ['commit', '-m', 'Stage']);
+	await gitText(repo, ['switch', '-q', 'main']);
+	await gitText(repo, ['worktree', 'add', '-q', '-b', 'brigadir/task', root, 'main']);
+	const state: WorktreeState = {
+		schemaVersion: 1,
+		branch: 'brigadir/task',
+		baseRef: 'main',
+		root,
+		repositories: [{ source: repo, relativePath: '', kind: 'root', ready: true }],
+		setupCommand: '',
+		state: 'ready',
+		step: 'ready',
+	};
+	// On its own branch: nothing to let go.
+	expect(await releaseForeignBranches(state)).toEqual([]);
+	expect(await gitText(root, ['branch', '--show-current'])).toBe('brigadir/task');
+	// The copy is moved to `stage` and edited; the source cannot take `stage` while the copy holds it.
+	await gitText(root, ['switch', '-q', 'stage']);
+	await writeFile(join(root, 'stage.txt'), 'edited\n');
+	await expect(gitText(repo, ['switch', '-q', 'stage'])).rejects.toThrow();
+	const stageCommit = await gitText(repo, ['rev-parse', 'stage']);
+	expect(await releaseForeignBranches(state)).toEqual(['stage']);
+	expect(await gitText(root, ['branch', '--show-current'])).toBe('');
+	expect(await gitText(root, ['rev-parse', 'HEAD'])).toBe(stageCommit);
+	expect(await readFile(join(root, 'stage.txt'), 'utf8')).toBe('edited\n');
+	expect(await gitText(root, ['status', '--porcelain=v1'])).toContain('stage.txt');
+	await gitText(repo, ['switch', '-q', 'stage']);
+	expect(await gitText(repo, ['branch', '--show-current'])).toBe('stage');
+});

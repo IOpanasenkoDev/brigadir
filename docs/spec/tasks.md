@@ -383,6 +383,14 @@ Native menu on a sidebar card (`sidebar-menu.ts`): `Open task` | `Continue with 
 
 `Stop` cancels a preparation, dequeues a queued start, or pauses the prompt queue, stops the host and sets `interrupted`.
 
+<a id="foreign-branch-release"></a>
+### A completed task lets go of other branches
+
+A worktree copy that the agent switched to a branch other than the task's own (`stage` to merge into it, say) would keep that branch checked out after the task, and git would refuse it to every other tree. A completed task does not hold such a branch: its copy is detached at the same commit (`switch --detach`; files and uncommitted changes stay). The task's own branch stays checked out.
+
+- It happens when the task moves to Completed from the board or a menu, and when a branch list of the main tree is read ([git#branch-picker](git.md#branch-picker), [git#sheet-branches](git.md#sheet-branches)), so a task completed in any other way lets go no later than the next look at the branches.
+- Not while the task's agent is working.
+
 <a id="remove-worktree"></a>
 ### Remove worktree
 
