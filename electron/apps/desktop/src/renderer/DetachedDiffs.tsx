@@ -10,7 +10,14 @@ import {
 	type ReviewSnapshot,
 } from '@brigadir/core';
 import { setDetachedViewer, useTaskState } from './task-state';
-import { readCommitDiff, type CommitDiffSource } from './commit-diffs';
+import { useWorkspace } from './store';
+import {
+	forgetCommitDiff,
+	keepCommitDiff,
+	readCommitDiff,
+	type CommitDiffEntry,
+	type CommitDiffSource,
+} from './commit-diffs';
 import type { PanelHost, PanelWireAction } from './panel-actions';
 import type { TaskPanelData } from './TaskPanel';
 import { DiffView } from './DiffView';
@@ -29,16 +36,21 @@ import taskStyles from './TaskView.module.css';
 import editorStyles from './CodeEditor.module.css';
 
 type Ref = { scopeId: string; number: number };
-/** A tab of the viewer: a task change (by its scope and path, so a new snapshot keeps it), a commit file, a PR file, a PR overview. */
+/**
+ * A tab of the viewer: a task change (by its scope and path, so a new snapshot keeps it), a commit file, a PR file, a PR overview.
+ * Commit and PR files keep only their entry; the diff itself lives in the work area's cache (`commit-diffs`) and is read
+ * again when an evicted one is shown. A PR file has no entry until its first diff comes.
+ */
 type DiffTab =
 	| { kind: 'change'; key: string }
-	| { kind: 'commit'; key: string; diff: FileDiff; source: CommitDiffSource }
+	| { kind: 'commit'; key: string; entry: CommitDiffEntry }
 	| {
 			kind: 'pr';
 			key: string;
 			ref: Ref;
 			path: string;
-			diff: FileDiff | null;
+			entry: CommitDiffEntry | null;
+			/** `overview`: the tab `Back` returns to — the Overview for a summary link, the file a definition was opened from. */
 			crumb: (PRCrumb & { overview: string }) | null;
 	  }
 	| { kind: 'overview'; key: string; ref: Ref };
@@ -49,6 +61,17 @@ const overviewKey = (ref: Ref) => `overview:${ref.number}:${ref.scopeId}/overvie
 const prKey = (ref: Ref, path: string) => `pr:${ref.number}:${ref.scopeId}/${path}`;
 /** The viewer of each task, kept while the window lives (spec/task-window#detached-panel «Viewer of the Changes and PR windows»). */
 const viewers = new Map<string, Viewer>();
+/**
+ * spec/pull-requests-and-ci#hand-to-agent: the task that owns the PR (`task.pullRequests`), as the work area's Overview finds it;
+ * the shown task when none does. The same lookup as the Overview in `TaskView.tsx`.
+ */
+const prOwner = (task: AgentTask, ref: Ref) =>
+	useWorkspace
+		.getState()
+		.workspace?.tasks.find(
+			(item) =>
+				item.projectId === task.projectId && item.pullRequests?.[ref.scopeId]?.number === ref.number
+		) ?? task;
 
 /** The host methods that open what the tab shows; the viewer takes them in its own window. */
 export type DiffOpeners = Pick<
@@ -106,7 +129,11 @@ export function DetachedDiffs({
 	const close = (key: string) =>
 		setViewer((current) => {
 			const index = current.tabs.findIndex((tab) => tab.key === key),
-				rest = current.tabs.filter((tab) => tab.key !== key);
+				rest = current.tabs.filter((tab) => tab.key !== key),
+				closed = current.tabs[index];
+			// A closed commit or PR file drops its cached diff, as in the work area.
+			if ((closed?.kind === 'commit' || closed?.kind === 'pr') && closed.entry)
+				forgetCommitDiff(task, key, closed.entry);
 			return {
 				tabs: rest,
 				active:
@@ -116,9 +143,50 @@ export function DetachedDiffs({
 			};
 		});
 
-	/** spec/pull-requests-and-ci#pr-files: a PR file shows that it is opening (the branch fetch, then the file) until its diff comes. */
+	/** The diff of the shown commit or PR file, read through the cache; `diff` null — it could not be read. */
+	const [loaded, setLoaded] = useState<{
+		key: string;
+		entry: CommitDiffEntry;
+		diff: FileDiff | null;
+	} | null>(null);
+	const activeEntry = active?.kind === 'commit' || active?.kind === 'pr' ? active.entry : null;
+	const activeDiff =
+		loaded && activeEntry && loaded.key === active?.key && loaded.entry === activeEntry
+			? loaded
+			: null;
+	useEffect(() => {
+		if (!active || !activeEntry || activeDiff) return;
+		const key = active.key;
+		let live = true;
+		readCommitDiff(task, key, activeEntry).then(
+			(diff) => {
+				if (live) setLoaded({ key, entry: activeEntry, diff });
+			},
+			() => {
+				if (live) setLoaded({ key, entry: activeEntry, diff: null });
+			}
+		);
+		return () => {
+			live = false;
+		};
+	}, [active?.key, activeEntry]);
+	const showCommit = (key: string, diff: FileDiff, source: CommitDiffSource) => {
+		const entry = keepCommitDiff(task, key, diff, source);
+		setLoaded({ key, entry, diff });
+		show({ kind: 'commit', key, entry });
+	};
+
+	/**
+	 * spec/pull-requests-and-ci#pr-files: a PR file shows that it is opening (the branch fetch, then the file) until its diff comes.
+	 * A click on another file replaces a tab that never got its diff, so only the file clicked last opens, as in the work area.
+	 */
 	const [opening, setOpening] = useState<PROpening | null>(null);
 	const prRequest = useRef('');
+	const openingNow = useRef<PROpening | null>(null);
+	const showOpening = (value: PROpening | null) => {
+		openingNow.current = value;
+		setOpening(value);
+	};
 	async function openPRFile(
 		ref: Ref,
 		path: string,
@@ -126,16 +194,22 @@ export function DetachedDiffs({
 		crumb?: PRCrumb,
 		back?: string
 	) {
-		const key = prKey(ref, path);
-		const tab: DiffTab = {
-			kind: 'pr',
-			key,
-			ref,
-			path,
-			diff: null,
-			crumb: crumb ? { ...crumb, overview: back ?? overviewKey(ref) } : null,
-		};
-		show(tab);
+		const key = prKey(ref, path),
+			tabCrumb = crumb ? { ...crumb, overview: back ?? overviewKey(ref) } : null,
+			superseded = openingNow.current?.key !== key ? openingNow.current?.key : undefined;
+		setViewer((current) => {
+			const tabs = current.tabs.filter(
+				(tab) => !(tab.key === superseded && tab.kind === 'pr' && !tab.entry)
+			);
+			return {
+				tabs: tabs.some((tab) => tab.key === key)
+					? tabs.map((tab) =>
+							tab.key === key && tab.kind === 'pr' ? { ...tab, crumb: tabCrumb } : tab
+						)
+					: [...tabs, { kind: 'pr', key, ref, path, entry: null, crumb: tabCrumb }],
+				active: key,
+			};
+		});
 		if (line) setTask({ diffLineTarget: line });
 		if (prRequest.current === key) return;
 		prRequest.current = key;
@@ -145,10 +219,10 @@ export function DetachedDiffs({
 			path,
 			key,
 			phase: 'file',
-			placeholder: true,
+			placeholder: !viewer.tabs.some((tab) => tab.key === key && tab.kind === 'pr' && tab.entry),
 			retry: () => void openPRFile(ref, path, line, crumb, back),
 		};
-		setOpening(state);
+		showOpening(state);
 		try {
 			const trees = window.brigadir.preparePullRequestTrees(task, ref);
 			let ready = false;
@@ -157,20 +231,33 @@ export function DetachedDiffs({
 				() => (ready = true)
 			);
 			const slow = setTimeout(() => {
-				if (!ready && current()) setOpening({ ...state, phase: 'branch' });
+				if (!ready && current()) showOpening({ ...state, phase: 'branch' });
 			}, 150);
 			await trees.catch(() => {});
 			clearTimeout(slow);
-			if (current()) setOpening(state);
-			const diff = await window.brigadir.readPullRequestFileDiff(task, ref, path);
-			if (!current()) return;
+			if (current()) showOpening(state);
+			const diff = await window.brigadir.readPullRequestFileDiff(task, ref, path),
+				entry = keepCommitDiff(task, key, diff, {
+					kind: 'pr',
+					ref,
+					path,
+					revision: diff.afterLabel ?? '',
+					id: diff.file.id,
+				});
+			if (!current()) {
+				forgetCommitDiff(task, key, entry);
+				return;
+			}
+			setLoaded({ key, entry, diff });
 			setViewer((viewer) => ({
 				...viewer,
-				tabs: viewer.tabs.map((item) => (item.key === key ? { ...tab, diff } : item)),
+				tabs: viewer.tabs.map((item) =>
+					item.key === key && item.kind === 'pr' ? { ...item, entry } : item
+				),
 			}));
-			setOpening(null);
+			showOpening(null);
 		} catch {
-			if (current()) setOpening({ ...state, phase: 'failed' });
+			if (current()) showOpening({ ...state, phase: 'failed' });
 		} finally {
 			if (current()) prRequest.current = '';
 		}
@@ -181,13 +268,29 @@ export function DetachedDiffs({
 			show({ kind: 'change', key });
 			setTask({ whyFile: fileId });
 		},
-		openHistoryDiff: (key, diff, source) => show({ kind: 'commit', key, diff, source }),
+		openHistoryDiff: showCommit,
 		openPROverview: (ref) => show({ kind: 'overview', key: overviewKey(ref), ref }),
 		openPRFile: (ref, path, line) => void openPRFile(ref, path, line),
 	};
+	// A PR file tab without its diff and not opening (the window went to another task while it loaded) opens again when shown.
+	useEffect(() => {
+		if (
+			active?.kind === 'pr' &&
+			!active.entry &&
+			!prRequest.current &&
+			openingNow.current?.key !== active.key
+		)
+			void openPRFile(
+				active.ref,
+				active.path,
+				null,
+				active.crumb ?? undefined,
+				active.crumb?.overview
+			);
+	}, [active?.key]);
 	// A diff or a file the task state is asked to show (a quick question, a History file, a link) comes here, not to the main window.
-	const latest = useRef({ show, send, locale });
-	latest.current = { show, send, locale };
+	const latest = useRef({ show, showCommit, send, locale });
+	latest.current = { show, showCommit, send, locale };
 	useEffect(
 		() =>
 			setDetachedViewer({
@@ -195,7 +298,7 @@ export function DetachedDiffs({
 					if (`${target.projectId}/${target.id}` !== taskKey) return;
 					if (!entry) return latest.current.show({ kind: 'change', key });
 					readCommitDiff(target, key, entry).then(
-						(diff) => latest.current.show({ kind: 'commit', key, diff, source: entry.source }),
+						(diff) => latest.current.showCommit(key, diff, entry.source),
 						() =>
 							toastError(
 								t(latest.current.locale, 'Could not open {file}.').replace(
@@ -216,8 +319,8 @@ export function DetachedDiffs({
 	const shown = {
 		activeChange: activeFile?.id ?? null,
 		prActive:
-			active?.kind === 'pr' && active.diff
-				? { scopeId: active.ref.scopeId, number: active.ref.number, path: active.diff.file.path }
+			active?.kind === 'pr' && active.entry
+				? { scopeId: active.ref.scopeId, number: active.ref.number, path: active.entry.file.path }
 				: null,
 		prOpening:
 			opening && opening.phase !== 'failed'
@@ -250,7 +353,7 @@ export function DetachedDiffs({
 				mark: `#${tab.ref.number}`,
 			};
 		const path = tab.key.slice(tab.key.indexOf('/') + 1);
-		const opening = tab.kind === 'pr' && !tab.diff;
+		const opening = tab.kind === 'pr' && !tab.entry;
 		return {
 			id: tab.key,
 			name: fileName(path),
@@ -272,8 +375,8 @@ export function DetachedDiffs({
 			mark:
 				tab.kind === 'pr'
 					? `#${tab.ref.number}`
-					: tab.kind === 'commit' && tab.source.kind === 'history'
-						? `@${tab.source.sha.slice(0, 7)}`
+					: tab.kind === 'commit' && tab.entry.source.kind === 'history'
+						? `@${tab.entry.source.sha.slice(0, 7)}`
 						: undefined,
 		};
 	};
@@ -315,10 +418,10 @@ export function DetachedDiffs({
 										)}
 									</p>
 								)
-							) : active.kind === 'commit' ? (
+							) : active.kind === 'commit' && activeDiff?.diff ? (
 								<DiffView
 									key={active.key}
-									diff={active.diff}
+									diff={activeDiff.diff}
 									locale={locale}
 									task={task}
 									canOpenEditor={false}
@@ -349,9 +452,22 @@ export function DetachedDiffs({
 											return null;
 										},
 										handToAgent: async (text) => {
+											const owner = prOwner(task, active.ref);
 											try {
-												await deliverPrompt(task, text);
-												showToast(t(locale, 'Handed to the agent'));
+												await deliverPrompt(owner, text);
+												showToast(
+													t(locale, 'Handed to the agent'),
+													owner.projectId === task.projectId && owner.id === task.id
+														? undefined
+														: {
+																label: t(locale, 'Open'),
+																run: () =>
+																	send({
+																		kind: 'openTask',
+																		task: { projectId: owner.projectId, id: owner.id },
+																	}),
+															}
+												);
 												return true;
 											} catch {
 												toastError(t(locale, 'Could not send the text to the agent.'));
@@ -360,12 +476,19 @@ export function DetachedDiffs({
 										},
 									}}
 								/>
-							) : active.diff ? (
+							) : activeDiff && !activeDiff.diff ? (
+								<p className={editorStyles.empty}>
+									{t(locale, 'Could not open {file}.').replace(
+										'{file}',
+										fileName(activeDiff.entry.file.path)
+									)}
+								</p>
+							) : active.kind === 'pr' && activeDiff?.diff ? (
 								<PRDiffView
-									key={active.diff.file.id}
+									key={activeDiff.diff.file.id}
 									task={task}
 									target={active.ref}
-									diff={active.diff}
+									diff={activeDiff.diff}
 									locale={locale}
 									onCompose={compose}
 									onDeliver={(text, to) => deliverPrompt(to, text)}
@@ -373,8 +496,13 @@ export function DetachedDiffs({
 									onBack={() => {
 										const crumb = active.crumb;
 										if (!crumb) return;
-										show({ kind: 'overview', key: crumb.overview, ref: active.ref });
-										if (crumb.from) setTask({ diffLineTarget: crumb.from.line });
+										if (!crumb.from)
+											return show({ kind: 'overview', key: crumb.overview, ref: active.ref });
+										// «Back to {file}»: the file the definition was opened from, at the click line; opened again if its tab was closed.
+										if (!viewer.tabs.some((tab) => tab.key === crumb.overview))
+											return void openPRFile(active.ref, crumb.from.path, crumb.from.line);
+										setViewer((current) => ({ ...current, active: crumb.overview }));
+										setTask({ diffLineTarget: crumb.from.line });
 									}}
 									onGoTo={(place, word, from) =>
 										void openPRFile(
@@ -385,13 +513,13 @@ export function DetachedDiffs({
 												text: word,
 												start: place.line,
 												end: place.line,
-												from: { path: active.diff!.file.path, line: from },
+												from: { path: activeDiff.diff!.file.path, line: from },
 											},
 											active.key
 										)
 									}
 								/>
-							) : opening?.key === active.key ? (
+							) : active.kind === 'pr' && !active.entry && opening?.key === active.key ? (
 								<PRFileOpening opening={opening} locale={locale} />
 							) : (
 								<SkeletonText lines={12} />
