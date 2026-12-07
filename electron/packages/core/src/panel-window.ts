@@ -1,5 +1,5 @@
-import { isId, isRecord, type AgentTask } from './workspace';
-import { isTaskKey, type TaskKey } from './session';
+import { isAgentTask, isId, isRecord, type AgentTask } from './workspace';
+import type { TaskKey } from './session';
 import { isWindowBounds, type WindowBounds } from './surface';
 /**
  * spec/task-window#detached-panel: a panel tab in a window of its own. The main window owns the task's state and publishes
@@ -100,7 +100,7 @@ export function isPanelPlace(value: unknown): value is PanelPlace {
 	if (target === null) return true;
 	return (
 		isRecord(target) &&
-		isTaskKey(target.task) &&
+		isAgentTask(target.task) &&
 		typeof target.projectName === 'string' &&
 		target.projectName.length <= 1000 &&
 		(target.mainTree === null ||

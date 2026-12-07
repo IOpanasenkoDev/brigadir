@@ -7,9 +7,10 @@ import {
 	readPanelWindowsLayout,
 	type PanelPlace,
 } from './panel-window';
+import type { AgentTask } from './workspace';
 import { ipcTable } from './ipc-channels';
 
-const task = { projectId: 'p1', id: 't1', title: 'Task' } as never;
+const task: AgentTask = { projectId: 'p1', id: 't1', title: 'Task', status: 'done' };
 const place: PanelPlace = {
 	generation: 3,
 	target: { task, projectName: 'Project', mainTree: null },
@@ -25,6 +26,13 @@ describe('panel window contract', () => {
 		expect(isPanelPlace({ generation: -1, target: null })).toBe(false);
 		expect(isPanelPlace({ generation: 1.5, target: null })).toBe(false);
 		expect(isPanelPlace({ generation: 1, target: { task: { projectId: '../x' } } })).toBe(false);
+		// The target carries a whole task, not only its key: a key alone is not a task.
+		expect(
+			isPanelPlace({
+				generation: 1,
+				target: { task: { projectId: 'p1', id: 't1' }, projectName: 'Project', mainTree: null },
+			})
+		).toBe(false);
 	});
 	it('accepts a feed only with its generation', () => {
 		expect(isPanelFeed({ generation: 2, changes: null })).toBe(true);
@@ -44,9 +52,9 @@ describe('panel window contract', () => {
 		expect(panelPlaceMatches(place, 3, { projectId: 'p1', id: 't1' })).toBe(true);
 		expect(panelPlaceMatches(place, 2, { projectId: 'p1', id: 't1' })).toBe(false);
 		expect(panelPlaceMatches(place, 3, { projectId: 'p1', id: 't2' })).toBe(false);
-		expect(panelPlaceMatches({ generation: 3, target: null }, 3, { projectId: 'p1', id: 't1' })).toBe(
-			false
-		);
+		expect(
+			panelPlaceMatches({ generation: 3, target: null }, 3, { projectId: 'p1', id: 't1' })
+		).toBe(false);
 	});
 	it('reads a stored panels block, dropping what is broken', () => {
 		const bounds = { x: 10, y: 20, width: 400, height: 500, maximized: false };
@@ -69,6 +77,10 @@ describe('panel window contract', () => {
 			'readPanelState',
 		] as const;
 		for (const name of invokes)
-			expect(ipcTable[name]).toMatchObject({ kind: 'invoke', class: 'client', remote: 'forbidden' });
+			expect(ipcTable[name]).toMatchObject({
+				kind: 'invoke',
+				class: 'client',
+				remote: 'forbidden',
+			});
 	});
 });
