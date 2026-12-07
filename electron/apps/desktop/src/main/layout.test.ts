@@ -120,3 +120,47 @@ it('keeps the window bounds beside the layout (spec/task-window-workspace#restor
 		await rm(root, { recursive: true, force: true });
 	}
 });
+it('keeps the panel windows beside the layout and the window (spec/task-window#detached-panel)', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'brigadir-layout-panels-'));
+	try {
+		const layout = new Layout(root);
+		expect(await layout.readPanels()).toEqual({ detached: [], bounds: {} });
+		const bounds = { x: 40, y: 60, width: 1300, height: 820, maximized: false };
+		const panelBounds = { x: 1400, y: 60, width: 420, height: 720, maximized: false };
+		await layout.saveWindow(bounds);
+		await layout.save({ ...defaultSurfaceLayout, sidebarWidth: 360 });
+		await layout.savePanels({ detached: ['changes', 'files'], bounds: { changes: panelBounds } });
+		// Files and Changes come back in the tabs' order, each once.
+		expect(await layout.readPanels()).toEqual({
+			detached: ['files', 'changes'],
+			bounds: { changes: panelBounds },
+		});
+		expect(await layout.readWindow()).toEqual(bounds);
+		expect((await layout.read()).sidebarWidth).toBe(360);
+		// A layout save and a window save keep the panels.
+		await Promise.all([
+			layout.save({ ...defaultSurfaceLayout, sidebarWidth: 300 }),
+			layout.saveWindow({ ...bounds, maximized: true }),
+		]);
+		expect(await layout.readPanels()).toEqual({
+			detached: ['files', 'changes'],
+			bounds: { changes: panelBounds },
+		});
+		expect((await layout.read()).sidebarWidth).toBe(300);
+		expect((await layout.readWindow())?.maximized).toBe(true);
+		const text = await readFile(join(root, 'surface-layout.json'), 'utf8');
+		expect(Object.keys(JSON.parse(text))).toEqual(['layout', 'panels', 'schemaVersion', 'window']);
+		// A broken block reads as nothing out; unknown tabs and broken bounds are dropped.
+		await writeFile(
+			join(root, 'surface-layout.json'),
+			JSON.stringify({
+				schemaVersion: 1,
+				layout: defaultSurfaceLayout,
+				panels: { detached: ['prs', 'later'], bounds: { prs: { x: 1 } } },
+			})
+		);
+		expect(await layout.readPanels()).toEqual({ detached: ['prs'], bounds: {} });
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});

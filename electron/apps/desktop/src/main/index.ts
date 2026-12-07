@@ -167,6 +167,8 @@ import {
 } from '@brigadir/core';
 import { VoiceWindow } from './voice-window';
 import { VoicePanel } from './voice-panel';
+import { PanelWindows } from './panel-windows';
+import { isTrustedSender } from './trusted-sender';
 import {
 	textSurfaces,
 	defaultAppSettings,
@@ -271,6 +273,11 @@ import { execFile, spawn } from 'node:child_process';
 import { listRefs, discoverScopes, readRelayDiff } from '@brigadir/git';
 import {
 	fitWindowBounds,
+	panelWindowMinimum,
+	type PanelActionEnvelope,
+	type PanelFeed,
+	type PanelPlace,
+	type PanelTab,
 	type WindowBounds,
 	type AttachmentOwner,
 	type AttachmentHolder,
@@ -682,6 +689,31 @@ const developmentUrl = process.env.ELECTRON_RENDERER_URL;
 const entry = developmentUrl ?? pathToFileURL(rendererFile).href;
 const localClient = windowClient(() => window, entry, Boolean(developmentUrl));
 clients.add(localClient);
+/**
+ * spec/task-window#detached-panel: the panel tabs in windows of their own. The main window owns the task's state and publishes it
+ * here; each separate window is a client that takes the same events as the main window.
+ */
+const panelWindows = new PanelWindows({
+	create: (tab, bounds) => createPanelWindow(tab, bounds),
+	trusted: (event, target) =>
+		isTrustedSender(
+			event,
+			(target as unknown as BrowserWindow).webContents,
+			entry,
+			Boolean(developmentUrl)
+		),
+	screen: {
+		displays: () => screen.getAllDisplays().map((item) => item.workArea),
+		primary: () => screen.getPrimaryDisplay().workArea,
+		nearest: (bounds) => screen.getDisplayMatching(bounds).workArea,
+	},
+	mainWindow: () => (window && !window.isDestroyed() ? window : null),
+	sendMain: (channel, value) => localClient.send(channel, value),
+	layout,
+	addClient: (client) => clients.add(client),
+	quitting: () => quitRequested,
+	focusChanged: () => syncMenuFocus(),
+});
 /** spec/remote-access-and-mobile#client-ui-seam: menus and dialogs open over the window of the client that asked; a device gets them as data. */
 const ui = new ClientUi(electronUi, () => (window && !window.isDestroyed() ? window : null));
 /** The name a device sees in «Add a project from studio» (spec/remote-access-and-mobile#module-and-settings). */
@@ -2551,6 +2583,21 @@ function menuFocus(): { context: MenuContext; ready: boolean; machine: boolean }
 	}
 	return { context: menuContext, ready: menuReady, machine: false };
 }
+/** spec/task-window#detached-panel «Menus and keys»: Find acts in a separate window in front; every other command goes to the main window. */
+const panelFindActions = new Set(['find', 'find-next', 'find-previous']);
+/** The separate window in front when the command is one of its Find commands; null otherwise. */
+function panelCommandWindow(command: (typeof menuCommands)[number]) {
+	if (command.channel !== 'editor' || !panelFindActions.has(command.action)) return null;
+	return panelWindows.focused();
+}
+/** A separate window's Find follows the context it reported; before its first, only Find itself is on. */
+function panelCommandEnabled(
+	command: (typeof menuCommands)[number],
+	panel: NonNullable<ReturnType<typeof panelCommandWindow>>
+) {
+	const context = machineMenuContexts.get(panel.client.id);
+	return context ? menuCommandEnabled(command, context) : command.action === 'find';
+}
 function syncMenuFocus() {
 	const menu = Menu.getApplicationMenu();
 	if (!menu) return;
@@ -2559,9 +2606,11 @@ function syncMenuFocus() {
 		pageFocused = !focus.machine && browsers.isFocused();
 	for (const command of menuCommands) {
 		const item = menu.getMenuItemById(command.id);
-		if (item)
-			item.enabled =
-				(focus.ready || (!window && !focus.machine && command.when === 'always')) &&
+		if (!item) continue;
+		const panel = panelCommandWindow(command);
+		item.enabled = panel
+			? panelCommandEnabled(command, panel)
+			: (focus.ready || (!window && !focus.machine && command.when === 'always')) &&
 				!(focus.machine && machineScreenCommands.has(command.id)) &&
 				menuCommandEnabled(command, focus.context, pageFocused);
 	}
@@ -3057,6 +3106,8 @@ function openRemoteWindow(machine: PairedMachine) {
 				quitRequested = false;
 				restartRequested = false;
 				quitGuard.cancel();
+				// The quit closed the separate windows on its way; the app stays, so they open again.
+				void panelWindows.restore();
 				void remoteAccess.closingWindow(machine.id, 'keep').catch(() => {});
 			},
 			// A lost connection does not hold the window.
@@ -3093,6 +3144,60 @@ function openRemoteWindow(machine: PairedMachine) {
 	if (developmentUrl) void remote.loadURL(`${developmentUrl}#workspace`);
 	else void remote.loadFile(rendererFile, { hash: 'workspace' });
 	return remote;
+}
+/**
+ * spec/task-window#detached-panel: a panel tab's own window — the main window's renderer, preload, frame and protections
+ * (spec/architecture-and-platform#ipc-boundary); the renderer knows its tab from `--brigadir-panel` and sets the title itself.
+ */
+function createPanelWindow(
+	tab: PanelTab,
+	bounds: { x: number; y: number; width: number; height: number }
+) {
+	const panel = new BrowserWindow({
+		x: bounds.x,
+		y: bounds.y,
+		width: bounds.width,
+		height: bounds.height,
+		minWidth: panelWindowMinimum.width,
+		minHeight: panelWindowMinimum.height,
+		...windowFrame(chrome, process.platform, nativeTheme.shouldUseDarkColors),
+		show: false,
+		webPreferences: {
+			preload: join(__dirname, '../preload/index.cjs'),
+			contextIsolation: true,
+			nodeIntegration: false,
+			sandbox: true,
+			additionalArguments: [`--brigadir-chrome=${chrome}`, `--brigadir-panel=${tab}`],
+		},
+	});
+	if (chrome !== 'darwin') {
+		if (process.platform === 'darwin') panel.setWindowButtonVisibility(false);
+		else panel.setMenuBarVisibility(false);
+	}
+	panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+	panel.webContents.on('will-navigate', (event) => event.preventDefault());
+	panel.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
+		callback(false)
+	);
+	// spec/task-window#detached-panel «Menus and keys»: the Edit menu and Find follow this window while it is in front.
+	panel.webContents.on('focus', syncMenuFocus);
+	panel.webContents.on('context-menu', (_event, params) => {
+		showEditMenu(panel, currentLocale(), params);
+	});
+	appMenuKeys(panel, () => clients.list().find((item) => item.window?.() === panel));
+	panel.on('closed', () => {
+		machineMenuContexts.delete(`panel:${tab}`);
+	});
+	const restarts = new RendererRestarts();
+	panel.webContents.on('render-process-gone', (_event, details) => {
+		if (details.reason === 'clean-exit' || panel.isDestroyed()) return;
+		rendererLog.processGone(details.reason, details.exitCode);
+		// A second crash in a minute leaves the window as it is: closing it puts the tab back.
+		if (restarts.next() === 'reload') panel.webContents.reload();
+	});
+	if (developmentUrl) void panel.loadURL(`${developmentUrl}#workspace`);
+	else void panel.loadFile(rendererFile, { hash: 'workspace' });
+	return panel;
 }
 function createWindow() {
 	menuReady = false;
@@ -3300,6 +3405,8 @@ function createWindow() {
 					void surfaces.writeDrafts(key, []).catch(() => {});
 				flushDraftTasks.clear();
 				quitGuard.cancel();
+				// The quit closed the separate windows on its way; the app stays, so they open again.
+				void panelWindows.restore();
 			}
 		});
 	});
@@ -3342,6 +3449,8 @@ function createWindow() {
 	window.on('hide', () => ghosts.cancelAll());
 	window.on('minimize', () => ghosts.cancelAll());
 	window.on('closed', () => {
+		// spec/task-window#detached-panel «Kept»: the separate windows close with the main window and stay out.
+		panelWindows.closeAll();
 		contextState.closeAll();
 		releaseWindowWatches();
 		ghosts.cancelAll();
@@ -3362,6 +3471,8 @@ function createWindow() {
 		syncMenuFocus();
 	});
 	showRoute('workspace');
+	// spec/task-window#detached-panel «Kept»: the panel tabs that are out open again with the main window.
+	void panelWindows.restore();
 }
 void app.whenReady().then(async () => {
 	// spec/architecture-and-platform#packaging: opened from Finder, a packaged app has /usr/bin:/bin only; the agents' CLIs live on the login shell's PATH.
@@ -5785,6 +5896,22 @@ void app.whenReady().then(async () => {
 	});
 	// spec/architecture-and-platform#window-frame: ☰ opens the app menu under itself; the strip's colours follow the theme and the accent.
 	handleClient('window:app-menu', (client, x?: number, y?: number) => popupAppMenu(x, y, client));
+	// spec/task-window#detached-panel: the main window and its separate windows move the tabs; a remote window does not (PanelWindows checks).
+	handleClient('panel:detach', (client, tab: PanelTab) => panelWindows.detach(tab, client));
+	handleClient('panel:attach', (client, tab: PanelTab) => panelWindows.attach(tab, client));
+	handleClient('panel:show', (client, tab: PanelTab) => {
+		panelWindows.show(tab, client);
+	});
+	handleClient('panel:place', (client, place: PanelPlace) => {
+		panelWindows.setPlace(place, client);
+	});
+	handleClient('panel:feed', (client, feed: PanelFeed) => {
+		panelWindows.setFeed(feed, client);
+	});
+	handleClient('panel:action', (client, envelope: PanelActionEnvelope) => {
+		panelWindows.action(envelope, client);
+	});
+	handleClient('panel:state', (client) => panelWindows.read(client));
 	handleClient('window:chrome-colors', (client, colors) => {
 		const target = client.window?.();
 		if (chrome === 'darwin' || !target || target.isDestroyed()) return;
@@ -6340,6 +6467,12 @@ void app.whenReady().then(async () => {
 						: {}),
 					enabled: false,
 					click: () => {
+						const panel = panelCommandWindow(command);
+						if (panel) {
+							if (panelCommandEnabled(command, panel))
+								panel.client.send('editor:action', command.action);
+							return;
+						}
 						const focus = menuFocus();
 						if (
 							!(focus.ready || (!window && !focus.machine && command.when === 'always')) ||
@@ -6391,8 +6524,11 @@ void app.whenReady().then(async () => {
 						...menuIcon(roleMenuIcons[role]),
 						accelerator: role === 'undo' ? 'CmdOrCtrl+Z' : 'CmdOrCtrl+Shift+Z',
 						click: () => {
-							const focus = menuFocus();
+							const focus = menuFocus(),
+								// spec/task-window#detached-panel «Menus and keys»: a separate window in front undoes in its own field.
+								panel = panelWindows.focused();
 							if (
+								!panel &&
 								focus.context.editor &&
 								!focus.context.modal &&
 								!(!focus.machine && browsers.isFocused())
@@ -6400,6 +6536,7 @@ void app.whenReady().then(async () => {
 								(remoteAccess.focusedClient() ?? localClient).send('editor:action', role);
 							// spec/todo-and-slack-inbox#todo-item: ⌘Z on the Todo screen (not in a field) brings back the deleted to-do.
 							else if (
+								!panel &&
 								role === 'undo' &&
 								focus.context.todoList &&
 								!focus.context.modal &&
