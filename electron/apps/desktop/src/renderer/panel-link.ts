@@ -9,21 +9,34 @@ import { runPanelAction, type PanelLocalActions } from './panel-actions';
 const panelWindowsLive =
 	!remoteMachine && typeof window !== 'undefined' && !!window.brigadir?.readPanelState;
 
-/** The tabs in windows of their own now. */
-export function usePanelWindows(): PanelTab[] {
+/**
+ * The tabs in windows of their own now. `onReturn` hears a tab that came back (Return, `Return here`, its window closed):
+ * spec/task-window#detached-panel «Return» shows it in the panel.
+ */
+export function usePanelWindows(onReturn?: (tab: PanelTab) => void): PanelTab[] {
 	const [windows, setWindows] = useState<PanelTab[]>([]);
+	const returned = useRef(onReturn);
+	returned.current = onReturn;
 	useEffect(() => {
 		if (!panelWindowsLive) return;
 		let live = true,
-			heard = false;
+			heard = false,
+			held: PanelTab[] = [];
+		const take = (tabs: PanelTab[]) => {
+			const back = held.filter((tab) => !tabs.includes(tab));
+			held = tabs;
+			setWindows(tabs);
+			const tab = back.at(-1);
+			if (tab) returned.current?.(tab);
+		};
 		const stop = window.brigadir.onPanelWindows((tabs) => {
 			heard = true;
-			setWindows(tabs);
+			take(tabs);
 		});
 		// The subscription first, the snapshot after: a change between them is not lost and the snapshot does not undo it.
 		void window.brigadir.readPanelState().then(
 			(state) => {
-				if (live && !heard) setWindows(state.windows);
+				if (live && !heard) take(state.windows);
 			},
 			() => {}
 		);

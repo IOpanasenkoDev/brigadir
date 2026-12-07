@@ -255,9 +255,10 @@ export function TaskPanelBody({
 									/>
 								</>
 							)}
+							{/* spec/task-window#detached-panel «Button»: in every mode, not while the header is the search field. */}
+							{headerEnd}
 						</>
 					)}
-					{headerEnd}
 				</header>
 			)}
 			{/* spec/appearance#evolution-redesign: a merge or rebase that stopped — the way into the Conflicts dialog. */}

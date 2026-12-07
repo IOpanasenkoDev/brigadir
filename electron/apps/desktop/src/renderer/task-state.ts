@@ -247,6 +247,8 @@ export const panelSharedKeys = [
 	'commitDiffs',
 ] as const;
 export type PanelSharedPatch = Partial<Pick<TaskState, (typeof panelSharedKeys)[number]>>;
+/** What the main window feeds a separate window besides the shared fields: the PR threads already handed to the agent. */
+export type PanelFedState = PanelSharedPatch & Partial<Pick<TaskState, 'prHanded'>>;
 let detachedRelay: DetachedRelay | null = null;
 /** Called once at the start of a panel tab's own window, before any task state is made. */
 export function detachTaskState(relay: DetachedRelay) {
@@ -269,6 +271,28 @@ export function setDetachedViewer(viewer: DetachedViewer) {
 		if (detachedViewer === viewer) detachedViewer = null;
 	};
 }
+/**
+ * spec/task-window#detached-panel «One file, one window»: the way every entry point into a task's editor goes first (the tree,
+ * `Open in editor`, search, a file link, Go to Definition). True: another window shows the file, and this one opens nothing.
+ * The main window answers synchronously, so its own opens and the Files window's claims stay in one order.
+ */
+export type EditorGate = (id: string, line: number | null) => boolean | Promise<boolean>;
+const editorGates = new Map<string, EditorGate>();
+export function setEditorGate(task: Pick<AgentTask, 'projectId' | 'id'>, gate: EditorGate) {
+	const key = `${task.projectId}/${task.id}`;
+	editorGates.set(key, gate);
+	return () => {
+		if (editorGates.get(key) === gate) editorGates.delete(key);
+	};
+}
+/** Whether the file goes to another window; synchronous when the gate answers at once. */
+export function editorElsewhere(
+	task: Pick<AgentTask, 'projectId' | 'id'>,
+	id: string,
+	line: number | null
+): boolean | Promise<boolean> {
+	return editorGates.get(`${task.projectId}/${task.id}`)?.(id, line) ?? false;
+}
 /** The shared part of a patch; `commitDiffs` carries only the entries that changed. */
 export function sharedPart(patch: Partial<TaskState>, current: TaskState): PanelSharedPatch {
 	const shared: Record<string, unknown> = {};
@@ -285,7 +309,7 @@ export function sharedPart(patch: Partial<TaskState>, current: TaskState): Panel
 	return shared as PanelSharedPatch;
 }
 /** The main window's values of the shared fields, written without going back to it. */
-export function applyPanelShared(task: AgentTask, values: PanelSharedPatch) {
+export function applyPanelShared(task: AgentTask, values: PanelFedState) {
 	const key = `${task.projectId}/${task.id}`,
 		store = parked.get(key);
 	if (!store) return;
@@ -734,13 +758,16 @@ export async function openTaskEditor(
 ) {
 	if (document.state !== 'text') throw new Error('File is not text');
 	if (detachedViewer) return detachedViewer.editor(task, document.id, line ?? null);
+	const elsewhere = editorElsewhere(task, document.id, line ?? null);
+	if (elsewhere === true || (elsewhere !== false && (await elsewhere))) return;
 	const key = `${task.projectId}/${task.id}`;
 	const store = parked.get(key) ?? makeState(task);
 	parked.set(key, store);
 	store.setState((state) => ({
 		editorTabs: withBuffer(state, document),
 		activeEditor: document.id,
-		surface: 'editor',
+		// The Files window's editor is its own: the main window's work area stays where it is.
+		...(detachedRelay ? {} : { surface: 'editor' as const }),
 		...(line && isMarkdownPath(document.path)
 			? { markdownViews: withMarkdownView(state.markdownViews, document.id, 'code') }
 			: {}),

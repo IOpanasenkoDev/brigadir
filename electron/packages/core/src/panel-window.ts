@@ -1,5 +1,7 @@
 import { isAgentTask, isId, isRecord, type AgentTask } from './workspace';
-import type { TaskKey } from './session';
+import { isTaskKey, type TaskKey } from './session';
+import { isPRRefKey } from './pull-requests';
+import { isHelperRun } from './settings';
 import { isWindowBounds, type WindowBounds } from './surface';
 /**
  * spec/task-window#detached-panel: a panel tab in a window of its own. The main window owns the task's state and publishes
@@ -33,40 +35,114 @@ export type PanelPlace = { generation: number; target: PanelTarget | null };
  */
 export type PanelFeed = { generation: number } & Record<string, unknown>;
 
-/** spec/task-window#detached-panel «Where things open»: what a separate window asks the main window to do. */
-export const panelActionKinds = [
-	'openFile',
-	'openChanges',
-	'selectChange',
-	'openChange',
-	'whyChange',
-	'reload',
-	'changeRange',
-	'editorSettings',
-	'openHistoryDiff',
-	'openHistoryFile',
-	'patch',
-	'openTask',
-	'openPROverview',
-	'openPRFile',
-	'prFix',
-	'prReview',
-	'prResolveConflicts',
-	'prHandThreads',
-	'ciFix',
-	'attachFile',
-	'openTerminal',
-	'openCommit',
-	'openConflicts',
-	'openInBrowser',
-	/** spec/task-window#detached-panel «One file, one window»: a file the main window has open, shown there. */
-	'showFile',
+/** A short identifier or path on the wire; code and prompts are `long`. */
+const short = (value: unknown): value is string =>
+	typeof value === 'string' && value.length > 0 && value.length <= 4096;
+const long = (value: unknown): value is string =>
+	typeof value === 'string' && value.length <= 2_000_000;
+const orNull =
+	<T>(check: (value: unknown) => value is T) =>
+	(value: unknown): value is T | null =>
+		value === null || check(value);
+const line = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
+const bool = (value: unknown): value is boolean => typeof value === 'boolean';
+const isRange = (value: unknown) =>
+	isRecord(value) && Number.isSafeInteger(value.base) && Number.isSafeInteger(value.current);
+const isDiffSource = (value: unknown) =>
+	isRecord(value) &&
+	short(value.id) &&
+	((value.kind === 'history' && short(value.scopeId) && short(value.sha)) ||
+		(value.kind === 'commit' && short(value.revision)) ||
+		(value.kind === 'pr' && isPRRefKey(value.ref) && short(value.path) && short(value.revision)));
+const isReviewChoice = (value: unknown) =>
+	isRecord(value) &&
+	(value.where === 'quick' || value.where === 'worktree') &&
+	(value.agent === null || isHelperRun(value.agent)) &&
+	(value.crew === null || short(value.crew)) &&
+	long(value.notes);
+const isThread = (value: unknown) =>
+	isRecord(value) && short(value.id) && Array.isArray(value.comments);
+/** spec/task-window#detached-panel «One owner»: the work area's fields a separate window may set in the main window. */
+const sharedFields: Record<string, (value: unknown) => boolean> = {
+	selected: orNull(short),
+	surface: (value) => value === 'chat' || value === 'diff' || value === 'editor',
+	focusTurn: orNull(line),
+	changeRange: (value) => value === null || isRange(value),
+	commitDiffs: (value) =>
+		isRecord(value) && Object.entries(value).every(([key, entry]) => short(key) && isRecord(entry)),
+};
+type Payload = Record<string, (value: unknown) => boolean>;
+/**
+ * spec/task-window#detached-panel «Where things open»: what a separate window asks the main window to do, with the shape of
+ * each action's arguments; an action whose arguments do not fit is refused at main's door.
+ */
+const panelActionPayloads = {
+	openFile: { id: short, path: orNull(short) },
+	openChanges: {},
+	selectChange: { key: short },
+	openChange: { fileId: short, line: (value) => value === undefined || orNull(line)(value) },
+	whyChange: { fileId: short, key: short },
+	reload: {},
+	changeRange: { range: (value) => value === null || isRange(value) },
+	editorSettings: {},
+	openHistoryDiff: { key: short, source: isDiffSource },
+	openHistoryFile: { scopeId: short, path: short },
+	patch: {
+		patch: (value) =>
+			isRecord(value) &&
+			Object.entries(value).every(([key, field]) => sharedFields[key]?.(field) === true),
+	},
+	openTask: { task: isTaskKey },
+	openPROverview: { ref: isPRRefKey },
+	openPRFile: { ref: isPRRefKey, path: short, line: orNull(line) },
+	prFix: { ref: isPRRefKey, sendComments: bool },
+	prReview: { ref: isPRRefKey, choice: isReviewChoice },
+	prResolveConflicts: {
+		ref: isPRRefKey,
+		how: (value) => value === undefined || value === 'agent' || value === 'manual',
+	},
+	prHandThreads: {
+		ref: isPRRefKey,
+		detail: (value) => isRecord(value) && isRecord(value.summary),
+		threads: (value) => Array.isArray(value) && value.length <= 1000 && value.every(isThread),
+	},
+	ciFix: {
+		scopeId: short,
+		detail: isRecord,
+		job: isRecord,
+		step: (value) => value === null || isRecord(value),
+		pr: orNull(line),
+	},
+	attachFile: { id: short },
+	openTerminal: { id: short },
+	openCommit: { scopeId: orNull(short) },
+	openConflicts: { scopeId: short, file: orNull(short), abort: bool },
+	openInBrowser: { url: short },
+	/** spec/task-window#detached-panel «One file, one window»: a file the main window has open, shown there (and raised). */
+	showFile: { id: short, line: orNull(line) },
+	/** A file for the main window's editor from a Changes or PR window: opened there without raising it. */
+	editFile: { id: short, line: orNull(line) },
+	/** The Files window asks to open a file; the main window answers whether it may (`reply`). */
+	claimFile: { id: short },
 	/** The files the Files window has open in its editor, so the main window shows them there. */
-	'editorFiles',
-	/** Code of the Files window's editor, handed to the task's composer (spec/editor#ask-agent). */
-	'compose',
-] as const;
-export type PanelActionKind = (typeof panelActionKinds)[number];
+	editorFiles: {
+		ids: (value) => Array.isArray(value) && value.length <= 10_000 && value.every(short),
+	},
+	/** Code of a separate window's editor or diff, handed to the task's composer (spec/editor#ask-agent). */
+	compose: { text: long, focus: bool, immediate: bool, name: orNull(long), after: orNull(long) },
+	/** `Start review` of a pull request: the review modal of the main window. */
+	openReview: { ref: isPRRefKey },
+	/** `Review with an agent…` of a pull request: the launch dialog of the main window. */
+	reviewLaunch: {
+		ref: isPRRefKey,
+		title: long,
+		action: (value) => value === 'review' || value === 'reviewSuggestions',
+	},
+	/** spec/git#pull-agent: a main tree's stopped pull handed to a quick task, started from the main window. */
+	quickTask: { scopeId: orNull(short), title: long, prompt: long },
+} satisfies Record<string, Payload>;
+export type PanelActionKind = keyof typeof panelActionPayloads;
+export const panelActionKinds = Object.keys(panelActionPayloads) as PanelActionKind[];
 /** Actions that raise the main window: a dialog opens there, the file asked for is open there, or its composer takes the code. */
 export const panelDialogActions: readonly PanelActionKind[] = [
 	'editorSettings',
@@ -75,7 +151,17 @@ export const panelDialogActions: readonly PanelActionKind[] = [
 	'prResolveConflicts',
 	'showFile',
 	'compose',
+	'openReview',
+	'reviewLaunch',
+	'quickTask',
 ];
+/** Whether `value` is an action of a known kind whose arguments have their shapes. */
+export function isPanelAction(value: unknown): value is PanelAction {
+	if (!isRecord(value) || typeof value.kind !== 'string') return false;
+	if (!Object.hasOwn(panelActionPayloads, value.kind)) return false;
+	const payload: Payload = (panelActionPayloads as Record<string, Payload>)[value.kind]!;
+	return Object.entries(payload).every(([key, check]) => check(value[key]));
+}
 /** The action of `kind` with its arguments; the renderer narrows them (`renderer/panel-actions.ts`). */
 export type PanelAction = { kind: PanelActionKind } & Record<string, unknown>;
 export type PanelActionEnvelope = {
@@ -134,8 +220,7 @@ export function isPanelActionEnvelope(value: unknown): value is PanelActionEnvel
 		isRecord(value.target) &&
 		isId(value.target.projectId) &&
 		isId(value.target.id) &&
-		isRecord(value.action) &&
-		panelActionKinds.includes(value.action.kind as PanelActionKind) &&
+		isPanelAction(value.action) &&
 		(value.reply === undefined || isReply(value.reply))
 	);
 }

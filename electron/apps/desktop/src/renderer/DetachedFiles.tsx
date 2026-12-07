@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t, type AgentTask, type Locale, type PanelFeed } from '@brigadir/core';
-import { useTaskState, withBuffer } from './task-state';
+import { setEditorGate, useTaskState, withBuffer } from './task-state';
 import type { EditorModel } from './editor-model';
 import type { PanelWireAction } from './panel-actions';
 import { CodeEditor } from './CodeEditor';
@@ -18,52 +18,51 @@ let lastReveal = '';
 
 /**
  * spec/task-window#detached-panel «Editor of the Files window»: the tree in a 280 px column and the task window's editor beside it,
- * under a strip of this window's file tabs. The tabs live in this window's task state (memory only); a file the main window has
- * open opens there instead («One file, one window»).
+ * under a strip of this window's file tabs. The tabs live in this window's task state (memory only); a file opens here only once
+ * the main window granted it, and opens there when it has it open («One file, one window»).
  */
 export function DetachedFiles({
 	task,
 	locale,
 	feed,
 	send,
+	request,
 	tree,
 }: {
 	task: AgentTask;
 	locale: Locale;
 	feed: PanelFeed | null;
 	send(action: PanelWireAction): void;
+	/** An action whose outcome the main window answers: a claim of a file, code for the composer. */
+	request(action: PanelWireAction): Promise<boolean>;
 	/** The Files tab, with its clicks opening files here. */
 	tree(open: (id: string, path?: string) => void): ReactNode;
 }) {
 	const [{ editorTabs, activeEditor }, setTask] = useTaskState(task);
 	const [closing, setClosing] = useState<EditorModel[]>([]);
-	const mainFiles = useRef<string[]>([]);
-	mainFiles.current = (feed?.editorFiles as string[] | undefined) ?? [];
+	const tabsNow = useRef(editorTabs);
+	tabsNow.current = editorTabs;
 	const agentBusy = Boolean(feed?.agentBusy);
 	const active = editorTabs.find((tab) => tab.document.id === activeEditor) ?? editorTabs.at(-1);
 	const failOpen = (path: string) =>
 		toastError(t(locale, 'Could not open {file}.').replace('{file}', fileName(path)));
 
-	// «One file, one window»: until the main window's data for this place has come, this window cannot know which files are
-	// open there, so a click waits for it instead of opening the file in both.
-	const [waiting, setWaiting] = useState<{ id: string; path?: string; line?: number } | null>(null);
-	useEffect(() => {
-		if (!feed || !waiting) return;
-		setWaiting(null);
-		void open(waiting.id, waiting.path, waiting.line);
-	}, [feed, waiting]);
+	// «One file, one window»: a file not open here yet is claimed from the main window, which answers in the order of its own
+	// opens; one it has open is shown there.
+	const ownHere = (id: string) => tabsNow.current.some((tab) => tab.document.id === id);
+	async function claim(id: string, line: number | null) {
+		if (ownHere(id) || (await request({ kind: 'claimFile', id }))) return true;
+		send({ kind: 'showFile', id, line });
+		return false;
+	}
+	// Search, file links and Go to Definition of this window's editor go through the same claim.
+	const claimNow = useRef(claim);
+	claimNow.current = claim;
+	useEffect(
+		() => setEditorGate(task, async (id, line) => !(await claimNow.current(id, line))),
+		[task.projectId, task.id]
+	);
 	async function open(id: string, path?: string, line?: number) {
-		if (!feed) {
-			setWaiting({
-				id,
-				...(path !== undefined ? { path } : {}),
-				...(line !== undefined ? { line } : {}),
-			});
-			return;
-		}
-		const showThere = (fileId: string) =>
-			send({ kind: 'showFile', id: fileId, line: line ?? null });
-		if (mainFiles.current.includes(id)) return showThere(id);
 		try {
 			const document = await window.brigadir.readEditorFile(task, id);
 			if (document.state !== 'text') {
@@ -77,7 +76,7 @@ export function DetachedFiles({
 				);
 				return;
 			}
-			if (mainFiles.current.includes(document.id)) return showThere(document.id);
+			if (!(await claim(document.id, line ?? null))) return;
 			setTask((state) => ({
 				editorTabs: withBuffer(state, document),
 				activeEditor: document.id,
@@ -174,17 +173,17 @@ export function DetachedFiles({
 								agentBusy={agentBusy}
 								changed={() => setTask((state) => ({ editorTabs: [...state.editorTabs] }))}
 								onReviewChanged={async () => send({ kind: 'reload' })}
-								onCompose={async (text, focus = true, immediate = false, name, after) => {
-									send({
+								// The draft here clears only when the main window's composer took the code.
+								onCompose={(text, focus = true, immediate = false, name, after) =>
+									request({
 										kind: 'compose',
 										text,
 										focus,
 										immediate,
 										name: name ?? null,
 										after: after ?? null,
-									});
-									return true;
-								}}
+									})
+								}
 							/>
 						</SurfaceBoundary>
 					</div>
