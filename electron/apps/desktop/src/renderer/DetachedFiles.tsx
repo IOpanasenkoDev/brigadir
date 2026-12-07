@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { t, type AgentTask, type Locale, type PanelFeed } from '@brigadir/core';
 import { useTaskState, withBuffer } from './task-state';
 import type { EditorModel } from './editor-model';
 import type { PanelWireAction } from './panel-actions';
 import { CodeEditor } from './CodeEditor';
 import { ClosingNotice } from './ClosingNotice';
-import { tabStripStyles } from './ui/TabStrip';
-import { useTabStrip } from './ui/use-tab-strip';
+import { DocumentStrip } from './ui/DocumentStrip';
 import { FileIcon } from './ui/FileIcon';
-import { Glyph } from './ui/Glyph';
 import { showToast, toastError } from './ui/Toast';
 import { SurfaceBoundary } from './ui/ErrorBoundary';
 import styles from './DetachedPanel.module.css';
@@ -43,7 +41,6 @@ export function DetachedFiles({
 	mainFiles.current = (feed?.editorFiles as string[] | undefined) ?? [];
 	const agentBusy = Boolean(feed?.agentBusy);
 	const active = editorTabs.find((tab) => tab.document.id === activeEditor) ?? editorTabs.at(-1);
-	const strip = useTabStrip(active?.document.id);
 	const failOpen = (path: string) =>
 		toastError(t(locale, 'Could not open {file}.').replace('{file}', fileName(path)));
 
@@ -114,22 +111,6 @@ export function DetachedFiles({
 		void open(reveal.id, undefined, reveal.line ?? undefined);
 	}, [reveal?.n, feed?.generation]);
 
-	const stripKeys = (event: KeyboardEvent<HTMLElement>) => {
-		if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-		const tabs = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-		const index = tabs.indexOf(event.target as HTMLButtonElement);
-		if (index < 0) return;
-		event.preventDefault();
-		const next =
-			event.key === 'Home'
-				? 0
-				: event.key === 'End'
-					? tabs.length - 1
-					: (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-		tabs[next]?.click();
-		tabs[next]?.focus();
-	};
-
 	return (
 		<div className={styles.files}>
 			<section
@@ -140,63 +121,25 @@ export function DetachedFiles({
 			</section>
 			{active && (
 				<div className={styles.editor}>
-					<div
-						ref={strip}
-						className={`${tabStripStyles.tabs} ${tabStripStyles.documents}`}
-						data-size="s"
-						data-group-focused
-						role="tablist"
-						aria-label={t(locale, 'Documents')}
-						onKeyDown={stripKeys}>
-						{editorTabs.map((model) => {
-							const { id, path } = model.document,
-								selected = model === active;
-							return (
-								<div
-									key={id}
-									className={tabStripStyles.tab}
-									data-document-tab
-									data-active={selected}
-									data-dirty={model.dirty && !model.saving}
-									onMouseDown={(event) => {
-										if (event.button === 1) event.preventDefault();
-									}}
-									onAuxClick={(event) => {
-										if (event.button !== 1) return;
-										event.preventDefault();
-										if (!model.saving) closeTab(model);
-									}}>
-									<button
-										role="tab"
-										aria-selected={selected}
-										tabIndex={selected ? 0 : -1}
-										aria-label={path}
-										title={path}
-										onClick={() => setTask({ activeEditor: id })}>
-										<FileIcon name={fileName(path)} />
-										<span className={tabStripStyles.label}>
-											<span className={tabStripStyles.name}>{fileName(path)}</span>
-										</span>
-										{/* Unsaved: a dot in the ×'s place (the × comes back under the pointer). */}
-										{model.dirty && !model.saving && (
-											<span
-												className={tabStripStyles.dirty}
-												role="img"
-												aria-label={t(locale, 'Unsaved')}
-											/>
-										)}
-									</button>
-									<button
-										className={tabStripStyles.close}
-										disabled={model.saving}
-										aria-label={`${t(locale, 'Close file')} · ${path}`}
-										onClick={() => closeTab(model)}>
-										<Glyph name="close" size={9} />
-									</button>
-								</div>
-							);
-						})}
-					</div>
+					<DocumentStrip
+						locale={locale}
+						closeLabel={t(locale, 'Close file')}
+						active={active.document.id}
+						tabs={editorTabs.map((model) => ({
+							id: model.document.id,
+							name: fileName(model.document.path),
+							title: model.document.path,
+							label: model.document.path,
+							icon: <FileIcon name={fileName(model.document.path)} />,
+							dirty: model.dirty,
+							busy: model.saving,
+						}))}
+						onSelect={(id) => setTask({ activeEditor: id })}
+						onClose={(id) => {
+							const model = editorTabs.find((tab) => tab.document.id === id);
+							if (model) closeTab(model);
+						}}
+					/>
 					<ClosingNotice
 						locale={locale}
 						closing={closing}

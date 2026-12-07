@@ -28,6 +28,7 @@ import {
 import { remotePanelHost, type PanelHost, type PanelWireAction } from './panel-actions';
 import { TaskPanelBody, lockViews, type TaskPanelData } from './TaskPanel';
 import { DetachedFiles } from './DetachedFiles';
+import { DetachedDiffs } from './DetachedDiffs';
 import { useMenuContext } from './menu-context';
 import { ToastHost, showToast, toastError } from './ui/Toast';
 import { IconButton } from './ui/Controls';
@@ -190,13 +191,13 @@ function PanelOfTask({
 		contended,
 		heldByOthers,
 	};
-	const body = (panelHost: PanelHost) => (
+	const body = (panelHost: PanelHost, shown?: Partial<TaskPanelData>) => (
 		<TaskPanelBody
 			tab={tab}
 			task={task}
 			locale={locale}
 			projectName={projectName}
-			data={data}
+			data={shown ? { ...data, ...shown } : data}
 			host={panelHost}
 			headerEnd={
 				<IconButton
@@ -220,9 +221,15 @@ function PanelOfTask({
 					tree={(open) => body({ ...host, openFile: open })}
 				/>
 			) : (
-				<PanelFrame tab={tab} locale={locale}>
-					{body(host)}
-				</PanelFrame>
+				// spec/task-window#detached-panel «Viewer of the Changes and PR windows»: diffs open here, beside the list.
+				<DetachedDiffs
+					task={task}
+					locale={locale}
+					projectName={projectName}
+					feed={feed}
+					send={send}
+					list={(openers, shown) => body({ ...host, ...openers }, shown)}
+				/>
 			)}
 		</ReposProvider>
 	);

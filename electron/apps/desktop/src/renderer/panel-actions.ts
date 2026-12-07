@@ -27,7 +27,7 @@ export type PanelHost = {
 	openFile(id: string, path?: string): void;
 	openChanges(): void;
 	selectChange(key: string): void;
-	openChange(fileId: string): void;
+	openChange(fileId: string, line?: number): void;
 	whyChange(fileId: string, key: string): void;
 	changeRange(range: ChangeRange | null): void;
 	editorSettings(): void;
@@ -38,7 +38,8 @@ export type PanelHost = {
 	openPRFile(ref: Ref, path: string, line: number | null): void;
 	prFix(ref: Ref, sendComments: boolean): Promise<boolean>;
 	prReview(ref: Ref, choice: ReviewChoice): Promise<boolean>;
-	prResolveConflicts(ref: Ref): void;
+	/** spec/pull-requests-and-ci#resolve-conflicts: by hand (the Conflicts dialog) unless `how` hands it to the agent. */
+	prResolveConflicts(ref: Ref, how?: 'agent' | 'manual'): void;
 	prHandThreads(detail: PullRequestDetail, ref: Ref, threads: PRThread[]): Promise<void>;
 	ciFix(scopeId: string, detail: CIRunDetail, job: CIJob, step: CIStep | null, pr?: number): void;
 };
@@ -48,7 +49,7 @@ export type PanelWireAction =
 	| { kind: 'openFile'; id: string; path: string | null }
 	| { kind: 'openChanges' }
 	| { kind: 'selectChange'; key: string }
-	| { kind: 'openChange'; fileId: string }
+	| { kind: 'openChange'; fileId: string; line?: number | null }
 	| { kind: 'whyChange'; fileId: string; key: string }
 	| { kind: 'changeRange'; range: ChangeRange | null }
 	| { kind: 'editorSettings' }
@@ -59,7 +60,7 @@ export type PanelWireAction =
 	| { kind: 'openPRFile'; ref: Ref; path: string; line: number | null }
 	| { kind: 'prFix'; ref: Ref; sendComments: boolean }
 	| { kind: 'prReview'; ref: Ref; choice: ReviewChoice }
-	| { kind: 'prResolveConflicts'; ref: Ref }
+	| { kind: 'prResolveConflicts'; ref: Ref; how?: 'agent' | 'manual' }
 	| { kind: 'prHandThreads'; ref: Ref; detail: PullRequestDetail; threads: PRThread[] }
 	| {
 			kind: 'ciFix';
@@ -89,7 +90,8 @@ export function remotePanelHost(send: (action: PanelWireAction) => void): PanelH
 		openFile: (id, path) => send({ kind: 'openFile', id, path: path ?? null }),
 		openChanges: () => send({ kind: 'openChanges' }),
 		selectChange: (key) => send({ kind: 'selectChange', key }),
-		openChange: (fileId) => send({ kind: 'openChange', fileId }),
+		openChange: (fileId, line) =>
+			send({ kind: 'openChange', fileId, ...(line !== undefined ? { line } : {}) }),
 		whyChange: (fileId, key) => send({ kind: 'whyChange', fileId, key }),
 		changeRange: (range) => send({ kind: 'changeRange', range }),
 		editorSettings: () => send({ kind: 'editorSettings' }),
@@ -108,7 +110,8 @@ export function remotePanelHost(send: (action: PanelWireAction) => void): PanelH
 			send({ kind: 'prReview', ref, choice });
 			return Promise.resolve(true);
 		},
-		prResolveConflicts: (ref) => send({ kind: 'prResolveConflicts', ref }),
+		prResolveConflicts: (ref, how) =>
+			send({ kind: 'prResolveConflicts', ref, ...(how ? { how } : {}) }),
 		prHandThreads: (detail, ref, threads) => {
 			send({ kind: 'prHandThreads', ref, detail, threads });
 			return Promise.resolve();
@@ -157,7 +160,10 @@ export function runPanelAction(
 		case 'selectChange':
 			return (host.selectChange(action.key), true);
 		case 'openChange':
-			return (host.openChange(action.fileId), true);
+			return (
+				host.openChange(action.fileId, typeof action.line === 'number' ? action.line : undefined),
+				true
+			);
 		case 'whyChange':
 			return (host.whyChange(action.fileId, action.key), true);
 		case 'changeRange':
@@ -182,7 +188,10 @@ export function runPanelAction(
 		case 'prReview':
 			return (void host.prReview(action.ref, action.choice), true);
 		case 'prResolveConflicts':
-			return (host.prResolveConflicts(action.ref), true);
+			return (
+				host.prResolveConflicts(action.ref, action.how === 'agent' ? 'agent' : 'manual'),
+				true
+			);
 		case 'prHandThreads':
 			return (void host.prHandThreads(action.detail, action.ref, action.threads), true);
 		case 'ciFix':

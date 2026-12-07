@@ -244,8 +244,6 @@ export const panelSharedKeys = [
 	'surface',
 	'focusTurn',
 	'changeRange',
-	'whyFile',
-	'diffLineTarget',
 	'commitDiffs',
 ] as const;
 export type PanelSharedPatch = Partial<Pick<TaskState, (typeof panelSharedKeys)[number]>>;

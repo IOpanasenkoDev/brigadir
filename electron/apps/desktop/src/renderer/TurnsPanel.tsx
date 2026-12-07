@@ -39,12 +39,17 @@ export function TurnsPanel({
 	records,
 	query = '',
 	changes,
+	onOpenChange,
+	onWhyChange,
 }: {
 	task: AgentTask;
 	locale: Locale;
 	records: EventRecord[];
 	query?: string;
 	changes: ChangesSnapshot | null;
+	/** A file of the turn: its diff, where the panel opens diffs (spec/task-window#detached-panel «Where things open»). */
+	onOpenChange(key: string): void;
+	onWhyChange(fileId: string, key: string): void;
 }) {
 	const [{ positions, focusTurn, changeRange }, setTask] = useTaskState(task);
 	const summarize = useRef(turnSummarizer()).current;
@@ -142,11 +147,7 @@ export function TurnsPanel({
 								size="s"
 								onClick={() => {
 									const file = files[0]!;
-									setTask({
-										selected: `${file.scopeId}/${file.path}`,
-										surface: 'diff',
-										whyFile: file.id,
-									});
+									onWhyChange(file.id, `${file.scopeId}/${file.path}`);
 								}}>
 								{t(locale, 'Why did this change?')}
 							</Button>
@@ -158,9 +159,7 @@ export function TurnsPanel({
 							key={file.id}
 							className={styles.file}
 							title={file.path}
-							onClick={() =>
-								setTask({ selected: `${file.scopeId}/${file.path}`, surface: 'diff' })
-							}>
+							onClick={() => onOpenChange(`${file.scopeId}/${file.path}`)}>
 							<FileIcon name={file.path.split('/').at(-1) ?? file.path} />
 							<span className={styles.name}>{file.path.split('/').at(-1)}</span>
 							<ChangeCounts

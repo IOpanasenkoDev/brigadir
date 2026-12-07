@@ -2381,7 +2381,7 @@ export function TaskView({
 				? void window.brigadir.showPanelWindow('changes')
 				: setTask({ panel: 'changes', changesView: 'diff' }),
 		selectChange: (key) => setTask({ selected: key, surface: 'diff' }),
-		openChange: (fileId) => void openEditor(fileId, true),
+		openChange: (fileId, line) => void openEditor(fileId, true, line),
 		whyChange: (fileId, key) => setTask({ selected: key, surface: 'diff', whyFile: fileId }),
 		changeRange: (range) => setTask({ changeRange: range }),
 		editorSettings: onEditorSettings,
@@ -2396,8 +2396,8 @@ export function TaskView({
 		openPRFile: (ref, path, line) => void openPRFile(ref, path, line),
 		prFix: agentFix,
 		prReview: (ref, choice) => agentReview(ref, choice),
-		prResolveConflicts: (ref) =>
-			void resolveConflicts(ref, 'manual').then((reason) => reason && toastError(reason)),
+		prResolveConflicts: (ref, how = 'manual') =>
+			void resolveConflicts(ref, how).then((reason) => reason && toastError(reason)),
 		prHandThreads: handThreads,
 		ciFix: (scopeId, detail, job, step, pr) => void ciFix(scopeId, detail, job, step, pr),
 	};

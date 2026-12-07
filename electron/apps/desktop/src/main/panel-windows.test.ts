@@ -186,7 +186,7 @@ describe('PanelWindows (spec/task-window#detached-panel)', () => {
 		expect(panels.state().windows).toEqual([]);
 		expect(saved.at(-1)?.detached).toEqual([]);
 		// The closing window's bounds are kept for the next time.
-		expect(saved.at(-1)?.bounds.prs).toMatchObject({ width: 420, maximized: false });
+		expect(saved.at(-1)?.bounds.prs).toMatchObject({ width: 1000, maximized: false });
 	});
 	it('the main window closing keeps the tabs out; restore reopens them', async () => {
 		const { panels, windows, saved, local, main } = setup();

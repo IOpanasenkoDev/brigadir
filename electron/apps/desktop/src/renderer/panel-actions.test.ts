@@ -109,6 +109,25 @@ describe('actions of a panel window (spec/task-window#detached-panel)', () => {
 		host.openHistoryDiff('key', { file: { path: 'a.ts' } } as never, source as never);
 		expect(sent).toEqual([{ kind: 'openHistoryDiff', key: 'key', source }]);
 	});
+	it('a diff of a separate window opens the editor at its line; PR conflicts go to the agent or the dialog', () => {
+		const sent: PanelWireAction[] = [];
+		const remote = remotePanelHost((action) => sent.push(action));
+		remote.openChange('f', 12);
+		remote.prResolveConflicts({ scopeId: 's', number: 4 }, 'agent');
+		const on = local();
+		for (const action of sent) runPanelAction(place, envelope(action), on);
+		expect(on.host.openChange).toHaveBeenCalledWith('f', 12);
+		expect(on.host.prResolveConflicts).toHaveBeenCalledWith({ scopeId: 's', number: 4 }, 'agent');
+		runPanelAction(
+			place,
+			envelope({ kind: 'prResolveConflicts', ref: { scopeId: 's', number: 4 } }),
+			on
+		);
+		expect(on.host.prResolveConflicts).toHaveBeenLastCalledWith(
+			{ scopeId: 's', number: 4 },
+			'manual'
+		);
+	});
 });
 
 describe('shared fields of a panel window (spec/task-window#detached-panel «One owner»)', () => {

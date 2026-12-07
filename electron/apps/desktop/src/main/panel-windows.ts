@@ -88,8 +88,8 @@ export type PanelWindowsOptions = {
  */
 const mainOnly = new Set<string>(['surface:flush', 'context:request', 'navigation:route']);
 /** Files opens files in its own editor (spec/task-window#detached-panel «Editor of the Files window»), so it starts wider. */
-const defaultSize = (tab: PanelTab) =>
-	tab === 'files' ? { width: 1000, height: 760 } : { width: 420, height: 720 };
+/** spec/task-window#detached-panel: each window opens wide enough for its list and its editor or viewer beside it. */
+const defaultSize = (_tab: PanelTab) => ({ width: 1000, height: 760 });
 const gap = 8;
 
 type Open = { window: PanelWindowHandle; client: Client; removeClient: () => void };

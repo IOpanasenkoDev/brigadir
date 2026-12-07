@@ -181,59 +181,11 @@ export function TaskPanelBody({
 	}, [changes, filter, forge?.data, repoScopes, changesFolded, repos?.mainTree]);
 	return (
 		<>
-		{tab === 'changes' && (
-			<header ref={headerRef} className={styles.diffToolbar} data-size="s">
-				{changesSearch ? (
-					<PanelSearch
-						locale={locale}
-						label={t(
-							locale,
-							changesView === 'turns'
-								? 'Find a turn'
-								: changesView === 'history'
-									? 'Find a commit'
-									: 'Find file'
-						)}
-						value={changesView === 'diff' ? filter : changesQuery}
-						count={
-							changesView === 'diff'
-								? fileCount(locale, fileRows.filter((row) => 'file' in row).length)
-								: undefined
-						}
-						onChange={(value) =>
-							changesView === 'diff' ? setTask({ filter: value }) : setChangesQuery(value)
-						}
-						onClose={() => setTask({ changesSearch: false })}
-					/>
-				) : (
-					<>
-						<div className={styles.diffModes}>
-							<ChangesViewSwitch
-								locale={locale}
-								value={changesView}
-								onChange={(changesView) => {
-									setChangesQuery('');
-									setTask({ changesView });
-								}}
-							/>
-						</div>
-						{changesView === 'history' ? (
-							<span ref={setHistoryActions} className={styles.historyActions} />
-						) : changesView === 'turns' ? (
-							<span className={styles.headerSpace} />
-						) : (
-							<>
-								<DiffBaseChip
-									locale={locale}
-									base={diffBase}
-									range={changeRange}
-									onSettings={host.editorSettings}
-									onAllChanges={() => host.changeRange(null)}
-								/>
-								<span className={styles.headerSpace} />
-							</>
-						)}
-						<SearchToggle
+			{tab === 'changes' && (
+				<header ref={headerRef} className={styles.diffToolbar} data-size="s">
+					{changesSearch ? (
+						<PanelSearch
+							locale={locale}
 							label={t(
 								locale,
 								changesView === 'turns'
@@ -242,270 +194,306 @@ export function TaskPanelBody({
 										? 'Find a commit'
 										: 'Find file'
 							)}
-							onOpen={() => setTask({ changesSearch: true })}
+							value={changesView === 'diff' ? filter : changesQuery}
+							count={
+								changesView === 'diff'
+									? fileCount(locale, fileRows.filter((row) => 'file' in row).length)
+									: undefined
+							}
+							onChange={(value) =>
+								changesView === 'diff' ? setTask({ filter: value }) : setChangesQuery(value)
+							}
+							onClose={() => setTask({ changesSearch: false })}
 						/>
-						{changesView === 'diff' && (
-							<>
-								{refreshControl}
-								<DiffOptions
+					) : (
+						<>
+							<div className={styles.diffModes}>
+								<ChangesViewSwitch
 									locale={locale}
-									range={changeRange}
-									timeline={timeline}
-									onRange={host.changeRange}
-								/>
-							</>
-						)}
-					</>
-				)}
-				{headerEnd}
-			</header>
-		)}
-		{/* spec/appearance#evolution-redesign: a merge or rebase that stopped — the way into the Conflicts dialog. */}
-		{tab === 'changes' && changesView !== 'turns' && (
-			<ConflictsBanner
-				task={task}
-				locale={locale}
-				agentBusy={agentBusy}
-				refreshKey={changesKey}
-			/>
-		)}
-		{tab === 'changes' && changesView === 'history' ? (
-			<GitHistory
-				task={task}
-				locale={locale}
-				projectName={projectName}
-				agentBusy={agentBusy}
-				query={changesQuery}
-				refreshKey={changesKey}
-				actions={historyActions}
-				onOpenDiff={host.openHistoryDiff}
-				onOpenFile={host.openHistoryFile}
-			/>
-		) : tab === 'changes' && changesView === 'turns' ? (
-			<TurnsPanel
-				task={task}
-				locale={locale}
-				records={records}
-				query={changesQuery}
-				changes={changes}
-			/>
-		) : tab === 'prs' ? (
-			<PullRequestPanel
-				task={task}
-				locale={locale}
-				projectName={projectName}
-				onOpenTask={host.openTask}
-				onAgentFix={(detail, scopeId, _drafts, _body, sendComments) =>
-					host.prFix({ scopeId, number: detail.summary.number }, sendComments)
-				}
-				onCIFix={host.ciFix}
-				onAgentReview={(detail, scopeId, choice) =>
-					host.prReview({ scopeId, number: detail.summary.number }, choice)
-				}
-				onResolveConflicts={host.prResolveConflicts}
-				onHandThreads={(detail, scopeId, threads) =>
-					host.prHandThreads(detail, { scopeId, number: detail.summary.number }, threads)
-				}
-				onOverview={host.openPROverview}
-				activeFile={prActive}
-				openingFile={prOpening}
-				onOpenFile={host.openPRFile}
-				onOpenCommitFile={(scopeId, sha, value, fileId) =>
-					host.openHistoryDiff(
-						`history:${sha.slice(0, 7)}:${scopeId}/${value.file.path}`,
-						value,
-						{ kind: 'history', scopeId, sha, id: fileId }
-					)
-				}
-				headerEnd={headerEnd}
-			/>
-		) : tab === 'files' ? (
-			<FileTree
-				task={task}
-				locale={locale}
-				projectName={projectName}
-				scopes={changes?.scopes ?? []}
-				refreshControl={refreshControl}
-				changeCount={changes?.files.length ?? 0}
-				openChanges={host.openChanges}
-				open={host.openFile}
-				headerEnd={headerEnd}
-			/>
-		) : (
-			<>
-				<div className={styles.files}>
-					<Rows
-						targetId={scopeTarget ?? undefined}
-						onInteract={() => setTask({ scopeTarget: null })}
-						position={rowPosition(positions, 'changes')}
-						rows={fileRows}
-						role="list"
-						label={t(locale, 'Files')}
-						followOutput={false}
-						estimatedHeight={28}
-						render={(row) =>
-							'add' in row ? (
-								<AddFolderRow />
-							) : 'scope' in row && row.repo ? (
-								<PanelRepoRoot
-									scope={row.repo}
-									expanded={!changesFolded.has(row.scope.id)}
-									onToggle={() =>
-										setTask((state) => {
-											const next = new Set(state.changesFolded);
-											if (next.has(row.scope.id)) next.delete(row.scope.id);
-											else next.add(row.scope.id);
-											return { changesFolded: next };
-										})
-									}
-									rowProps={{ role: 'listitem' }}
-									lock={!contended.some((scope) => scope.path === row.scope.path)}
-									notices={
-										<>
-											{row.scope.available === false && (
-												<UnavailableChip
-													task={task}
-													locale={locale}
-													scopes={[row.scope]}
-													projectName={projectName}
-													placement="repo"
-												/>
-											)}
-											{contended.some((scope) => scope.path === row.scope.path) && (
-												<ContentionChip
-													task={task}
-													locale={locale}
-													placement="repo"
-													scopes={contended.filter(
-														(scope) => scope.path === row.scope.path
-													)}
-												/>
-											)}
-										</>
-									}
-								/>
-							) : 'scope' in row ? (
-								<h3 title={row.scope.path}>
-									{row.scope.kind === 'root' && row.scope.name === '.'
-										? projectName
-										: row.scope.name}
-									<small>{row.scope.branch}</small>
-									{row.scope.available === false && (
-										<UnavailableChip
-											task={task}
-											locale={locale}
-											scopes={[row.scope]}
-											projectName={projectName}
-											placement="repo"
-										/>
-									)}
-									{contended.some((scope) => scope.path === row.scope.path) ? (
-										<ContentionChip
-											task={task}
-											locale={locale}
-											placement="repo"
-											scopes={contended.filter(
-												(scope) => scope.path === row.scope.path
-											)}
-										/>
-									) : heldByOthers.get(row.scope.path)?.length ? (
-										<RepoLock
-											locale={locale}
-											owners={heldByOthers.get(row.scope.path)!}
-										/>
-									) : null}
-									<ScopeForgeActions scopeId={row.scope.id} />
-								</h3>
-							) : (
-								<button
-									title={
-										row.file.oldPath !== row.file.path
-											? `${row.file.oldPath} → ${row.file.path}`
-											: row.file.path
-									}
-									className={styles.file}
-									aria-pressed={activeChange === row.file.id}
-									onContextMenu={(event) => {
-										event.preventDefault();
-										void window.brigadir.fileMenu(task, row.file.id, 'changes').then(
-											(action) => {
-												if (action === 'open') host.openChange(row.file.id);
-												if (action === 'revert')
-													void window.brigadir
-														.revertFile(task, row.file.id)
-														.then(host.reload, () =>
-															fail('Could not revert {file}.', fileName(row.file.path))
-														);
-												if (action === 'why')
-													host.whyChange(row.file.id, `${row.file.scopeId}/${row.file.path}`);
-											},
-											() => fail('Could not open the menu.')
-										);
+									value={changesView}
+									onChange={(changesView) => {
+										setChangesQuery('');
+										setTask({ changesView });
 									}}
-									onClick={() => host.selectChange(`${row.file.scopeId}/${row.file.path}`)}>
-									{/* spec/task-window#panel: the git letter, then the name over its folder; the repo is the root above. */}
-									<StatusLetter
-										status={gitFileStatus(row.file.status)}
-										letter={row.file.status.charAt(0) || 'M'}
+								/>
+							</div>
+							{changesView === 'history' ? (
+								<span ref={setHistoryActions} className={styles.historyActions} />
+							) : changesView === 'turns' ? (
+								<span className={styles.headerSpace} />
+							) : (
+								<>
+									<DiffBaseChip
+										locale={locale}
+										base={diffBase}
+										range={changeRange}
+										onSettings={host.editorSettings}
+										onAllChanges={() => host.changeRange(null)}
 									/>
-									<span className={styles.fileText}>
-										<span className={styles.fileName}>
-											{row.file.path.split('/').at(-1)}
-										</span>
-										{row.file.path.includes('/') && (
-											<span className={styles.fileDir}>
-												{row.file.path.slice(0, row.file.path.lastIndexOf('/'))}
-											</span>
-										)}
-									</span>
-									{row.file.binary ? (
-										<span className={styles.fileBinary}>
-											{t(locale, 'Binary file')}
-										</span>
-									) : (
-										<ChangeCounts
-											additions={row.file.additions}
-											deletions={row.file.deletions}
-											locale={locale}
-											className={styles.counts}
-											split
-										/>
-									)}
-								</button>
-							)
-						}
-					/>
-					{changes && !changes.files.length && (
-						<PanelEmpty
-							glyph="diff"
-							title={t(
-								locale,
-								changes.checkpoint === null ? 'No Git snapshots' : 'No changes'
+									<span className={styles.headerSpace} />
+								</>
 							)}
-						/>
+							<SearchToggle
+								label={t(
+									locale,
+									changesView === 'turns'
+										? 'Find a turn'
+										: changesView === 'history'
+											? 'Find a commit'
+											: 'Find file'
+								)}
+								onOpen={() => setTask({ changesSearch: true })}
+							/>
+							{changesView === 'diff' && (
+								<>
+									{refreshControl}
+									<DiffOptions
+										locale={locale}
+										range={changeRange}
+										timeline={timeline}
+										onRange={host.changeRange}
+									/>
+								</>
+							)}
+						</>
 					)}
-				</div>
-				{/* spec/git#commit-dialog: the foot of the Diff tab is one row — the snapshot picker and the commit. */}
-				<CommitStrip
+					{headerEnd}
+				</header>
+			)}
+			{/* spec/appearance#evolution-redesign: a merge or rebase that stopped — the way into the Conflicts dialog. */}
+			{tab === 'changes' && changesView !== 'turns' && (
+				<ConflictsBanner
 					task={task}
 					locale={locale}
-					commit={!needsPreparation}
-					snapshot={`${t(locale, connected ? 'Current snapshot' : 'Saved snapshots')}${
-						changes?.checkpoint !== null && changes?.checkpoint !== undefined
-							? ` · ${changes.checkpoint}`
-							: ''
-					}`}
-					snapshotShort={
-						changes?.checkpoint !== null && changes?.checkpoint !== undefined
-							? `#${changes.checkpoint}`
-							: ''
-					}
-					range={changeRange}
-					timeline={timeline}
-					onRange={host.changeRange}
+					agentBusy={agentBusy}
+					refreshKey={changesKey}
 				/>
-			</>
-		)}
+			)}
+			{tab === 'changes' && changesView === 'history' ? (
+				<GitHistory
+					task={task}
+					locale={locale}
+					projectName={projectName}
+					agentBusy={agentBusy}
+					query={changesQuery}
+					refreshKey={changesKey}
+					actions={historyActions}
+					onOpenDiff={host.openHistoryDiff}
+					onOpenFile={host.openHistoryFile}
+				/>
+			) : tab === 'changes' && changesView === 'turns' ? (
+				<TurnsPanel
+					task={task}
+					locale={locale}
+					records={records}
+					query={changesQuery}
+					changes={changes}
+					onOpenChange={host.selectChange}
+					onWhyChange={host.whyChange}
+				/>
+			) : tab === 'prs' ? (
+				<PullRequestPanel
+					task={task}
+					locale={locale}
+					projectName={projectName}
+					onOpenTask={host.openTask}
+					onAgentFix={(detail, scopeId, _drafts, _body, sendComments) =>
+						host.prFix({ scopeId, number: detail.summary.number }, sendComments)
+					}
+					onCIFix={host.ciFix}
+					onAgentReview={(detail, scopeId, choice) =>
+						host.prReview({ scopeId, number: detail.summary.number }, choice)
+					}
+					onResolveConflicts={host.prResolveConflicts}
+					onHandThreads={(detail, scopeId, threads) =>
+						host.prHandThreads(detail, { scopeId, number: detail.summary.number }, threads)
+					}
+					onOverview={host.openPROverview}
+					activeFile={prActive}
+					openingFile={prOpening}
+					onOpenFile={host.openPRFile}
+					onOpenCommitFile={(scopeId, sha, value, fileId) =>
+						host.openHistoryDiff(
+							`history:${sha.slice(0, 7)}:${scopeId}/${value.file.path}`,
+							value,
+							{ kind: 'history', scopeId, sha, id: fileId }
+						)
+					}
+					headerEnd={headerEnd}
+				/>
+			) : tab === 'files' ? (
+				<FileTree
+					task={task}
+					locale={locale}
+					projectName={projectName}
+					scopes={changes?.scopes ?? []}
+					refreshControl={refreshControl}
+					changeCount={changes?.files.length ?? 0}
+					openChanges={host.openChanges}
+					open={host.openFile}
+					headerEnd={headerEnd}
+				/>
+			) : (
+				<>
+					<div className={styles.files}>
+						<Rows
+							targetId={scopeTarget ?? undefined}
+							onInteract={() => setTask({ scopeTarget: null })}
+							position={rowPosition(positions, 'changes')}
+							rows={fileRows}
+							role="list"
+							label={t(locale, 'Files')}
+							followOutput={false}
+							estimatedHeight={28}
+							render={(row) =>
+								'add' in row ? (
+									<AddFolderRow />
+								) : 'scope' in row && row.repo ? (
+									<PanelRepoRoot
+										scope={row.repo}
+										expanded={!changesFolded.has(row.scope.id)}
+										onToggle={() =>
+											setTask((state) => {
+												const next = new Set(state.changesFolded);
+												if (next.has(row.scope.id)) next.delete(row.scope.id);
+												else next.add(row.scope.id);
+												return { changesFolded: next };
+											})
+										}
+										rowProps={{ role: 'listitem' }}
+										lock={!contended.some((scope) => scope.path === row.scope.path)}
+										notices={
+											<>
+												{row.scope.available === false && (
+													<UnavailableChip
+														task={task}
+														locale={locale}
+														scopes={[row.scope]}
+														projectName={projectName}
+														placement="repo"
+													/>
+												)}
+												{contended.some((scope) => scope.path === row.scope.path) && (
+													<ContentionChip
+														task={task}
+														locale={locale}
+														placement="repo"
+														scopes={contended.filter((scope) => scope.path === row.scope.path)}
+													/>
+												)}
+											</>
+										}
+									/>
+								) : 'scope' in row ? (
+									<h3 title={row.scope.path}>
+										{row.scope.kind === 'root' && row.scope.name === '.'
+											? projectName
+											: row.scope.name}
+										<small>{row.scope.branch}</small>
+										{row.scope.available === false && (
+											<UnavailableChip
+												task={task}
+												locale={locale}
+												scopes={[row.scope]}
+												projectName={projectName}
+												placement="repo"
+											/>
+										)}
+										{contended.some((scope) => scope.path === row.scope.path) ? (
+											<ContentionChip
+												task={task}
+												locale={locale}
+												placement="repo"
+												scopes={contended.filter((scope) => scope.path === row.scope.path)}
+											/>
+										) : heldByOthers.get(row.scope.path)?.length ? (
+											<RepoLock locale={locale} owners={heldByOthers.get(row.scope.path)!} />
+										) : null}
+										<ScopeForgeActions scopeId={row.scope.id} />
+									</h3>
+								) : (
+									<button
+										title={
+											row.file.oldPath !== row.file.path
+												? `${row.file.oldPath} → ${row.file.path}`
+												: row.file.path
+										}
+										className={styles.file}
+										aria-pressed={activeChange === row.file.id}
+										onContextMenu={(event) => {
+											event.preventDefault();
+											void window.brigadir.fileMenu(task, row.file.id, 'changes').then(
+												(action) => {
+													if (action === 'open') host.openChange(row.file.id);
+													if (action === 'revert')
+														void window.brigadir
+															.revertFile(task, row.file.id)
+															.then(host.reload, () =>
+																fail('Could not revert {file}.', fileName(row.file.path))
+															);
+													if (action === 'why')
+														host.whyChange(row.file.id, `${row.file.scopeId}/${row.file.path}`);
+												},
+												() => fail('Could not open the menu.')
+											);
+										}}
+										onClick={() => host.selectChange(`${row.file.scopeId}/${row.file.path}`)}>
+										{/* spec/task-window#panel: the git letter, then the name over its folder; the repo is the root above. */}
+										<StatusLetter
+											status={gitFileStatus(row.file.status)}
+											letter={row.file.status.charAt(0) || 'M'}
+										/>
+										<span className={styles.fileText}>
+											<span className={styles.fileName}>{row.file.path.split('/').at(-1)}</span>
+											{row.file.path.includes('/') && (
+												<span className={styles.fileDir}>
+													{row.file.path.slice(0, row.file.path.lastIndexOf('/'))}
+												</span>
+											)}
+										</span>
+										{row.file.binary ? (
+											<span className={styles.fileBinary}>{t(locale, 'Binary file')}</span>
+										) : (
+											<ChangeCounts
+												additions={row.file.additions}
+												deletions={row.file.deletions}
+												locale={locale}
+												className={styles.counts}
+												split
+											/>
+										)}
+									</button>
+								)
+							}
+						/>
+						{changes && !changes.files.length && (
+							<PanelEmpty
+								glyph="diff"
+								title={t(locale, changes.checkpoint === null ? 'No Git snapshots' : 'No changes')}
+							/>
+						)}
+					</div>
+					{/* spec/git#commit-dialog: the foot of the Diff tab is one row — the snapshot picker and the commit. */}
+					<CommitStrip
+						task={task}
+						locale={locale}
+						commit={!needsPreparation}
+						snapshot={`${t(locale, connected ? 'Current snapshot' : 'Saved snapshots')}${
+							changes?.checkpoint !== null && changes?.checkpoint !== undefined
+								? ` · ${changes.checkpoint}`
+								: ''
+						}`}
+						snapshotShort={
+							changes?.checkpoint !== null && changes?.checkpoint !== undefined
+								? `#${changes.checkpoint}`
+								: ''
+						}
+						range={changeRange}
+						timeline={timeline}
+						onRange={host.changeRange}
+					/>
+				</>
+			)}
 		</>
 	);
 }
