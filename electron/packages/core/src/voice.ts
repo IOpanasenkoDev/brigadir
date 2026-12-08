@@ -52,7 +52,7 @@ export function isVoiceSettings(value: unknown): value is VoiceSettings {
 }
 /** A block written before a key existed takes its default; a broken one is the default. */
 export function withVoiceDefaults(value: unknown): VoiceSettings {
-	if (!isRecord(value)) return structuredClone(defaultVoiceSettings);
+	if (!isRecord(value)) return { ...defaultVoiceSettings, places: {} };
 	const filled = { ...defaultVoiceSettings, ...value };
 	return {
 		voice: nullableName(filled.voice, 64) ? (filled.voice as string | null) : null,

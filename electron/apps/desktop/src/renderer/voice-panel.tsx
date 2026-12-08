@@ -171,7 +171,13 @@ function Circle({
 	onDragging(value: boolean): void;
 	onClick(): void;
 }) {
-	const press = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null),
+	const press = useRef<{
+			x: number;
+			y: number;
+			id: number;
+			moved: boolean;
+			last: { x: number; y: number };
+		} | null>(null),
 		frame = useRef(0),
 		swallow = useRef(false);
 	const send = (phase: 'move' | 'end', x: number, y: number) => {
@@ -189,13 +195,20 @@ function Circle({
 				subscribe={subscribeVoiceLevel}
 				onPointerDown={(event) => {
 					if (event.button !== 0) return;
-					press.current = { x: event.screenX, y: event.screenY, id: event.pointerId, moved: false };
+					press.current = {
+						x: event.screenX,
+						y: event.screenY,
+						id: event.pointerId,
+						moved: false,
+						last: { x: event.screenX, y: event.screenY },
+					};
 					event.currentTarget.setPointerCapture(event.pointerId);
 				}}
 				onPointerMove={(event) => {
 					const start = press.current;
 					if (!start || start.id !== event.pointerId) return;
 					const { screenX: x, screenY: y } = event;
+					start.last = { x, y };
 					if (!start.moved) {
 						if (Math.hypot(x - start.x, y - start.y) < dragFrom) return;
 						start.moved = true;
@@ -217,7 +230,12 @@ function Circle({
 				}}
 				onPointerCancel={() => {
 					cancelAnimationFrame(frame.current);
-					if (press.current?.moved) onDragging(false);
+					const start = press.current;
+					// A cancelled drag still ends where the pointer last was, so main keeps that place and forgets the drag's origin.
+					if (start?.moved) {
+						send('end', start.last.x, start.last.y);
+						onDragging(false);
+					}
 					press.current = null;
 				}}
 				onClick={() => {
