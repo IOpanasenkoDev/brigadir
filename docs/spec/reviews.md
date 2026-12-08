@@ -302,23 +302,27 @@ the state in muted text, the **step track**, actions, chevron.
 - **A toned or hovered row fills the deck edge to edge** — horizontally across the deck's padding, and up to the deck's
   top edge when it is the deck's first row and down to the island's top border when it is the deck's last ([Queue deck placement](composer.md#queue-deck)).
 
-| State                                  | Glyph                    | Title · line                                                                     | Actions                                                           | Tone           |
-| -------------------------------------- | ------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------- | -------------- |
-| Not started (the strip shows no row)   | —                        | —                                                                                | —                                                                 | —              |
-| Waiting for the turn, reviewer reading | spinner                  | `Review` · `<point> · <reviewer> reading`                                        | `Stop`                                                            | —              |
-| Author fixing                          | spinner                  | `Review` · `<agent> fixes <N findings>`; the plan: `<agent> revises the plan`    | `Stop`                                                            | —              |
-| Reviewer verifying                     | spinner                  | `Review` · `<reviewer> checks the fixes`                                         | `Stop`                                                            | —              |
-| Open findings handed to the person     | `agent-question`         | `Your call` · `<N findings> open`; the plan adds `· <N gaps>`                    | `Fix {n}`, `Accept`; the list opens by itself                     | `--amber-soft` |
-| Passed                                 | `check-pass`             | `Review passed` · `<N findings>` or `no findings`; the plan adds `· <N gaps>`    | before PR: `Create PR` (primary), `×`; mid-task and plan: `×`     | `--green-soft` |
-| Accepted                               | `check-pass` (`--fg2`)   | `Review closed` · `N accepted`                                                   | before PR: `Create PR`, `×`; mid-task and plan: `×`               | —              |
-| Stopped                                | `stop`                   | `Review stopped` · `<N findings>` or `no findings`                               | `Start again…` (the plan: `Review again` while a plan waits), `×` | —              |
-| Could not start                        | `agent-failed` (`--red`) | `Review did not start` · `<reviewer>: <reason>` or `No reviewer is available: …` | `Retry` (primary), `×`                                            | —              |
+| State                                  | Glyph                    | Title · line                                                                     | Actions                                                                    | Tone           |
+| -------------------------------------- | ------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------- |
+| Not started (the strip shows no row)   | —                        | —                                                                                | —                                                                          | —              |
+| Waiting for the turn, reviewer reading | spinner                  | `Review` · `<point> · <reviewer> reading`                                        | `Stop`                                                                     | —              |
+| Author fixing                          | spinner                  | `Review` · `<agent> fixes <N findings>`; the plan: `<agent> revises the plan`    | `Stop`                                                                     | —              |
+| Reviewer verifying                     | spinner                  | `Review` · `<reviewer> checks the fixes`                                         | `Stop`                                                                     | —              |
+| Open findings handed to the person     | `agent-question`         | `Your call` · `<N findings> open`; the plan adds `· <N gaps>`                    | `Fix {n}`, `Accept`; the list opens by itself                              | `--amber-soft` |
+| Passed                                 | `check-pass`             | `Review passed` · `<N findings>` or `no findings`; the plan adds `· <N gaps>`    | before PR: `Create PR` or `Open PR` (primary), `×`; mid-task and plan: `×` | `--green-soft` |
+| Accepted                               | `check-pass` (`--fg2`)   | `Review closed` · `N accepted`                                                   | before PR: `Create PR` or `Open PR`, `×`; mid-task and plan: `×`           | —              |
+| Stopped                                | `stop`                   | `Review stopped` · `<N findings>` or `no findings`                               | `Start again…` (the plan: `Review again` while a plan waits), `×`          | —              |
+| Could not start                        | `agent-failed` (`--red`) | `Review did not start` · `<reviewer>: <reason>` or `No reviewer is available: …` | `Retry` (primary), `×`                                                     | —              |
 
 - `<point>` is `plan`, `mid-task` or `before PR`. **The findings count is a link** wherever it stands — the strip row
   and the chat rows: a dotted underline in the text colour at rest, solid on hover; a click expands the strip on the
   findings.
 - `Retry` on a review whose reviewer failed to start stops that review first (it still waits for the read), then starts
   a new one.
+- **A pull request is already open** for a task repo (the agent or the person opened it): the strip offers `Open PR`
+  instead of `Create PR`. It opens that pull request in the task's PR panel on `Comments`, as the Checks popover's
+  `Open PR` does ([Task PR badge](pull-requests-and-ci.md#task-pr-badge)); without the PR module it opens it on GitHub.
+  The repo that `Create PR` takes comes first; a closed or merged pull request does not count.
 - `Create PR` has no ellipsis although it opens the New PR dialog: the strip names the step, not the dialog — an
   exception to the `…` rule of [UI copy](../ui-copy.md) that holds only here.
 - **Expanded** (chevron or a click on the row): a full-width segment `Plan · Mid-task · Before PR` that picks whose review the sections show; `Reviewer` — a row per reviewer: provider glyph,

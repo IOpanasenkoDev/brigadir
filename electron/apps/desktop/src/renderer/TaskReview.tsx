@@ -36,7 +36,8 @@ import {
 	type TaskClass,
 } from '@brigadir/core';
 import { onSessionEvent } from './session-events';
-import { openTaskEditor } from './task-state';
+import { openTaskEditor, openTaskPR } from './task-state';
+import { useWorkspace } from './store';
 import { openReviewLaunch } from './ReviewLaunch';
 import { useHelperSettings } from './HelperAgent';
 import { useForge } from './Forge';
@@ -715,7 +716,7 @@ function stepState(review: TaskReview | null): MessageKey {
 }
 /**
  * spec/reviews#strip: the strip's row and its open sections, from props only (the strip and its tests). `onDecide`, `onStop`, `onRetry`,
- * `onAgain` and `onCreatePR` act; `onToggle` opens or closes, `onStep` picks a point.
+ * `onAgain`, `onCreatePR` and `onOpenPR` act; `onToggle` opens or closes, `onStep` picks a point.
  */
 /**
  * spec/reviews#strip: in a narrow column the title and its line keep their room and the step track gives way. `need` is the text's full width,
@@ -765,6 +766,7 @@ export function ReviewStripView({
 	onRetry,
 	onAgain,
 	onCreatePR,
+	onOpenPR = null,
 	onHide,
 	onComment,
 	onReviewer,
@@ -790,6 +792,8 @@ export function ReviewStripView({
 	onRetry(): void;
 	onAgain(): void;
 	onCreatePR(): void;
+	/** spec/reviews#strip: a task repo already has an open pull request — the strip offers `Open PR` instead of `Create PR`. */
+	onOpenPR?: (() => void) | null;
 	onHide(): void;
 	onComment(comment: TaskReviewCommentRow): void;
 	onReviewer(taskId: string): void;
@@ -931,8 +935,8 @@ export function ReviewStripView({
 								</Button>
 							)}
 							{(state === 'passed' || state === 'accepted') && prPoint && (
-								<Button size="s" appearance="primary" onClick={onCreatePR}>
-									{t(locale, 'Create PR')}
+								<Button size="s" appearance="primary" onClick={onOpenPR ?? onCreatePR}>
+									{t(locale, onOpenPR ? 'Open PR' : 'Create PR')}
 								</Button>
 							)}
 							{state === 'stopped' && !plan && (
@@ -1013,7 +1017,8 @@ export function ReviewStrip({
 	/** spec/reviews#plan-start: a plan waits for the person's approval. */
 	planWaiting?: boolean;
 }) {
-	const forge = useForge();
+	const forge = useForge(),
+		pullRequests = useWorkspace((state) => state.appearance.modules.pullRequests);
 	const view = useTaskReview(task),
 		id = name(task),
 		open = useReviewStore((state) => state.open[id] ?? false),
@@ -1025,6 +1030,8 @@ export function ReviewStrip({
 				view.members.some((m) => m.state === 'reading' || m.state === 'checking')
 		);
 	if (!stripShown(view, hidden) || !review) return null;
+	// spec/reviews#strip: the open pull request of a task repo, the repo `Create PR` takes first.
+	const opened = forge?.data?.scopes.find((item) => item.pr?.state === 'OPEN') ?? null;
 	const act = (work: Promise<unknown>) =>
 		void work.then(
 			() => load(task),
@@ -1058,6 +1065,20 @@ export function ReviewStrip({
 				const scope = forge?.data?.scopes[0];
 				if (scope) forge!.open('pr', scope.scope.id);
 			}}
+			onOpenPR={
+				opened?.pr
+					? () => {
+							if (pullRequests)
+								openTaskPR(task, { scopeId: opened.scope.id, number: opened.pr!.number });
+							else
+								void window.brigadir
+									.openPullRequest(task, opened.scope.id)
+									.catch((error: unknown) =>
+										toastError(error instanceof Error ? error.message : String(error))
+									);
+						}
+					: null
+			}
 			onHide={() =>
 				useReviewStore.setState((current) => ({ hidden: { ...current.hidden, [id]: review.id } }))
 			}

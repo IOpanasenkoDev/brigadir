@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -52,7 +53,11 @@ const view = (patch: Partial<TaskReview>, more: Partial<TaskReviewView> = {}): T
 	...more,
 });
 const noop = () => {};
-function strip(value: TaskReviewView, open = false) {
+function strip(
+	value: TaskReviewView,
+	open = false,
+	more: Partial<ComponentProps<typeof ReviewStripView>> = {}
+) {
 	return renderToStaticMarkup(
 		<ReviewStripView
 			task={task}
@@ -72,6 +77,7 @@ function strip(value: TaskReviewView, open = false) {
 			onHide={noop}
 			onComment={noop}
 			onReviewer={noop}
+			{...more}
 		/>
 	);
 }
@@ -133,6 +139,23 @@ describe('the Review strip (spec/reviews#strip)', () => {
 		const clean = strip(view({ state: 'passed', point: 'mid', startedBy: 'agent' }));
 		expect(text(clean)).toContain('no findings');
 		expect(buttons(clean)).not.toContain('Create PR');
+	});
+	it('a pull request is already open: Open PR in place of Create PR, passed or accepted; a mid-task pass has neither', () => {
+		const passed = buttons(strip(view({ state: 'passed' }), false, { onOpenPR: noop }));
+		expect(passed).toContain('Open PR');
+		expect(passed).not.toContain('Create PR');
+		const accepted = buttons(
+			strip(view({ state: 'accepted' }, { comments: [finding('a', 'accepted')] }), false, {
+				onOpenPR: noop,
+			})
+		);
+		expect(accepted).toContain('Open PR');
+		expect(accepted).not.toContain('Create PR');
+		const mid = buttons(
+			strip(view({ state: 'passed', point: 'mid', startedBy: 'agent' }), false, { onOpenPR: noop })
+		);
+		expect(mid).not.toContain('Open PR');
+		expect(mid).not.toContain('Create PR');
 	});
 	it('accepted: no fill (it did not pass), the accepted count and Create PR', () => {
 		const html = strip(view({ state: 'accepted' }, { comments: [finding('a', 'accepted')] }));
