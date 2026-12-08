@@ -186,7 +186,7 @@ it('persists notification preferences, normalizes legacy documents and rejects u
 		const custom = {
 			mode: 'turn-ended',
 			soundMode: 'off',
-			sounds: { needsYou: null, turnEnded: 'Hero', failed: 'Basso' },
+			sounds: { needsYou: null, turnEnded: 'Hero', failed: 'Basso', reminder: null },
 			muteVisibleTask: false,
 		} as const;
 		await settings.save({ ...value, notifications: custom });
@@ -230,7 +230,7 @@ it('reads the two-control notification preferences as one mode without rewriting
 			expect((await new Settings(root).read()).notifications).toEqual({
 				mode,
 				soundMode: 'needs-you',
-				sounds,
+				sounds: { ...sounds, reminder: 'Glass' },
 				muteVisibleTask: true,
 			});
 			expect(await readFile(path, 'utf8')).toBe(legacy);

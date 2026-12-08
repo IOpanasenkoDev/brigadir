@@ -27,8 +27,9 @@ import {
 export type Notice = {
 	id: string;
 	groupId: string;
-	kind: NoticeKind;
-	key: TaskKey;
+	/** `reminder` — a to-do's reminder (spec/todo-and-slack-inbox#todo-reminder): no task, so no `key`. */
+	kind: NoticeKind | 'reminder';
+	key: TaskKey | null;
 	title: string;
 	body: string;
 	actions: { allow: string | null; deny: string | null };
@@ -728,6 +729,50 @@ export class Notifications {
 		);
 		if (handle) state.handles.set(notice.id, handle);
 		return handle && { close: () => this.close(state, notice.id) };
+	}
+	private reminders = new Map<string, NoticeHandle>();
+	/**
+	 * spec/todo-and-slack-inbox#todo-reminder: a to-do's reminder. The person set it on purpose, so it ignores both «When» pickers and the
+	 * mute rule: the sound plays (null — `None`), and the banner shows whenever macOS lets it; Focus hides the banner, not the sound.
+	 */
+	async reminder(
+		notice: { id: string; title: string; body: string; done: string | null; snooze: string | null },
+		handlers: NoticeHandlers,
+		sound: string | null
+	) {
+		if (sound) this.deps.sounds.play(sound);
+		if (!(await this.deps.allowed())) return;
+		this.closeReminder(notice.id);
+		const close = () => this.closeReminder(notice.id);
+		const handle = this.deps.gateway.show(
+			{
+				id: notice.id,
+				groupId: 'reminders',
+				kind: 'reminder',
+				key: null,
+				title: notice.title,
+				body: notice.body,
+				actions: { allow: notice.done, deny: notice.snooze },
+			},
+			{
+				open: () => (close(), handlers.open()),
+				allow: () => (close(), handlers.allow()),
+				deny: () => (close(), handlers.deny()),
+			}
+		);
+		if (handle) this.reminders.set(notice.id, handle);
+	}
+	/** Banners of reminders no longer due go (their to-dos were done, snoozed or deleted elsewhere); `missed` stays while any is due. */
+	closeRemindersExcept(due: ReadonlySet<string>) {
+		for (const id of [...this.reminders.keys()])
+			if (id === 'reminder/missed' ? !due.size : !due.has(id)) this.closeReminder(id);
+	}
+	/** The reminder's banner goes: its to-do was done or snoozed elsewhere. */
+	closeReminder(id: string) {
+		const handle = this.reminders.get(id);
+		if (!handle) return;
+		this.reminders.delete(id);
+		handle.close();
 	}
 	private close(state: TaskState, id: string) {
 		const handle = state.handles.get(id);

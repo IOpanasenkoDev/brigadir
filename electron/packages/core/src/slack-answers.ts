@@ -70,19 +70,23 @@ export function slackAgentMessage(user: string, text: string): string {
 export type SlackAnswer =
 	| { kind: 'permission'; task: TaskKey; request: string; option: 'allow' | 'deny' }
 	| { kind: 'question'; task: TaskKey; request: string; option: string }
-	| { kind: 'schedule'; projectId: string; schedule: string; option: 'run' | 'skip' };
+	| { kind: 'schedule'; projectId: string; schedule: string; option: 'run' | 'skip' }
+	/** spec/notifications-slack-notes-and-schedules#slack-replies: a reminder's `Done` · `Snooze · 1 h`. */
+	| { kind: 'reminder'; list: string; item: string; option: 'done' | 'snooze' };
 const valueLimit = 2000;
 export function slackAnswerValue(answer: SlackAnswer): string {
 	return JSON.stringify(
 		answer.kind === 'schedule'
 			? { k: 's', p: answer.projectId, s: answer.schedule, o: answer.option }
-			: {
-					k: answer.kind === 'permission' ? 'p' : 'q',
-					p: answer.task.projectId,
-					t: answer.task.id,
-					r: answer.request,
-					o: answer.option,
-				}
+			: answer.kind === 'reminder'
+				? { k: 'r', p: answer.list, t: answer.item, o: answer.option }
+				: {
+						k: answer.kind === 'permission' ? 'p' : 'q',
+						p: answer.task.projectId,
+						t: answer.task.id,
+						r: answer.request,
+						o: answer.option,
+					}
 	);
 }
 /** The value back as an answer; anything not ours, or not whole, is `null`. */
@@ -99,6 +103,10 @@ export function parseSlackAnswer(value: unknown): SlackAnswer | null {
 	if (data.k === 's')
 		return typeof data.s === 'string' && data.s && (data.o === 'run' || data.o === 'skip')
 			? { kind: 'schedule', projectId: data.p, schedule: data.s, option: data.o }
+			: null;
+	if (data.k === 'r')
+		return typeof data.t === 'string' && data.t && (data.o === 'done' || data.o === 'snooze')
+			? { kind: 'reminder', list: data.p, item: data.t, option: data.o }
 			: null;
 	if (typeof data.t !== 'string' || !data.t || typeof data.r !== 'string' || !data.r) return null;
 	const task = { projectId: data.p, id: data.t };
@@ -136,6 +144,10 @@ export function slackNoticeButtons(notice: SlackNotice): SlackButton[] | null {
 				option,
 			}) as const;
 		buttons = [button('Run now', answer('run'), 'primary'), button('Skip', answer('skip'))];
+	} else if (notice.kind === 'reminder' && notice.buttons) {
+		const answer = (option: 'done' | 'snooze') =>
+			({ kind: 'reminder', list: notice.listId, item: notice.item, option }) as const;
+		buttons = [button('Done', answer('done'), 'primary'), button('Snooze · 1 h', answer('snooze'))];
 	} else if (notice.kind === 'needsYou' && notice.ask) {
 		const task = { projectId: notice.task.projectId, id: notice.task.id },
 			ask = notice.ask;
@@ -156,8 +168,11 @@ export function slackNoticeButtons(notice: SlackNotice): SlackButton[] | null {
 		? buttons
 		: null;
 }
-/** The line that takes the buttons' place once answered from Slack. */
-export function slackAnsweredLine(answer: SlackAnswer, user: string): string {
+/**
+ * The line that takes the buttons' place once answered from Slack; a reminder's snooze names the time it went to (`until`, the
+ * computer's clock).
+ */
+export function slackAnsweredLine(answer: SlackAnswer, user: string, until?: string): string {
 	const who = `<@${user.replace(/[^A-Z0-9]/g, '')}>`;
 	switch (answer.kind) {
 		case 'permission':
@@ -166,6 +181,8 @@ export function slackAnsweredLine(answer: SlackAnswer, user: string): string {
 			return `✅ ${slackEscape(answer.option)} — chosen by ${who}`;
 		case 'schedule':
 			return answer.option === 'run' ? `▶️ Run now by ${who}` : `⏭️ Skipped by ${who}`;
+		case 'reminder':
+			return answer.option === 'done' ? '✅ Done' : `💤 Snoozed till ${until ?? '1 h'}`;
 	}
 }
 /** The answered message: its text stays, the buttons give way to `line` (none — they only go). */
@@ -188,4 +205,5 @@ export const slackAnswerReply = {
 	terminal: 'This task runs in a terminal. Answer in Brigadir.',
 	busy: 'The agent could not start now. Try again later.',
 	scheduleGone: 'The schedule is gone.',
+	todoGone: 'The to-do is gone.',
 } as const;

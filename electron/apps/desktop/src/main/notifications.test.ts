@@ -336,10 +336,10 @@ it('applies suppression, scope and sound axes per task, coalesces turn notices a
 		record(2, { kind: 'permission.requested', request: { ...request, id: 'late' } })
 	);
 	await h.settle();
-	expect(h.shown.filter((entry) => entry.notice.key.id === 'other')).toHaveLength(0);
+	expect(h.shown.filter((entry) => entry.notice.key?.id === 'other')).toHaveLength(0);
 	h.service.seed(other, null);
 	await h.settle();
-	expect(h.shown.filter((entry) => entry.notice.key.id === 'other')).toHaveLength(0);
+	expect(h.shown.filter((entry) => entry.notice.key?.id === 'other')).toHaveLength(0);
 	expect(h.badges.at(-1)).toBe(1);
 });
 it('delivers scope warnings once, never replays saved warnings and respects suppression and sound preferences', async () => {

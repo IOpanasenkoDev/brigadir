@@ -83,6 +83,7 @@ export const webChannels: Readonly<Record<IpcMethod, WebAccess>> = {
 	stepTodoItem: 'deny',
 	moveTodoItemToList: 'deny',
 	onTodoChanged: 'deny',
+	onTodoOpen: 'deny',
 	todoListMenu: 'deny',
 	todoItemMenu: 'deny',
 	todoProjectMenu: 'deny',

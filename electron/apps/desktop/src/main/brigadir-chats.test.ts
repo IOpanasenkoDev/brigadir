@@ -343,6 +343,7 @@ it('adds a to-do with a card and lists the lists; nothing while Todo is off (spe
 			enabled: () => on,
 			addItem: (input) => store.addItem(input),
 			lists: () => store.lists(),
+			setRemind: (listId, itemId, remind) => store.updateItem(listId, itemId, { remind }),
 		},
 	});
 	expect(
@@ -354,8 +355,8 @@ it('adds a to-do with a card and lists the lists; nothing while Todo is off (spe
 		listName: 'Release',
 		project: 'b2c',
 	});
-	expect(await test.tool('todo_lists', { project: 'b2c' })).toBe(
-		'Release (b2c) — 0 of 1 done\n  - Зібрати TestFlight'
+	expect(await test.tool('todo_lists', { project: 'b2c' })).toMatch(
+		/^Release \(b2c\) — 0 of 1 done\n {2}- \[item-[a-z0-9]+\] Зібрати TestFlight$/
 	);
 	expect(await test.tool('todo_lists', { project: 'none' })).toBe('No to-do lists.');
 	await expect(test.tool('todo_add', { title: 'x', project: 'nope' })).rejects.toThrow(

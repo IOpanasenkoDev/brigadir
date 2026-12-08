@@ -17,7 +17,10 @@ import {
 	sortTodoLists,
 	stepTodoItem,
 	todoLimits,
+	todoReminderReady,
+	todoRemindAfterDone,
 	type TodoChange,
+	type TodoRemind,
 	type TodoItem,
 	type TodoItemPatch,
 	type TodoList,
@@ -143,7 +146,12 @@ export class TodoStore {
 			this.changed({ id, kind: 'deleted' });
 		});
 	}
-	private newItem(title: string, description: string, source: TodoSource | null): TodoItem {
+	private newItem(
+		title: string,
+		description: string,
+		source: TodoSource | null,
+		remind?: TodoRemind
+	): TodoItem {
 		const trimmed = description.trim();
 		return {
 			id: newTodoItemId(this.now().getTime()),
@@ -155,6 +163,7 @@ export class TodoStore {
 			open: !!trimmed,
 			createdAt: this.now().toISOString(),
 			source,
+			...(remind ? { remind } : {}),
 		};
 	}
 	/** A new item at the top of the open items (the add field is on top); its id. */
@@ -162,11 +171,12 @@ export class TodoStore {
 		listId: string,
 		title: string,
 		description: string,
-		source: TodoSource | null = null
+		source: TodoSource | null = null,
+		remind?: TodoRemind
 	): Promise<string> {
 		return this.edit(listId, (list) => {
 			if (list.items.length >= todoLimits.items) throw new Error('The list is full.');
-			const item = this.newItem(title, description, source);
+			const item = this.newItem(title, description, source, remind);
 			return { list: { ...list, items: [item, ...list.items] }, result: item.id };
 		});
 	}
@@ -181,6 +191,8 @@ export class TodoStore {
 		title: string;
 		description: string;
 		source: TodoSource | null;
+		/** spec/todo-and-slack-inbox#todo-chat-tools: `todo_add`'s `remind`. */
+		remind?: TodoRemind;
 	}): Promise<{ listId: string; listName: string; project: string | null; itemId: string }> {
 		// One add at a time picks or makes the list, so two adds into a missing list make it once.
 		return this.serial('add', async () => {
@@ -188,16 +200,26 @@ export class TodoStore {
 			const found =
 				pickTodoList(await this.lists(), input.project, name) ??
 				(await this.createList(input.project, name ?? this.inboxName()));
-			const itemId = await this.createItem(found.id, input.title, input.description, input.source);
+			const itemId = await this.createItem(
+				found.id,
+				input.title,
+				input.description,
+				input.source,
+				input.remind
+			);
 			return { listId: found.id, listName: found.name, project: found.project, itemId };
 		});
 	}
-	updateItem(listId: string, itemId: string, patch: TodoItemPatch) {
+	/**
+	 * The item after the change, null when it was gone. spec/todo-and-slack-inbox#todo-reminder: checking an item clears its reminder,
+	 * but a repeating one moves to its next time and the item stays open (its `doneAt` says when it was last done).
+	 */
+	updateItem(listId: string, itemId: string, patch: TodoItemPatch): Promise<TodoItem | null> {
 		return this.edit(listId, (list) => {
 			const index = list.items.findIndex((item) => item.id === itemId);
-			if (index < 0) return { list: null, result: undefined };
+			if (index < 0) return { list: null, result: null };
 			const before = list.items[index]!;
-			const item: TodoItem = {
+			let item: TodoItem = {
 				...before,
 				...(patch.title !== undefined ? { title: clip(patch.title.trim(), todoLimits.title) } : {}),
 				...(patch.description !== undefined
@@ -208,10 +230,46 @@ export class TodoStore {
 					? { done: patch.done, doneAt: patch.done ? this.now().toISOString() : null }
 					: {}),
 			};
+			if (patch.remind !== undefined) {
+				const { remind: _old, ...rest } = item;
+				item = patch.remind ? { ...rest, remind: patch.remind } : rest;
+			}
+			if (patch.done === true && !before.done && item.remind) {
+				const { remind, ...rest } = item;
+				const next = todoRemindAfterDone(remind, this.now().getTime());
+				item = next ? { ...rest, done: false, remind: next } : rest;
+			}
 			const items = [...list.items];
 			items[index] = item;
-			return { list: { ...list, items }, result: undefined };
+			return { list: { ...list, items }, result: item };
 		});
+	}
+	/**
+	 * spec/todo-and-slack-inbox#todo-reminder: the reminders whose time has come go off — `firedAt` is set, so the item is due. Each list
+	 * is changed in its turn; what went off is returned with its list as written.
+	 */
+	async fireReminders(now: Date): Promise<{ list: TodoList; item: TodoItem }[]> {
+		const fired: { list: TodoList; item: TodoItem }[] = [];
+		const ms = now.getTime();
+		for (const found of await this.lists()) {
+			if (!found.items.some((item) => todoReminderReady(item, ms))) continue;
+			const changed = await this.edit(found.id, (list) => {
+				const ids = new Set(
+					list.items.filter((item) => todoReminderReady(item, ms)).map((item) => item.id)
+				);
+				if (!ids.size) return { list: null, result: null };
+				const items = list.items.map((item) =>
+					ids.has(item.id) && item.remind
+						? { ...item, remind: { ...item.remind, firedAt: now.toISOString() } }
+						: item
+				);
+				return { list: { ...list, items }, result: { list: { ...list, items }, ids } };
+			}).catch(() => null);
+			if (changed)
+				for (const item of changed.list.items)
+					if (changed.ids.has(item.id)) fired.push({ list: changed.list, item });
+		}
+		return fired;
 	}
 	/** Deletes an item; the item and its place for Undo, null when it was gone. */
 	removeItem(listId: string, itemId: string) {

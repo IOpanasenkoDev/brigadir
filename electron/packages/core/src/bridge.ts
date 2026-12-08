@@ -239,7 +239,7 @@ export type DesktopBridge = {
 		listId: string,
 		itemId: string,
 		patch: import('./todo').TodoItemPatch
-	): Promise<void>;
+	): Promise<import('./todo').TodoItem | null>;
 	/** The removed item and its place, for Undo; null when it was gone already. */
 	removeTodoItem(
 		listId: string,
@@ -251,13 +251,16 @@ export type DesktopBridge = {
 	stepTodoItem(listId: string, itemId: string, delta: -1 | 1): Promise<void>;
 	moveTodoItemToList(listId: string, itemId: string, toListId: string): Promise<void>;
 	onTodoChanged(listener: (change: import('./todo').TodoChange) => void): () => void;
+	/** spec/todo-and-slack-inbox#todo-reminder: a reminder's banner or center row opens Todo with its item selected. */
+	onTodoOpen(listener: (target: { list: string; item: string }) => void): () => void;
 	/** A list row's menu: what the person chose. */
 	todoListMenu(id: string): Promise<'rename' | 'project' | 'delete' | null>;
-	/** An item's menu, at the point or at the pointer. */
+	/** An item's menu, at the point or at the pointer; `reminder` — the item has none, has one waiting, or is due. */
 	todoItemMenu(
 		x: number | null,
-		y: number | null
-	): Promise<'edit' | 'task' | 'move' | 'delete' | null>;
+		y: number | null,
+		reminder: 'none' | 'set' | 'due'
+	): Promise<import('./todo').TodoItemMenuChoice | null>;
 	/** `Move to project…`: a project id, `none`, or null when dismissed. */
 	todoProjectMenu(id: string, x: number | null, y: number | null): Promise<string | null>;
 	/** `Move to list…`: the other lists; the chosen list's id. */

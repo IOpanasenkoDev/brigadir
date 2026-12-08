@@ -66,6 +66,8 @@ export type BrigadirCard =
 			title: string;
 			listName: string;
 			project: string | null;
+			/** spec/todo-and-slack-inbox#todo-chat-tools: the reminder it was added with, for the card's chip. */
+			remind?: import('./todo-reminder').TodoRemind;
 	  }
 	/** A note the agent saved; `Open note` shows it on the Notes screen. */
 	| { type: 'note'; id: string; note: string; title: string; project: string | null }
@@ -308,7 +310,7 @@ export function brigadirChatPrompt(input: {
 			: []),
 		...(input.todo
 			? [
-					"- A to-do for the person (something they must do, not an agent): todo_add, in the list they name or the project's latest list. To see their lists and what is open: todo_lists.",
+					"- A to-do for the person (something they must do, not an agent): todo_add, in the list they name or the project's latest list; «remind me at 17:00 to …» is todo_add with remind. A reminder on a to-do already there: todo_remind. To see their lists and what is open: todo_lists.",
 				]
 			: []),
 		'- Only what a tool returned happened: never say a setting changed, a task was made or a token connected before the tool said so. When a tool fails, say so in one line and what to do.',

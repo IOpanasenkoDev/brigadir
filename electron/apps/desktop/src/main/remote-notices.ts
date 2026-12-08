@@ -25,7 +25,8 @@ export class RoutedNotices implements NoticeGateway {
 	}
 	show(notice: Notice, handlers: NoticeHandlers): NoticeHandle | null {
 		const client = this.target();
-		if (!client) return this.local.show(notice, handlers);
+		// A notice of no task (a to-do's reminder) stays on this machine.
+		if (!client || !notice.key) return this.local.show(notice, handlers);
 		const id = this.next++;
 		const value: RemoteNotify = {
 			kind: 'show',

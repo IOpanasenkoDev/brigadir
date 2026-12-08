@@ -12,6 +12,8 @@ export const slackEvents = [
 	'taskDone',
 	'taskCompleted',
 	'scheduleFailed',
+	/** spec/todo-and-slack-inbox#todo-reminder: a to-do's reminder; off by default, always a DM. */
+	'reminder',
 ] as const;
 export type SlackEvent = (typeof slackEvents)[number];
 /** Where a project's messages go: `channel` empty — a DM to the member ID; `mention` — a user group like `<!subteam^S…>`. */
@@ -57,6 +59,7 @@ export const defaultSlackSettings: SlackSettings = {
 		taskDone: false,
 		taskCompleted: true,
 		scheduleFailed: true,
+		reminder: false,
 	},
 	projects: {},
 	mentions: defaultSlackMentions,
@@ -257,7 +260,23 @@ export type SlackNotice =
 			schedule: string;
 			project: string;
 			count: number;
-	  };
+	  }
+	/**
+	 * spec/notifications-slack-notes-and-schedules#slack-events: a to-do's reminder went off — `project` the list's project name, `null` without
+	 * one; `line` the description's first line; `buttons` — `Done` · `Snooze · 1 h` while Socket Mode runs.
+	 */
+	| {
+			kind: 'reminder';
+			list: string;
+			listId: string;
+			item: string;
+			title: string;
+			project: string | null;
+			line: string | null;
+			buttons: boolean;
+	  }
+	/** Several missed reminders at once: one message with their titles. */
+	| { kind: 'remindersMissed'; titles: string[] };
 /**
  * spec/notifications-slack-notes-and-schedules#slack: a Needs you request with buttons in Slack — a permission's one-time `Allow` · `Deny` (the options the OS
  * notification offers) or a question's few single choices. `tool` — the tool's title, as the OS notification shows it.
@@ -266,7 +285,11 @@ export type SlackAsk =
 	| { kind: 'permission'; request: string; tool: string | null; options: ('allow' | 'deny')[] }
 	| { kind: 'question'; request: string; question: string; options: string[] };
 export function slackNoticeEvent(notice: SlackNotice): SlackEvent {
-	return notice.kind === 'scheduleAsk' ? 'needsYou' : notice.kind;
+	return notice.kind === 'scheduleAsk'
+		? 'needsYou'
+		: notice.kind === 'remindersMissed'
+			? 'reminder'
+			: notice.kind;
 }
 
 /** A user group's mention from its ID (`S…`) or a pasted `<!subteam^S…>`; anything else mentions no one. */
@@ -380,6 +403,20 @@ export function slackText(notice: SlackNotice, mention = ''): string {
 				`🙋 *Needs you* — ${slackEscape(notice.project)}`,
 				`🗓️ Schedule: ${slackEscape(notice.schedule)}`,
 				`💬 ${notice.count === 1 ? '1 run missed' : `${notice.count} runs missed`} · run once now or skip?`
+			);
+			break;
+		case 'reminder':
+			lines.push(
+				`⏰ *Reminder* — ${slackEscape(clip(notice.title, 300))}`,
+				`📋 ${slackEscape(notice.list)}${notice.project ? ` · ${slackEscape(notice.project)}` : ''}`,
+				notice.line ? slackEscape(clip(notice.line, 300)) : null
+			);
+			break;
+		case 'remindersMissed':
+			lines.push(
+				`⏰ *${notice.titles.length} reminders missed*`,
+				...notice.titles.slice(0, 10).map((title) => `• ${slackEscape(clip(title, 200))}`),
+				notice.titles.length > 10 ? `+${notice.titles.length - 10}` : null
 			);
 			break;
 	}

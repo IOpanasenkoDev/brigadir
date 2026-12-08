@@ -107,6 +107,7 @@ const verbs = {
 	// spec/todo-and-slack-inbox#todo-chat-tools
 	todo_add: ['Adding a to-do', 'Added a to-do', 'Could not add the to-do'],
 	todo_lists: ['Reading to-do lists', 'Read to-do lists', 'Could not read the to-do lists'],
+	todo_remind: ['Setting a reminder', 'Set a reminder', 'Could not set the reminder'],
 	memory_save: ['Remembering', 'Remembered', 'Could not remember'],
 	memory_update: ['Updating a memory', 'Updated a memory', 'Could not update the memory'],
 	memory_forget: ['Forgetting', 'Forgot', 'Could not forget'],
@@ -275,6 +276,7 @@ const brigadirChatToolNames = new Set([
 	'unwatch',
 	'todo_add',
 	'todo_lists',
+	'todo_remind',
 	'memory_save',
 	'memory_update',
 	'memory_forget',

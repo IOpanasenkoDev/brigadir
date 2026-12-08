@@ -1,4 +1,5 @@
 import { t, type Locale } from './messages';
+import { isTodoRemind, todoRemindText, type TodoRemind } from './todo-reminder';
 import { isId, isRecord } from './workspace';
 
 /**
@@ -28,6 +29,8 @@ export type TodoItem = {
 	open: boolean;
 	createdAt: string;
 	source: TodoSource | null;
+	/** spec/todo-and-slack-inbox#todo-reminder: missing — no reminder. */
+	remind?: TodoRemind;
 };
 export type TodoList = {
 	id: string;
@@ -40,8 +43,26 @@ export type TodoList = {
 };
 export type TodoDocument = { schemaVersion: 1; list: TodoList };
 export type TodoChange = { id: string; kind: 'created' | 'written' | 'deleted' };
-export type TodoItemPatch = Partial<Pick<TodoItem, 'title' | 'description' | 'done' | 'open'>>;
+/** `remind`: a reminder set, changed or snoozed; null removes it. */
+export type TodoItemPatch = Partial<Pick<TodoItem, 'title' | 'description' | 'done' | 'open'>> & {
+	remind?: TodoRemind | null;
+};
 
+/** spec/todo-and-slack-inbox#todo-reminder: what an item's menu answers — its own items, `Remind Me` ▸, and `Snooze` ▸ while due. */
+export type TodoItemMenuChoice =
+	| 'edit'
+	| 'task'
+	| 'move'
+	| 'delete'
+	| 'remind-hour'
+	| 'remind-later'
+	| 'remind-tomorrow'
+	| 'remind-monday'
+	| 'remind-custom'
+	| 'remind-remove'
+	| 'snooze-10'
+	| 'snooze-hour'
+	| 'snooze-tomorrow';
 export const todoLimits = { name: 120, title: 500, description: 20_000, items: 2000 } as const;
 
 export const isTodoListId = (value: unknown): value is string =>
@@ -83,7 +104,8 @@ export function isTodoItem(value: unknown): value is TodoItem {
 		(value.doneAt === null || time(value.doneAt)) &&
 		typeof value.open === 'boolean' &&
 		time(value.createdAt) &&
-		(value.source === null || isTodoSource(value.source))
+		(value.source === null || isTodoSource(value.source)) &&
+		(value.remind === undefined || isTodoRemind(value.remind))
 	);
 }
 export function isTodoList(value: unknown): value is TodoList {
@@ -105,11 +127,12 @@ export function isTodoItemPatch(value: unknown): value is TodoItemPatch {
 	const keys = Object.keys(value);
 	return (
 		keys.length > 0 &&
-		keys.every((key) => ['title', 'description', 'done', 'open'].includes(key)) &&
+		keys.every((key) => ['title', 'description', 'done', 'open', 'remind'].includes(key)) &&
 		(value.title === undefined || text(value.title, todoLimits.title)) &&
 		(value.description === undefined || text(value.description, todoLimits.description)) &&
 		(value.done === undefined || typeof value.done === 'boolean') &&
-		(value.open === undefined || typeof value.open === 'boolean')
+		(value.open === undefined || typeof value.open === 'boolean') &&
+		(value.remind === undefined || value.remind === null || isTodoRemind(value.remind))
 	);
 }
 /** The list's name as the list and the screen show it. */
@@ -209,7 +232,10 @@ export function todoListsText(
 			const { done, total } = todoCounts(list);
 			const open = openTodoItems(list)
 				.slice(0, 50)
-				.map((item) => `  - ${item.title.slice(0, 200)}`);
+				.map(
+					(item) =>
+						`  - [${item.id}] ${item.title.slice(0, 200)}${item.remind ? ` (${todoRemindText(item.remind, item.done)})` : ''}`
+				);
 			return [
 				`${list.name.trim() || 'Untitled list'} (${projectName(list.project)}) — ${done} of ${total} done`,
 				...open,

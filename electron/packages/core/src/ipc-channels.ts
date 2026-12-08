@@ -564,6 +564,7 @@ export const ipcTable = {
 			a.length === 3 && isTodoListId(a[0]) && isTodoItemId(a[1]) && isTodoListId(a[2]),
 	},
 	onTodoChanged: { kind: 'subscribe', channel: 'todo:changed', class: 'remote' },
+	onTodoOpen: { kind: 'subscribe', channel: 'todo:open', class: 'client' },
 	todoListMenu: {
 		kind: 'invoke',
 		channel: 'todo:list-menu',
@@ -575,8 +576,11 @@ export const ipcTable = {
 		kind: 'invoke',
 		channel: 'todo:item-menu',
 		class: 'client',
-		arity: 2,
-		validate: (a) => a.length === 2 && a.every((value) => value === null || Number.isFinite(value)),
+		arity: 3,
+		validate: (a) =>
+			a.length === 3 &&
+			[a[0], a[1]].every((value) => value === null || Number.isFinite(value)) &&
+			(a[2] === 'none' || a[2] === 'set' || a[2] === 'due'),
 	},
 	todoProjectMenu: {
 		kind: 'invoke',

@@ -62,7 +62,7 @@ apart from the to-do lists.
   `Default · Glass` first (the `Reminder` slot of Settings ▸ Notifications), then `None`, then the sounds by name;
   choosing a sound plays it, as in Settings. Footer: `Remove` (when it has one) and `Save`. A time in the past
   refuses `Save` with `Pick a time in the future.` under the time.
-- **Chip** on the row after the title (and the source chip): the `clock` glyph and the time — `17:00` today,
+- **Chip** on the row after the title (and the source chip): the `clock` glyph (`schedule` for a repeating one) and the time — `17:00` today,
   `Tomorrow 9:00`, `Mon 9:00` within the week, `Dec 12, 9:00` later; a repeating one `Every day 9:00`, `Weekdays
   9:00`, `Every Mon 9:00`, `Every month, 12th 9:00`; a sound other than the default adds the `bell` glyph. A click
   opens `Custom…`. A reminder that has gone off and is not done is **due**: the chip turns amber and reads `Due ·
@@ -88,8 +88,8 @@ apart from the to-do lists.
   can be closed; a quit app reminds nothing and the Mac is never woken.
 - **Missed** (the app was quit or the Mac slept past the time): on the next pass every missed reminder becomes due at
   once, with one banner and one sound — the to-do itself for one, `3 reminders missed` (body: the first titles) for
-  more; Slack gets one message the same way. A repeating reminder fires once for all its missed times and moves to
-  its next time from now.
+  more; Slack gets one message the same way. Reminders on time each get their own banner. A repeating reminder fires
+  once for all its missed times; checking it moves it to its next time from now.
 - Module `todo` off: no timer, no banners, no Slack messages; reminders stay in the files and come back with the
   module, missed ones as above.
 
@@ -101,7 +101,9 @@ apart from the to-do lists.
 being `null` or `{kind: "slack", permalink, channel, author, ts, mention}`, `channel` as shown (`#b2c`, or the person of a direct message).
 `remind` is optional (missing = none): `{at, timeZone, repeat, sound?, firedAt}` — `at` the next time (ISO with offset),
 `timeZone` IANA, `repeat` `null` · `daily` · `weekdays` · `weekly` · `monthly` (the weekday or day of month of `at`),
-`sound` a sound name or `null` for `None` (missing = the `Reminder` slot), `firedAt` set while it is due. Id `todo-<base36>`. Writes are serialized
+`sound` a sound name or `null` for `None` (missing = the `Reminder` slot), `firedAt` set while it is due, `repeatFrom`
+(optional) the time a snoozed repeating reminder keeps its rule from (missing = `at`). A monthly rule on a day the month
+lacks falls on the month's last day. Id `todo-<base36>`. Writes are serialized
 per list; a change from the Slack section or the chat while the list is open shows at once (`todo:changed`).
 
 <a id="todo-chat-tools"></a>

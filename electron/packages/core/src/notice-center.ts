@@ -1,4 +1,5 @@
 import { isTaskKey, type TaskKey } from './session';
+import { isTodoItemId, isTodoListId } from './todo';
 import { isRecord } from './workspace';
 import { isCIWatch, type CIWatch } from './pull-requests';
 
@@ -28,6 +29,8 @@ export type NoticeEntryKind =
 	| 'page'
 	/** spec/smoke-run#ready-surfaces: the agent's Ready to look. */
 	| 'ready'
+	/** spec/todo-and-slack-inbox#todo-reminder: a to-do's reminder went off. */
+	| 'reminder'
 	| 'error'
 	| 'warning'
 	| 'info'
@@ -49,13 +52,17 @@ export const noticeEntryKinds: readonly NoticeEntryKind[] = [
 	'review',
 	'page',
 	'ready',
+	'reminder',
 	'error',
 	'warning',
 	'info',
 	'success',
 ];
-/** What a history row does: opens its task or its run; a toast's own action lives only as long as the window's toast. */
-export type NoticeTarget = { kind: 'task'; task: TaskKey } | { kind: 'run'; watch: CIWatch };
+/** What a history row does: opens its task, its run or its to-do; a toast's own action lives only as long as the window's toast. */
+export type NoticeTarget =
+	| { kind: 'task'; task: TaskKey }
+	| { kind: 'run'; watch: CIWatch }
+	| { kind: 'todo'; list: string; item: string };
 export type NoticeEntry = {
 	id: string;
 	/** Epoch ms of the last time it happened. */ at: number;
@@ -230,6 +237,8 @@ export function isNoticeTarget(value: unknown): value is NoticeTarget {
 	if (!isRecord(value)) return false;
 	if (value.kind === 'task') return Object.keys(value).length === 2 && isTaskKey(value.task);
 	if (value.kind === 'run') return Object.keys(value).length === 2 && isCIWatch(value.watch);
+	if (value.kind === 'todo')
+		return Object.keys(value).length === 3 && isTodoListId(value.list) && isTodoItemId(value.item);
 	return false;
 }
 export function isNoticeEntry(value: unknown): value is NoticeEntry {

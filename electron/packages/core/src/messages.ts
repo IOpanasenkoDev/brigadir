@@ -4982,6 +4982,42 @@ const uk = {
 	'Hi, go ahead.': 'Привіт, кажи.',
 	"Hello, I'm here.": 'Привіт, я тут.',
 	'Voice is off in Settings.': 'Голос вимкнено в Налаштуваннях.',
+	// spec/todo-and-slack-inbox#todo-reminder: reminders on to-dos — the menu, the popover, the chip, the toasts, the banner.
+	'Remind Me': 'Нагадати',
+	'Remind Me…': 'Нагадати…',
+	'In 1 hour': 'За годину',
+	'Custom… (reminder)': 'Свій час…',
+	'Edit Reminder…': 'Змінити нагадування…',
+	'Remove Reminder': 'Прибрати нагадування',
+	'10 minutes': '10 хвилин',
+	'1 hour (snooze)': '1 година',
+	Reminder: 'Нагадування',
+	'Never (repeat)': 'Ніколи',
+	'Every day': 'Щодня',
+	'Every week': 'Щотижня',
+	'Every month': 'Щомісяця',
+	'Default · {sound}': 'Типовий · {sound}',
+	'Remove (reminder)': 'Прибрати',
+	'Pick a time in the future.': 'Вибери час у майбутньому.',
+	'Tomorrow {time}': 'Завтра {time}',
+	'Yesterday {time}': 'Учора {time}',
+	'{date}, {time}': '{date}, {time}',
+	'Every day {time}': 'Щодня {time}',
+	'Weekdays {time}': 'У будні {time}',
+	'Every {weekday} {time}': 'Щотижня, {weekday} {time}',
+	'Every month, {day} {time}': 'Щомісяця, {day} {time}',
+	'Due · {time}': 'Пора · {time}',
+	'Reminder set · {when}': 'Нагадування · {when}',
+	'Next · {when}': 'Далі · {when}',
+	'Snoozed · {when}': 'Відкладено · {when}',
+	'Snooze · 10 min': 'Відкласти · 10 хв',
+	'Reminder (sound)': 'Нагадування',
+	'Reminder (event)': 'Нагадування',
+	'A to-do’s reminder went off.': 'Настав час нагадування справи.',
+	'The to-do is gone.': 'Справи вже немає.',
+	'Setting a reminder': 'Ставлю нагадування',
+	'Set a reminder': 'Поставив нагадування',
+	'Could not set the reminder': 'Не вдалося поставити нагадування',
 } as const;
 export type MessageKey = keyof typeof uk;
 export type Locale = 'en' | 'uk';
@@ -5494,6 +5530,12 @@ const english: Partial<Record<MessageKey, string>> = {
 	'Brigadir (section)': 'Brigadir',
 	'Edit (to-do)': 'Edit',
 	'Done (to-do)': 'Done',
+	'Custom… (reminder)': 'Custom…',
+	'1 hour (snooze)': '1 hour',
+	'Never (repeat)': 'Never',
+	'Remove (reminder)': 'Remove',
+	'Reminder (sound)': 'Reminder',
+	'Reminder (event)': 'Reminder',
 	'Bot token (field)': 'Bot token',
 	'App-level token (field)': 'App-level token',
 	'This week (row)': 'This week',
@@ -5971,6 +6013,12 @@ export function locationCount(locale: Locale, count: number): string {
 }
 const ukForm = (count: number, forms: { one: string; few: string; many: string; other: string }) =>
 	(forms as Record<string, string>)[new Intl.PluralRules('uk').select(count)] ?? forms.many;
+/** spec/todo-and-slack-inbox#todo-reminder: `3 reminders missed` — «3 нагадування пропущено», «5 нагадувань пропущено». */
+export function remindersMissedCount(locale: Locale, count: number): string {
+	const number = new Intl.NumberFormat(locale).format(count);
+	if (locale === 'en') return `${number} ${count === 1 ? 'reminder' : 'reminders'} missed`;
+	return `${number} ${ukForm(count, { one: 'нагадування пропущено', few: 'нагадування пропущено', many: 'нагадувань пропущено', other: 'нагадування пропущено' })}`;
+}
 /** spec/appearance#evolution-redesign: risky spots of the PR summary — «1 ризикове місце», «2 ризикові місця», «5 ризикових місць». */
 export function riskyCount(locale: Locale, count: number): string {
 	const number = new Intl.NumberFormat(locale).format(count);
