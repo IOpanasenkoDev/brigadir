@@ -75,7 +75,8 @@ What `scripts/dist.mjs` does:
    main, `services` outside the archive in `Contents/Resources/services`, `node-pty` of the target architecture only,
    no `.map` files. Targets are the DMG people download and the zip Squirrel.Mac installs; one run writes one
    `latest-mac.yml` listing both zips. The icon is compiled from `apps/desktop/resources/brigadir.icon` by `actool`
-   (Xcode 26).
+   (Xcode 26); with an older Xcode the build packages `packaging/icons/icon.png` instead (an icns without
+   `Assets.car`) and prints a note.
 4. `scripts/check-dist.mjs` mounts each DMG read-only (`hdiutil attach -nobrowse -readonly`) and checks, without
    launching the app:
    - `Info.plist`: bundle id, name, icon, local network usage keys;

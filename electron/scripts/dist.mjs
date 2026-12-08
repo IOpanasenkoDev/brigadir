@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
 import {
 	builderConfig,
+	pngIcon,
 	releasesRepo,
 	signingFromEnv,
 	workspace,
@@ -135,6 +136,10 @@ const buildVersion = execFileSync('git', ['rev-list', '--count', 'HEAD'], {
 // One build for every architecture: electron-builder then writes one latest-mac.yml listing each architecture's zip, which
 // Squirrel.Mac installs (spec/architecture-and-platform#auto-update); the DMG is what people download by hand.
 const config = builderConfig({ stage, output, electronVersion, buildVersion, signing });
+if (config.mac.icon === pngIcon)
+	console.warn(
+		'Note: actool is older than 26 (Xcode 26), so the app icon comes from packaging/icons/icon.png, without Assets.car.'
+	);
 const artifacts = await build({
 	targets: Platform.MAC.createTarget(['dmg', 'zip'], ...archs.map((arch) => Arch[arch])),
 	config,

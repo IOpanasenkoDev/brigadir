@@ -1,5 +1,6 @@
 // spec/architecture-and-platform#packaging: electron-builder configuration for the release build. `scripts/dist.mjs` stages the app and calls
 // `builderConfig()`; nothing here reads the dev runtime of `scripts/desktop-runtime.mjs` (spec/architecture-and-platform#macos-package).
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,23 @@ export const appId = 'com.karaushu.brigadir';
 export const productName = 'Brigadir';
 /** spec/remote-access-and-mobile#identity-and-keys, spec/architecture-and-platform#linux-package: the Linux icon (and Windows one day), drawn from apps/desktop/resources/brigadir.icon by scripts/render-icon.mjs. */
 export const pngIcon = join(packaging, 'icons/icon.png');
+/**
+ * spec/architecture-and-platform#macos-package: electron-builder compiles the Icon Composer document only with actool 26 or
+ * later (Xcode 26). An older Xcode packages the committed PNG icon instead: an icns without Assets.car.
+ */
+export function macIcon() {
+	let major = 0;
+	try {
+		const version = execFileSync('/usr/bin/xcrun', ['actool', '--version'], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore'],
+		});
+		major = Number(/<key>short-bundle-version<\/key>\s*<string>(\d+)/.exec(version)?.[1] ?? 0);
+	} catch {
+		// No Xcode: electron-builder cannot compile the Icon Composer document either.
+	}
+	return major >= 26 ? join(workspace, 'apps/desktop/resources/brigadir.icon') : pngIcon;
+}
 
 /** The value of `releases` until the public releases repository is set up (docs/guides/releasing.md). */
 export const releasesPlaceholder = 'OWNER/brigadir-releases';
@@ -176,7 +194,7 @@ export function builderConfig({ stage, output, electronVersion, buildVersion, si
 		publish: publishConfig(),
 		mac: {
 			category: 'public.app-category.developer-tools',
-			icon: join(workspace, 'apps/desktop/resources/brigadir.icon'),
+			icon: macIcon(),
 			minimumSystemVersion: '13.0',
 			darkModeSupport: true,
 			hardenedRuntime: true,

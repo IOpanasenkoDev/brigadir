@@ -356,7 +356,7 @@ Full builds only: macOS (DMG) and Linux (AppImage, `.deb`, `.rpm`). Each build i
 ### macOS
 
 - `pnpm dist:mac` (`--x64`, `--all`) builds `dist/Brigadir-<version>-arm64.dmg` and/or `-x64.dmg` (two per-arch DMGs, not universal). Helpers compile fat (`BRIGADIR_MAC_ARCHS=arm64,x86_64`) with `clang`, so both DMGs share one `services`; `node-pty` ships only its arch's prebuild. Electron comes from the `@electron/get` cache.
-- Identity: `appId` `com.karaushu.brigadir`, `productName` `Brigadir`, icon compiled by `actool` from `resources/brigadir.icon` (Icon Composer) into `Assets.car` and `brigadir.icns`. `CFBundleVersion` is the commit count.
+- Identity: `appId` `com.karaushu.brigadir`, `productName` `Brigadir`, icon compiled by `actool` 26 or later (Xcode 26) from `resources/brigadir.icon` (Icon Composer) into `Assets.car` and `brigadir.icns`; with an older `actool` the icon is `packaging/icons/icon.png` as an icns only, without `Assets.car`, and the build says so. `CFBundleVersion` is the commit count.
 - Signing: always hardened runtime with entitlements `allow-jit`, `allow-unsigned-executable-memory`, `disable-library-validation`, `device.audio-input` (for [Voice](voice.md#voice-microphone), with `NSMicrophoneUsageDescription` in `Info.plist`); no App Sandbox (so no Mac App Store); the `RunAsNode` fuse stays on because hosts need it.
   - no env: ad-hoc signature, no notarization, with a warning that Gatekeeper blocks the downloaded DMG on other Macs;
   - `CSC_LINK` (+ `CSC_KEY_PASSWORD`) or `CSC_NAME`: Developer ID Application;
