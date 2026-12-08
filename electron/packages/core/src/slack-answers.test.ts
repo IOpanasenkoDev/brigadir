@@ -195,3 +195,48 @@ it('reads back only whole answers and names who answered', () => {
 		{ type: 'section', text: { type: 'mrkdwn', text: 'text' } },
 	]);
 });
+
+it('round-trips a reminder answer and names Done and Snoozed (spec/notifications-slack-notes-and-schedules#slack-replies)', () => {
+	for (const option of ['done', 'snooze'] as const) {
+		const answer: SlackAnswer = { kind: 'reminder', list: 'todo-l1', item: 'todo-i1', option };
+		expect(parseSlackAnswer(slackAnswerValue(answer))).toEqual(answer);
+	}
+	for (const value of [
+		'{"k":"r","p":"todo-l1","t":"todo-i1","o":"later"}',
+		'{"k":"r","p":"todo-l1","o":"done"}',
+		'{"k":"r","p":"todo-l1","t":"","o":"done"}',
+		'{"k":"r","p":"","t":"todo-i1","o":"done"}',
+	])
+		expect(parseSlackAnswer(value)).toBeNull();
+	const done: SlackAnswer = { kind: 'reminder', list: 'l', item: 'i', option: 'done' };
+	expect(slackAnsweredLine(done, 'U1AB')).toBe('✅ Done');
+	const snooze: SlackAnswer = { ...done, option: 'snooze' };
+	expect(slackAnsweredLine(snooze, 'U1AB', '18:30')).toBe('💤 Snoozed till 18:30');
+	expect(slackAnsweredLine(snooze, 'U1AB')).toBe('💤 Snoozed till 1 h');
+});
+
+it('gives a reminder Done · Snooze · 1 h only while buttons can be answered', () => {
+	const notice: SlackNotice = {
+		kind: 'reminder',
+		list: 'Release',
+		listId: 'todo-l1',
+		item: 'todo-i1',
+		title: 'Ship it',
+		project: 'b2c',
+		line: null,
+		buttons: true,
+	};
+	const buttons = slackNoticeButtons(notice);
+	expect(buttons?.map((button) => [button.label, button.style])).toEqual([
+		['Done', 'primary'],
+		['Snooze · 1 h', undefined],
+	]);
+	expect(buttons?.map((button) => parseSlackAnswer(button.value))).toEqual([
+		{ kind: 'reminder', list: 'todo-l1', item: 'todo-i1', option: 'done' },
+		{ kind: 'reminder', list: 'todo-l1', item: 'todo-i1', option: 'snooze' },
+	]);
+	expect(slackNoticeButtons({ ...notice, buttons: false })).toBeNull();
+	expect(slackNoticeEvent(notice)).toBe('reminder');
+	expect(slackNoticeEvent({ kind: 'remindersMissed', titles: ['a', 'b'] })).toBe('reminder');
+	expect(defaultSlackSettings.events.reminder).toBe(false);
+});

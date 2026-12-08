@@ -20,6 +20,7 @@ import {
 import { Button, Popup, Segments, Stepper, Switch } from './Controls';
 import { TextInput } from './Input';
 import { Glyph } from './Glyph';
+import { FormRow } from './FormRow';
 import s from './ScheduleEditor.module.css';
 
 /** What the editor changes; the name and the blank belong to the sheet or the schedule screen. */
@@ -152,12 +153,9 @@ export function ScheduleEditor({
 		}
 	};
 	const row = (label: MessageKey, control: ReactNode, id?: string) => (
-		<div className={s.row} data-size="m" key={label}>
-			<span className={s.label} id={id}>
-				{t(locale, label)}
-			</span>
-			<div className={s.control}>{control}</div>
-		</div>
+		<FormRow key={label} label={t(locale, label)} labelId={id}>
+			{control}
+		</FormRow>
 	);
 	const time = (label: string, value: string, onTime: (next: string) => void) => (
 		<TextInput

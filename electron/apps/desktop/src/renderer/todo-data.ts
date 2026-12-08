@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { TodoList } from '@brigadir/core';
+import { todoReminderDue, type TodoList } from '@brigadir/core';
 
 /**
  * spec/todo-and-slack-inbox#todo-file: the to-do lists as main has them, one copy for the sidebar, the screen and the rail. A change from
@@ -45,6 +45,13 @@ function subscribe(listener: () => void) {
 /** Every list with its items; null until the first read. */
 export function useTodoLists(): TodoList[] | null {
 	return useSyncExternalStore(subscribe, () => lists);
+}
+const none = () => () => {};
+/** spec/todo-and-slack-inbox#todo-reminder: whether any to-do has a due reminder — the rail's dot; read only while the module is on. */
+export function useTodoDue(on: boolean): boolean {
+	return useSyncExternalStore(on ? subscribe : none, () =>
+		on ? !!lists?.some((list) => list.items.some(todoReminderDue)) : false
+	);
 }
 /** Shows a change of one list before main confirms it. */
 export function patchTodoList(id: string, change: (list: TodoList) => TodoList) {

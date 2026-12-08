@@ -1,0 +1,37 @@
+/* A small form's row: label column 70 px, rows M 28 (rule 16). Layout only; the controls keep their own look (rule 17). */
+.row {
+	display: grid;
+	grid-template-columns: 70px minmax(0, 1fr);
+	align-items: center;
+	column-gap: 10px;
+	row-gap: 4px;
+	min-height: 28px;
+}
+.label {
+	font-size: var(--text-12);
+	color: var(--fg2);
+	white-space: nowrap;
+}
+.control {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.control > :global(*) {
+	min-width: 0;
+}
+/* A lone control spans its row, as the sheet's rail popups do; a popup's trigger inside it too. */
+.control > :only-child {
+	flex: 1;
+	min-width: 0;
+}
+.control > :only-child > button[aria-haspopup] {
+	width: 100%;
+}
+.under {
+	grid-column: 2;
+	font-size: var(--text-11-5);
+	line-height: 15px;
+	color: var(--red);
+}

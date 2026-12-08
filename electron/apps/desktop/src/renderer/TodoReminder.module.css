@@ -1,0 +1,42 @@
+/* spec/todo-and-slack-inbox#todo-reminder: `Custom…` — 300 px, the calendar on top (month name and ‹ ›), then the Time, Repeat and Sound rows
+   (ui/FormRow), the footer under a half-pixel line reaching the popover's edges. Layout only; the controls keep their own look (rule 17). */
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	padding: 2px 2px 4px;
+}
+.calendar {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0 -4px 2px;
+}
+.month {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 26px;
+	padding: 0 2px 0 6px;
+}
+.monthName {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--text-13);
+	font-weight: 600;
+}
+.time {
+	width: 100px;
+	font-variant-numeric: tabular-nums;
+}
+.footer {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 6px -6px -6px;
+	padding: 10px 12px 12px;
+	box-shadow: inset 0 0.5px 0 var(--line);
+}
+.gap {
+	flex: 1;
+}

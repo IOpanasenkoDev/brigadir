@@ -1,8 +1,8 @@
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, it } from 'vitest';
-import type { TodoChange } from '@brigadir/core';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { TodoChange, TodoRemind } from '@brigadir/core';
 import { TodoStore } from './todo-store';
 
 const roots: string[] = [];
@@ -155,4 +155,135 @@ it('skips a broken file and refuses unsafe ids', async () => {
 	await writeFile(join(root, 'todo', 'todo-broken1.json'), '{"schemaVersion":1,"list":{}}');
 	expect((await store.lists()).map((list) => list.name)).toEqual(['ok']);
 	await expect(store.read('../x')).rejects.toThrow();
+});
+
+describe('reminders (spec/todo-and-slack-inbox#todo-reminder)', () => {
+	const remind = (at: string, repeat: TodoRemind['repeat'] = null, firedAt: string | null = null) =>
+		({ at, timeZone: 'Europe/Kyiv', repeat, firedAt }) satisfies TodoRemind;
+
+	it('fires only ready, not-done items, sets firedAt and returns them with their list', async () => {
+		const { root, store } = await setup();
+		const list = await store.createList('b2c', 'Release');
+		const other = await store.createList(null, 'Home');
+		const ready = await store.createItem(
+			list.id,
+			'ready',
+			'',
+			null,
+			remind('2026-11-21T08:00:00.000Z')
+		);
+		const future = await store.createItem(
+			list.id,
+			'future',
+			'',
+			null,
+			remind('2026-11-21T12:00:00.000Z')
+		);
+		const done = await store.createItem(
+			list.id,
+			'done',
+			'',
+			null,
+			remind('2026-11-21T07:00:00.000Z')
+		);
+		await store.updateItem(list.id, done, { done: true });
+		const fired = await store.createItem(
+			list.id,
+			'fired',
+			'',
+			null,
+			remind('2026-11-21T07:00:00.000Z', null, '2026-11-21T07:00:00.000Z')
+		);
+		await store.createItem(list.id, 'plain', '');
+		const home = await store.createItem(
+			other.id,
+			'home',
+			'',
+			null,
+			remind('2026-11-21T09:00:00.000Z', 'daily')
+		);
+
+		const now = new Date('2026-11-21T09:00:00.000Z');
+		const result = await store.fireReminders(now);
+		expect(result.map(({ list, item }) => [list.id, item.id]).sort()).toEqual(
+			[
+				[list.id, ready],
+				[other.id, home],
+			].sort()
+		);
+		for (const { item } of result) expect(item.remind?.firedAt).toBe(now.toISOString());
+
+		const items = new Map((await store.read(list.id)).items.map((item) => [item.id, item]));
+		expect(items.get(ready)?.remind?.firedAt).toBe(now.toISOString());
+		expect(items.get(future)?.remind?.firedAt).toBeNull();
+		expect(items.get(fired)?.remind?.firedAt).toBe('2026-11-21T07:00:00.000Z');
+		expect(items.get(done)?.remind).toBeUndefined();
+		const doc = JSON.parse(await readFile(join(root, 'todo', `${list.id}.json`), 'utf8'));
+		expect(doc.list.items.find((item: { id: string }) => item.id === ready).remind.firedAt).toBe(
+			now.toISOString()
+		);
+
+		expect(await store.fireReminders(now)).toEqual([]);
+	});
+
+	it('never fires a reminder on a done item', async () => {
+		const { store } = await setup();
+		const list = await store.createList(null, 'L');
+		const id = await store.createItem(list.id, 'x', '');
+		await store.updateItem(list.id, id, { done: true });
+		await store.updateItem(list.id, id, { remind: remind('2026-11-21T08:00:00.000Z') });
+		const item = (await store.read(list.id)).items[0]!;
+		expect([item.done, item.remind?.at]).toEqual([true, '2026-11-21T08:00:00.000Z']);
+		expect(await store.fireReminders(new Date('2026-11-21T10:00:00.000Z'))).toEqual([]);
+	});
+
+	it('checking a repeating item keeps it open with its next time and records doneAt', async () => {
+		const { store } = await setup();
+		const list = await store.createList(null, 'L');
+		const id = await store.createItem(
+			list.id,
+			'standup',
+			'',
+			null,
+			remind('2026-11-21T07:00:00.000Z', 'daily', '2026-11-21T07:00:00.000Z')
+		);
+		const item = await store.updateItem(list.id, id, { done: true });
+		expect(item?.done).toBe(false);
+		expect(item?.doneAt).toMatch(/^2026-11-21T09:00:/);
+		expect(item?.remind).toEqual({
+			at: '2026-11-22T07:00:00.000Z',
+			timeZone: 'Europe/Kyiv',
+			repeat: 'daily',
+			firedAt: null,
+		});
+		expect((await store.read(list.id)).items[0]).toEqual(item);
+	});
+
+	it('checking a one-off item clears its reminder; remind: null removes one', async () => {
+		const { store } = await setup();
+		const list = await store.createList(null, 'L');
+		const one = await store.createItem(
+			list.id,
+			'one',
+			'',
+			null,
+			remind('2026-11-21T07:00:00.000Z', null, '2026-11-21T07:00:00.000Z')
+		);
+		const checked = await store.updateItem(list.id, one, { done: true });
+		expect(checked?.done).toBe(true);
+		expect(checked && 'remind' in checked).toBe(false);
+
+		const two = await store.createItem(
+			list.id,
+			'two',
+			'',
+			null,
+			remind('2026-11-22T07:00:00.000Z', 'weekly')
+		);
+		const removed = await store.updateItem(list.id, two, { remind: null });
+		expect(removed && 'remind' in removed).toBe(false);
+		expect(removed?.done).toBe(false);
+		const stored = (await store.read(list.id)).items.find((item) => item.id === two)!;
+		expect('remind' in stored).toBe(false);
+	});
 });

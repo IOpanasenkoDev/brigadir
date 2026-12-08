@@ -58,6 +58,8 @@ const ENTRY_GLYPH: Record<NoticeEntryKind, [GlyphName, string]> = {
 	page: ['browser', 'var(--fg2)'],
 	// spec/smoke-run#ready-surfaces
 	ready: ['simulator', 'var(--accent)'],
+	// spec/notifications-slack-notes-and-schedules#center-history: a to-do's reminder.
+	reminder: ['clock', 'var(--amber)'],
 	error: ['toast-error', 'var(--red)'],
 	warning: ['toast-warning', 'var(--amber)'],
 	info: ['toast-info', 'var(--accent)'],
@@ -486,7 +488,9 @@ function EntryRow({
 					projectId={
 						entry.target?.kind === 'task'
 							? entry.target.task.projectId
-							: (entry.target?.watch.projectId ?? null)
+							: entry.target?.kind === 'run'
+								? entry.target.watch.projectId
+								: null
 					}
 					locale={locale}
 				/>

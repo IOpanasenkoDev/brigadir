@@ -57,8 +57,9 @@ type State = {
 	openMemory(lit?: string | null): void;
 	closeBrigadir(): void;
 	/** spec/todo-and-slack-inbox#todo-entry: the Todo section — its open list (null — none); null — the section is closed. */
-	todo: { list: string | null } | null;
-	openTodo(list?: string | null): void;
+	todo: { list: string | null; focus?: { item: string; at: number } } | null;
+	/** spec/todo-and-slack-inbox#todo-reminder: `item` — a reminder's banner or center row asks for that to-do. */
+	openTodo(list?: string | null, item?: string): void;
 	closeTodo(): void;
 	/**
 	 * spec/todo-and-slack-inbox#slack-inbox-entry: the Slack section — the list's place and what the reader shows (a conversation, a day's or a
@@ -159,9 +160,12 @@ export const useWorkspace = create<State>((set, get) => ({
 			slack: null,
 		})),
 	closeBrigadir: () => set({ brigadir: null }),
-	openTodo: (list) =>
+	openTodo: (list, item) =>
 		set((state) => ({
-			todo: { list: list === undefined ? (state.todo?.list ?? null) : list },
+			todo: {
+				list: list === undefined ? (state.todo?.list ?? null) : list,
+				...(item ? { focus: { item, at: Date.now() } } : {}),
+			},
 			selectedTask: null,
 			mainTree: null,
 			notes: null,

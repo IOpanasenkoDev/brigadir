@@ -306,6 +306,7 @@ export type PopupFooter = {
 	action?: { label: string; run(): void };
 };
 export type PopupGroup = {
+	/** Empty — the run gets only the line before it, no header. */
 	label: string;
 	icon?: ReactNode;
 	/** Dim text after the label, e.g. «· off». */ note?: string;
@@ -980,7 +981,7 @@ export function Popup({
 				return (
 					<Fragment key={option.value}>
 						{head && index > 0 && <span className={s.menuSep} aria-hidden="true" />}
-						{head && (
+						{head?.label && (
 							<div className={s.menuHead} aria-hidden="true">
 								{head.icon}
 								<span>{head.label}</span>

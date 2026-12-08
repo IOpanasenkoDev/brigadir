@@ -315,6 +315,11 @@ li[data-state='current'] > .dot {
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
+/* spec/todo-and-slack-inbox#todo-chat-tools: the reminder it was added with, under where it went. */
+.todoReminder {
+	display: flex;
+	margin-top: 4px;
+}
 .secret {
 	align-self: stretch;
 	display: flex;

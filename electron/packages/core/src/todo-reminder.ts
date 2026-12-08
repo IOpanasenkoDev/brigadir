@@ -5,7 +5,7 @@ import { isRecord } from './workspace';
 
 /**
  * spec/todo-and-slack-inbox#todo-reminder: a reminder is part of a to-do — its next time, the zone it was set in, a repeat rule and a
- * sound. `firedAt` is set while it is due (went off, not done); `repeatFrom` keeps a snoozed repeating reminder's rule.
+ * sound. `firedAt` is set while it is due (went off, not done); `repeatFrom` keeps the rule while `at` is off it.
  */
 export type TodoRepeat = 'daily' | 'weekdays' | 'weekly' | 'monthly';
 export const todoRepeats: readonly TodoRepeat[] = ['daily', 'weekdays', 'weekly', 'monthly'];
@@ -18,7 +18,10 @@ export type TodoRemind = {
 	/** A sound name, `null` — `None`; missing — the `Reminder` slot of Settings ▸ Notifications. */
 	sound?: string | null;
 	firedAt: string | null;
-	/** A snoozed repeating reminder repeats from this time (its weekday, day of month and clock time); missing — `at`. */
+	/**
+	 * The rule counts from this time (its weekday, day of month and clock time) while `at` is off the rule — a snoozed repeating reminder,
+	 * or a monthly one on the 31st that fell on a shorter month's last day; missing — `at`.
+	 */
 	repeatFrom?: string;
 };
 /** spec/todo-and-slack-inbox#todo-chat-tools: what the chat and the popover hand to main; the zone is the computer's when missing. */
@@ -115,7 +118,23 @@ export function todoRemindAfterDone(remind: TodoRemind, now: number): TodoRemind
 	const next = nextTodoReminder(remind, now);
 	if (next === null) return null;
 	const { repeatFrom: _from, ...rest } = remind;
-	return { ...rest, at: new Date(next).toISOString(), firedAt: null };
+	// A monthly rule on a day the next month lacks keeps its day: the 31st after a 28 February is the 31st of March again.
+	const anchor = remind.repeatFrom ?? remind.at,
+		keep =
+			remind.repeat === 'monthly' &&
+			zonedDay(Date.parse(anchor), remind.timeZone).d !== zonedDay(next, remind.timeZone).d;
+	return {
+		...rest,
+		at: new Date(next).toISOString(),
+		firedAt: null,
+		...(keep ? { repeatFrom: anchor } : {}),
+	};
+}
+/** A repeating reminder moved off its rule for one time (`Snooze`): the chip shows that time, not the rule. */
+export function todoReminderSnoozed(remind: TodoRemind): boolean {
+	if (!remind.repeat || !remind.repeatFrom) return false;
+	const at = Date.parse(remind.at);
+	return nextTodoReminder(remind, at - 1) !== at;
 }
 /** `Snooze`: this one time moves; a repeating reminder keeps its rule in `repeatFrom`. */
 export function snoozeTodoRemind(remind: TodoRemind, until: number): TodoRemind {
@@ -216,7 +235,7 @@ export function todoReminderLabel(
 			'{time}',
 			todoWhenLabel(locale, Date.parse(remind.at), now, zone)
 		);
-	if (remind.repeat && !remind.repeatFrom) return todoRepeatLabel(locale, remind);
+	if (remind.repeat && !todoReminderSnoozed(remind)) return todoRepeatLabel(locale, remind);
 	return todoWhenLabel(locale, Date.parse(remind.at), now, zone);
 }
 /**

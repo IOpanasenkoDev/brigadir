@@ -102,8 +102,9 @@ being `null` or `{kind: "slack", permalink, channel, author, ts, mention}`, `cha
 `remind` is optional (missing = none): `{at, timeZone, repeat, sound?, firedAt}` — `at` the next time (ISO with offset),
 `timeZone` IANA, `repeat` `null` · `daily` · `weekdays` · `weekly` · `monthly` (the weekday or day of month of `at`),
 `sound` a sound name or `null` for `None` (missing = the `Reminder` slot), `firedAt` set while it is due, `repeatFrom`
-(optional) the time a snoozed repeating reminder keeps its rule from (missing = `at`). A monthly rule on a day the month
-lacks falls on the month's last day. Id `todo-<base36>`. Writes are serialized
+(optional) the time the rule counts from while `at` is off it (missing = `at`): a snoozed repeating reminder, or a monthly
+one whose day the month lacks. That day falls on the month's last day, and the next month has its day again (the 31st →
+28 February → 31 March). Id `todo-<base36>`. Writes are serialized
 per list; a change from the Slack section or the chat while the list is open shows at once (`todo:changed`).
 
 <a id="todo-chat-tools"></a>

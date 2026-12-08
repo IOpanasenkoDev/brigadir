@@ -34,6 +34,7 @@ import { chatLogLinkClick, chatMenuMouseDown, openChatMenu } from './chat-menu';
 import { useBrigadirChat, useBrigadirMemory } from './brigadir-data';
 import { MemoryNotice } from './MemoryNotice';
 import { useWorkspace } from './store';
+import { ReminderChip } from './TodoReminder';
 import n from './NoteChat.module.css';
 import s from './BrigadirChat.module.css';
 
@@ -595,6 +596,16 @@ function BrigadirCardView({
 						{card.project ? `${card.project} › ` : ''}
 						{card.listName || t(locale, 'Untitled list')}
 					</small>
+					{card.remind && (
+						<span className={s.todoReminder}>
+							<ReminderChip
+								locale={locale}
+								item={{ done: false, remind: card.remind }}
+								hint="Open list"
+								onOpen={() => useWorkspace.getState().openTodo(card.list, card.item)}
+							/>
+						</span>
+					)}
 				</span>
 				<Button onClick={() => useWorkspace.getState().openTodo(card.list)}>
 					{t(locale, 'Open list')}
