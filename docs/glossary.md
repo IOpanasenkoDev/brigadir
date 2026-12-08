@@ -623,6 +623,8 @@ The crew is a foreman and its workers, or an Auto agent and the workers it hired
 | Done · N | Виконано · N | The folded group of done to-dos under the open ones; `3 of 8 done` · `3 з 8 виконано`, `All done` · `Усе виконано`. | «Готово», «Завершено» |
 | Make a task | Створити задачу | A to-do's menu item: the launch sheet with its title and description. | |
 | Inbox | Вхідні | The list made for a to-do with no list to go to. | |
+| reminder | нагадування | A time on a to-do when Brigadir shows a banner, plays a sound and may write in Slack: `Remind Me` · `Нагадати`, `Reminder set · Tomorrow 9:00` · `Нагадування на завтра, 9:00`. | «будильник», «алерт» |
+| Due · 17:00 | Пора · 17:00 | The chip of a to-do whose reminder went off and is not done yet. | «Прострочено» (that is a deadline) |
 
 ### Brigadir memory
 

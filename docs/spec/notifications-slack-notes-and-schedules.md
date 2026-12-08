@@ -16,10 +16,10 @@ The Settings tab **Notifications** sits between Language and Agents. `settings.j
 | --- | --- | --- |
 | `mode` | `off` · `needs-you` · `turn-ended` | `needs-you` |
 | `soundMode` | `off` · `needs-you` · `turn-ended` | `needs-you` |
-| `sounds.needsYou` / `sounds.turnEnded` / `sounds.failed` | a sound name or `null` | `Ping` / `Tink` / `Basso` |
+| `sounds.needsYou` / `sounds.turnEnded` / `sounds.failed` / `sounds.reminder` | a sound name or `null` | `Ping` / `Tink` / `Basso` / `Glass` |
 | `muteVisibleTask` | boolean | `true` |
 
-- UI: section **Notifications** — `When` (`Never` · `When you are needed` · `When a turn ends`, each with a one-line description); section **Sound** — `When` with the same three bare labels, then three slots `Needs you`, `Turn ended`, `Error`, each with `None` first; switch `Mute the task being viewed`.
+- UI: section **Notifications** — `When` (`Never` · `When you are needed` · `When a turn ends`, each with a one-line description); section **Sound** — `When` with the same three bare labels, then four slots `Needs you`, `Turn ended`, `Error`, `Reminder` (the default of [to-do reminders](todo-and-slack-inbox.md#todo-reminder), shown only with the Todo module on), each with `None` first; switch `Mute the task being viewed`.
 - Choosing a sound plays it at once; a failed preview shows `The sound could not be played.` under the section.
 - `turn-ended` is the wider value: it also covers `needs-you`. "Turn ended" means the agent stopped talking and waits for a prompt; "needs you" means it is blocked on a permission, question, plan, proposal or a review's open findings.
 - Old documents with `enabled`/`scope` are read as `mode` (`enabled: false` → `off`, else `scope`) without rewriting the file.
@@ -43,6 +43,7 @@ The Settings tab **Notifications** sits between Language and Agents. `settings.j
 - Never notified: progress, individual tool calls.
 - **Mute rule** (`muteVisibleTask`): no sound and no banner when the app window is focused and this task is the one visible (renderer reports it via `notifications:visible`; focus comes from the `BrowserWindow`).
 - The CI run bell notifies whatever `mode` is, including `Never` ([CI bell](pull-requests-and-ci.md#ci-bell)).
+- A [to-do reminder](todo-and-slack-inbox.md#todo-reminder) notifies and sounds whatever `mode` and `soundMode` are, and the mute rule does not apply to it; its banner has `Done` and `Snooze · 10 min`, its sound is the reminder's own or the `Reminder` slot.
 - When `decision.show` is true, `needs-you` and `turn-ended` also go as Web Push to paired phones ([Remote access](remote-access-and-mobile.md)).
 
 <a id="delivery"></a>
@@ -190,9 +191,9 @@ Everything the app says to the person:
 - every system-notification decision (`notificationDecision`), whatever «When» and the OS permission are: turn ended, background command, session failure, limit, read-only repo, every needs-you request, browser page notifications;
 - CI runs that finished and deploys (written by main; the matching toast uses `log: false`);
 - every toast of any kind, with its action label (the action itself only works while the live toast exists); the same toast within a minute for the same task coalesces into one row `×N`;
-- schedule events and Slack refusals (`Slack did not take a message: <code>`).
+- schedule events, to-do reminders (`clock` glyph, the to-do's title and its list; the row opens the to-do) and Slack refusals (`Slack did not take a message: <code>`).
 
-Entry kinds (`NoticeEntryKind`): `turn-ended`, `background`, `failed`, `rate-limited`, `scope-violation`, `ci-pass`, `ci-fail`, `ci-cancelled`, `question`, `permission`, `plan`, `proposal`, `worker`, `page`, `error`, `warning`, `info`, `success`. Targets: `{kind: 'task', task}`, `{kind: 'run', watch}` or none.
+Entry kinds (`NoticeEntryKind`): `turn-ended`, `background`, `failed`, `rate-limited`, `scope-violation`, `ci-pass`, `ci-fail`, `ci-cancelled`, `question`, `permission`, `plan`, `proposal`, `worker`, `page`, `reminder`, `error`, `warning`, `info`, `success`. Targets: `{kind: 'task', task}`, `{kind: 'run', watch}`, `{kind: 'todo', list, item}` or none.
 
 <a id="center-storage"></a>
 ### Storage and IPC
@@ -219,7 +220,7 @@ Posts Brigadir's events to Slack through the person's own CI bot (the same bot a
 <a id="slack-events"></a>
 ### Events and routing
 
-`settings.json` key `slack`: `{memberId, events: {ci, prMerged, needsYou, taskDone, taskCompleted, scheduleFailed}, projects: {<projectId>: {channel, mention}}, mentions, countHere}`; every event is on by default except `taskDone`; missing event keys take defaults. `countHere` is the [Slack section's](todo-and-slack-inbox.md#slack-inbox-source) `Count @here and @channel`.
+`settings.json` key `slack`: `{memberId, events: {ci, prMerged, needsYou, taskDone, taskCompleted, scheduleFailed, reminder}, projects: {<projectId>: {channel, mention}}, mentions, countHere}`; every event is on by default except `taskDone` and `reminder`; missing event keys take defaults. `countHere` is the [Slack section's](todo-and-slack-inbox.md#slack-inbox-source) `Count @here and @channel`.
 
 | Event (UI) | Trigger |
 | --- | --- |
@@ -229,6 +230,7 @@ Posts Brigadir's events to Slack through the person's own CI bot (the same bot a
 | `Turn ended` (`taskDone`, off by default) | a turn ended — at most once per task in 10 min, and not while the person is looking at that task in the app; `🏁 *Turn ended*` |
 | `Task completed` (`taskCompleted`) | the task moved to Completed (`Boards.move`, stop and complete); a quiet scheduled run that closes itself posts nothing; `✅ *Task completed*` |
 | `Scheduled run failed` | a run that could not start, or a run task that failed |
+| `Reminder` (`reminder`, off by default; shown only with the Todo module on) | a [to-do reminder](todo-and-slack-inbox.md#todo-reminder) went off; always a DM to the member ID, whatever the list's project, one message per reminder (no thread); `⏰ *Reminder* — <to-do title>`, `📋 <list> · <project>`, the description's first line when there is one; missed ones as one message `⏰ *3 reminders missed*` with their titles |
 
 - **Where**: per project a channel (empty → DM to the member ID) and a mention group (`S…` or `<!subteam^S…>`), the mention only in the first message of a thread.
 - **One task — one thread**: the first event posts a message, the rest reply in its thread (`slack/threads.json`, last 500); a changed channel starts a new thread. `PR merged` in a project channel is also broadcast to the channel (`reply_broadcast`).
@@ -290,6 +292,7 @@ Posts Brigadir's events to Slack through the person's own CI bot (the same bot a
 - **Reply → agent**: a person's new message in a task's thread (also a file share or `Also send to #channel`; not edits, bots or messages that mention the bot) from an allowed person goes to the task's agent as a steering prompt ([Steering](composer-steering-queue-and-ghost.md#steering)): into the running turn, else a new turn; a stopped agent starts first through the launch queue. The agent reads `A reply from @<member ID> in this task's Slack thread:` followed by the text. The bot says nothing about a reply it passed on — no message and no reaction: a reaction would read as the bot's answer to what was written, not as «read».
 - Refusals (ephemeral): not allowed — `Only the people in Brigadir’s Slack settings can talk to the agent here.`; `The task is gone.`; `The task is in the archive in Brigadir.`; a backlog task — `The task waits for approval in Brigadir.`; a CLI task — `This task runs in a terminal. Answer in Brigadir.`; no free agent slot — `The agent could not start now. Try again later.`
 - **Needs you buttons**: a permission gets `Allow` · `Deny` (the one-time options the OS notification offers) under `🔐 <reason>: <tool>`; a question with 1–5 single choices gets one button per choice under `❓ <question>`. Multiple-choice or free-text questions, plans, proposals and workers keep `answer in Brigadir`.
+- **Reminder buttons**: `Done` · `Snooze · 1 h` while the Socket Mode connection runs; without it the message has no buttons. A click acts as the banner does, checked live: done or snoozed → `✅ Done` / `💤 Snoozed till 18:00`; already done in Brigadir → the buttons go; a deleted to-do → `The to-do is gone.`
 - **Schedule «Ask»**: missed runs post `🙋 *Needs you* — <project>`, `🗓️ Schedule`, `💬 N runs missed · run once now or skip?` with `Run now` · `Skip`, under the `Needs you` event.
 - **A click** answers the same way as the OS notification and the center: the request is checked live and answered once. Answered → the buttons give way to `✅ Allowed by @…` / `🚫 Denied by @…` / `✅ <choice> — chosen by @…` / `▶️ Run now by @…` / `⏭️ Skipped by @…`; already answered in Brigadir → the buttons go and the bot replies `🙅 *Answered in Brigadir already*`; gone → `The task is gone.` / `The schedule is gone.` The button value carries the request, so a click works after a restart. Same allow-list as mentions. Push and merge stay in the app.
 

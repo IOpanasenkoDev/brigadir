@@ -41,23 +41,77 @@ return when it is switched on.
   description as the prompt and the list's project; a list without a project asks which project, as a note does),
   `Move to list…` (to the top of that list), `Delete`.
 - **Order and keys**: drag by the row (the handle appears on hover) or `⌥⌘↑` / `⌥⌘↓`; ↑↓ select, `Space` toggles done,
-  `→` / `←` unfold and fold, `↩` edits, `⌫` deletes (undo with `⌘Z` while the list is open), `⌘N` focuses `Add a to-do`.
+  `→` / `←` unfold and fold, `↩` edits, `R` sets a [reminder](#todo-reminder), `⌫` deletes (undo with `⌘Z` while the
+  list is open), `⌘N` focuses `Add a to-do`.
   These are `Edit` and `View` menu items while Todo is open ([rule 11](../../AGENTS.md)).
+
+<a id="todo-reminder"></a>
+### Reminders
+
+A to-do can carry a reminder: at its time Brigadir shows a system notification, plays the reminder's sound and, when
+set up, sends a Slack message. A reminder is part of the to-do, not a separate object; there is no list of reminders
+apart from the to-do lists.
+
+- **Setting one**: the item's menu (and `…`) gets `Remind Me` ▸ `In 1 hour`, `Later today · 17:00` (before 16:00),
+  `Tomorrow · 9:00`, `Monday · 9:00`, `Custom…`; an item with a reminder adds `Edit Reminder…` and `Remove Reminder`.
+  `R` on a selected item opens `Custom…` (`Edit ▸ Remind Me…` while Todo is open, as the list's other keys are). The pick shows the toast
+  `Reminder set · Tomorrow 9:00`.
+- **`Custom…`** (shared `ui/Popover` at the row, header `Reminder` with `PopupClose`): the date (the calendar of
+  Snooze) and the time (`HH:MM`, 5-minute steps, typing any minute allowed); `Repeat` — `Never`, `Every day`,
+  `Weekdays`, `Every week`, `Every month`; `Sound` — the dropdown of the [installed sounds](notifications-slack-notes-and-schedules.md#sounds),
+  `Default · Glass` first (the `Reminder` slot of Settings ▸ Notifications), then `None`, then the sounds by name;
+  choosing a sound plays it, as in Settings. Footer: `Remove` (when it has one) and `Save`. A time in the past
+  refuses `Save` with `Pick a time in the future.` under the time.
+- **Chip** on the row after the title (and the source chip): the `clock` glyph and the time — `17:00` today,
+  `Tomorrow 9:00`, `Mon 9:00` within the week, `Dec 12, 9:00` later; a repeating one `Every day 9:00`, `Weekdays
+  9:00`, `Every Mon 9:00`, `Every month, 12th 9:00`; a sound other than the default adds the `bell` glyph. A click
+  opens `Custom…`. A reminder that has gone off and is not done is **due**: the chip turns amber and reads `Due ·
+  17:00`; the list's row in the sidebar gets an amber dot, and the `Todo` rail tile gets one while any item is due.
+- **When it goes off**:
+  - a system banner — title the to-do's title, body `<list> · <project>` (`<list>` without a project), actions
+    `Done` and `Snooze · 10 min` (shown as the [banner actions](notifications-slack-notes-and-schedules.md#delivery)
+    are); a click opens Todo with the item selected and focuses the window;
+  - the sound of the reminder (or the `Reminder` slot; `None` plays nothing), played by the app as every sound is;
+  - a [Slack message](notifications-slack-notes-and-schedules.md#slack-events) when the `Reminder` event is on;
+  - an entry of kind `reminder` in the [notification center](notifications-slack-notes-and-schedules.md#center-history).
+  A reminder is set by the person on purpose, so it ignores both `When` pickers of Settings ▸ Notifications and the
+  mute rule, as the CI bell does. Focus / Do Not Disturb hides the banner; the sound still plays.
+- **Done and snooze**: checking a due or waiting item clears its reminder; unchecking does not bring it back. A
+  repeating item does not go to `Done · N`: the check strikes it for 1 s, records `doneAt`, unchecks it and moves the
+  reminder to its next time, with the toast `Next · Tomorrow 9:00` and `Undo`. `Snooze` (banner, Slack, or the item's
+  menu while due: `Snooze` ▸ `10 minutes`, `1 hour`, `Tomorrow · 9:00`, `Custom…`) moves this one time only; a
+  repeating reminder then keeps its rule.
+- **Timer**: main keeps one `setTimeout` to the nearest reminder of all lists (capped at 1 h, ≥ 1 s), passing on
+  start, on `powerMonitor` `resume` and `unlock-screen`, on any list change and when the module is switched on, as
+  the [schedule timer](notifications-slack-notes-and-schedules.md#schedule-timer) does. The next time follows from
+  `at`, `repeat` and the IANA zone the reminder was set in; DST follows the rule. On time within 2 min. The window
+  can be closed; a quit app reminds nothing and the Mac is never woken.
+- **Missed** (the app was quit or the Mac slept past the time): on the next pass every missed reminder becomes due at
+  once, with one banner and one sound — the to-do itself for one, `3 reminders missed` (body: the first titles) for
+  more; Slack gets one message the same way. A repeating reminder fires once for all its missed times and moves to
+  its next time from now.
+- Module `todo` off: no timer, no banners, no Slack messages; reminders stay in the files and come back with the
+  module, missed ones as above.
 
 <a id="todo-file"></a>
 ### Files
 
 `~/.brigadir/todo/<id>.json`, one per list ([rule 10](../../AGENTS.md)): `{schemaVersion: 1, list: {id, name, project:
-<id>|null, createdAt, updatedAt, items: [{id, title, description, done, doneAt, open, createdAt, source}]}}`, `source`
-being `null` or `{kind: "slack", permalink, channel, author, ts, mention}`, `channel` as shown (`#b2c`, or the person of a direct message). Id `todo-<base36>`. Writes are serialized
+<id>|null, createdAt, updatedAt, items: [{id, title, description, done, doneAt, open, createdAt, source, remind}]}}`, `source`
+being `null` or `{kind: "slack", permalink, channel, author, ts, mention}`, `channel` as shown (`#b2c`, or the person of a direct message).
+`remind` is optional (missing = none): `{at, timeZone, repeat, sound?, firedAt}` — `at` the next time (ISO with offset),
+`timeZone` IANA, `repeat` `null` · `daily` · `weekdays` · `weekly` · `monthly` (the weekday or day of month of `at`),
+`sound` a sound name or `null` for `None` (missing = the `Reminder` slot), `firedAt` set while it is due. Id `todo-<base36>`. Writes are serialized
 per list; a change from the Slack section or the chat while the list is open shows at once (`todo:changed`).
 
 <a id="todo-chat-tools"></a>
 ### Brigadir chat tools
 
 The [Brigadir chat](settings-modules-and-onboarding.md#brigadir-chat-tools) gets `todo_add {title, description?, project?,
-list?}` (the list by name; a missing list in that project is made) and `todo_lists {project?}` (names, counts, open
-items). `todo_add` leaves a card with the item and `Open list`.
+list?, remind?}` (the list by name; a missing list in that project is made; `remind` is `{at, repeat?, sound?}` in the
+computer's zone, so «нагадай о 17:00 подзвонити» is one call), `todo_remind {item, at?, repeat?, sound?}` (sets,
+changes or, with no `at`, removes the reminder of an existing item) and `todo_lists {project?}` (names, counts, open
+items with their reminders). `todo_add` leaves a card with the item, its reminder chip and `Open list`.
 
 <a id="slack-inbox"></a>
 ## Slack section
@@ -290,5 +344,6 @@ while the Slack section is open ([rule 11](../../AGENTS.md)); a letter key does 
 <a id="later"></a>
 ## Later
 
-- Due dates and reminders on to-dos; an archive of lists.
+- Due dates on to-dos (a deadline apart from a reminder); an archive of lists.
+- Reminders to paired phones by Web Push.
 - Mentions from other sources (GitHub reviews, Linear).
