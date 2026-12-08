@@ -698,6 +698,11 @@ export class BrigadirChats {
 		const chat = this.live.get(id);
 		if (chat?.transport instanceof CodexAppServer) await chat.transport.voiceContext(text);
 	}
+	/** spec/voice#voice-session: the greeting — an instruction the voice says at once; nothing of it is logged. */
+	async voiceSay(id: string, instruction: string) {
+		const chat = this.live.get(id);
+		if (chat?.transport instanceof CodexAppServer) await chat.transport.voiceSay(instruction);
+	}
 	voiceUsage(id: string, audioMs: number) {
 		const chat = this.live.get(id);
 		if (chat?.transport instanceof CodexAppServer) chat.transport.voiceUsage(audioMs);

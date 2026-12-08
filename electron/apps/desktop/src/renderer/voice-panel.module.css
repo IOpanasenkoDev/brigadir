@@ -1,4 +1,5 @@
-/* spec/voice#voice-strip-background: the page is the capsule and its cards on a transparent window; the shadows need room around them. */
+/* spec/voice#voice-strip-background: the page is the circle and, when open, its popover on a transparent panel; main places both and
+   leaves room around them for their shadows. */
 /* `:root` (tokens.css) paints the window colour; the panel's page outranks it, or the shadow's room shows as an opaque frame. */
 :global(html:root),
 :global(html:root) :global(body) {
@@ -6,8 +7,11 @@
 	background: transparent;
 	overflow: hidden;
 }
-.root {
-	display: inline-flex;
-	flex-direction: column;
-	padding: 18px 24px 24px;
+.circle {
+	position: fixed;
+	-webkit-app-region: no-drag;
+}
+.popover {
+	position: fixed;
+	animation: var(--motion-enter);
 }

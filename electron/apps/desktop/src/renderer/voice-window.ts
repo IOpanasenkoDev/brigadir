@@ -1,7 +1,7 @@
 import type { VoiceWindowControl, VoiceWindowSignal } from '@brigadir/core';
 /**
  * spec/voice#voice-transport, spec/voice#voice-microphone: the hidden voice window. It opens the microphone only while a session is
- * live, holds one `RTCPeerConnection` to the provider and plays its voice. Main gets our offer and hands back the provider's answer;
+ * live, holds one `RTCPeerConnection` to the provider and plays its voice. A sample (spec/voice#voice-sample) sends silence: no microphone. Main gets our offer and hands back the provider's answer;
  * the data channel's events reach main as signals in our words. Sound never leaves this window except to the provider.
  */
 declare global {
@@ -151,13 +151,25 @@ function end(signal: VoiceWindowSignal) {
 	stop();
 	send(signal);
 }
-async function start(microphone: string | null) {
+/** spec/voice#voice-sample: the sample's outgoing track — silence, so the peer has its audio line without the microphone. */
+function silence(context: AudioContext): MediaStream {
+	const source = context.createConstantSource(),
+		gain = context.createGain(),
+		destination = context.createMediaStreamDestination();
+	gain.gain.value = 0;
+	source.connect(gain).connect(destination);
+	source.start();
+	return destination.stream;
+}
+async function start(microphone: string | null, sample = false) {
 	stop();
 	const mine = ++generation;
+	const context = new AudioContext();
 	let stream: MediaStream;
 	try {
-		stream = await microphoneStream(microphone);
+		stream = sample ? silence(context) : await microphoneStream(microphone);
 	} catch (error) {
+		void context.close().catch(() => {});
 		if (mine === generation)
 			send({
 				kind: 'failed',
@@ -168,12 +180,12 @@ async function start(microphone: string | null) {
 	}
 	if (mine !== generation) {
 		for (const track of stream.getTracks()) track.stop();
+		void context.close().catch(() => {});
 		return;
 	}
 	const peer = new RTCPeerConnection();
 	const audio = new Audio();
 	audio.autoplay = true;
-	const context = new AudioContext();
 	const input = context.createAnalyser();
 	input.fftSize = 512;
 	context.createMediaStreamSource(stream).connect(input);
@@ -191,7 +203,7 @@ async function start(microphone: string | null) {
 		connected: false,
 		ended: false,
 		drop: null,
-		// spec/voice#voice-strip: the bars move about fifteen times a second.
+		// spec/voice#voice-tile: the bars move about fifteen times a second.
 		timer: setInterval(() => {
 			if (!current.connected) return;
 			send({
@@ -273,6 +285,9 @@ api.onControl((control) => {
 	switch (control.kind) {
 		case 'start':
 			void start(control.microphone);
+			return;
+		case 'sample':
+			void start(null, true);
 			return;
 		case 'mute':
 			if (!live) return;

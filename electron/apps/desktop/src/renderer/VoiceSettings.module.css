@@ -1,0 +1,6 @@
+/* spec/voice#voice-sample: the sample button stands left of the voice list, 6 px apart; both take the row's size. */
+.voice {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
