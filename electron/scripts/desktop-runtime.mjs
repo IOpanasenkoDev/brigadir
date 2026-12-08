@@ -95,10 +95,20 @@ export async function desktopRuntime() {
 			`Add :NSLocalNetworkUsageDescription string ${localNetworkUsage}`,
 			'Add :NSBonjourServices array',
 			'Add :NSBonjourServices:0 string _brigadir._tcp',
-			// spec/voice#voice-microphone: the dev app asks for the microphone as the release build does.
-			`Add :NSMicrophoneUsageDescription string ${microphoneUsage}`,
 		])
 			await run('/usr/libexec/PlistBuddy', ['-c', command, plist]);
+		// spec/voice#voice-microphone: the dev app asks for the microphone as the release build does. Electron's own
+		// Info.plist may already carry the key, so ours replaces it.
+		await run('/usr/libexec/PlistBuddy', [
+			'-c',
+			'Delete :NSMicrophoneUsageDescription',
+			plist,
+		]).catch(() => {});
+		await run('/usr/libexec/PlistBuddy', [
+			'-c',
+			`Add :NSMicrophoneUsageDescription string ${microphoneUsage}`,
+			plist,
+		]);
 		await run('/usr/bin/codesign', ['--force', '--deep', '--sign', '-', copy]);
 		await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', copy]);
 		await writeFile(join(staging, 'ready.json'), JSON.stringify(expected));
@@ -106,7 +116,11 @@ export async function desktopRuntime() {
 			await rename(staging, root);
 		} catch (error) {
 			if (!['EEXIST', 'ENOTEMPTY'].includes(error.code)) throw error;
-			if ((await readFile(marker, 'utf8')) !== JSON.stringify(expected)) throw error;
+			if ((await readFile(marker, 'utf8').catch(() => '')) !== JSON.stringify(expected)) {
+				// A bundle made under an older marker (another branding or key set) is replaced, not reused.
+				await rm(root, { recursive: true, force: true });
+				await rename(staging, root);
+			}
 		}
 		return join(bundle, 'Contents/MacOS/Electron');
 	} finally {
