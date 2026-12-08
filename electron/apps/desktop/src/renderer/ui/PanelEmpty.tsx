@@ -10,11 +10,14 @@ export function PanelEmpty({
 	glyph,
 	title,
 	children,
+	actions,
 	role = 'status',
 }: {
 	glyph?: GlyphName;
 	title: ReactNode;
 	children?: ReactNode;
+	/** Buttons under the text, one row of M controls (spec/task-window#detached-panel). */
+	actions?: ReactNode;
 	role?: 'status' | undefined;
 }) {
 	return (
@@ -22,6 +25,11 @@ export function PanelEmpty({
 			{glyph && <Glyph name={glyph} size={16} />}
 			<strong>{title}</strong>
 			{children && <p>{children}</p>}
+			{actions && (
+				<div className={s.actions} data-size="m">
+					{actions}
+				</div>
+			)}
 		</div>
 	);
 }

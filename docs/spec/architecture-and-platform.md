@@ -56,7 +56,7 @@ Renderer libraries: `xterm.js` with the WebGL renderer for terminals, CodeMirror
 | Process | Started by | Lifetime | Notes |
 | --- | --- | --- | --- |
 | Electron main | user | app session | owns windows, IPC, stores of UI state, session clients |
-| Renderer | main | one per window | sandboxed; reloads on crash |
+| Renderer | main | one per window | sandboxed; reloads on crash. The task window and each [panel tab in a separate window](task-window.md#detached-panel) are renderers of the same bundle and preload; a panel window starts with `--brigadir-panel=<tab>` |
 | Host (`services/host.cjs`) | main, via `spawn(process.execPath, …, {detached: true})` with `ELECTRON_RUN_AS_NODE=1` | one per task; survives window close, app quit and app crash | stdout/stderr go to the task's `host.log` |
 | Agent adapter / CLI | host | while the host runs a session | child of the host |
 | `mcp-relay` (native) | the agent, as its MCP server | one per agent session | copies bytes between agent stdio and the host socket |
@@ -322,7 +322,7 @@ The computer does not idle-sleep while agents work.
 <a id="window-frame"></a>
 ## Window frame on Windows and Linux
 
-There is one `BrowserWindow`; settings, intro, search and modals are dialogs and popovers inside it. `main/window-chrome.ts` picks the frame per platform.
+There is one task window; settings, intro, search and modals are dialogs and popovers inside it. Besides it there are only the windows of panel tabs moved out of it ([Panel tab in a separate window](task-window.md#detached-panel)), with the same frame, and the voice windows. `main/window-chrome.ts` picks the frame per platform.
 
 | | macOS | Windows / Linux |
 | --- | --- | --- |

@@ -22,6 +22,7 @@ export function mount(root: HTMLElement, connection: Connection, locale: Locale)
 		testAttentionMs: null,
 		chromePlatform: 'darwin',
 		remoteMachine: null,
+		panelWindow: null,
 	});
 	// xterm's `<style>` and `style=` through the CSSOM: the strict CSP stays, no violation (spec/remote-access-and-mobile#outbox).
 	const restoreStyles = adoptScriptStyles();

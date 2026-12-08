@@ -103,6 +103,8 @@ export type Actions = {
 	onOpenCommit?: ((ref: Ref, sha: string) => void) | undefined;
 	footer?: ((detail: PullRequestDetail, scopeId: string) => React.ReactNode) | undefined;
 	onCIFix?: CIFix | undefined;
+	/** spec/task-window#detached-panel: the last control of the header row — the separate-window button. */
+	headerEnd?: React.ReactNode;
 };
 /**
  * spec/pull-requests-and-ci#pr-keyboard: ↑/↓ and Home/End on a row of the Files or Comments tab move to the next row as a click does: the row takes the
@@ -311,6 +313,7 @@ export function PullRequestPanel({
 	footer,
 	onCIFix,
 	onResolveConflicts,
+	headerEnd,
 }: { task: AgentTask; locale: Locale; projectName: string } & Actions) {
 	const [{ prFilter, prOpen }, setTask] = useTaskState(task),
 		context = usePullRequests();
@@ -335,6 +338,7 @@ export function PullRequestPanel({
 					onAgentFix,
 					footer,
 					onCIFix,
+					headerEnd,
 				}}
 			/>
 		);
@@ -349,6 +353,7 @@ export function PullRequestPanel({
 			onAgentReview={onAgentReview}
 			onResolveConflicts={onResolveConflicts}
 			onOpenTask={onOpenTask}
+			headerEnd={headerEnd}
 		/>
 	);
 }
@@ -602,6 +607,7 @@ function PRListView({
 	onAgentReview,
 	onResolveConflicts,
 	onOpenTask,
+	headerEnd,
 }: {
 	task: AgentTask;
 	locale: Locale;
@@ -609,7 +615,7 @@ function PRListView({
 	filter: string | null;
 	context: ReturnType<typeof usePullRequests>;
 	onCIFix?: CIFix | undefined;
-} & Pick<Actions, 'onAgentReview' | 'onResolveConflicts' | 'onOpenTask'>) {
+} & Pick<Actions, 'onAgentReview' | 'onResolveConflicts' | 'onOpenTask' | 'headerEnd'>) {
 	// spec/pull-requests-and-ci#review-drafts: a filter by a repo this task does not have (another worktree's id) is off, not «No open PRs».
 	// spec/pull-requests-and-ci#repo-picker: a filter on a checkout that joined another of the same GitHub repository picks that one.
 	const scoped = (filter && repoOfScope(context?.data?.repos, filter)?.scopeId) || null;
@@ -789,6 +795,7 @@ function PRListView({
 						</span>
 					</>
 				)}
+				{headerEnd}
 			</header>
 			{data && (
 				<Banner
@@ -918,6 +925,7 @@ function PRDetailView({
 	onAgentFix,
 	footer,
 	onCIFix,
+	headerEnd,
 }: { task: AgentTask; locale: Locale; projectName: string; target: Ref; back(): void } & Actions) {
 	const [{ prTab }, setTask] = useTaskState(task),
 		{ detail, detailError: error, actions, viewing, viewedError } = usePRReview(task, target),
@@ -1040,6 +1048,7 @@ function PRDetailView({
 					<IconButton label={t(locale, 'Open on GitHub')} onClick={github}>
 						<Glyph name="external" size={12} />
 					</IconButton>
+					{headerEnd}
 				</div>
 				{pr && (
 					<div className={styles.metaRow}>
@@ -1367,7 +1376,11 @@ function PRDetailView({
 							detail,
 							target.scopeId,
 							threads.filter((thread) => chosen.has(thread.id))
-						).then(() => setPicked(null));
+							// A hand-over that did not go keeps the chosen threads (spec/task-window#detached-panel «Stale actions»).
+						).then(
+							() => setPicked(null),
+							() => {}
+						);
 					}}
 				/>
 			) : (

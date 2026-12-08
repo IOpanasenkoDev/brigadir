@@ -24,3 +24,10 @@
 	line-height: 17px;
 	color: var(--fg3);
 }
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 4px;
+}

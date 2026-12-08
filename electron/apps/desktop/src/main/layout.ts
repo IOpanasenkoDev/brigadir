@@ -5,10 +5,18 @@ import {
 	isSidebarSection,
 	isSurfaceLayout,
 	isWindowBounds,
+	readPanelWindowsLayout,
+	type PanelWindowsLayout,
 	type SurfaceLayout,
 	type WindowBounds,
 } from '@brigadir/core';
 import { SessionStore, readDocument, safePath, atomicJson } from '@brigadir/persistence';
+/** The document's three parts; each save replaces one and keeps the other two. */
+type LayoutDocument = {
+	layout: SurfaceLayout;
+	window: WindowBounds | null;
+	panels: PanelWindowsLayout | null;
+};
 export class Layout {
 	private writes: Promise<unknown> = Promise.resolve();
 	private pending = 0;
@@ -60,26 +68,56 @@ export class Layout {
 			return null;
 		}
 	}
+	/** spec/task-window#detached-panel: the panel tabs that are out and each one's window; empty before the first. */
+	async readPanels(): Promise<PanelWindowsLayout> {
+		return (await this.readPanelsBlock()) ?? readPanelWindowsLayout(null);
+	}
+	private async readPanelsBlock(): Promise<PanelWindowsLayout | null> {
+		const store = await SessionStore.at(this.dataDir);
+		try {
+			const doc = await readDocument(await safePath(store.root, 'surface-layout.json'));
+			return doc.panels === undefined ? null : readPanelWindowsLayout(doc.panels);
+		} catch {
+			return null;
+		}
+	}
 	saveWindow(bounds: WindowBounds) {
 		if (!isWindowBounds(bounds)) throw new Error('Invalid window bounds');
-		return this.write(async () => ({ layout: await this.read(), window: bounds }));
+		return this.write(async () => ({
+			layout: await this.read(),
+			window: bounds,
+			panels: await this.readPanelsBlock(),
+		}));
 	}
 	save(layout: SurfaceLayout) {
 		if (!isSurfaceLayout(layout)) throw new Error('Invalid layout');
-		return this.write(async () => ({ layout, window: await this.readWindow() }));
+		return this.write(async () => ({
+			layout,
+			window: await this.readWindow(),
+			panels: await this.readPanelsBlock(),
+		}));
 	}
-	private write(next: () => Promise<{ layout: SurfaceLayout; window: WindowBounds | null }>) {
+	savePanels(panels: PanelWindowsLayout) {
+		const clean = readPanelWindowsLayout(panels);
+		return this.write(async () => ({
+			layout: await this.read(),
+			window: await this.readWindow(),
+			panels: clean,
+		}));
+	}
+	private write(next: () => Promise<LayoutDocument>) {
 		this.pending++;
 		const write = this.writes
 			.then(async () => {
 				await this.read();
-				const { layout, window } = await next();
+				const { layout, window, panels } = await next();
 				const store = await SessionStore.at(this.dataDir);
 				await mkdir(store.root, { recursive: true, mode: 0o700 });
 				await atomicJson(await safePath(store.root, 'surface-layout.json'), {
 					schemaVersion: 1,
 					layout,
 					...(window ? { window } : {}),
+					...(panels ? { panels } : {}),
 				});
 			})
 			.finally(() => {

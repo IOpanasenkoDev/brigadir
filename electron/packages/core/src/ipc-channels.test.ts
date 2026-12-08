@@ -23,6 +23,7 @@ const env: BridgeEnvironment = {
 	testAttentionMs: 50,
 	chromePlatform: 'linux',
 	remoteMachine: null,
+	panelWindow: null,
 };
 function recorder() {
 	const calls: { channel: string; args: readonly unknown[] }[] = [];

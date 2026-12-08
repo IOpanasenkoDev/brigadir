@@ -78,7 +78,19 @@ function entry(task: Pick<AgentTask, 'projectId' | 'id'>, ref: PRRefKey) {
  */
 const reviewOpen = createStore<Record<string, PRRefKey | null>>(() => ({}));
 const taskOf = (task: Pick<AgentTask, 'projectId' | 'id'>) => `${task.projectId}/${task.id}`;
+/**
+ * spec/task-window#detached-panel «Where things open»: a panel tab's own window has no modal of its own; `Start review` there opens
+ * the main window's.
+ */
+let reviewElsewhere: ((ref: PRRefKey) => void) | null = null;
+export function setReviewElsewhere(open: (ref: PRRefKey) => void) {
+	reviewElsewhere = open;
+	return () => {
+		if (reviewElsewhere === open) reviewElsewhere = null;
+	};
+}
 export function openReview(task: Pick<AgentTask, 'projectId' | 'id'>, ref: PRRefKey) {
+	if (reviewElsewhere) return reviewElsewhere({ scopeId: ref.scopeId, number: ref.number });
 	reviewOpen.setState({ [taskOf(task)]: { scopeId: ref.scopeId, number: ref.number } });
 }
 export function closeReview(task: Pick<AgentTask, 'projectId' | 'id'>) {

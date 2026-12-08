@@ -320,6 +320,30 @@ export type DesktopBridge = {
 	onBrigadirOpenSettings(
 		listener: (target: { tab: import('./search').SettingsTab; setting?: string }) => void
 	): () => void;
+	/** spec/task-window#detached-panel: move a panel tab to its own window (or show the window it is in). */
+	detachPanel(tab: import('./panel-window').PanelTab): Promise<void>;
+	/** Put the tab back in the main window's panel; its window closes. */
+	attachPanel(tab: import('./panel-window').PanelTab): Promise<void>;
+	/** Raise and focus the tab's window. */
+	showPanelWindow(tab: import('./panel-window').PanelTab): Promise<void>;
+	/** The main window: what it shows now; main keeps it for the separate windows. */
+	setPanelPlace(place: import('./panel-window').PanelPlace): Promise<void>;
+	/** The main window: the tabs' data of the place's generation. */
+	setPanelFeed(feed: import('./panel-window').PanelFeed): Promise<void>;
+	/** A separate window: an action for the main window. */
+	panelAction(envelope: import('./panel-window').PanelActionEnvelope): Promise<void>;
+	/** The main window's answer to an action with `reply`; main passes it to the separate windows. */
+	panelActionResult(result: import('./panel-window').PanelActionResult): Promise<void>;
+	/** The tabs that are out, main's last place and data. */
+	readPanelState(): Promise<import('./panel-window').PanelState>;
+	onPanelWindows(listener: (tabs: import('./panel-window').PanelTab[]) => void): () => void;
+	onPanelPlace(listener: (place: import('./panel-window').PanelPlace) => void): () => void;
+	onPanelFeed(listener: (feed: import('./panel-window').PanelFeed) => void): () => void;
+	/** The main window: an action a separate window sent. */
+	onPanelAct(
+		listener: (envelope: import('./panel-window').PanelActionEnvelope) => void
+	): () => void;
+	onPanelResult(listener: (result: import('./panel-window').PanelActionResult) => void): () => void;
 	/** spec/voice#voice-strip: what the strip shows now. */
 	readVoice(): Promise<import('./voice').VoiceState>;
 	/** The strip's buttons, the problem row's action and the `voice` command. */
@@ -1025,6 +1049,8 @@ export type DesktopBridge = {
 	/** spec/remote-access-and-mobile#module-and-settings: the window shows another machine (its id and name when the window opened); null for this machine's own window. */
 	/** `device` — this computer's own name (spec/remote-access-and-mobile#remote-button, «Go to»). */
 	readonly remoteMachine: { id: string; name: string; device: string } | null;
+	/** spec/task-window#detached-panel: the panel tab this window shows on its own (`--brigadir-panel`); null for the task window. */
+	readonly panelWindow: import('./panel-window').PanelTab | null;
 	/** spec/remote-access-and-mobile#architecture, spec/remote-access-and-mobile#identity-and-keys: whether this computer can keep its remote access key in the OS key store. */
 	readRemoteKeyStore(): Promise<RemoteKeyStore>;
 	/** spec/architecture-and-platform#window-frame: main shows the app menu under ☰; resolves once it closes. */

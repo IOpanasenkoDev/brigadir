@@ -552,6 +552,10 @@ The crew is a foreman and its workers, or an Auto agent and the workers it hired
 | Task tools | Інструменти задачі | | |
 | Where to open | Куди відкривати | | |
 | Icons only / Icons and names | Лише іконки / Іконки з назвами | The title bar mode. | |
+| Open in a separate window | Відкрити в окремому вікні | Moves a panel tab (Files, Changes, PR) to a window of its own. | «Відкріпити», «pop-out» |
+| Return to the main window | Повернути в головне вікно | Puts a panel tab from its window back in the panel. | |
+| Opened in a separate window | Відкрито в окремому вікні | The panel placeholder of a tab that is in its own window. | |
+| Show window / Return here | Показати вікно / Повернути сюди | The placeholder's buttons. | |
 
 ### Console and commands
 

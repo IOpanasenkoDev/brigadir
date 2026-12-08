@@ -315,6 +315,9 @@ Each task stores its window in `surface.json` in the task folder (`main/surface.
   task without its own widths uses the defaults.
 - Window size and position (`x`, `y`, `width`, `height`, `maximized`) are stored as `window` in `surface-layout.json`,
   next to `sidebarWidth` ([Sidebar](sidebar.md)).
+- Panel tabs in separate windows are stored as `panels` in `surface-layout.json`: `detached` (the tabs that are out)
+  and `bounds` (each window's size and position, as `window`)
+  ([Panel tab in a separate window](task-window.md#detached-panel)).
 
 <a id="restore-tabs"></a>
 ### What each tab restores

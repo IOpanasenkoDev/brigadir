@@ -128,6 +128,8 @@ export class Files {
 	private dirty = new Map<string, string>();
 	private resources = new Map<string, Resource>();
 	private leases = new Map<string, string>();
+	/** Which windows (client ids) have each file id open in their editor: a closing window lets go of what only it had open. */
+	private readers = new Map<string, Set<string>>();
 	constructor(
 		readonly changes: Changes,
 		readonly sessions: Sessions
@@ -1126,6 +1128,7 @@ export class Files {
 		for (const [id, resource] of this.resources)
 			if (name(resource.key) === name(key)) {
 				this.dirty.delete(id);
+				this.readers.delete(id);
 				const path = join(resource.root, resource.path);
 				if (this.leases.get(path) === name(key)) this.leases.delete(path);
 			}
@@ -1138,10 +1141,22 @@ export class Files {
 	unsaved(pick: (id: string) => boolean) {
 		return [...this.dirty].filter(([id]) => pick(id)).map(([, path]) => path);
 	}
+	/** spec/task-window#detached-panel «Unsaved changes on close»: a closed window's unsaved buffers, discarded and released. */
+	discardUnsaved(pick: (id: string) => boolean) {
+		for (const id of [...this.dirty.keys()].filter(pick)) {
+			const resource = this.resources.get(id);
+			this.dirty.delete(id);
+			if (!resource) continue;
+			this.onClosed(resource.key, id);
+			const path = join(resource.root, resource.path);
+			if (this.leases.get(path) === name(resource.key)) this.leases.delete(path);
+		}
+	}
 	resetEditors() {
 		this.onClosed(null, null);
 		this.dirty.clear();
 		this.leases.clear();
+		this.readers.clear();
 	}
 	async markDirty(key: TaskKey, id: string, dirty: boolean) {
 		const resource = this.registered(key, id);
@@ -1157,5 +1172,28 @@ export class Files {
 		this.onClosed(key, id);
 		if (this.leases.get(path) === name(key)) this.leases.delete(path);
 		this.dirty.delete(id);
+		this.readers.delete(id);
+	}
+	/** The window `reader` (its client id) has the file open in its editor: it read it or polls it. */
+	readBy(id: string, reader: string) {
+		if (!this.resources.has(id)) return;
+		const readers = this.readers.get(id);
+		if (readers) readers.add(reader);
+		else this.readers.set(id, new Set([reader]));
+	}
+	/**
+	 * spec/task-window#detached-panel «Unsaved changes on close»: the window `reader` closed. The files only it had open, of every task, close as its
+	 * tabs would: their leases go and code intelligence closes them. An unsaved buffer stays — another window's, or one its close kept.
+	 */
+	releaseReader(reader: string) {
+		for (const [id, readers] of [...this.readers]) {
+			if (!readers.delete(reader) || readers.size) continue;
+			this.readers.delete(id);
+			const resource = this.resources.get(id);
+			if (!resource || this.dirty.has(id)) continue;
+			this.onClosed(resource.key, id);
+			const path = join(resource.root, resource.path);
+			if (this.leases.get(path) === name(resource.key)) this.leases.delete(path);
+		}
 	}
 }

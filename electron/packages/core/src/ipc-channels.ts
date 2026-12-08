@@ -48,6 +48,13 @@ import {
 	type VoiceCardAction,
 	type VoiceCommand,
 } from './voice';
+import {
+	isPanelActionEnvelope,
+	isPanelActionResult,
+	isPanelFeed,
+	isPanelPlace,
+	isPanelTab,
+} from './panel-window';
 import { isSlackConversationKey, isSlackInboxTarget, isSlackUserId } from './slack-inbox';
 import { isSlackRowMenu } from './slack-menu';
 import type { TaskSheet } from './bridge';
@@ -150,6 +157,8 @@ export interface BridgeEnvironment {
 	readonly chromePlatform: 'darwin' | 'win32' | 'linux';
 	/** spec/remote-access-and-mobile#module-and-settings: the machine a window of the device shows; null for the machine's own window. */
 	readonly remoteMachine: { id: string; name: string; device: string } | null;
+	/** spec/task-window#detached-panel: the panel tab this window shows on its own; null for the task window. */
+	readonly panelWindow: import('./panel-window').PanelTab | null;
 }
 /** How the bridge reaches main. The generic `invoke` stays inside the preload; the renderer sees named methods only. */
 export interface BridgeTransport {
@@ -765,6 +774,76 @@ export const ipcTable = {
 	},
 	onBrigadirEvent: { kind: 'subscribe', channel: 'brigadir:event', class: 'client' },
 	onBrigadirOpenSettings: { kind: 'subscribe', channel: 'brigadir:open-settings', class: 'client' },
+	// spec/task-window#detached-panel: a panel tab in a window of its own. The windows are this machine's: never from a remote client.
+	detachPanel: {
+		kind: 'invoke',
+		channel: 'panel:detach',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelTab(a[0]),
+	},
+	attachPanel: {
+		kind: 'invoke',
+		channel: 'panel:attach',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelTab(a[0]),
+	},
+	showPanelWindow: {
+		kind: 'invoke',
+		channel: 'panel:show',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelTab(a[0]),
+	},
+	setPanelPlace: {
+		kind: 'invoke',
+		channel: 'panel:place',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelPlace(a[0]),
+	},
+	setPanelFeed: {
+		kind: 'invoke',
+		channel: 'panel:feed',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelFeed(a[0]),
+	},
+	panelAction: {
+		kind: 'invoke',
+		channel: 'panel:action',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelActionEnvelope(a[0]),
+	},
+	panelActionResult: {
+		kind: 'invoke',
+		channel: 'panel:result',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 1,
+		validate: (a) => a.length === 1 && isPanelActionResult(a[0]),
+	},
+	readPanelState: {
+		kind: 'invoke',
+		channel: 'panel:state',
+		class: 'client',
+		remote: 'forbidden',
+		arity: 0,
+		validate: noArgs,
+	},
+	onPanelWindows: { kind: 'subscribe', channel: 'panel:windows', class: 'client' },
+	onPanelPlace: { kind: 'subscribe', channel: 'panel:place-changed', class: 'client' },
+	onPanelFeed: { kind: 'subscribe', channel: 'panel:feed-changed', class: 'client' },
+	onPanelAct: { kind: 'subscribe', channel: 'panel:act', class: 'client' },
+	onPanelResult: { kind: 'subscribe', channel: 'panel:result-changed', class: 'client' },
 	// spec/voice: the voice strip and the panel on the screen read what main publishes and send its buttons; the session runs on this machine.
 	readVoice: { kind: 'invoke', channel: 'voice:read', class: 'client', arity: 0, validate: noArgs },
 	voiceCommand: {
@@ -2483,6 +2562,7 @@ export const ipcTable = {
 	testAttentionMs: { kind: 'local', class: 'client', local: (env) => env.testAttentionMs },
 	chromePlatform: { kind: 'local', class: 'client', local: (env) => env.chromePlatform },
 	remoteMachine: { kind: 'local', class: 'client', local: (env) => env.remoteMachine },
+	panelWindow: { kind: 'local', class: 'client', local: (env) => env.panelWindow },
 	openAppMenu: {
 		kind: 'invoke',
 		channel: 'window:app-menu',
