@@ -1,6 +1,7 @@
 /* spec/voice#voice-strip-background: the page is the capsule and its cards on a transparent window; the shadows need room around them. */
-:global(html),
-:global(body) {
+/* `:root` (tokens.css) paints the window colour; the panel's page outranks it, or the shadow's room shows as an opaque frame. */
+:global(html:root),
+:global(html:root) :global(body) {
 	margin: 0;
 	background: transparent;
 	overflow: hidden;
