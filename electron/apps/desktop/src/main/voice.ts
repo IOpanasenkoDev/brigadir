@@ -35,6 +35,8 @@ export type VoiceDeps = {
 		start(chat: string, sdp: string, voice: string | null): Promise<string>;
 		stop(chat: string): Promise<void>;
 		context(chat: string, text: string): Promise<void>;
+		/** spec/voice#voice-session: an instruction the voice acts on at once — the greeting. */
+		say(chat: string, instruction: string): Promise<void>;
 		usage(chat: string, audioMs: number): void;
 		answer(chat: string, card: string, action: 'start' | 'decline' | 'apply' | 'cancel'): boolean;
 		undo(chat: string, card: string): Promise<void>;
@@ -43,19 +45,20 @@ export type VoiceDeps = {
 	};
 	/** The hidden voice window: it holds the microphone and the peer (spec/voice#voice-transport). */
 	window: { open(): void; control(control: VoiceWindowControl): void; close(): void };
-	/** Brigadir's window is the front window: the strip is in its title strip, else on the screen (spec/voice#voice-strip-background). */
+	/** Brigadir's window is the front window: the rail tile shows the voice, else the circle on the screen (spec/voice#voice-strip-background). */
 	foreground(): boolean;
 	panel: { show(): void; hide(): void };
 	publish(state: VoiceState): void;
 	level(level: VoiceLevel): void;
 	/** Where the person is, for «this task» and «here» (spec/voice#voice-session); null while nothing is open. */
 	place(): Promise<string | null>;
+	/** spec/voice#voice-session: the greeting's instruction, with one of its variants in the person's language. */
+	greeting(): string;
 	openTask(task: TaskKey): void;
 	openNote(note: string): void;
 	openMicrophoneSettings(): void;
 	signIn(): void;
 	idleMs?: number;
-	cardMs?: number;
 	now?(): number;
 };
 type Live = {
@@ -70,8 +73,10 @@ type Live = {
 	tool: McpCall | null;
 	tools: Map<string, McpCall>;
 	cards: VoiceCard[];
-	held: Set<string>;
-	timers: Map<string, ReturnType<typeof setTimeout>>;
+	/** spec/voice#voice-tile: a card no popover has shown yet. */
+	unseen: boolean;
+	/** spec/voice#voice-session: the greeting was asked for once. */
+	greeted: boolean;
 	lastSpeech: number;
 	place: string | null;
 	idle: ReturnType<typeof setInterval>;
@@ -80,7 +85,7 @@ const consent = (card: VoiceCard) =>
 	card.kind === 'chat' &&
 	((card.card.type === 'task' && card.card.state === 'proposed') ||
 		(card.card.type === 'setting' && card.card.state === 'pending'));
-/** A chat card that stands by the strip, or null for one that leaves it (declined, cancelled, undone) or has no voice card. */
+/** A chat card that stands in the popover, or null for one that leaves it (declined, cancelled, undone) or has no voice card. */
 function shown(card: BrigadirCard): boolean | null {
 	if (card.type === 'task') return card.state === 'declined' ? false : true;
 	if (card.type === 'note') return true;
@@ -89,12 +94,13 @@ function shown(card: BrigadirCard): boolean | null {
 }
 /**
  * spec/voice: one voice session at a time. It opens the voice window, gives its SDP offer to the chat's thread, turns what the window and the
- * chat say into the strip's state, keeps the result and consent cards, and ends on `End`, the command again, 2 min without speech while
- * nothing runs, the module switched off or quitting the app.
+ * chat say into the state the tile, its popover and the circle show, keeps the session's result and consent cards, and ends on `End`, the
+ * command again, 2 min without speech while nothing runs, the module switched off or quitting the app.
  */
 export class VoiceService {
 	private live: Live | null = null;
-	private problem: { problem: VoiceProblem; resetSeconds: number | null } | null = null;
+	private problem: { problem: VoiceProblem; resetSeconds: number | null; seen: boolean } | null =
+		null;
 	private published = '';
 	constructor(private deps: VoiceDeps) {}
 	private now() {
@@ -120,14 +126,15 @@ export class VoiceService {
 				line: this.line(live),
 				tool: live.tool,
 				cards: live.cards,
+				unseen: live.unseen,
 			};
 		}
 		if (this.problem) return { kind: 'problem', ...this.problem };
 		return { kind: 'off' };
 	}
 	/**
-	 * spec/voice#voice-strip: Listening — what the person says, as heard; Speaking — what the voice says; Working — nothing, the strip names
-	 * the tool. Nothing while connecting.
+	 * spec/voice#voice-strip: Listening — what the person says, as heard; Speaking — what the voice says; Working — nothing, the popover
+	 * names the tool. Nothing while connecting.
 	 */
 	private line(live: Live): string {
 		if (!live.connected || !live.line) return '';
@@ -144,7 +151,7 @@ export class VoiceService {
 		}
 		this.placePanel();
 	}
-	/** spec/voice#voice-strip-background: the panel on the screen while the strip has something to show and Brigadir is not in front. */
+	/** spec/voice#voice-strip-background: the circle on the screen while voice has something to show and Brigadir is not in front. */
 	private placePanel() {
 		if ((this.live || this.problem) && !this.deps.foreground()) this.deps.panel.show();
 		else this.deps.panel.hide();
@@ -162,6 +169,16 @@ export class VoiceService {
 			case 'toggle':
 				if (this.live) void this.end('requested');
 				else void this.start();
+				return;
+			case 'start':
+				// spec/voice#voice-start: the tile and the circle start a session and never end one; an unseen problem shows first.
+				if (!this.live && !(this.problem && !this.problem.seen)) void this.start();
+				return;
+			case 'seen':
+				if (this.live?.unseen) this.live.unseen = false;
+				else if (this.problem && !this.problem.seen) this.problem.seen = true;
+				else return;
+				this.publish();
 				return;
 			case 'end':
 				void this.end('requested');
@@ -206,8 +223,8 @@ export class VoiceService {
 			tool: null,
 			tools: new Map(),
 			cards: [],
-			held: new Set(),
-			timers: new Map(),
+			unseen: false,
+			greeted: false,
 			lastSpeech: this.now(),
 			place: null,
 			idle: setInterval(() => this.checkIdle(), 5_000),
@@ -265,7 +282,7 @@ export class VoiceService {
 		const live = this.live;
 		if (!live) {
 			if (problem) {
-				this.problem = problem;
+				this.problem = { ...problem, seen: false };
 				this.publish();
 			}
 			return;
@@ -273,8 +290,7 @@ export class VoiceService {
 		live.ending = true;
 		this.live = null;
 		clearInterval(live.idle);
-		for (const timer of live.timers.values()) clearTimeout(timer);
-		this.problem = problem;
+		this.problem = problem ? { ...problem, seen: false } : null;
 		this.deps.level({ input: 0, output: 0 });
 		this.publish();
 		this.deps.window.control({ kind: 'stop' });
@@ -301,7 +317,7 @@ export class VoiceService {
 			case 'connected':
 				live.connected = true;
 				live.lastSpeech = this.now();
-				void this.updatePlace(true);
+				void this.greet(live);
 				break;
 			case 'level':
 				if (live.muted) return;
@@ -339,6 +355,17 @@ export class VoiceService {
 		}
 		this.publish();
 	}
+	/**
+	 * spec/voice#voice-session: once the connection is ready — where the person is (a context message, no reply), then one short greeting
+	 * in their language; then the voice listens.
+	 */
+	private async greet(live: Live) {
+		if (live.greeted) return;
+		live.greeted = true;
+		await this.updatePlace(true);
+		if (this.live !== live || !live.chat || live.ending) return;
+		await this.deps.chats.say(live.chat, this.deps.greeting()).catch(() => {});
+	}
 	/** spec/voice#voice-session: the open project and task, once at the start and again when they change. */
 	async updatePlace(force = false) {
 		const live = this.live;
@@ -358,7 +385,7 @@ export class VoiceService {
 		if (this.now() - live.lastSpeech >= (this.deps.idleMs ?? 120_000)) void this.end('idle');
 	}
 	// ---------- the chat ----------
-	/** spec/voice#voice-strip: what the voice-made chat logs, as the strip shows it — its tools, cards and whether its agent works. */
+	/** spec/voice#voice-strip: what the voice-made chat logs, as the popover shows it — its tools, cards and whether its agent works. */
 	chatEvent(event: BrigadirChatEvent) {
 		const live = this.live;
 		if (!live?.chat || event.kind === 'list' || event.id !== live.chat) return;
@@ -402,9 +429,12 @@ export class VoiceService {
 			return;
 		}
 		const voice: VoiceCard = { id: card.id, chat: live.chat!, kind: 'chat', card };
-		if (index >= 0) live.cards.splice(index, 1);
-		live.cards.unshift(voice);
-		this.arm(live, voice);
+		// A card already shown keeps its place when its state changes (a consent card answered); a new one comes first.
+		if (index >= 0) live.cards[index] = voice;
+		else {
+			live.cards.unshift(voice);
+			if (!consent(voice)) live.unseen = true;
+		}
 	}
 	private async sentCard(live: Live, call: McpCall) {
 		const ref = typeof call.args.task === 'string' ? call.args.task : '';
@@ -418,42 +448,13 @@ export class VoiceService {
 			title: found.title,
 		};
 		live.cards.unshift(card);
-		this.arm(live, card);
+		live.unseen = true;
 		this.publish();
 	}
-	/** spec/voice#voice-cards: a result card stands 8 s unless hovered; a consent card stays until answered. */
-	private arm(live: Live, card: VoiceCard) {
-		clearTimeout(live.timers.get(card.id));
-		live.timers.delete(card.id);
-		if (consent(card) || live.held.has(card.id)) return;
-		const timer = setTimeout(() => {
-			if (this.live !== live) return;
-			this.drop(live, card.id);
-			this.publish();
-		}, this.deps.cardMs ?? 8_000);
-		timer.unref?.();
-		live.timers.set(card.id, timer);
-	}
 	private drop(live: Live, id: string) {
-		clearTimeout(live.timers.get(id));
-		live.timers.delete(id);
-		live.held.delete(id);
 		live.cards = live.cards.filter((card) => card.id !== id);
 	}
-	/** Hovering a card keeps it; leaving it starts its 8 s again. */
-	hover(id: string, on: boolean) {
-		const live = this.live;
-		const card = live?.cards.find((item) => item.id === id);
-		if (!live || !card) return;
-		if (on) {
-			live.held.add(id);
-			clearTimeout(live.timers.get(id));
-			live.timers.delete(id);
-		} else {
-			live.held.delete(id);
-			this.arm(live, card);
-		}
-	}
+	/** spec/voice#voice-cards: a card's button. A card stays in the popover after `Open`, while the session is live. */
 	async card(id: string, action: VoiceCardAction) {
 		const live = this.live;
 		const card = live?.cards.find((item) => item.id === id);
@@ -465,18 +466,16 @@ export class VoiceService {
 		}
 		if (card.kind === 'sent') {
 			if (action === 'open') this.deps.openTask(card.task);
-			this.drop(live, id);
-			this.publish();
 			return;
 		}
 		const chat = card.card;
 		if (action === 'open') {
 			if (chat.type === 'task' && chat.task) this.deps.openTask(chat.task);
 			else if (chat.type === 'note') this.deps.openNote(chat.note);
-			this.drop(live, id);
 		} else if (action === 'undo' && chat.type === 'setting') {
 			await this.deps.chats.undo(card.chat, chat.id).catch(() => {});
 			this.drop(live, id);
+			this.publish();
 		} else if (
 			action === 'start' ||
 			action === 'decline' ||
@@ -485,6 +484,5 @@ export class VoiceService {
 		)
 			// The chat answers the card; its new state comes back as a row.
 			this.deps.chats.answer(card.chat, chat.id, action);
-		this.publish();
 	}
 }

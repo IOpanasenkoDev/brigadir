@@ -205,15 +205,25 @@ describe('voice (spec/voice#voice-session: the phone has no voice)', () => {
 				'onVoiceOpenNote',
 				'onVoiceState',
 				'readVoice',
+				'onVoicePanelLayout',
+				'onVoiceSample',
 				'readVoiceOptions',
 				'setVoicePlace',
 				'voiceCard',
-				'voiceCardHover',
 				'voiceCommand',
+				'voicePanelDrag',
+				'voicePanelPopover',
+				'voiceSample',
 			])
 		);
 		for (const method of voice) expect([method, webChannels[method]]).toEqual([method, 'deny']);
-		for (const channel of ['voice:state', 'voice:level', 'voice:open-note'])
+		for (const channel of [
+			'voice:state',
+			'voice:level',
+			'voice:open-note',
+			'voice:sample-state',
+			'voice:panel-layout',
+		])
 			expect(webEventAllowed(channel)).toBe(false);
 	});
 });

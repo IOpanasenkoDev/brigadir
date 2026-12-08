@@ -861,7 +861,7 @@ export const ipcTable = {
 	onPanelFeed: { kind: 'subscribe', channel: 'panel:feed-changed', class: 'client' },
 	onPanelAct: { kind: 'subscribe', channel: 'panel:act', class: 'client' },
 	onPanelResult: { kind: 'subscribe', channel: 'panel:result-changed', class: 'client' },
-	// spec/voice: the voice strip and the panel on the screen read what main publishes and send its buttons; the session runs on this machine.
+	// spec/voice: the rail tile, its popover and the circle on the screen read what main publishes and send their buttons; the session runs on this machine.
 	readVoice: { kind: 'invoke', channel: 'voice:read', class: 'client', arity: 0, validate: noArgs },
 	voiceCommand: {
 		kind: 'invoke',
@@ -878,13 +878,6 @@ export const ipcTable = {
 		validate: (a) =>
 			a.length === 2 && isId(a[0]) && voiceCardActions.includes(a[1] as VoiceCardAction),
 	},
-	voiceCardHover: {
-		kind: 'invoke',
-		channel: 'voice:card-hover',
-		class: 'client',
-		arity: 2,
-		validate: (a) => a.length === 2 && isId(a[0]) && typeof a[1] === 'boolean',
-	},
 	readVoiceOptions: {
 		kind: 'invoke',
 		channel: 'voice:options',
@@ -899,21 +892,50 @@ export const ipcTable = {
 		arity: 1,
 		validate: (a) => a.length === 1 && isVoicePlace(a[0]),
 	},
-	voicePanelSize: {
+	// spec/voice#voice-strip-background: the panel's page tells main the size of its open popover (null — closed) and the circle's drags.
+	voicePanelPopover: {
 		kind: 'invoke',
-		channel: 'voice:panel-size',
+		channel: 'voice:panel-popover',
+		class: 'client',
+		arity: 1,
+		validate: (a) =>
+			a.length === 1 &&
+			(a[0] === null ||
+				(isRecord(a[0]) &&
+					Object.keys(a[0]).length === 2 &&
+					[a[0].width, a[0].height].every(
+						(value) =>
+							typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 4000
+					))),
+	},
+	voicePanelDrag: {
+		kind: 'invoke',
+		channel: 'voice:panel-drag',
+		class: 'client',
+		arity: 3,
+		validate: (a) =>
+			a.length === 3 &&
+			(a[0] === 'move' || a[0] === 'end') &&
+			[a[1], a[2]].every(
+				(value) => typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 100_000
+			),
+	},
+	// spec/voice#voice-sample: the Voice popup plays a sample of a voice (null — the provider's default) or stops it.
+	voiceSample: {
+		kind: 'invoke',
+		channel: 'voice:sample',
 		class: 'client',
 		arity: 2,
 		validate: (a) =>
 			a.length === 2 &&
-			a.every(
-				(value) =>
-					typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 4000
-			),
+			(a[0] === 'play' || a[0] === 'stop') &&
+			(a[1] === null || (typeof a[1] === 'string' && a[1].length > 0 && a[1].length <= 64)),
 	},
 	onVoiceState: { kind: 'subscribe', channel: 'voice:state', class: 'client' },
 	onVoiceLevel: { kind: 'subscribe', channel: 'voice:level', class: 'client' },
 	onVoiceOpenNote: { kind: 'subscribe', channel: 'voice:open-note', class: 'client' },
+	onVoiceSample: { kind: 'subscribe', channel: 'voice:sample-state', class: 'client' },
+	onVoicePanelLayout: { kind: 'subscribe', channel: 'voice:panel-layout', class: 'client' },
 	noteMenu: {
 		kind: 'invoke',
 		channel: 'notes:menu',

@@ -162,12 +162,18 @@ import { autoModelAnswer, autoTaskSnapshot } from './auto-launch';
 import { Fonts } from './fonts';
 import { Settings } from './settings';
 import { VoiceService } from './voice';
+import { VoiceSampleService } from './voice-sample';
 import {
+	voiceGreeting,
 	voiceInstructions,
 	voicePlaceText,
+	voicePlaceLimit,
+	voiceSampleInstructions,
+	voiceSampleRequest,
 	type VoiceCardAction,
 	type VoiceCommand,
 	type VoiceOptions,
+	type VoicePanelDrag,
 	type VoicePlace,
 } from '@brigadir/core';
 import { VoiceWindow } from './voice-window';
@@ -273,7 +279,12 @@ import desktopManifest from '../../package.json';
 import { KeepAwake, keepAwakeKinds, keepAwakeTimes, workingAgents } from './keep-awake';
 import { TaskArchives } from './task-archive';
 import { AgentLogin } from './agent-login';
-import { probeAgentCatalog, adapterRefreshCommand, codexCommand } from '@brigadir/transport';
+import {
+	probeAgentCatalog,
+	adapterRefreshCommand,
+	codexCommand,
+	startVoiceSample,
+} from '@brigadir/transport';
 import { execFile, spawn } from 'node:child_process';
 import { listRefs, discoverScopes, readRelayDiff } from '@brigadir/git';
 import {
@@ -3798,7 +3809,12 @@ void app.whenReady().then(async () => {
 		);
 		return isSlackRowMenuChoice(chosen) ? chosen : null;
 	});
-	const saveAppSettings = async (value: AppSettings) => {
+	const saveAppSettings = async (incoming: AppSettings) => {
+		// spec/voice#voice-strip-background: the circle's places are main's own; a window's copy of the settings may be older.
+		const value: AppSettings = {
+			...incoming,
+			voice: { ...incoming.voice, places: appliedSettings.voice.places },
+		};
 		const keepAwakeChanged =
 				value.agents.keepAwake !== appliedSettings.agents.keepAwake ||
 				value.agents.keepDisplayOn !== appliedSettings.agents.keepDisplayOn,
@@ -4610,6 +4626,7 @@ void app.whenReady().then(async () => {
 		void brigadirMcp.close();
 	});
 	// spec/voice: talking to Brigadir — the hidden voice window holds the microphone and the peer; the session is a voice-made Brigadir chat.
+	// spec/voice#voice-sample: a sample of a voice uses the same window, with no microphone, while no session is live.
 	const voiceWindow = new VoiceWindow({
 		preload: join(__dirname, '../preload/voice.cjs'),
 		page: developmentUrl
@@ -4619,11 +4636,36 @@ void app.whenReady().then(async () => {
 			? new URL('voice.html', developmentUrl).href
 			: pathToFileURL(join(__dirname, '../renderer/voice.html')).href,
 		development: Boolean(developmentUrl),
-		signal: (signal) => voiceService?.signal(signal),
+		signal: (signal) =>
+			voiceSample.active ? voiceSample.signal(signal) : voiceService?.signal(signal),
 		offer: (sdp) => {
+			if (voiceSample.active) return voiceSample.offer(sdp);
 			if (!voiceService) throw new Error('No voice session');
 			return voiceService.offer(sdp);
 		},
+	});
+	const voiceSample = new VoiceSampleService({
+		live: () => Boolean(voiceService?.active),
+		start: async (sdp, voice, closed) => {
+			const command = codexCommand();
+			if (!command) throw new Error('Codex is not installed');
+			return startVoiceSample({
+				command,
+				cwd: dataRoot,
+				sdp,
+				voice,
+				prompt: voiceSampleInstructions(),
+				onClosed: closed,
+			});
+		},
+		request: () => voiceSampleRequest(t(currentLocale(), "Hi, I'm Brigadir. This is how I sound.")),
+		window: {
+			open: () => voiceWindow.ensure(),
+			control: (control) => voiceWindow.control(control),
+			close: () => voiceWindow.close(),
+		},
+		publish: (state) => clients.broadcast('voice:sample-state', state),
+		level: (level) => clients.broadcast('voice:level', level),
 	});
 	const voicePanelPage = developmentUrl
 		? new URL('voice-panel.html', developmentUrl).href
@@ -4636,6 +4678,21 @@ void app.whenReady().then(async () => {
 		entry: voicePanelPage,
 		development: Boolean(developmentUrl),
 		addClient: (client) => clients.add(client),
+		places: () => appliedSettings.voice.places,
+		// spec/voice#voice-strip-background: the circle's drop place, kept per display in `voice.places`.
+		keep: (display, place) => {
+			const others = Object.entries(appliedSettings.voice.places).filter(([id]) => id !== display);
+			const places = Object.fromEntries([
+				...others.slice(Math.max(0, others.length - voicePlaceLimit + 1)),
+				[display, place],
+			]);
+			void settings
+				.save({ ...appliedSettings, voice: { ...appliedSettings.voice, places } })
+				.then((saved) => {
+					appliedSettings = saved;
+				})
+				.catch(() => {});
+		},
 	});
 	/** spec/voice#voice-session: what the window shows, kept for «this task» and «here». */
 	let voicePlace: VoicePlace = { project: null, task: null, chat: null };
@@ -4654,13 +4711,18 @@ void app.whenReady().then(async () => {
 				brigadirChats.voiceStart(chat, { sdp, voice, prompt: voiceInstructions() }),
 			stop: (chat) => brigadirChats.voiceStop(chat),
 			context: (chat, text) => brigadirChats.voiceContext(chat, text),
+			say: (chat, instruction) => brigadirChats.voiceSay(chat, instruction),
 			usage: (chat, audioMs) => brigadirChats.voiceUsage(chat, audioMs),
 			answer: (chat, card, action) => brigadirChats.answer(chat, card, action),
 			undo: (chat, card) => brigadirChats.undo(chat, card),
 			task: (ref) => brigadirChats.taskTitle(ref),
 		},
 		window: {
-			open: () => voiceWindow.ensure(),
+			// spec/voice#voice-sample: a session stops a sample that plays.
+			open: () => {
+				voiceSample.stop();
+				voiceWindow.ensure();
+			},
 			control: (control) => voiceWindow.control(control),
 			close: () => voiceWindow.close(),
 		},
@@ -4689,6 +4751,15 @@ void app.whenReady().then(async () => {
 				task: task ? { id: task.id, title: task.title } : null,
 			});
 		},
+		// spec/voice#voice-session: one of the greeting's variants, in the person's language.
+		greeting: () => {
+			const words = [
+				"Hi, I'm listening.",
+				'Hi, go ahead.',
+				"Hello, I'm here.",
+			] as const satisfies readonly MessageKey[];
+			return voiceGreeting(t(currentLocale(), words[Math.floor(Math.random() * words.length)]!));
+		},
 		openTask: (key) => openTask(key),
 		openNote: (note) => dispatchWindowAction('voice:open-note', note),
 		openMicrophoneSettings: () =>
@@ -4710,19 +4781,26 @@ void app.whenReady().then(async () => {
 	app.on('browser-window-focus', () => voiceService?.foregroundChanged());
 	app.on('browser-window-blur', () => voiceService?.foregroundChanged());
 	app.on('will-quit', () => {
+		voiceSample.stop();
 		voiceService?.shutdown();
 		voiceWindow.close();
 		voicePanel.close();
 		if (voiceShortcut.key) globalShortcut.unregister(voiceShortcut.key);
 	});
-	// Only the panel's own page sizes it.
-	handleClient('voice:panel-size', (client, width: number, height: number) => {
-		if (client.id === 'voice-panel') voicePanel.resize(width, height);
+	// Only the panel's own page lays it out and drags it.
+	handleClient('voice:panel-popover', (client, size: { width: number; height: number } | null) => {
+		if (client.id === 'voice-panel') voicePanel.setPopover(size);
+	});
+	handleClient('voice:panel-drag', (client, phase: VoicePanelDrag, dx: number, dy: number) => {
+		if (client.id === 'voice-panel') voicePanel.drag(phase, dx, dy);
 	});
 	handle('voice:read', () => voiceService?.state() ?? { kind: 'off' });
 	handle('voice:command', (command: VoiceCommand) => voiceService?.command(command));
 	handle('voice:card', (id: string, action: VoiceCardAction) => voiceService?.card(id, action));
-	handle('voice:card-hover', (id: string, on: boolean) => voiceService?.hover(id, on));
+	handle('voice:sample', (action: 'play' | 'stop', voice: string | null) => {
+		if (action === 'play') voiceSample.play(voice);
+		else voiceSample.stop();
+	});
 	handle('voice:place', (place: VoicePlace) => {
 		voicePlace = place;
 		void voiceService?.updatePlace();
@@ -4730,7 +4808,7 @@ void app.whenReady().then(async () => {
 	handle('voice:options', async (): Promise<VoiceOptions> => {
 		const [availability, microphones] = await Promise.all([
 			brigadirChats.voiceAvailability().catch(() => ({ kind: 'unavailable' as const })),
-			voiceWindow.devices(() => Boolean(voiceService?.active)),
+			voiceWindow.devices(() => Boolean(voiceService?.active || voiceSample.active)),
 		]);
 		return {
 			availability: availability.kind,

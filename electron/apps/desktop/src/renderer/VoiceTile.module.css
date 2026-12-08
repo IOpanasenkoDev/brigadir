@@ -1,0 +1,4 @@
+/* spec/sidebar#rail-foot: the voice tile's place in the rail foot, as the other foot tiles with popovers. */
+.slot {
+	display: inline-flex;
+}

@@ -74,6 +74,111 @@ export async function readVoiceAvailability(input: {
 		rpc.close();
 	}
 }
+/**
+ * spec/voice#voice-sample: a sample of a voice — its own short-lived app-server and an ephemeral thread (nothing is kept), a v3 session on
+ * the voice window's offer, and one request to say the sentence once the peer is connected. `answer` is the provider's SDP; `close` ends it all.
+ */
+export type VoiceSampleSession = {
+	answer: Promise<string>;
+	say(request: string): Promise<void>;
+	close(): void;
+};
+export async function startVoiceSample(input: {
+	command: AdapterCommand;
+	cwd: string;
+	sdp: string;
+	voice: string | null;
+	/** The sample session's instructions. */
+	prompt: string;
+	env?: NodeJS.ProcessEnv;
+	timeoutMs?: number;
+	/** The session closed or failed under us after it answered. */
+	onClosed?(message: string | null): void;
+}): Promise<VoiceSampleSession> {
+	const timeoutMs = input.timeoutMs ?? 30_000;
+	let threadId: string | null = null,
+		answered = false,
+		closed = false;
+	let settle!: { resolve(sdp: string): void; reject(error: Error): void };
+	const answer = new Promise<string>((resolve, reject) => (settle = { resolve, reject }));
+	answer.catch(() => {});
+	const rpc = new AppServerRpc(
+		input.command,
+		{
+			notification: (method, params) => {
+				const p = isRecord(params) ? params : {};
+				if (threadId && typeof p.threadId === 'string' && p.threadId !== threadId) return;
+				if (method === 'thread/realtime/sdp' && typeof p.sdp === 'string') {
+					answered = true;
+					settle.resolve(p.sdp);
+				} else if (method === 'thread/realtime/error' || method === 'thread/realtime/closed') {
+					const message = typeof p.message === 'string' ? p.message : null;
+					settle.reject(new Error(message ?? 'The voice session closed'));
+					if (answered && !closed) input.onClosed?.(message);
+				}
+			},
+			exit: (error) => {
+				settle.reject(error);
+				if (answered && !closed) input.onClosed?.(error.message);
+			},
+		},
+		{ env: input.env ?? process.env, cwd: input.cwd }
+	);
+	const close = () => {
+		if (closed) return;
+		closed = true;
+		settle.reject(new Error('The voice sample ended'));
+		if (threadId)
+			void rpc
+				.request('thread/realtime/stop', { threadId }, 2_000)
+				.catch(() => {})
+				.finally(() => rpc.close());
+		else rpc.close();
+	};
+	try {
+		await initialize(rpc, timeoutMs);
+		const thread = await rpc.request(
+			'thread/start',
+			{ cwd: input.cwd, sandbox: 'read-only', approvalPolicy: 'never', ephemeral: true },
+			timeoutMs
+		);
+		const id = isRecord(thread) && isRecord(thread.thread) ? thread.thread.id : null;
+		if (typeof id !== 'string') throw new Error('codex app-server started no thread');
+		threadId = id;
+		setTimeout(
+			() => settle.reject(new Error('The voice session did not answer')),
+			timeoutMs
+		).unref?.();
+		await rpc.request(
+			'thread/realtime/start',
+			{
+				threadId: id,
+				outputModality: 'audio',
+				version: 'v3',
+				transport: { type: 'webrtc', sdp: input.sdp },
+				prompt: input.prompt,
+				includeStartupContext: false,
+				...(input.voice ? { voice: input.voice } : {}),
+			},
+			timeoutMs
+		);
+	} catch (error) {
+		close();
+		throw error;
+	}
+	return {
+		answer,
+		say: async (request) => {
+			if (closed || !threadId) return;
+			await rpc.request('thread/realtime/appendText', {
+				threadId,
+				role: 'developer',
+				text: request,
+			});
+		},
+		close,
+	};
+}
 type Turn = {
 	id: string | null;
 	own: boolean;
@@ -408,10 +513,26 @@ export class CodexAppServer {
 		}
 		return answer;
 	}
-	/** spec/voice#voice-session: context for the voice (where the person is); it starts no turn. */
+	/**
+	 * spec/voice#voice-session: context for the voice (where the person is). A developer message marked as context starts no reply; a
+	 * message with no role is the person's and the voice would answer it.
+	 */
 	async voiceContext(text: string): Promise<void> {
 		if (!this.voice.live) return;
-		await this.rpc.request('thread/realtime/appendText', { threadId: this.id, text });
+		await this.rpc.request('thread/realtime/appendText', {
+			threadId: this.id,
+			role: 'developer',
+			text,
+		});
+	}
+	/** spec/voice#voice-session: an instruction the voice acts on at once — the greeting. It is not the person's and is not logged. */
+	async voiceSay(instruction: string): Promise<void> {
+		if (!this.voice.live) return;
+		await this.rpc.request('thread/realtime/appendText', {
+			threadId: this.id,
+			role: 'developer',
+			text: instruction,
+		});
 	}
 	/** The sound of the session so far, as the provider's data channel counted it; `voice.closed` carries the last one. */
 	voiceUsage(audioMs: number) {

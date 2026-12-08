@@ -124,7 +124,7 @@ import { LayoutSettings } from './LayoutSettings';
 import { Intro } from './Intro';
 import { AppMenuButton } from './ui/AppMenuButton';
 import { useApplyAppearance } from './apply-appearance';
-import { VoiceLayer, VoiceTile } from './VoiceLayer';
+import { VoiceTile } from './VoiceTile';
 import { Search, type SearchMode } from './Search';
 import { CommandEditorHost, useCommandEditor } from './ProjectCommands';
 import { ReviewLaunchHost, openReviewNotes } from './ReviewLaunch';
@@ -1986,7 +1986,6 @@ export function App() {
 									<RemoteWindowState locale={locale} part="card" />
 									<RemoteDialogs locale={locale} />
 									<ToastHost locale={locale} />
-									{appearance.modules.voice && <VoiceLayer locale={locale} />}
 									<NotificationCenterEvents />
 									{!!workspace?.issues.length && issuesKey(workspace.issues) !== issuesHidden && (
 										<section

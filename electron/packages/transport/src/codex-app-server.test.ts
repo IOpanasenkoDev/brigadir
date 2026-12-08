@@ -3,7 +3,12 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { skipsAgentPermission, type AgentEvent, type PermissionRequest } from '@brigadir/core';
-import { CodexAppServer, readVoiceAvailability, type AppServerOptions } from './codex-app-server';
+import {
+	CodexAppServer,
+	readVoiceAvailability,
+	startVoiceSample,
+	type AppServerOptions,
+} from './codex-app-server';
 import { AppServerPeer, type WireMessage } from '../fixtures/app-server-peer';
 
 const cleanup: (() => Promise<void> | void)[] = [];
@@ -696,7 +701,9 @@ describe('voice', () => {
 		).resolves.toBe('second answer');
 	});
 
-	it('context goes to a live voice only; stopVoice asks the server to stop', async () => {
+	it('context goes to a live voice only, as a developer message the voice does not answer; stopVoice asks the server to stop', async () => {
+		// spec/voice#voice-session: «the context sent at the start and when the place changes starts no reply» — a message with no role is
+		// the person's, and the voice would answer it.
 		const { peer, server } = await start();
 		peer.on('thread/realtime/appendText', (message) => peer.reply(message, {}));
 		peer.on('thread/realtime/stop', (message) => peer.reply(message, {}));
@@ -708,10 +715,31 @@ describe('voice', () => {
 		await server.voiceContext('The person opened task Login.');
 		expect((await peer.waitFor('thread/realtime/appendText')).params).toEqual({
 			threadId: THREAD,
+			role: 'developer',
 			text: 'The person opened task Login.',
 		});
 		await server.stopVoice();
 		expect((await peer.waitFor('thread/realtime/stop')).params).toEqual({ threadId: THREAD });
+	});
+
+	it('the greeting goes to a live voice only, as a developer instruction, and starts no turn of the thread', async () => {
+		// spec/voice#voice-session: «Once the connection is ready, Brigadir says one short greeting … The greeting is not logged.»
+		const { peer, server, events } = await start();
+		peer.on('thread/realtime/appendText', (message) => peer.reply(message, {}));
+		await server.voiceSay('Greet the person now.');
+		expect(peer.methods()).not.toContain('thread/realtime/appendText');
+		realtime(peer);
+		await within(server.startVoice({ sdp: 'o', voice: null, prompt: '' }));
+		await vi.waitFor(() => expect(server.voiceLive).toBe(true));
+		const before = events.length;
+		await server.voiceSay('Greet the person now.');
+		expect((await peer.waitFor('thread/realtime/appendText')).params).toEqual({
+			threadId: THREAD,
+			role: 'developer',
+			text: 'Greet the person now.',
+		});
+		expect(peer.methods()).not.toContain('turn/start');
+		expect(events.slice(before).filter((event) => event.kind === 'message.delta')).toEqual([]);
 	});
 
 	it('the transcript of the person’s phrase is their message in the chat', async () => {
@@ -933,5 +961,99 @@ describe('readVoiceAvailability', () => {
 			'broken install'
 		);
 		await within(peer.disconnected);
+	});
+});
+
+describe('startVoiceSample (spec/voice#voice-sample)', () => {
+	async function sample(prepare: (peer: AppServerPeer) => void, voice: string | null = 'cedar') {
+		const peer = await AppServerPeer.listen();
+		cleanup.push(() => peer.close());
+		prepare(peer);
+		const cwd = await realpath(await mkdtemp(join(tmpdir(), 'brigadir-voice-sample-')));
+		cleanup.push(() => rm(cwd, { recursive: true, force: true }));
+		const closed: (string | null)[] = [];
+		const session = startVoiceSample({
+			command: peer.command,
+			env: peer.env(),
+			cwd,
+			sdp: 'v=0 offer',
+			voice,
+			prompt: 'Read the sentence.',
+			timeoutMs: 2000,
+			onClosed: (message) => closed.push(message),
+		});
+		return { peer, session, closed, cwd };
+	}
+	const answers = (peer: AppServerPeer) => {
+		peer.on('thread/realtime/start', (message) => {
+			peer.reply(message, {});
+			peer.notify('thread/realtime/sdp', { threadId: THREAD, sdp: 'v=0 sample answer' });
+		});
+		peer.on('thread/realtime/appendText', (message) => peer.reply(message, {}));
+		peer.on('thread/realtime/stop', (message) => peer.reply(message, {}));
+	};
+
+	it('a short-lived app-server, an ephemeral thread with no tools, and a v3 audio session of the chosen voice on the offer', async () => {
+		const { peer, session, cwd } = await sample(answers);
+		const started = await within(session);
+		expect(await within(started.answer)).toBe('v=0 sample answer');
+		expect((await peer.waitFor('thread/start')).params).toEqual({
+			cwd,
+			sandbox: 'read-only',
+			approvalPolicy: 'never',
+			ephemeral: true,
+		});
+		expect((await peer.waitFor('thread/realtime/start')).params).toEqual({
+			threadId: THREAD,
+			outputModality: 'audio',
+			version: 'v3',
+			transport: { type: 'webrtc', sdp: 'v=0 offer' },
+			prompt: 'Read the sentence.',
+			includeStartupContext: false,
+			voice: 'cedar',
+		});
+		// The sentence is a developer message; closing stops the session and ends the app-server.
+		await started.say('Say exactly this sentence and nothing else: Hi.');
+		expect((await peer.waitFor('thread/realtime/appendText')).params).toEqual({
+			threadId: THREAD,
+			role: 'developer',
+			text: 'Say exactly this sentence and nothing else: Hi.',
+		});
+		started.close();
+		expect((await peer.waitFor('thread/realtime/stop')).params).toEqual({ threadId: THREAD });
+		await within(peer.disconnected);
+		// Nothing is said after the end.
+		await started.say('late');
+		expect(peer.methods().filter((method) => method === 'thread/realtime/appendText')).toHaveLength(
+			1
+		);
+	});
+
+	it('the provider’s default voice sends no voice', async () => {
+		const { peer, session } = await sample(answers, null);
+		await within((await within(session)).answer);
+		expect((await peer.waitFor('thread/realtime/start')).params).not.toHaveProperty('voice');
+	});
+
+	it('a refused start rejects with the server’s words and ends the app-server', async () => {
+		const { peer, session } = await sample((peer) => {
+			peer.on('thread/realtime/start', (message) =>
+				peer.fail(message, -32600, 'realtime conversation requires API key auth')
+			);
+			peer.on('thread/realtime/stop', (message) => peer.reply(message, {}));
+		});
+		await expect(within(session)).rejects.toThrow('realtime conversation requires API key auth');
+		await within(peer.disconnected);
+	});
+
+	it('a session that closes after it answered tells the caller; one closed by the caller does not', async () => {
+		const { peer, session, closed } = await sample(answers);
+		const started = await within(session);
+		await within(started.answer);
+		peer.notify('thread/realtime/closed', { threadId: THREAD, message: 'transport closed' });
+		await vi.waitFor(() => expect(closed).toEqual(['transport closed']));
+		started.close();
+		await tick();
+		expect(closed).toEqual(['transport closed']);
 	});
 });

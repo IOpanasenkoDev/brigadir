@@ -387,7 +387,8 @@ export function Popover({
 }
 /**
  * spec/appearance#bundled-fonts: the shell drawn in place and always open — the kit's specimens of menus and popovers. The same header,
- * body, rows and nub as `Popover`, without the top layer, placement, motion or dismissal.
+ * body, rows and nub as `Popover`, without the top layer, placement, motion or dismissal. With `close` it is a live popup its owner places
+ * (spec/voice#voice-strip-background).
  */
 export function PopoverFrame({
 	label,
@@ -399,6 +400,8 @@ export function PopoverFrame({
 	size = 'm',
 	width,
 	arrow,
+	close,
+	className = '',
 	children,
 }: {
 	label: string;
@@ -410,19 +413,22 @@ export function PopoverFrame({
 	size?: 's' | 'm' | 'l';
 	width?: number | undefined;
 	/** A nub on this edge, 10 px from the start. */ arrow?: 'top' | 'bottom' | undefined;
+	/** spec/voice#voice-strip-background: a live popup drawn in place (the circle's popover on the screen) — a dialog whose `Esc` closes it.
+	 *  Absent — a specimen. */ close?: (() => void) | undefined;
+	className?: string | undefined;
 	children: ReactNode;
 }) {
 	return (
-		// A specimen, not a dialog: a group, so the page's real dialogs stay the only ones.
+		// A specimen is a group, so the page's real dialogs stay the only ones.
 		<div
-			role="group"
+			role={close ? 'dialog' : 'group'}
 			aria-label={label}
 			data-size={size}
 			data-static
 			data-open
 			data-side={arrow === 'bottom' ? 'top' : 'bottom'}
 			data-arrow={arrow ? true : undefined}
-			className={s.popover}
+			className={`${s.popover} ${className}`}
 			style={{ width, '--arrow-left': arrow ? '10px' : undefined } as CSSProperties}>
 			<PopupHeader
 				title={title ?? label}
@@ -430,7 +436,7 @@ export function PopoverFrame({
 				heading={heading}
 				size={headerSize}
 				locale={locale}
-				close={() => {}}
+				close={close ?? (() => {})}
 			/>
 			<div className={s.body}>{children}</div>
 		</div>

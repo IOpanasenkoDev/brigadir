@@ -1,123 +1,151 @@
-/* spec/voice#voice-strip: the voice capsule. In the window — 30 px on the strip's capsule fill, its controls S (24); on the screen — 44 px
-   glass, its controls M (28). From the left: the helmet, the level bars, the state, the line, the microphone button, End. */
-.stack {
-	display: flex;
-	flex-direction: column;
+/* spec/voice#voice-tile, spec/voice#voice-strip: the level bars, the tile's face and the voice popover's body — the state row, the line,
+   the cards and the footer; a problem in place of the state. The shell (glass, header with the helmet, Voice and Esc) is the popover's. */
+
+/* The level bars: five 2.5 px bars in an 18 px box (the tile, the circle), 2 px in 14 on the sample button, 3 px bars 24 high in the popover. Their
+   colour: the person's microphone accent, Brigadir's voice --fg, a waiting card amber, still --fg3. */
+.bars {
+	display: inline-flex;
 	align-items: center;
-	gap: 6px;
-	animation: var(--motion-enter);
+	justify-content: center;
+	gap: 2px;
+	width: 18px;
+	height: 18px;
+	flex: none;
+	color: var(--accent);
 }
-.stack[data-place='screen'] {
-	flex-direction: column-reverse;
-	gap: 8px;
-	align-items: stretch;
+.bars > i {
+	width: 2.5px;
+	border-radius: 1.5px;
+	background: currentColor;
+	flex: none;
 }
-.capsule {
-	position: relative;
-	display: flex;
-	align-items: center;
-	gap: 8px;
+.bars[data-size='popover'] {
+	gap: 3px;
+	width: auto;
+	height: 24px;
+}
+.bars[data-size='popover'] > i {
+	width: 3px;
+}
+.bars[data-size='sample'] {
+	gap: 1.5px;
+	width: 14px;
+	height: 14px;
+}
+.bars[data-size='sample'] > i {
+	width: 2px;
+	border-radius: 1px;
+}
+.bars[data-tone='fg'] {
+	color: var(--fg);
+}
+.bars[data-tone='amber'] {
+	color: var(--amber);
+}
+.bars[data-tone='still'] {
+	color: var(--fg3);
+}
+/* The tile's spinner stands in the glyph's 18 px place. */
+.face {
+	display: inline-grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+}
+
+/* spec/voice#voice-strip-background: the tile on the screen — a 44 px glass circle under the XL ghost button, whose hover, held and open
+   fills lie over the glass. */
+.circle {
+	display: inline-grid;
+	width: 44px;
 	height: 44px;
-	padding: 0 8px;
-	border-radius: 22px;
-	background: var(--glass-c);
+	border-radius: 50%;
+	background-color: var(--glass-c);
 	-webkit-backdrop-filter: blur(24px) saturate(180%);
 	backdrop-filter: blur(24px) saturate(180%);
 	box-shadow:
 		inset 0 0.5px 0 var(--glass-edge),
 		var(--comp-shadow);
+	--dot-ring: var(--glass-c);
+	--dot-inset: 10px;
+	--dot-size: 7px;
+	transition:
+		scale var(--motion-fast) var(--motion-ease),
+		box-shadow var(--motion-fast) var(--motion-ease);
+}
+.circleButton.circleButton {
+	--c-ghost-r: 50%;
+}
+.circle[data-dragging] {
+	scale: 1.06;
+	box-shadow:
+		inset 0 0.5px 0 var(--glass-edge),
+		var(--pop-shadow);
+}
+.circle[data-dragging] > .circleButton {
+	cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+	.circle[data-dragging] {
+		scale: none;
+	}
+}
+
+/* The popover's header (S): the helmet in a 22 px circle, Voice 13 / 600, Esc. */
+.popover.popover header {
+	padding-left: 4px;
+}
+.popover.popover header > h2 {
+	gap: 8px;
 	font-size: var(--text-13);
-	line-height: 16px;
-	letter-spacing: -0.08px;
-	color: var(--fg);
-	white-space: nowrap;
-	flex: none;
-	box-sizing: border-box;
-	max-width: 100%;
-	-webkit-app-region: no-drag;
-}
-.capsule[data-place='window'] {
-	height: 30px;
-	border-radius: 15px;
-	padding: 0 3px;
-	gap: 6px;
-	font-size: var(--text-12-5);
-	background: var(--cap);
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
-	box-shadow: var(--cap-shadow);
-}
-/* A narrow strip over the title block lies on an opaque fill. */
-.capsule[data-opaque] {
-	background: linear-gradient(var(--cap), var(--cap)), var(--win);
-}
-/* A narrow strip with no line hugs its controls. */
-.capsule[data-compact] .mic {
-	margin-left: 2px;
 }
 .who {
-	width: 28px;
-	height: 28px;
+	width: 22px;
+	height: 22px;
 	border-radius: 50%;
 	background: var(--tint);
-	display: grid;
+	display: inline-grid;
 	place-items: center;
 	color: var(--fg);
 	flex: none;
-	transition:
-		background-color var(--motion-fast) ease,
-		color var(--motion-fast) ease;
 }
-.who[data-speaking] {
-	background: var(--accent);
-	color: var(--selfg);
+
+.strip {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	color: var(--fg);
 }
-.capsule[data-place='window'] .who {
-	width: 24px;
-	height: 24px;
-}
-.bars {
+/* The state row: the bars and the word, 15 / 600; a spinner by the word while connecting or working. */
+.state {
 	display: flex;
 	align-items: center;
-	gap: 2px;
-	width: 21px;
-	height: 20px;
-	flex: none;
-}
-.bars > i {
-	width: 2.5px;
-	border-radius: 1.5px;
-	background: var(--accent);
-	flex: none;
-}
-.bars[data-source='still'] > i {
-	background: var(--fg3);
-}
-.bars[data-source='output'] > i {
-	background: var(--fg);
-}
-.capsule[data-place='window'] .bars {
-	height: 16px;
-	width: 18px;
-	transform: scale(0.86);
-	transform-origin: left center;
+	gap: 10px;
+	padding: 8px 8px 4px;
 }
 .word {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
+	font-size: var(--text-15);
 	font-weight: 600;
-	flex: none;
+	letter-spacing: -0.2px;
 }
 .word[data-amber] {
 	color: var(--amber);
 }
+/* The line: what is heard or said, or the tool row — up to three lines. */
 .line {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
+	margin: 2px 8px 6px;
+	font-size: var(--text-13);
+	line-height: 18px;
+	letter-spacing: -0.08px;
 	color: var(--fg2);
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	overflow-wrap: anywhere;
 }
 .line b {
 	font-weight: 500;
@@ -129,75 +157,28 @@
 .line[data-dim] {
 	color: var(--fg3);
 }
-.capsule[data-compact] .line {
-	display: none;
-}
-/* The microphone button: a round ghost icon button, its glyph accent while the microphone listens; muted — the crossed glyph on the
-   held fill (Button `held`). Connecting — inactive. */
-.mic.mic {
-	border-radius: 50%;
-}
-.mic[aria-disabled='true'].mic[aria-disabled='true'] {
-	color: var(--fg3);
-	background-color: transparent;
-	cursor: default;
-}
-/* The problem row: glyph · text · action · Esc, as wide as its text. */
-.capsule[data-problem] {
-	width: auto;
-}
-.capsule[data-place='window'][data-problem] {
-	padding-left: 10px;
-}
-.problemGlyph {
-	display: grid;
-	place-items: center;
-	flex: none;
-}
-.problemGlyph[data-tone='amber'] {
-	color: var(--amber);
-}
-.problemGlyph[data-tone='red'] {
-	color: var(--red);
-}
-.problemGlyph[data-tone='muted'] {
-	color: var(--fg2);
-}
-.problemText {
-	flex: none;
-	color: var(--fg);
-	margin-right: 4px;
-}
-/* spec/voice#voice-cards: under the capsule in the window (340 wide whatever the capsule's width), above it on the screen (its width). */
+
+/* spec/voice#voice-cards: the session's cards, newest first, 6 px apart. */
 .cards {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
-	width: 340px;
-}
-.stack[data-place='screen'] .cards {
-	width: auto;
-	gap: 8px;
-	flex-direction: column-reverse;
+	padding: 4px 0 2px;
 }
 .card {
 	display: flex;
 	align-items: center;
 	gap: 10px;
-	min-height: 52px;
-	padding: 8px 10px 8px 14px;
-	border-radius: 16px;
-	background: var(--pop);
-	-webkit-backdrop-filter: blur(30px) saturate(180%);
-	backdrop-filter: blur(30px) saturate(180%);
-	box-shadow: var(--pop-shadow);
+	min-height: 48px;
+	padding: 7px 8px 7px 12px;
+	border-radius: 10px;
+	background: var(--tint);
 	font-size: var(--text-13);
 	letter-spacing: -0.08px;
 	color: var(--fg);
 	text-align: left;
 	box-sizing: border-box;
 	animation: var(--motion-enter);
-	-webkit-app-region: no-drag;
 }
 .cardGlyph {
 	display: grid;
@@ -244,15 +225,13 @@
 	gap: 6px;
 	flex: none;
 }
-/* A card that waits for the person: the whole text, an amber ring, the two actions on a row of their own. */
+/* A card that waits for the person: the amber fill, the whole text, the two actions on a row of their own. */
 .card[data-waiting] {
 	flex-wrap: wrap;
 	align-items: flex-start;
 	row-gap: 10px;
-	padding: 11px 10px 10px 14px;
-	box-shadow:
-		0 0 0 1px color-mix(in srgb, var(--amber) 55%, transparent),
-		var(--pop-shadow);
+	padding: 10px 8px 8px 12px;
+	background: var(--amber-soft);
 }
 .card[data-waiting] .cardGlyph {
 	height: 17px;
@@ -268,4 +247,64 @@
 .card[data-waiting] .actions {
 	flex: 1 0 100%;
 	justify-content: flex-end;
+}
+
+/* The footer over a hairline: Mute microphone (glyph and text) and End at the right end, both 28 px pills. */
+.footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	margin-top: 6px;
+	padding: 6px 2px 0;
+	box-shadow: inset 0 0.5px 0 var(--line);
+}
+/* The microphone button: its glyph accent while the microphone listens; muted — the crossed glyph on the held fill, the text stays --fg. */
+.mic.mic {
+	gap: 6px;
+	padding: 0 10px 0 7px;
+	color: var(--fg);
+}
+.mic.mic > svg {
+	color: var(--accent);
+}
+.mic.mic[data-held] > svg {
+	color: var(--fg2);
+}
+.mic.mic[aria-disabled='true'],
+.mic.mic[aria-disabled='true'] > svg {
+	color: var(--fg3);
+	background-color: transparent;
+	cursor: default;
+}
+
+/* spec/voice#voice-problems: the problem's glyph and text, its action under them at the right. */
+.problem {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 0;
+	padding: 10px 8px 6px;
+	font-size: var(--text-13);
+	line-height: 18px;
+}
+.problemGlyph {
+	display: grid;
+	place-items: center;
+	height: 18px;
+	flex: none;
+}
+.problemGlyph[data-tone='amber'] {
+	color: var(--amber);
+}
+.problemGlyph[data-tone='red'] {
+	color: var(--red);
+}
+.problemGlyph[data-tone='muted'] {
+	color: var(--fg2);
+}
+.problemAction {
+	display: flex;
+	justify-content: flex-end;
+	padding: 4px 2px 0;
 }

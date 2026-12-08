@@ -4948,7 +4948,7 @@ const uk = {
 	'Slack: answers': 'Slack: відповіді',
 	'Slack: code questions': 'Slack: питання про код',
 	'And questions about a task': 'І питання про задачу',
-	// spec/voice: the module, the strip, its cards and problems, the module's popup.
+	// spec/voice: the module, the tile and its popover, its cards and problems, the module's popup.
 	'Talk to Brigadir': 'Говорити з Бригадиром',
 	Listening: 'Слухає',
 	Speaking: 'Говорить',
@@ -4972,6 +4972,15 @@ const uk = {
 	Microphone: 'Мікрофон',
 	'System default': 'Типовий у системі',
 	'Taken by another app': 'Зайнято іншим застосунком',
+	// spec/voice#voice-sample: the sample button and its caption; the sentence the voice says.
+	'Play a sample': 'Прослухати зразок',
+	'Stop the sample': 'Зупинити зразок',
+	'Playing a sample…': 'Звучить зразок…',
+	"Hi, I'm Brigadir. This is how I sound.": 'Привіт, я Бригадир. Ось як я звучу.',
+	// spec/voice#voice-session: the greeting the voice says once the connection is ready, one of these.
+	"Hi, I'm listening.": 'Привіт, слухаю.',
+	'Hi, go ahead.': 'Привіт, кажи.',
+	"Hello, I'm here.": 'Привіт, я тут.',
 	'Voice is off in Settings.': 'Голос вимкнено в Налаштуваннях.',
 } as const;
 export type MessageKey = keyof typeof uk;

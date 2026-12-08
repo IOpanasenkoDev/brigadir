@@ -678,8 +678,18 @@ describe('voice-made chats (spec/voice#voice-session, #voice-agent, #voice-trans
 		await test.chats.voiceContext(chat.id, 'The person now has the project b2c open.');
 		expect((await test.peer.waitFor('thread/realtime/appendText')).params).toEqual({
 			threadId: THREAD,
+			role: 'developer',
 			text: 'The person now has the project b2c open.',
 		});
+		// spec/voice#voice-session: the greeting goes the same way and is not logged.
+		const rows = (await rowsOf(test, chat.id)).length;
+		await test.chats.voiceSay(chat.id, 'Greet the person now.');
+		expect((await test.peer.waitFor('thread/realtime/appendText')).params).toEqual({
+			threadId: THREAD,
+			role: 'developer',
+			text: 'Greet the person now.',
+		});
+		expect((await rowsOf(test, chat.id)).length).toBe(rows);
 		test.peer.notify('turn/started', {
 			threadId: THREAD,
 			turn: { id: 'turn-v', items: [], status: 'inProgress', error: null },

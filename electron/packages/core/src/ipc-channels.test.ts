@@ -274,18 +274,32 @@ describe('voice rows (spec/voice)', () => {
 			'readVoice',
 			'voiceCommand',
 			'voiceCard',
-			'voiceCardHover',
 			'readVoiceOptions',
 			'setVoicePlace',
+			'voicePanelPopover',
+			'voicePanelDrag',
+			'voiceSample',
 		] as const) {
 			const row = ipcTable[method] as IpcRow;
 			expect([method, row.kind, row.class]).toEqual([method, 'invoke', 'client']);
 			expect('channel' in row && row.channel.startsWith('voice:')).toBe(true);
 		}
-		for (const method of ['onVoiceState', 'onVoiceLevel', 'onVoiceOpenNote'] as const) {
+		for (const method of [
+			'onVoiceState',
+			'onVoiceLevel',
+			'onVoiceOpenNote',
+			'onVoiceSample',
+			'onVoicePanelLayout',
+		] as const) {
 			const row = ipcTable[method] as IpcRow;
 			expect([method, row.kind, row.class]).toEqual([method, 'subscribe', 'client']);
+			expect('channel' in row && row.channel.startsWith('voice:')).toBe(true);
 		}
+		// Cards no longer leave on a timer, so nothing reports a hover; main lays the panel out, so nothing sizes it from the page.
+		for (const gone of ['voiceCardHover', 'voicePanelSize']) expect(gone in ipcTable).toBe(false);
+		const channels = Object.values(ipcTable).map((row) => ('channel' in row ? row.channel : null));
+		for (const gone of ['voice:card-hover', 'voice:panel-size'])
+			expect(channels).not.toContain(gone);
 	});
 	it('take no arguments to read', () => {
 		expect(check('readVoice', [])).toBe(true);
@@ -293,13 +307,13 @@ describe('voice rows (spec/voice)', () => {
 		expect(check('readVoiceOptions', [])).toBe(true);
 		expect(check('readVoiceOptions', ['x'])).toBe(false);
 	});
-	it('accept the strip’s commands and nothing else', () => {
-		for (const command of ['toggle', 'end', 'mute', 'retry', 'dismiss', 'fix'])
+	it('accept the tile’s, the popover’s and the command’s words and nothing else', () => {
+		for (const command of ['toggle', 'start', 'seen', 'end', 'mute', 'retry', 'dismiss', 'fix'])
 			expect(check('voiceCommand', [command])).toBe(true);
-		for (const args of [[], ['start'], ['toggle', 'end'], [1], [null]])
+		for (const args of [[], ['stop'], ['hover'], ['toggle', 'end'], [1], [null]])
 			expect([args, check('voiceCommand', args)]).toEqual([args, false]);
 	});
-	it('accept a card id with one of its actions, and a hover flag', () => {
+	it('accept a card id with one of its actions', () => {
 		const id = '3f1c2d9e-6a0b-4c8e-9f7a-1b2c3d4e5f60';
 		for (const action of ['open', 'undo', 'start', 'decline', 'apply', 'cancel', 'dismiss'])
 			expect(check('voiceCard', [id, action])).toBe(true);
@@ -312,10 +326,66 @@ describe('voice rows (spec/voice)', () => {
 			[5, 'open'],
 		])
 			expect([args, check('voiceCard', args)]).toEqual([args, false]);
-		expect(check('voiceCardHover', [id, true])).toBe(true);
-		expect(check('voiceCardHover', [id, false])).toBe(true);
-		for (const args of [[id], [id, 'true'], ['a b', true], [id, true, 1]])
-			expect([args, check('voiceCardHover', args)]).toEqual([args, false]);
+	});
+	it('accept the screen panel’s open popover size, or null when it closes (spec/voice#voice-strip-background)', () => {
+		for (const size of [
+			null,
+			{ width: 340, height: 220 },
+			{ width: 0, height: 0 },
+			{ width: 4000, height: 4000 },
+		])
+			expect(check('voicePanelPopover', [size])).toBe(true);
+		for (const args of [
+			[],
+			[undefined],
+			[{ width: 340 }],
+			[{ width: 340, height: 220, x: 0 }],
+			[{ width: -1, height: 10 }],
+			[{ width: 4001, height: 10 }],
+			[{ width: Number.NaN, height: 10 }],
+			[{ width: '340', height: 220 }],
+			[340, 220],
+			[null, null],
+		])
+			expect([args, check('voicePanelPopover', args)]).toEqual([args, false]);
+	});
+	it('accept a drag of the circle: `move` or `end` with its offset in screen pixels', () => {
+		for (const args of [
+			['move', 0, 0],
+			['move', -120.5, 40],
+			['end', 100_000, -100_000],
+		])
+			expect([args, check('voicePanelDrag', args)]).toEqual([args, true]);
+		for (const args of [
+			[],
+			['move', 1],
+			['start', 1, 1],
+			['move', '1', 1],
+			['move', Number.POSITIVE_INFINITY, 0],
+			['end', 0, 100_001],
+			['move', 1, 1, 1],
+		])
+			expect([args, check('voicePanelDrag', args)]).toEqual([args, false]);
+	});
+	it('accept a sample to play (a voice, or null for the default) or to stop (spec/voice#voice-sample)', () => {
+		for (const args of [
+			['play', null],
+			['play', 'marin'],
+			['play', 'v'.repeat(64)],
+			['stop', null],
+			['stop', 'marin'],
+		])
+			expect([args, check('voiceSample', args)]).toEqual([args, true]);
+		for (const args of [
+			[],
+			['play'],
+			['pause', null],
+			['play', ''],
+			['play', 'v'.repeat(65)],
+			['play', 3],
+			['play', null, 1],
+		])
+			expect([args, check('voiceSample', args)]).toEqual([args, false]);
 	});
 	it('accept where the window is: project, task and Brigadir chat, each nullable', () => {
 		expect(check('setVoicePlace', [{ project: null, task: null, chat: null }])).toBe(true);

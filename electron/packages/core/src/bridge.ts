@@ -349,25 +349,31 @@ export type DesktopBridge = {
 		listener: (envelope: import('./panel-window').PanelActionEnvelope) => void
 	): () => void;
 	onPanelResult(listener: (result: import('./panel-window').PanelActionResult) => void): () => void;
-	/** spec/voice#voice-strip: what the strip shows now. */
+	/** spec/voice#voice-tile: what the tile, its popover and the circle show now. */
 	readVoice(): Promise<import('./voice').VoiceState>;
-	/** The strip's buttons, the problem row's action and the `voice` command. */
+	/** The tile, the popover's buttons, the problem's action and the `voice` command. */
 	voiceCommand(command: import('./voice').VoiceCommand): Promise<void>;
 	/** spec/voice#voice-cards: a card's button. */
 	voiceCard(id: string, action: import('./voice').VoiceCardAction): Promise<void>;
-	/** The pointer is on a card: it does not leave while hovered. */
-	voiceCardHover(id: string, on: boolean): Promise<void>;
 	/** spec/voice#voice-module: the module's settings popup — the provider's voices, the microphones, whether the system-wide key is taken. */
 	readVoiceOptions(): Promise<import('./voice').VoiceOptions>;
 	/** spec/voice#voice-session: what the window shows now — the open project, task and Brigadir chat — for «this task» and «here». */
 	setVoicePlace(place: import('./voice').VoicePlace): Promise<void>;
-	/** spec/voice#voice-strip-background: the panel on the screen tells main the size of what it shows, so the panel hugs it. */
-	voicePanelSize(width: number, height: number): Promise<void>;
+	/** spec/voice#voice-strip-background: the panel's page tells main the size of its open popover (null — closed), so main lays it out. */
+	voicePanelPopover(size: { width: number; height: number } | null): Promise<void>;
+	/** spec/voice#voice-strip-background: the circle is dragged — its offset from where the press began, in screen pixels; `end` keeps the place. */
+	voicePanelDrag(phase: import('./voice').VoicePanelDrag, dx: number, dy: number): Promise<void>;
+	/** spec/voice#voice-sample: play a sample of a voice (null — the provider's default), or stop it. */
+	voiceSample(action: 'play' | 'stop', voice: string | null): Promise<void>;
 	onVoiceState(listener: (state: import('./voice').VoiceState) => void): () => void;
 	/** The level bars, about fifteen times a second while a session is live. */
 	onVoiceLevel(listener: (level: import('./voice').VoiceLevel) => void): () => void;
 	/** spec/voice#voice-cards: `Open` on a `Note saved` card — the note, in the window main raised. */
 	onVoiceOpenNote(listener: (note: string) => void): () => void;
+	/** spec/voice#voice-sample: the sample plays, stopped or could not play. */
+	onVoiceSample(listener: (state: import('./voice').VoiceSampleState) => void): () => void;
+	/** spec/voice#voice-strip-background: where the panel's page draws the circle and the popover. */
+	onVoicePanelLayout(listener: (layout: import('./voice').VoicePanelLayout) => void): () => void;
 	/** The «…» menu of a note: what the person chose; `reveal` and `copy` are done by the menu itself. */
 	noteMenu(id: string): Promise<'task' | 'chat' | 'delete' | null>;
 	/** `Copy note` (spec/notifications-slack-notes-and-schedules#note-file): the menu under (x, y); main copies `text` as Markdown or as a `.md` file. */
