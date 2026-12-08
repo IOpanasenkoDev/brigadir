@@ -59,9 +59,9 @@ Brigadir is in the background.
 | Connecting, Working | a spinner (18 px, `--accent`) in the glyph's place |
 | Listening | five level bars (18 px box, `--accent`) that follow the microphone |
 | Speaking | the same bars in `--fg`, following Brigadir's voice |
-| Needs you | the bars in `--amber` and an amber dot; the popover opens by itself |
+| Needs you | the bars in `--amber` and an amber dot; the popover opens by itself. It wins over Muted: a waiting consent card is never hidden |
 | A card not yet seen | the bars and an accent dot; opening the popover clears it |
-| Muted | glyph `mic-muted` on the pressed fill (`--tint2`), no dot |
+| Muted | glyph `mic-muted` on the pressed fill (`--tint2`), no dot; while a consent card waits the tile shows Needs you instead |
 | A problem ended the session | glyph `mic` and an amber dot until the popover is opened |
 
 - The popover open: the tile is pressed (`--tint2`), as the other foot tiles with their popovers.
@@ -92,7 +92,7 @@ From the top:
 | `Listening` | the bars follow the microphone (`--accent`); the line is empty, or what the person says as it is heard |
 | `Working` | a spinner by the word; the line names the running tool |
 | `Speaking` | the bars follow the voice (`--fg`); the line is what Brigadir says |
-| `Muted` | flat bars, the microphone button pressed, the line dimmed. Brigadir still speaks and works. |
+| `Muted` | flat bars, the microphone button pressed, the line dimmed. Brigadir still speaks and works. A waiting consent card shows `Needs you` instead; the microphone button stays pressed. |
 | `Needs you` (amber) | a consent card waits; the voice waits and does nothing further |
 
 - **Closing it does not end the voice.** `Esc`, a click outside it or a click on the tile closes the popover; the session goes on and the

@@ -75,11 +75,11 @@ export function VoiceBars({
 		</span>
 	);
 }
-/** spec/voice#voice-strip: the state word — Muted wins over the phase; Needs you is amber. */
+/** spec/voice#voice-strip: the state word — Needs you (amber) wins over Muted, Muted over the other phases. */
 function stateWord(locale: Locale, live: Live): string {
 	if (live.phase === 'connecting') return t(locale, 'Connecting…');
-	if (live.muted) return t(locale, 'Muted (microphone)');
 	if (live.phase === 'needs') return t(locale, 'Needs you');
+	if (live.muted) return t(locale, 'Muted (microphone)');
 	if (live.phase === 'working') return t(locale, 'Working');
 	if (live.phase === 'speaking') return t(locale, 'Speaking');
 	return t(locale, 'Listening');
@@ -95,7 +95,9 @@ export function voiceTileLook(
 	if (state.kind === 'problem')
 		return { dot: state.seen ? null : 'var(--amber)', held: false, word: null };
 	if (state.kind === 'off') return { dot: null, held: false, word: null };
-	if (state.muted) return { dot: null, held: true, word: stateWord(locale, state) };
+	// A waiting consent card is never hidden behind Muted.
+	if (state.muted && state.phase !== 'needs')
+		return { dot: null, held: true, word: stateWord(locale, state) };
 	return {
 		dot: state.phase === 'needs' ? 'var(--amber)' : state.unseen ? 'var(--accent)' : null,
 		held: false,
@@ -104,7 +106,7 @@ export function voiceTileLook(
 }
 /**
  * spec/voice#voice-tile: what the tile shows in the glyph's place — `mic` with no session or after a problem, a spinner while connecting or
- * working, the level bars while listening, speaking or waiting (amber), `mic-muted` while muted.
+ * working, the level bars while listening, speaking or waiting (amber, even when muted), `mic-muted` while muted.
  */
 export function VoiceTileFace({
 	state,
@@ -114,7 +116,7 @@ export function VoiceTileFace({
 	subscribe?: VoiceLevelSubscription | undefined;
 }) {
 	if (state.kind !== 'live') return <Glyph name="mic" size={18} />;
-	if (state.muted) return <Glyph name="mic-muted" size={18} />;
+	if (state.muted && state.phase !== 'needs') return <Glyph name="mic-muted" size={18} />;
 	if (state.phase === 'connecting' || state.phase === 'working')
 		return (
 			<span className={s.face}>
@@ -408,7 +410,7 @@ export function VoiceStrip({
 				<VoiceBars
 					size="popover"
 					tone={
-						connecting || live.muted
+						connecting || (live.muted && live.phase !== 'needs')
 							? 'still'
 							: live.phase === 'needs'
 								? 'amber'

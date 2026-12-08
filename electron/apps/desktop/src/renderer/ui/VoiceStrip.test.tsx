@@ -182,6 +182,30 @@ describe('the voice popover (spec/voice#voice-strip)', () => {
 		expect(strip(live()).byClass(s.word)!.props['data-amber']).toBeUndefined();
 	});
 
+	it('needs you while muted: a waiting card wins over Muted — amber word and bars; the microphone stays pressed and the line dimmed', () => {
+		const view = strip(live({ phase: 'needs', muted: true, line: 'Start the task?' }));
+		expect(wordOf(view)).toBe('Needs you');
+		expect(view.byClass(s.word)!.props['data-amber']).toBe(true);
+		expect(barsOf(view).props.tone).toBe('amber');
+		const button = mic(view);
+		expect(button.props['aria-pressed']).toBe(true);
+		expect(button.props.held).toBe(true);
+		expect(glyphs(walk(button.props.children))).toEqual(['mic-muted']);
+		expect(text(renderToStaticMarkup(button))).toBe('Unmute microphone');
+		expect(lineOf(view)!.props['data-dim']).toBe(true);
+		click(button);
+		expect(view.onCommand).toHaveBeenCalledWith('mute');
+	});
+
+	it('muted in every phase but connecting and needs you: the word Muted and flat bars', () => {
+		for (const phase of ['listening', 'working', 'speaking'] as const) {
+			const view = strip(live({ phase, muted: true }));
+			expect(wordOf(view), phase).toBe('Muted');
+			expect(barsOf(view).props.tone, phase).toBe('still');
+			expect(view.byClass(s.word)!.props['data-amber'], phase).toBeUndefined();
+		}
+	});
+
 	it('the footer: the microphone and `End` at the right end, hint `End · <key>`; the row sets the size and its controls none (rule 16)', () => {
 		const view = strip(live(), { shortcut: '⌃⌥⌘Space' });
 		const row = footer(view)!;
@@ -565,6 +589,30 @@ describe('the tile (spec/voice#voice-tile)', () => {
 			look: { dot: null, held: true, word: 'Muted' },
 		},
 		{
+			name: 'muted while speaking',
+			state: live({ phase: 'speaking', muted: true }),
+			face: 'mic-muted',
+			look: { dot: null, held: true, word: 'Muted' },
+		},
+		{
+			name: 'muted while working',
+			state: live({ phase: 'working', muted: true }),
+			face: 'mic-muted',
+			look: { dot: null, held: true, word: 'Muted' },
+		},
+		{
+			name: 'needs you while muted: the waiting card wins over Muted',
+			state: live({ phase: 'needs', muted: true }),
+			face: 'bars amber input',
+			look: { dot: 'var(--amber)', held: false, word: 'Needs you' },
+		},
+		{
+			name: 'needs you while muted with a card not yet seen: amber',
+			state: live({ phase: 'needs', muted: true, unseen: true }),
+			face: 'bars amber input',
+			look: { dot: 'var(--amber)', held: false, word: 'Needs you' },
+		},
+		{
 			name: 'a problem not yet seen',
 			state: problem('connection'),
 			face: 'mic',
@@ -654,6 +702,10 @@ describe('the circle on the screen (spec/voice#voice-strip-background)', () => {
 		const muted = circle(live({ muted: true }));
 		expect(muted.button.props.held).toBe(true);
 		expect(muted.button.props.dot).toBeNull();
+		const mutedNeeds = circle(live({ phase: 'needs', muted: true }));
+		expect(mutedNeeds.button.props.held).toBe(false);
+		expect(mutedNeeds.button.props.dot).toBe('var(--amber)');
+		expect(mutedNeeds.button.props.label).toBe('Talk to Brigadir · Needs you');
 		const seen = circle(problem('limit', 60, true));
 		expect(seen.button.props.label).toBe('Talk to Brigadir');
 		expect(seen.button.props.dot).toBeNull();
