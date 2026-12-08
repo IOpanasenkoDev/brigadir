@@ -53,7 +53,12 @@ function harness(options: Options = {}) {
 			return value;
 		}),
 		stop: vi.fn(async (_chat: string) => {}),
-		context: vi.fn(async (_chat: string, _text: string) => {}),
+		context: vi.fn(async (_chat: string, _text: string) => {
+			calls.push('context');
+		}),
+		say: vi.fn(async (_chat: string, _instruction: string) => {
+			calls.push('say');
+		}),
 		usage: vi.fn((_chat: string, _audioMs: number) => {}),
 		answer: vi.fn(
 			(_chat: string, _card: string, _action: 'start' | 'decline' | 'apply' | 'cancel') => true
@@ -67,7 +72,11 @@ function harness(options: Options = {}) {
 	};
 	const deps: VoiceDeps = {
 		enabled: () => enabled,
-		settings: () => ({ voice: options.voice ?? null, microphone: options.microphone ?? null }),
+		settings: () => ({
+			voice: options.voice ?? null,
+			microphone: options.microphone ?? null,
+			places: {},
+		}),
 		chats,
 		window: {
 			open: () => calls.push('window.open'),
@@ -79,6 +88,7 @@ function harness(options: Options = {}) {
 		publish: (state) => published.push(structuredClone(state)),
 		level: (level) => levels.push(level),
 		place: async () => place,
+		greeting: () => 'GREETING',
 		openTask: (task) => calls.push(`openTask ${task.projectId}/${task.id}`),
 		openNote: (note) => calls.push(`openNote ${note}`),
 		openMicrophoneSettings: () => calls.push('openMicrophoneSettings'),
@@ -239,6 +249,50 @@ describe('ways in (spec/voice#voice-start, #voice-module)', () => {
 		expect(test.voice.state()).toEqual({ kind: 'off' });
 		expect(test.chats.stop).toHaveBeenCalledWith(CHAT);
 	});
+	it('the rail tile and the circle (`start`) start a session and never end one', async () => {
+		// spec/voice#voice-start: «while a session is live it opens the popover again instead of ending it — `End` is in the popover».
+		const test = harness();
+		test.voice.command('start');
+		await flush();
+		expect(test.live().phase).toBe('connecting');
+		await vi.waitFor(() => expect(test.chats.create).toHaveBeenCalledTimes(1));
+		test.voice.command('start');
+		await flush();
+		expect(test.voice.state().kind).toBe('live');
+		expect(test.chats.create).toHaveBeenCalledTimes(1);
+		expect(test.chats.stop).not.toHaveBeenCalled();
+		expect(test.calls.filter((call) => call === 'window.open')).toHaveLength(1);
+	});
+	it('`start` with a problem no popover has shown leaves the problem to be seen; once seen, `start` starts again', async () => {
+		// spec/voice#voice-tile: «A problem ended the session — glyph `mic` and an amber dot until the popover is opened».
+		const test = harness();
+		await test.connect();
+		test.voice.signal({ kind: 'closed', reason: 'transport_closed' });
+		await flush();
+		test.voice.command('start');
+		await flush();
+		expect(test.voice.state()).toMatchObject({
+			kind: 'problem',
+			problem: 'connection',
+			seen: false,
+		});
+		expect(test.chats.create).toHaveBeenCalledTimes(1);
+		test.voice.command('seen');
+		expect(test.voice.state()).toMatchObject({ kind: 'problem', seen: true });
+		test.voice.command('start');
+		await flush();
+		expect(test.voice.state().kind).toBe('live');
+		await vi.waitFor(() => expect(test.chats.create).toHaveBeenCalledTimes(2));
+	});
+	it('the command (`toggle`) starts over a problem: the menu and the key are not held by it', async () => {
+		const test = harness({ availability: { kind: 'unavailable' } });
+		await test.voice.start();
+		await flush();
+		expect(test.voice.state()).toMatchObject({ kind: 'problem', seen: false });
+		test.voice.command('toggle');
+		await flush();
+		expect(test.chats.availability).toHaveBeenCalledTimes(2);
+	});
 });
 
 describe('availability and problems (spec/voice#voice-problems, #voice-transport)', () => {
@@ -246,7 +300,12 @@ describe('availability and problems (spec/voice#voice-problems, #voice-transport
 		const test = harness({ availability: { kind: 'signIn' } });
 		await test.voice.start();
 		await flush();
-		expect(test.voice.state()).toEqual({ kind: 'problem', problem: 'signIn', resetSeconds: null });
+		expect(test.voice.state()).toEqual({
+			kind: 'problem',
+			problem: 'signIn',
+			resetSeconds: null,
+			seen: false,
+		});
 		expect(test.chats.create).not.toHaveBeenCalled();
 		expect(test.calls).toContain('window.close');
 		test.voice.command('fix');
@@ -265,6 +324,7 @@ describe('availability and problems (spec/voice#voice-problems, #voice-transport
 				kind: 'problem',
 				problem: 'unavailable',
 				resetSeconds: null,
+				seen: false,
 			});
 		}
 	});
@@ -286,6 +346,7 @@ describe('availability and problems (spec/voice#voice-problems, #voice-transport
 			kind: 'problem',
 			problem: 'microphone',
 			resetSeconds: null,
+			seen: false,
 		});
 		expect(test.controls.at(-1)).toEqual({ kind: 'stop' });
 		expect(test.chats.stop).toHaveBeenCalledWith(CHAT);
@@ -302,6 +363,7 @@ describe('availability and problems (spec/voice#voice-problems, #voice-transport
 			kind: 'problem',
 			problem: 'connection',
 			resetSeconds: null,
+			seen: false,
 		});
 		test.voice.command('fix');
 		await flush();
@@ -332,7 +394,12 @@ describe('availability and problems (spec/voice#voice-problems, #voice-transport
 		test.voice.signal({ kind: 'usage', audioMs: 6000, limit: 'rate_limited', resetSeconds: 5400 });
 		await flush();
 		expect(test.chats.usage).toHaveBeenLastCalledWith(CHAT, 6000);
-		expect(test.voice.state()).toEqual({ kind: 'problem', problem: 'limit', resetSeconds: 5400 });
+		expect(test.voice.state()).toEqual({
+			kind: 'problem',
+			problem: 'limit',
+			resetSeconds: 5400,
+			seen: false,
+		});
 		test.voice.command('fix');
 		await flush();
 		// No action: neither sign-in, nor settings, nor a new session.
@@ -379,7 +446,12 @@ describe('availability and problems (spec/voice#voice-problems, #voice-transport
 		await test.voice.start();
 		await expect(test.voice.offer('o')).rejects.toThrow(message);
 		await flush();
-		expect(test.voice.state()).toEqual({ kind: 'problem', problem, resetSeconds: null });
+		expect(test.voice.state()).toEqual({
+			kind: 'problem',
+			problem,
+			resetSeconds: null,
+			seen: false,
+		});
 	});
 	it('a refusal after the session ended changes nothing', async () => {
 		let reject!: (error: Error) => void;
@@ -562,46 +634,38 @@ describe('the strip’s states (spec/voice#voice-strip)', () => {
 });
 
 describe('result cards (spec/voice#voice-cards)', () => {
-	it('`Task created` stands 8 s, then leaves; `Open` opens the task', async () => {
+	it('`Task created` stays while the session is live; `Open` opens the task and the card stays', async () => {
+		// spec/voice#voice-cards: «The cards of a session stand in the popover … while the session is live.»
 		const test = harness();
 		await test.connect();
 		test.card(taskCard('started'));
 		expect(test.live().cards).toMatchObject([
 			{ kind: 'chat', card: { type: 'task', state: 'started' } },
 		]);
-		vi.advanceTimersByTime(7_900);
-		expect(test.live().cards).toHaveLength(1);
-		vi.advanceTimersByTime(200);
-		expect(test.live().cards).toEqual([]);
-
-		test.card(taskCard('started', 'card-2'));
-		await test.voice.card('card-2', 'open');
-		expect(test.calls).toContain('openTask p1/t9');
-		expect(test.live().cards).toEqual([]);
-	});
-	it('hovering a card keeps it; leaving it starts its 8 s again', async () => {
-		const test = harness();
-		await test.connect();
-		test.card(noteCard);
-		vi.advanceTimersByTime(5_000);
-		test.voice.hover('card-note', true);
 		vi.advanceTimersByTime(60_000);
 		expect(test.live().cards).toHaveLength(1);
-		test.voice.hover('card-note', false);
-		vi.advanceTimersByTime(7_900);
+		await test.voice.card('card-task', 'open');
+		expect(test.calls).toContain('openTask p1/t9');
 		expect(test.live().cards).toHaveLength(1);
-		vi.advanceTimersByTime(200);
-		expect(test.live().cards).toEqual([]);
 	});
-	it('`Note saved` opens the note', async () => {
+	it('`Note saved` opens the note and stays', async () => {
 		const test = harness();
 		await test.connect();
 		test.card(noteCard);
 		await test.voice.card('card-note', 'open');
 		expect(test.calls).toContain('openNote n1');
+		expect(test.live().cards.map((card) => card.id)).toEqual(['card-note']);
+	});
+	it('the cards go with the session', async () => {
+		const test = harness();
+		await test.connect();
+		test.card(noteCard);
+		test.voice.command('end');
+		await flush();
+		await test.voice.start();
 		expect(test.live().cards).toEqual([]);
 	});
-	it('a newer card stands nearer the strip', async () => {
+	it('newest first', async () => {
 		const test = harness();
 		await test.connect();
 		test.card(noteCard);
@@ -628,14 +692,12 @@ describe('result cards (spec/voice#voice-cards)', () => {
 		expect(test.live().cards).toHaveLength(1);
 		expect(test.live().cards[0]).toMatchObject({ card: { state: 'started' } });
 		expect(test.live().phase).not.toBe('needs');
-		vi.advanceTimersByTime(8_100);
-		expect(test.live().cards).toEqual([]);
 
 		test.card(taskCard('proposed', 'card-b'));
 		await test.voice.card('card-b', 'decline');
 		expect(test.chats.answer).toHaveBeenCalledWith(CHAT, 'card-b', 'decline');
 		test.card(taskCard('declined', 'card-b'));
-		expect(test.live().cards).toEqual([]);
+		expect(test.live().cards.map((card) => card.id)).toEqual(['card-task']);
 		expect(test.live().phase).toBe('speaking');
 	});
 	it('a consent card for a setting: Apply and Cancel go to the chat; applied, it turns into `Setting changed` with Undo', async () => {
@@ -657,12 +719,20 @@ describe('result cards (spec/voice#voice-cards)', () => {
 		test.card(settingCard('cancelled', 'card-c'));
 		expect(test.live().cards).toEqual([]);
 	});
-	it('a consent card is never answered by a timer, a hover or the end of a turn', async () => {
+	it('an answered consent card keeps its place among the cards', async () => {
 		const test = harness();
 		await test.connect();
 		test.card(settingCard('pending'));
-		test.voice.hover('card-setting', true);
-		test.voice.hover('card-setting', false);
+		test.card(noteCard);
+		expect(test.live().cards.map((card) => card.id)).toEqual(['card-note', 'card-setting']);
+		test.card(settingCard('done'));
+		expect(test.live().cards.map((card) => card.id)).toEqual(['card-note', 'card-setting']);
+		expect(test.live().cards[1]).toMatchObject({ card: { state: 'done' } });
+	});
+	it('a consent card is never answered by a timer or the end of a turn', async () => {
+		const test = harness();
+		await test.connect();
+		test.card(settingCard('pending'));
 		test.busy(true);
 		test.busy(false);
 		vi.advanceTimersByTime(30_000);
@@ -691,20 +761,20 @@ describe('result cards (spec/voice#voice-cards)', () => {
 		expect(test.chats.task).toHaveBeenCalledWith('t1');
 		await test.voice.card(sent!.id, 'open');
 		expect(test.calls).toContain('openTask p1/t1');
-		expect(test.live().cards).toEqual([]);
+		expect(test.live().cards).toHaveLength(1);
 
 		test.tool(test.mcp('s2', 'send_to_task', { task: 't1', text: 'x' }, 'in_progress'));
 		test.tool({ id: 's2', status: 'failed' });
 		await flush();
-		expect(test.live().cards).toEqual([]);
+		expect(test.live().cards).toHaveLength(1);
 	});
-	it('`Sent to the task` stands 8 s like the other result cards', async () => {
+	it('`Sent to the task` stays like the other result cards', async () => {
 		const test = harness();
 		await test.connect();
 		test.tool(test.mcp('s1', 'send_to_task', { task: 'Fix socket path', text: 'hi' }, 'completed'));
 		await vi.waitFor(() => expect(test.live().cards).toHaveLength(1));
-		vi.advanceTimersByTime(8_100);
-		expect(test.live().cards).toEqual([]);
+		vi.advanceTimersByTime(60_000);
+		expect(test.live().cards).toHaveLength(1);
 	});
 	it('a spoken answer, a to-do, a link or a watched event has no voice card', async () => {
 		const test = harness();
@@ -748,6 +818,116 @@ describe('result cards (spec/voice#voice-cards)', () => {
 		await test.voice.card('card-note', 'dismiss');
 		expect(test.live().cards).toEqual([]);
 		expect(test.calls).not.toContain('openNote n1');
+	});
+});
+
+describe('cards not yet seen and problems not yet seen (spec/voice#voice-tile)', () => {
+	it('a live session starts with nothing unseen', async () => {
+		const test = harness();
+		await test.connect();
+		expect(test.live().unseen).toBe(false);
+	});
+	it('a result card is unseen until a popover shows it (`seen`); a newer one is unseen again', async () => {
+		const test = harness();
+		await test.connect();
+		test.card(noteCard);
+		expect(test.live().unseen).toBe(true);
+		expect(test.published.at(-1)).toMatchObject({ kind: 'live', unseen: true });
+		test.voice.command('seen');
+		expect(test.live().unseen).toBe(false);
+		expect(test.published.at(-1)).toMatchObject({ kind: 'live', unseen: false });
+		test.card(taskCard('started'));
+		expect(test.live().unseen).toBe(true);
+	});
+	it('`Sent to the task` is unseen too', async () => {
+		const test = harness();
+		await test.connect();
+		test.tool(test.mcp('s1', 'send_to_task', { task: 't1', text: 'hi' }, 'completed'));
+		await vi.waitFor(() => expect(test.live().cards).toHaveLength(1));
+		expect(test.live().unseen).toBe(true);
+	});
+	it('a consent card is not a dot of its own: it reads Needs you and opens the popover', async () => {
+		const test = harness();
+		await test.connect();
+		test.card(taskCard('proposed'));
+		expect(test.live()).toMatchObject({ phase: 'needs', unseen: false });
+		// A state change of a card already there is not a new card.
+		test.card(taskCard('started'));
+		expect(test.live().unseen).toBe(false);
+	});
+	it('`seen` with nothing unseen publishes nothing', async () => {
+		const test = harness();
+		await test.connect();
+		const count = test.published.length;
+		test.voice.command('seen');
+		expect(test.published).toHaveLength(count);
+	});
+	it('a problem is unseen until a popover shows it; `dismiss` then clears it', async () => {
+		const test = harness({ availability: { kind: 'signIn' } });
+		await test.voice.start();
+		await flush();
+		expect(test.voice.state()).toMatchObject({ kind: 'problem', seen: false });
+		test.voice.command('seen');
+		expect(test.voice.state()).toMatchObject({ kind: 'problem', problem: 'signIn', seen: true });
+		expect(test.published.at(-1)).toMatchObject({ kind: 'problem', seen: true });
+		test.voice.command('dismiss');
+		expect(test.voice.state()).toEqual({ kind: 'off' });
+	});
+});
+
+describe('the greeting (spec/voice#voice-session)', () => {
+	it('once connected: where the person is first, as context, then one greeting', async () => {
+		const test = harness({ place: 'project b2c' });
+		await test.connect();
+		await vi.waitFor(() => expect(test.chats.say).toHaveBeenCalledTimes(1));
+		expect(test.chats.say).toHaveBeenCalledWith(CHAT, 'GREETING');
+		expect(test.calls.filter((call) => call === 'context' || call === 'say')).toEqual([
+			'context',
+			'say',
+		]);
+	});
+	it('greets even when nothing is open', async () => {
+		const test = harness({ place: null });
+		await test.connect();
+		await vi.waitFor(() => expect(test.chats.say).toHaveBeenCalledTimes(1));
+		expect(test.chats.context).not.toHaveBeenCalled();
+	});
+	it('greets once per session, not on a second `connected`', async () => {
+		const test = harness();
+		await test.connect();
+		test.voice.signal({ kind: 'connected' });
+		await flush();
+		await vi.waitFor(() => expect(test.chats.say).toHaveBeenCalledTimes(1));
+		await flush();
+		expect(test.chats.say).toHaveBeenCalledTimes(1);
+		// A new session greets again.
+		test.voice.command('end');
+		await flush();
+		await test.connect();
+		await vi.waitFor(() => expect(test.chats.say).toHaveBeenCalledTimes(2));
+	});
+	it('nothing is said before the connection, nor after the session ended', async () => {
+		const test = harness();
+		let place!: (value: string | null) => void;
+		test.deps.place = () => new Promise((resolve) => (place = resolve));
+		await test.voice.start();
+		await flush();
+		expect(test.chats.say).not.toHaveBeenCalled();
+		test.voice.signal({ kind: 'connected' });
+		await flush();
+		test.voice.command('end');
+		await flush();
+		place('project b2c');
+		await flush();
+		expect(test.chats.say).not.toHaveBeenCalled();
+	});
+	it('a greeting that fails ends nothing', async () => {
+		const test = harness();
+		test.chats.say.mockRejectedValueOnce(new Error('no session'));
+		await test.connect();
+		await vi.waitFor(() => expect(test.chats.say).toHaveBeenCalledTimes(1));
+		await flush();
+		expect(test.voice.state().kind).toBe('live');
 	});
 });
 

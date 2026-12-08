@@ -679,7 +679,7 @@ it('spec/appearance#chat-text-size: a file from before the chat size follows the
 	}
 });
 
-it('spec/voice#voice-module: a file from before Voice reads the module off and the default voice and microphone; a broken block reads as the defaults; a choice persists', async () => {
+it('spec/voice#voice-module: a file from before Voice reads the module off, the default voice and microphone and no kept places; a broken block reads as the defaults; a choice and the circle’s places persist', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'brigadir-settings-voice-'));
 	try {
 		const path = join(root, 'settings.json'),
@@ -692,7 +692,7 @@ it('spec/voice#voice-module: a file from before Voice reads the module off and t
 		await writeFile(path, legacy);
 		const settings = new Settings(root),
 			value = await settings.read();
-		expect(value.voice).toEqual({ voice: null, microphone: null });
+		expect(value.voice).toEqual({ voice: null, microphone: null, places: {} });
 		expect(value.modules.voice).toBe(false);
 		// Reading does not rewrite the file.
 		expect(await readFile(path, 'utf8')).toBe(legacy);
@@ -701,7 +701,11 @@ it('spec/voice#voice-module: a file from before Voice reads the module off and t
 				path,
 				JSON.stringify({ schemaVersion: 1, settings: { ...defaultAppSettings, voice: broken } })
 			);
-			expect((await new Settings(root).read()).voice).toEqual({ voice: null, microphone: null });
+			expect((await new Settings(root).read()).voice).toEqual({
+				voice: null,
+				microphone: null,
+				places: {},
+			});
 		}
 		// A block written before one of its keys existed keeps the other.
 		await writeFile(
@@ -711,20 +715,44 @@ it('spec/voice#voice-module: a file from before Voice reads the module off and t
 				settings: { ...defaultAppSettings, voice: { voice: 'marin' } },
 			})
 		);
-		expect((await new Settings(root).read()).voice).toEqual({ voice: 'marin', microphone: null });
+		expect((await new Settings(root).read()).voice).toEqual({
+			voice: 'marin',
+			microphone: null,
+			places: {},
+		});
+		// spec/voice#voice-strip-background: the circle's place per display, as fractions of its work area.
+		const places = { '1': { x: 0.5, y: 0.94 }, '69733632': { x: 0.1, y: 0.2 } };
 		await settings.save({
 			...value,
 			modules: { ...value.modules, voice: true },
-			voice: { voice: 'cedar', microphone: 'usb-1' },
+			voice: { voice: 'cedar', microphone: 'usb-1', places },
 		});
 		const saved = await new Settings(root).read();
 		expect(saved.modules.voice).toBe(true);
-		expect(saved.voice).toEqual({ voice: 'cedar', microphone: 'usb-1' });
+		expect(saved.voice).toEqual({ voice: 'cedar', microphone: 'usb-1', places });
+		// A broken places block loses the places only.
+		await writeFile(
+			path,
+			JSON.stringify({
+				schemaVersion: 1,
+				settings: {
+					...defaultAppSettings,
+					voice: { voice: 'cedar', microphone: null, places: { '1': { x: 640, y: 400 } } },
+				},
+			})
+		);
+		expect((await new Settings(root).read()).voice).toEqual({
+			voice: 'cedar',
+			microphone: null,
+			places: {},
+		});
 		for (const voice of [
-			{ voice: '', microphone: null },
-			{ voice: null },
-			{ voice: null, microphone: null, extra: 1 },
-			{ voice: 'x'.repeat(65), microphone: null },
+			{ voice: '', microphone: null, places: {} },
+			{ voice: null, places: {} },
+			{ voice: null, microphone: null },
+			{ voice: null, microphone: null, places: {}, extra: 1 },
+			{ voice: 'x'.repeat(65), microphone: null, places: {} },
+			{ voice: null, microphone: null, places: { '1': { x: 1.5, y: 0 } } },
 		])
 			expect(isAppSettings({ ...value, voice })).toBe(false);
 	} finally {

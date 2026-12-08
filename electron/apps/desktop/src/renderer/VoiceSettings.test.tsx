@@ -7,9 +7,13 @@ import {
 	type AppSettings,
 	type Locale,
 	type VoiceOptions,
+	type VoiceSampleState,
+	type VoiceState,
 } from '@brigadir/core';
 import { VoiceSettings } from './VoiceSettings';
-import { Popup } from './ui/Controls';
+import { IconButton, Popup } from './ui/Controls';
+import { Glyph } from './ui/Glyph';
+import { VoiceBars } from './ui/VoiceStrip';
 import { ShortcutField } from './ui/ShortcutField';
 import { SettingsRow } from './SettingsForm';
 
@@ -22,8 +26,10 @@ const hooks = vi.hoisted(() => ({
 	deps: [] as (readonly unknown[] | undefined)[],
 	cleanups: [] as unknown[],
 	pending: [] as (() => void)[],
+	refs: [] as { current: unknown }[],
 	s: 0,
 	e: 0,
+	r: 0,
 }));
 vi.mock('react', async (load) => {
 	const react = await load<typeof import('react')>();
@@ -52,7 +58,12 @@ vi.mock('react', async (load) => {
 			});
 		hooks.deps[index] = deps;
 	};
-	return { ...react, useState, useEffect };
+	const useRef = (initial: unknown) => {
+		const index = hooks.r++;
+		if (!(index in hooks.refs)) hooks.refs[index] = { current: initial };
+		return hooks.refs[index];
+	};
+	return { ...react, useState, useEffect, useRef };
 });
 
 type Props = Record<string, unknown> & { children?: ReactNode };
@@ -75,9 +86,24 @@ const options: VoiceOptions = {
 	],
 	shortcutTaken: false,
 };
+/** What main publishes: the sample (spec/voice#voice-sample) and the voice session (a live one makes the sample inactive). */
+const published = {
+	sample: null as ((state: VoiceSampleState) => void) | null,
+	voice: { kind: 'off' } as VoiceState,
+};
 const bridge = {
 	readVoiceOptions: vi.fn(async () => options),
 	setShortcutRecording: vi.fn(async (_on: boolean) => {}),
+	voiceSample: vi.fn(async (_action: 'play' | 'stop', _voice: string | null) => {}),
+	onVoiceSample: vi.fn((listener: (state: VoiceSampleState) => void) => {
+		published.sample = listener;
+		return () => {
+			if (published.sample === listener) published.sample = null;
+		};
+	}),
+	readVoice: vi.fn(async () => published.voice),
+	onVoiceState: vi.fn((_listener: (state: VoiceState) => void) => () => {}),
+	onVoiceLevel: vi.fn((_listener: (level: { input: number; output: number }) => void) => () => {}),
 };
 const settingsWith = (patch: Partial<AppSettings> = {}): AppSettings => ({
 	...defaultAppSettings,
@@ -90,8 +116,12 @@ beforeEach(() => {
 	hooks.deps = [];
 	hooks.cleanups = [];
 	hooks.pending = [];
+	hooks.refs = [];
+	published.sample = null;
+	published.voice = { kind: 'off' };
 	bridge.readVoiceOptions.mockReset().mockImplementation(async () => options);
 	bridge.setShortcutRecording.mockReset().mockImplementation(async () => {});
+	bridge.voiceSample.mockReset().mockImplementation(async () => {});
 	vi.stubGlobal('window', { brigadir: bridge });
 });
 
@@ -103,6 +133,7 @@ async function render(
 ) {
 	hooks.s = 0;
 	hooks.e = 0;
+	hooks.r = 0;
 	hooks.pending = [];
 	const tree = VoiceSettings({ locale, settings, busy: false, update }) as ReactNode;
 	hooks.pending.forEach((run) => run());
@@ -113,7 +144,9 @@ async function render(
 	const popup = (label: string) =>
 		elements.find((element) => element.type === Popup && element.props.label === label)!;
 	const key = elements.find((element) => element.type === ShortcutField)!;
-	return { tree, elements, row, popup, key, update };
+	/** spec/voice#voice-sample: the 28 px speaker button left of the list. */
+	const sampleButton = elements.find((element) => element.type === IconButton)!;
+	return { tree, elements, row, popup, key, sampleButton, update };
 }
 /** The second render shows what the first one loaded. */
 async function loaded(settings?: AppSettings, locale?: Locale, update = vi.fn()) {
@@ -150,7 +183,9 @@ describe('the Voice popup (spec/voice#voice-module)', () => {
 	});
 
 	it("Voice keeps the provider's list as it is when one is chosen", async () => {
-		const view = await loaded(settingsWith({ voice: { voice: 'marin', microphone: null } }));
+		const view = await loaded(
+			settingsWith({ voice: { voice: 'marin', microphone: null, places: {} } })
+		);
 		expect(optionsOf(view.popup('Voice')).map((option) => option.value)).toEqual([
 			'alloy',
 			'ash',
@@ -163,14 +198,29 @@ describe('the Voice popup (spec/voice#voice-module)', () => {
 		const update = vi.fn();
 		const view = await loaded(settingsWith(), 'en', update);
 		(view.popup('Voice').props.onChange as (value: string) => void)('ash');
-		expect(update).toHaveBeenLastCalledWith({ voice: { voice: 'ash', microphone: null } });
+		expect(update).toHaveBeenLastCalledWith({
+			voice: { voice: 'ash', microphone: null, places: {} },
+		});
 		const chosen = await loaded(
-			settingsWith({ voice: { voice: 'ash', microphone: null } }),
+			settingsWith({ voice: { voice: 'ash', microphone: null, places: {} } }),
 			'en',
 			update
 		);
 		(chosen.popup('Voice').props.onChange as (value: string) => void)('alloy');
-		expect(update).toHaveBeenLastCalledWith({ voice: { voice: null, microphone: null } });
+		expect(update).toHaveBeenLastCalledWith({
+			voice: { voice: null, microphone: null, places: {} },
+		});
+		// The circle's kept places go along untouched.
+		const places = { '1': { x: 0.5, y: 0.9 } };
+		const placed = await loaded(
+			settingsWith({ voice: { voice: null, microphone: null, places } }),
+			'en',
+			update
+		);
+		(placed.popup('Voice').props.onChange as (value: string) => void)('marin');
+		expect(update).toHaveBeenLastCalledWith({
+			voice: { voice: 'marin', microphone: null, places },
+		});
 	});
 
 	it('Microphone lists `System default` first, then the input devices', async () => {
@@ -182,7 +232,9 @@ describe('the Voice popup (spec/voice#voice-module)', () => {
 			{ value: 'usb-1', label: 'usb-1' },
 		]);
 		(view.popup('Microphone').props.onChange as (value: string) => void)('built-in');
-		expect(update).toHaveBeenLastCalledWith({ voice: { voice: null, microphone: 'built-in' } });
+		expect(update).toHaveBeenLastCalledWith({
+			voice: { voice: null, microphone: 'built-in', places: {} },
+		});
 		const uk = await loaded(settingsWith(), 'uk');
 		expect(optionsOf(uk.popup(t('uk', 'Microphone')))[0]!.label).toBe(t('uk', 'System default'));
 	});
@@ -260,5 +312,136 @@ describe('the Voice popup (spec/voice#voice-module)', () => {
 		await render();
 		unmount();
 		expect(bridge.setShortcutRecording).toHaveBeenLastCalledWith(false);
+	});
+});
+
+describe('a sample of the voice (spec/voice#voice-sample)', () => {
+	const play = (view: Awaited<ReturnType<typeof render>>) =>
+		(view.sampleButton.props.onClick as () => void)();
+	/** Main says the sample plays, stopped or could not play; the next render shows it. */
+	const sampleIs = (state: VoiceSampleState) => published.sample!(state);
+
+	it('a speaker button left of the list, `Play a sample`, plays the chosen voice — the provider’s first while none is chosen', async () => {
+		const view = await loaded();
+		const button = view.sampleButton;
+		expect(button.props.label).toBe('Play a sample');
+		expect(button.props['aria-pressed']).toBe(false);
+		expect(button.props.held).toBe(false);
+		expect(button.props.disabled).toBe(false);
+		expect(walk(button.props.children).map((element) => element.type)).toEqual([Glyph]);
+		expect((walk(button.props.children)[0]!.props as { name: string }).name).toBe('speaker');
+		play(view);
+		expect(bridge.voiceSample).toHaveBeenLastCalledWith('play', 'alloy');
+		const chosen = await loaded(
+			settingsWith({ voice: { voice: 'marin', microphone: null, places: {} } })
+		);
+		play(chosen);
+		expect(bridge.voiceSample).toHaveBeenLastCalledWith('play', 'marin');
+		const uk = await loaded(settingsWith(), 'uk');
+		expect(uk.sampleButton.props.label).toBe(t('uk', 'Play a sample'));
+	});
+
+	it('choosing a voice plays its sample at once', async () => {
+		const update = vi.fn();
+		const view = await loaded(settingsWith(), 'en', update);
+		(view.popup('Voice').props.onChange as (value: string) => void)('ash');
+		expect(bridge.voiceSample).toHaveBeenLastCalledWith('play', 'ash');
+		expect(update).toHaveBeenCalledTimes(1);
+	});
+
+	it('while it plays: the level bars of the voice on the pressed fill, `Stop the sample`, the caption `Playing a sample…`; a click stops it', async () => {
+		await loaded();
+		sampleIs({ kind: 'playing', voice: 'alloy' });
+		const view = await render();
+		const button = view.sampleButton;
+		expect(button.props.label).toBe('Stop the sample');
+		expect(button.props['aria-pressed']).toBe(true);
+		expect(button.props.held).toBe(true);
+		expect(button.props.disabled).toBe(false);
+		const [bars] = walk(button.props.children);
+		expect(bars!.type).toBe(VoiceBars);
+		expect(bars!.props).toMatchObject({ size: 'sample', source: 'output' });
+		expect(view.row('Voice').props.hint).toBe('Playing a sample…');
+		expect(view.row('Voice').props.warning).toBe(false);
+		play(view);
+		expect(bridge.voiceSample).toHaveBeenLastCalledWith('stop', null);
+		const uk = await render(settingsWith(), 'uk');
+		expect(uk.row(t('uk', 'Voice')).props.hint).toBe(t('uk', 'Playing a sample…'));
+		expect(uk.sampleButton.props.label).toBe(t('uk', 'Stop the sample'));
+	});
+
+	it('another choice while it plays plays the new voice', async () => {
+		await loaded();
+		sampleIs({ kind: 'playing', voice: 'alloy' });
+		const playing = await render();
+		(playing.popup('Voice').props.onChange as (value: string) => void)('marin');
+		expect(bridge.voiceSample).toHaveBeenLastCalledWith('play', 'marin');
+	});
+
+	it('stopped, the button and the caption are back at rest', async () => {
+		await loaded();
+		sampleIs({ kind: 'playing', voice: 'alloy' });
+		await render();
+		sampleIs({ kind: 'idle' });
+		const view = await render();
+		expect(view.sampleButton.props.label).toBe('Play a sample');
+		expect(view.row('Voice').props.hint).toBeUndefined();
+	});
+
+	it('a sample that cannot play says why in amber, with the texts of the problems', async () => {
+		await loaded();
+		sampleIs({ kind: 'problem', problem: 'signIn', resetSeconds: null });
+		const view = await render();
+		expect(view.row('Voice').props.hint).toBe('Codex sign-in needed');
+		expect(view.row('Voice').props.warning).toBe(true);
+		expect(view.sampleButton.props.label).toBe('Play a sample');
+		sampleIs({ kind: 'problem', problem: 'unavailable', resetSeconds: null });
+		expect((await render()).row('Voice').props.hint).toBe(
+			'Voice is not available for this Codex account'
+		);
+	});
+
+	it('is inactive while a voice session is live, and choosing a voice then plays nothing', async () => {
+		published.voice = {
+			kind: 'live',
+			chat: 'c1',
+			phase: 'listening',
+			muted: false,
+			line: '',
+			tool: null,
+			cards: [],
+			unseen: false,
+		};
+		const update = vi.fn();
+		const view = await loaded(settingsWith(), 'en', update);
+		expect(view.sampleButton.props.disabled).toBe(true);
+		(view.popup('Voice').props.onChange as (value: string) => void)('ash');
+		expect(update).toHaveBeenCalledTimes(1);
+		expect(bridge.voiceSample).not.toHaveBeenCalled();
+	});
+
+	it('is inactive when the provider lists no voices', async () => {
+		bridge.readVoiceOptions.mockImplementation(async () => ({
+			...options,
+			availability: 'unavailable',
+			voices: null,
+		}));
+		const view = await loaded();
+		expect(view.sampleButton.props.disabled).toBe(true);
+	});
+
+	it('stops when the popup closes while it plays, and only then', async () => {
+		await loaded();
+		unmount();
+		expect(bridge.voiceSample).not.toHaveBeenCalled();
+		hooks.state = [];
+		hooks.deps = [];
+		hooks.cleanups = [];
+		hooks.refs = [];
+		await loaded();
+		sampleIs({ kind: 'playing', voice: 'alloy' });
+		await render();
+		unmount();
+		expect(bridge.voiceSample).toHaveBeenLastCalledWith('stop', null);
 	});
 });
