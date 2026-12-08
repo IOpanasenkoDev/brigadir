@@ -89,7 +89,10 @@ describe('secrets are never kept (spec/settings-modules-and-onboarding#memory-wh
 			'Пароль = qwerty123',
 			'api key=abcd1234',
 			'токен: 0a1b2c3d',
-			'the key is 4f3c2a1b0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f==',
+			'the key is aB3dE5fG7hJ9kL1mN3pQ5rS7tV9wX1yZ3aB5cD7eF9',
+			'signing key aB3dE5fG7hJ9kL1mN3pQ5rS7tV9wX1yZ3aB5cD7eF9== for staging',
+			// Base64 padding marks a key even in lowercase hex.
+			'the old key 4f3c2a1b0e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f== for staging',
 		])
 			expect(memorySecret(secret), secret).toBe(true);
 	});
@@ -103,6 +106,9 @@ describe('secrets are never kept (spec/settings-modules-and-onboarding#memory-wh
 			'See apps/desktop/src/renderer/components/a-very-long-component-file-name-2026.tsx',
 			'https://acme.slack.com/archives/C0DEPLOY/p1793354520000100',
 			'Builds sit in dist/Brigadir-1.24.0-arm64-with-a-long-suffix-for-testing-0001.dmg',
+			// A git hash is lowercase hex; a long name of short words with digits is no key either.
+			'The release commit is 3c31cf5ad2d1d26129ec8106abda8db479153bd4 on main',
+			'release-2026-12-candidate-for-the-mobile-app-x1',
 		])
 			expect(memorySecret(plain), plain).toBe(false);
 	});

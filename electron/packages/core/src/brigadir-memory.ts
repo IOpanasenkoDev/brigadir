@@ -155,8 +155,19 @@ export function memorySecret(value: string): boolean {
 		/(?<![\p{L}\p{N}_])(password|passwd|пароль|token|токен|secret|api[_ -]?key)\s*[:=]\s*\S{4,}/iu.test(
 			value
 		) ||
-		/(?<![\w/.-])(?=[\w+-]*\d)(?=[\w+-]*[A-Za-z])[\w+-]{40,}={0,2}(?![\w/.-])/.test(value)
+		randomToken(value)
 	);
+}
+/** A long random string: 40+ characters ending in base64 padding, or with upper and lower case and digits in one stretch
+ * of 20+ between `-` or `_`. A git hash (lowercase hex) and a long name of short words with digits are ordinary text. */
+function randomToken(value: string): boolean {
+	for (const [token] of value.matchAll(/(?<![\w/.-])[\w+-]{40,}={0,2}(?![\w/.-])/g)) {
+		if (token.endsWith('=')) return true;
+		for (const part of token.split(/[-_]/))
+			if (part.length >= 20 && /[a-z]/.test(part) && /[A-Z]/.test(part) && /\d/.test(part))
+				return true;
+	}
+	return false;
 }
 const cut = (value: string, limit: number) =>
 	value.length > limit ? `${value.slice(0, limit - 1)}…` : value;
