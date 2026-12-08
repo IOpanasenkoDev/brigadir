@@ -90,6 +90,7 @@ export function DetachedDiffs({
 	feed,
 	send,
 	request,
+	columnMinimum,
 	list,
 }: {
 	task: AgentTask;
@@ -99,6 +100,8 @@ export function DetachedDiffs({
 	send(action: PanelWireAction): void;
 	/** An action whose outcome the main window answers: code for the composer. */
 	request(action: PanelWireAction): Promise<boolean>;
+	/** The width the list's one-row header needs, when it needs more than the column's 280 px. */
+	columnMinimum?: number | null;
 	/** The tab's list, with its clicks opening here and its rows pressed for what is shown here. */
 	list(
 		openers: DiffOpeners,
@@ -382,7 +385,9 @@ export function DetachedDiffs({
 		<div className={styles.files}>
 			<section
 				className={`${taskStyles.changes} ${styles.panel}`}
-				data-files-tree={active ? 'beside' : undefined}>
+				data-files-tree={active ? 'beside' : undefined}
+				data-header-column=""
+				style={columnMinimum ? { minWidth: columnMinimum } : undefined}>
 				{list(openers, shown)}
 			</section>
 			{active && (

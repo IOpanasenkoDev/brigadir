@@ -1,6 +1,14 @@
 /* spec/diff-and-review#changes-header: the base as a quiet chip between the view switch and the filter. */
 .chip {
-	flex: none;
+	flex: 0 1 auto;
+	min-width: 0;
+}
+/* Between the narrow panel and the full row the name shortens, so the row's last control stays in view. */
+.label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 button.chip {
 	color: var(--fg2);

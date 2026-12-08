@@ -43,7 +43,8 @@ function measure(header: HTMLElement) {
 export function useHeaderMinimum(header: HTMLElement | null, compact: number, key: string) {
 	const [minimum, setMinimum] = useState<{ key: string; width: number } | null>(null);
 	useEffect(() => {
-		const panel = header?.closest('aside');
+		// The task window's panel, or the list column of a separate window (spec/task-window#detached-panel).
+		const panel = header?.closest<HTMLElement>('aside, [data-header-column]');
 		if (!header || !panel) return;
 		let frame = 0;
 		const update = () => {

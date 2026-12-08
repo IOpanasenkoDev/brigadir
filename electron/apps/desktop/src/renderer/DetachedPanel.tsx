@@ -19,6 +19,7 @@ import { deliverPrompt } from './pr-agent';
 import { onSessionEvent } from './session-events';
 import { mergeRecords, sessionReads } from './session-read';
 import { useScopeLocks } from './use-scope-locks';
+import { useHeaderMinimum } from './header-minimum';
 import { applyPanelShared, detachTaskState, useTaskState, type PanelFedState } from './task-state';
 import { remotePanelHost, type PanelHost, type PanelWireAction } from './panel-actions';
 import { setReviewElsewhere } from './pr-review';
@@ -259,6 +260,9 @@ function PanelOfTask({
 	// The session records only once the Turns mode is shown; then they stay read while the window shows the task.
 	const turnsShown = tab === 'changes' && changesView === 'turns';
 	const [readTurns, setReadTurns] = useState(false);
+	// spec/task-window#detached-panel «Viewer of the Changes and PR windows»: the list column never cuts its header row.
+	const [changesHeader, setChangesHeader] = useState<HTMLElement | null>(null);
+	const columnMinimum = useHeaderMinimum(changesHeader, 280, locale);
 	useEffect(() => {
 		if (turnsShown) setReadTurns(true);
 	}, [turnsShown]);
@@ -301,6 +305,7 @@ function PanelOfTask({
 			projectName={projectName}
 			data={shown ? { ...data, ...shown } : data}
 			host={panelHost}
+			onChangesHeader={setChangesHeader}
 			headerEnd={
 				<IconButton
 					label={t(locale, 'Return to the main window')}
@@ -332,6 +337,7 @@ function PanelOfTask({
 					feed={feed}
 					send={sender.send}
 					request={sender.request}
+					columnMinimum={columnMinimum}
 					list={(openers, shown) => body({ ...host, ...openers }, shown)}
 				/>
 			)}

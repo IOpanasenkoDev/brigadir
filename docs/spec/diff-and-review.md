@@ -147,7 +147,8 @@ half-pixel `--hair` under it.
   chip never toggles the base. With a range selected it reads `Snapshots #<base>–#<current>` on `--accent-soft` with a
   `history` glyph and an `×` (`Show all changes`) that returns to the setting's base; then it is not clickable. Shown only
   in the Diff view.
-- **Narrow panel.** Below 360 px the chip shows only its glyph. On the Diff tab the panel never gets narrower than its
+- **Narrow panel.** Below 360 px the chip shows only its glyph; above that, while the full row does not fit, its name
+  shortens with an ellipsis before the row scrolls, so the row's last control stays in view. On the Diff tab the panel never gets narrower than its
   one-row header measured in the app (font and locale change it); the minimum is the widest header among the modes
   already opened, and an open search field does not change it. Files and PR tabs keep a 200 px minimum.
 - **Overflow.** When the header is wider than the panel, the row scrolls horizontally (wheel or trackpad, no visible
