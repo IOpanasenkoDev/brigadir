@@ -93,7 +93,8 @@ today, one file per area. Start with [Overview](overview.md).
   transport, the microphone and problems.
 - [Settings, modules and onboarding](settings-modules-and-onboarding.md): the settings window and its rows, launch
   defaults, modules that switch features off (browser and simulator, PR, Commands) with their popup settings, and the
-  first-run intro.
+  first-run intro; the Brigadir chat, its setups and Brigadir memory (facts from the person's words in chats, Slack
+  and tasks, the memory screen).
 
 ## Platform
 

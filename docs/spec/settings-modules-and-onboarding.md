@@ -276,7 +276,7 @@ A chat with Brigadir itself — the same agent that answers in Slack ([Slack age
 ### Where it is
 
 - **Rail section**: `Brigadir` is a section of the sections rail like Pull requests, Notes and Schedules ([sidebar](sidebar.md#rail-sections)): a tile under `Schedules` with the glyph `helmet-chat` (the helmet with a chat bubble), `⌃⌘5` · `Alt+5`, `View ▸ Brigadir` (`section-brigadir`). It is not a module and has no off switch.
-- **Its list** (the sidebar, in the shared list look): group `Chats` — the chats, newest first: the title is the first line of the first message until the Helper agent names the chat in 2 to 6 words in the message's language (a Helper failure, an empty answer or the quota keeps the first line; `Rename…` changes it either way), the time of the last message is the second line; the chat that runs a setup the person began and left unfinished has the setup and its step there instead (`Slack · 3 of 5 · Bot token`). There is no list of setups: a setup that is done or not begun shows nowhere. Group `In the archive` — archived chats, folded at first. Each group folds by its name, as a project group does. The filter row is `Filter chats` with `New chat` (`+`). A chat's context menu has `Rename…`, `Archive` (the chat moves to `In the archive`; its files stay), on an archived chat `Restore` instead of `Archive` (back to `Chats`), and `Delete…` (`Delete the chat?`, «The chat and its history are deleted. Settings it changed stay.»). The rail tile has an accent dot while a setup the person began is left unfinished.
+- **Its list** (the sidebar, in the shared list look): the [`Memory`](#memory-screen) row first, then group `Chats` — the chats, newest first: the title is the first line of the first message until the Helper agent names the chat in 2 to 6 words in the message's language (a Helper failure, an empty answer or the quota keeps the first line; `Rename…` changes it either way), the time of the last message is the second line; the chat that runs a setup the person began and left unfinished has the setup and its step there instead (`Slack · 3 of 5 · Bot token`). There is no list of setups: a setup that is done or not begun shows nowhere. Group `In the archive` — archived chats, folded at first. Each group folds by its name, as a project group does. The filter row is `Filter chats` with `New chat` (`+`). A chat's context menu has `Rename…`, `Archive` (the chat moves to `In the archive`; its files stay), on an archived chat `Restore` instead of `Archive` (back to `Chats`), and `Delete…` (`Delete the chat?`, «The chat and its history are deleted. Settings it changed stay.»). The rail tile has an accent dot while a setup the person began is left unfinished.
 - **Its screen** (the main area): the open chat, with the header — the helmet, the chat's title, the second line `Brigadir` — `Open Settings` and `New chat`. The log is the [note chat](notifications-slack-notes-and-schedules.md#note-chat)'s (the person's bubble, the answer in Markdown, a row per tool call, `Done · 8s`), 680 px wide in the middle, and the cards are `ui/ChatCard`; the composer is the [chat composer](composer.md#chat-composer) without a capsule. A tool row of Brigadir's own tools says what it did (`Changed a setting`, `Asking for a token`); Claude's loader of deferred tools has no row. Leaving for Tasks brings back the task that was open, as Pull requests does.
 - **No chat open** (a new chat, or the section's first opening): the helmet-chat glyph, the title `Brigadir` and six example tiles in a 3 × 2 grid over the composer; a click sends the tile's text as the first message. The examples cover the three kinds of work, with the person's own project names: `Set up a Slack bot for me`, `Make the code font one size bigger`, `Three columns instead of two`, `What is up with my tasks in {project}?`, `How is the main flow built in {project}?` (the open project, else the first; without projects these two are left out), `Turn on access from my laptop`.
 - **Search Everywhere**: the `Brigadir` group, last in `All` and `Actions`, holds `Ask about <project>: «<query>»` (the project's icon, `a quick chat in this project`) while a project is open — its screen or one of its tasks — and then `Ask Brigadir: «<query>»`, for any query that is not empty. `↩` on a row closes the search, opens the section in a new chat (of that [project](#project-chat) for the first row) and sends the query as its first message.
@@ -363,9 +363,91 @@ The [Slack section](todo-and-slack-inbox.md#slack-inbox-source) is not a step: w
 
 Every developer needs their own Slack app: Slack spreads one app's Socket Mode events across all its open connections, so with a shared app a mention would reach a random person's Brigadir. The agent says so when the person mentions a team.
 
+<a id="brigadir-memory"></a>
+## Brigadir memory
+
+Facts about the person's work that Brigadir keeps across chats, Slack threads and tasks: who does what, where to write, steps that recur, how the person wants things done, and whatever the person asks it to remember. «Pass to our QA to test the login, write to Ira, she is our lead QA» leaves `Ira — lead QA (@ira)`, and the next «tell QA» goes to Ira without asking. Memory is saved at once and shown where it came from, with `Undo`; the whole of it is one screen of the Brigadir section.
+
+<a id="memory-what"></a>
+### What it keeps
+
+| Kind | What it holds | Example |
+| --- | --- | --- |
+| `person` | a person, their role and projects, their Slack member ID | `Ira — lead QA, b2c and admin (@ira)` |
+| `place` | a Slack channel and what goes there | `Releases of admin go to #admin-releases` |
+| `procedure` | a step that recurs | `Before an admin release, tag Ira and wait for her OK` |
+| `preference` | how the person wants Brigadir to work | `Never use @channel` |
+| `fact` | anything the person asked to remember, in their words | `Staging of b2c is reset every Monday` |
+
+- **Not kept**: the content of one piece of work (it lives in its task, note or thread); what the code, git, tasks or PRs already show; secrets (text that looks like a token or a password is refused); judgments about people; anything only someone else said.
+- **One fact, one entry.** A fact that changes an entry replaces it: «now the lead QA is Olia» updates Ira's role instead of adding a second lead. The replaced text stays on the entry as `previous` until the next change, for `Undo`.
+- **Explicit words** («remember this», «запамʼятай») save the fact as the person said it, kind `fact` unless it plainly is another kind.
+- An entry may belong to a project (`QA of admin`) or to none (people and preferences usually). The person's Slack member ID on a `person` comes from a mention in the person's message, or from a lookup of the name (`users.list`, the bot's `users:read`); with more than one match none is stored.
+
+<a id="memory-sources"></a>
+### Where it comes from
+
+Only the person's own words write memory. Everything else is data the agent reads, never a source of a fact.
+
+- **Brigadir chat** (any chat, a [project chat](#project-chat) and the [voice](voice.md) session included): the person's messages. The agent saves with `memory_save` while it answers.
+- **Slack**: messages whose author is the person (`slack.memberId`) — a mention, a message in the bot's DM, a reply in a thread. The Slack agent has no MCP tools; it asks with [action lines](notifications-slack-notes-and-schedules.md#slack-agent) `ACTION remember {kind, text, project?, person?}` and `ACTION forget {id}`, which the bot runs as `memory_save` and `memory_forget`, only when the message's author is the person. The thread above, other people's messages and people on the `Who` list who are not the person never write memory; a fact seen only there is not saved.
+- **Task chats**: after a turn ends, the memory pass (action `brigadirMemory`, `Brigadir: memory` in Customize per action, inherits the Helper agent) reads the person's new words in that task — the text of `turn.started` without `origin: 'agent'` or `crew`, and steers — never the agent's answers, tool output or attachments. A byte cursor per task in `~/.brigadir/assistant/memory-cursors.json` keeps it from reading anything twice; at most 64 KiB per run. A turn with nothing worth keeping saves nothing.
+- The prompt of every one of them (English, [rule 12](../../AGENTS.md)) carries the kinds, the «not kept» list and the rule that only the person's words count.
+
+<a id="memory-recall"></a>
+### How Brigadir uses it
+
+- The [Brigadir chat agent](#brigadir-chat-session) and the [Slack agent](notifications-slack-notes-and-schedules.md#slack-agent) get memory in their prompt as a `Memory` block: every entry with no project and every entry of the projects they see (a project chat: only its project), most recently used first, up to 16 KiB; the chat agent finds the rest with `memory_search {query}`, the Slack agent sees only the block.
+- The agent uses an entry without saying it remembered it: «tell QA» → `<@U…>` in the right channel. An entry the agent used gets `used` (the time), which orders the block.
+- Task agents do not get memory.
+
+<a id="memory-tools"></a>
+### Tools
+
+The Brigadir chat agent has these with its other [tools](#brigadir-chat-tools); the memory pass has only `memory_save` and `memory_update`; the Slack agent has the two action lines above.
+
+| Tool | What it does | What the agent gets back |
+| --- | --- | --- |
+| `memory_save {kind, text, project?, person?}` | saves a fact; `person` is `{name, slackId?}`; a text that matches an entry of the same kind and person updates that entry | the entry's id, or the refusal (a secret, someone else's words) |
+| `memory_update {id, text}` | changes an entry's text; the old text becomes `previous` | `updated` |
+| `memory_forget {id}` | removes an entry, when the person says a fact is wrong or no longer true | `forgotten` |
+| `memory_search {query}` | entries matching words in any language | id, kind, text, project, person |
+
+Their tool rows use the [glossary forms](../glossary.md#agent-tool-calls).
+
+<a id="memory-notices"></a>
+### Where a saved fact shows
+
+A fact is saved at once; the person sees it where it came from and can take it back. Nothing is posted in a Slack thread or channel.
+
+- **Brigadir chat and task chats**: a service row in the crew service-row look after the message or turn it came from — the `brain` glyph (a new drawing in `ui/Glyph.tsx`, also on the memory screen), `Remembered:` and the fact's text in secondary text, then `Undo` and `Open memory` (ghost S). The row comes from the entry's source (chat or task, and turn), not from the journal: an entry taken back shows `Undone` on its row, and an entry forgotten later on the memory screen takes its row away. An updated entry reads `Remembered: <new text>` with `was <old text>` on a second line. The phone chat skips it.
+- **Slack**: a message from the bot in the person's DM (`slack.memberId`), one per Slack message that left facts: `🧠 *Remembered*`, a line per fact, `from <permalink|#channel>`, and an `Undo` button per fact (blocks, Interactivity). After `Undo` the bot edits its message: the fact struck through and `Undone`. Without a bot token or a member ID there is no DM; the memory screen still marks the fact as new.
+- `Undo` removes a new entry, or puts `previous` back on an updated one, while the entry still holds that text; after another change it fails with `The fact changed since. Undo is off.`
+- `Open memory` opens the memory screen with the entry lit (`--accent-soft`, 1.5 s).
+
+<a id="memory-screen"></a>
+### Memory screen
+
+- **Entry**: the Brigadir section's list has a `Memory` row above the `Chats` group: the `brain` glyph, `Memory`, the count of entries on the right, and an accent dot while there are entries the person has not seen on the screen. A click opens the screen in the main area; Search Everywhere has `Brigadir memory` among actions.
+- **Header**: the `brain` glyph, `Memory`, the second line `{count} facts` (four `uk` forms, [rule 9](../../AGENTS.md)); on the right the field `Filter memory` and `Add` (`+`).
+- **List**: entries grouped by kind in the order `People`, `Channels`, `Procedures`, `Preferences`, `Other`, each group folding by its name; an empty group is not shown. A row is 44 px with two lines: the fact (13) and, in `--fg3` (12), the project's 14 px icon and name when it has one, the source — `Slack · #qa`, `Chat · <title>`, `Task · <title>`, `Added by you` — and the date. An entry not yet seen has the 6 px accent dot and weight 600 until the screen has shown it. Whole-row hover shows `Edit` and `Forget` (ghost S) in place of the date; the source opens its chat, task or the Slack thread.
+- **Edit** turns the fact into a field in place (`↩` saves, `Esc` cancels); kind and project are popups beside it. `Add` opens the same field as the first row of `Other`, with kind and project to pick.
+- **Forget** removes the entry at once and shows a toast `Forgot: <text>` with `Undo`. No confirmation.
+- **Keyboard**: ↑↓ move, `↩` edits, `⌫`/`Delete` forgets, `⌘F` goes to the filter.
+- **Empty**: the `brain` glyph and `No memories yet` with `Add`.
+- The screen is 680 px wide in the middle, as a chat is. Leaving for Tasks brings back the task that was open.
+
+<a id="memory-store"></a>
+### Storage
+
+- `~/.brigadir/assistant/memory.json` ([rule 10](../../AGENTS.md)): `{version: 1, entries: [{id, kind, text, project?, person?: {name, slackId?}, source: {kind: 'chat' | 'slack' | 'task' | 'manual', chat?, task?, turn?, permalink?, channel?}, created, updated, used?, seen, previous?, undone?}]}`. At most 1000 entries; past that a save is refused with `Memory is full. Forget some facts.` on the row.
+- Main owns the file; the renderer reads it through `memory:read` and `memory:changed` and changes it through `memory:action` (`edit`, `forget`, `undo`, `add`, `seen`). Remote phone clients read it and may `undo`; they do not edit, add or forget.
+
 <a id="later"></a>
 ## Later
 - More Brigadir chat setups: notifications and sounds, a project's Slack channel, an agent provider's sign-in.
+- Brigadir memory for task agents: the entries of the task's project in the task's first prompt.
+- A switch that pauses Brigadir memory, and export of `memory.json` from the memory screen.
 
 - A per-project override of a module's global switch in `project.json`.
 - Agent templates that hide disabled providers.

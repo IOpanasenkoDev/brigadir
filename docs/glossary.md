@@ -624,6 +624,22 @@ The crew is a foreman and its workers, or an Auto agent and the workers it hired
 | Make a task | Створити задачу | A to-do's menu item: the launch sheet with its title and description. | |
 | Inbox | Вхідні | The list made for a to-do with no list to go to. | |
 
+### Brigadir memory
+
+| English | Ukrainian | Meaning | Avoid |
+|---|---|---|---|
+| Memory | Памʼять | Facts Brigadir keeps from the person's words; the row and screen of the Brigadir section. | «Знання» (that is project knowledge), «Нотатки» |
+| fact | факт | One entry of memory: `{count} facts` · `{count} факти`, `Forget the fact` · `Забути факт`. | «запис», «спогад» |
+| Remembered: | Запамʼятав: | The service row and the Slack DM after a fact is saved. | «Збережено в памʼять» |
+| Undo (memory) | Скасувати | Takes back a fact just saved or changed; `Undone` · `Повернуто`. | |
+| Open memory | Відкрити памʼять | | |
+| Forget | Забути | Removes a fact; the toast `Forgot: <text>` · `Забув: <text>`. | «Видалити» |
+| Edit (memory) | Змінити | Turns a fact into a field in place. | «Правка» |
+| People · Channels · Procedures · Preferences · Other | Люди · Канали · Процедури · Вподобання · Інше | The groups of the memory screen, by kind. | |
+| Filter memory | Фільтр памʼяті | | |
+| No memories yet | Ще нічого не запамʼятав | The empty memory screen. | |
+| Memory is full. Forget some facts. | Памʼять заповнена. Забудь кілька фактів. | A save past 1000 facts. | |
+
 ## Search
 
 | English | Ukrainian | Meaning | Avoid |
@@ -757,6 +773,9 @@ not decline. Tools of other servers are not translated: `server · tool`, as the
 | `simulator_screenshot` | Taking a simulator screenshot · Знімає екран симулятора | Took a simulator screenshot · Зняв екран симулятора | Could not take a simulator screenshot · Знімок екрана не зроблено |
 | `pr_comment` | Writing a draft comment · Пише чернетку коментаря | Left a draft comment · Залишив чернетку коментаря | Could not save the draft comment · Чернетку коментаря не збережено |
 | `editor_state` | Reading the editor · Читає редактор | Read the editor · Прочитав редактор | Could not see your editor · Редактор не прочитано |
+| `memory_save` | Remembering · Запамʼятовує | Remembered · Запамʼятав | Could not remember · Не запамʼятовано |
+| `memory_forget` | Forgetting · Забуває | Forgot · Забув | Could not forget · Не забуто |
+| `memory_search` | Searching memory · Шукає в памʼяті | Searched memory · Пошукав у памʼяті | Could not search memory · Памʼять не прочитано |
 
 Other browser and simulator tools follow the same pattern; their exact strings are in `messages.ts`.
 Worker states in the second line: `in the queue` / «у черзі», `waits for you` / «чекає тебе»,
