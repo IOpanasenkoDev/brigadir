@@ -539,8 +539,7 @@
 	.projectCollapse svg,
 	.projectCollapse,
 	.projectIconButton,
-	.projectDisclosure,
-	.doneFold svg {
+	.projectDisclosure {
 		transition: none;
 	}
 }
@@ -1131,29 +1130,9 @@
 
 /* spec/sidebar#completed-fold: «Completed · N» on the glyph column with a chevron after it; the whole row is the button. */
 .doneFold {
-	display: flex;
-	align-items: center;
-	gap: 5px;
 	width: 100%;
-	height: 28px;
 	padding: 0 12px 0 15px;
-	border: 0;
 	border-radius: 0;
-	background: transparent;
-	color: var(--fg3);
-	font-size: var(--text-12);
-	font-weight: 400;
-	text-align: left;
-}
-.doneFold:hover {
-	background: var(--hover);
-}
-.doneFold svg {
-	flex: none;
-	transition: transform var(--motion-nudge) var(--motion-ease);
-}
-.doneFold[aria-expanded='false'] svg {
-	transform: rotate(-90deg);
 }
 /* spec/sidebar#done-rows: completed tasks are quiet 32 px rows at the end of the group, under the fold row. */
 .doneRow {

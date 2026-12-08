@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { BrigadirChatMeta, BrigadirChatRow, BrigadirSetupState } from '@brigadir/core';
+import type {
+	BrigadirChatMeta,
+	BrigadirChatRow,
+	BrigadirSetupState,
+	MemoryDoc,
+} from '@brigadir/core';
 
 /** spec/settings-modules-and-onboarding#brigadir-chat-entry: the section's chats and setups, kept in step with main by `brigadir:event`. */
 export function useBrigadirList() {
@@ -77,4 +82,35 @@ export function useBrigadirChat(id: string | null) {
 		};
 	}, [id]);
 	return { rows, busy, title, project };
+}
+/**
+ * spec/settings-modules-and-onboarding#memory-store: Brigadir memory as main keeps it, in step with `memory:changed`; null while it loads.
+ * One subscription per window, shared by the screen, the sidebar row and the notices.
+ */
+let memoryShared: MemoryDoc | null = null;
+const memoryListeners = new Set<(doc: MemoryDoc) => void>();
+let memoryStarted = false;
+function startMemory() {
+	if (memoryStarted) return;
+	memoryStarted = true;
+	const set = (doc: MemoryDoc) => {
+		memoryShared = doc;
+		for (const listener of memoryListeners) listener(doc);
+	};
+	window.brigadir.onMemoryChanged(set);
+	void window.brigadir.readMemory().then(
+		(doc) => memoryShared ?? set(doc),
+		() => memoryShared ?? set({ schemaVersion: 1, entries: [] })
+	);
+}
+export function useBrigadirMemory(active = true): MemoryDoc | null {
+	const [doc, setDoc] = useState<MemoryDoc | null>(memoryShared);
+	useEffect(() => {
+		if (!active) return;
+		startMemory();
+		memoryListeners.add(setDoc);
+		if (memoryShared) setDoc(memoryShared);
+		return () => void memoryListeners.delete(setDoc);
+	}, [active]);
+	return doc;
 }

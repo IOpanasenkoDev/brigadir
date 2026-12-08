@@ -75,8 +75,8 @@ describe('mcp calls (spec/chat#mcp-calls)', () => {
 		for (const tool of brigadirTools)
 			for (const state of ['running', 'done', 'failed'] as const) {
 				const call = { server: 'brigadir', tool, args: {} };
-				// Product names stay in Latin (docs/glossary.md); anything else in Latin is an untranslated key.
-				expect(mcpVerb('uk', call, state).replace(/Slack/g, '')).not.toMatch(/[a-z_]{4}/);
+				// Product names and terms kept in Latin stay so (docs/glossary.md: Slack, Smoke run); anything else in Latin is an untranslated key.
+				expect(mcpVerb('uk', call, state).replace(/Slack|smoke/g, '')).not.toMatch(/[a-z_]{4}/);
 				expect(mcpVerb('en', call, state)).toMatch(/^[A-Z]/);
 			}
 		expect(
@@ -90,6 +90,16 @@ describe('mcp calls (spec/chat#mcp-calls)', () => {
 			)
 		).toBe('Свайпає');
 		expect(mcpActivityTitle('uk', 'mcp.brigadir.read_diff')).toBe('Переглядає зміни');
+		// spec/settings-modules-and-onboarding#memory-tools: the memory tools are among them, in the glossary's words.
+		expect(brigadirTools).toEqual(
+			expect.arrayContaining(['memory_save', 'memory_update', 'memory_forget', 'memory_search'])
+		);
+		expect(mcpVerb('uk', { server: 'brigadir', tool: 'memory_save', args: {} }, 'done')).toBe(
+			'Запамʼятав'
+		);
+		expect(mcpVerb('en', { server: 'brigadir', tool: 'memory_search', args: {} }, 'running')).toBe(
+			'Searching memory'
+		);
 	});
 	it('shows the crew agent and the outcome, not raw JSON', () => {
 		const status = mcpRow(

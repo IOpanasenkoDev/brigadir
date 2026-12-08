@@ -275,6 +275,35 @@ describe('a question from Slack about the code (spec/notifications-slack-notes-a
 			/^You are Brigadir’s agent in Slack: a teammate wrote to you there\./
 		);
 	});
+	// spec/settings-modules-and-onboarding#memory-recall: the Memory block, and remember/forget only for the person's own message.
+	it('gives the Slack agent its memory and lets only the person write it', () => {
+		const owner = quickCodePrompt({
+			question: 'q',
+			language: 'en',
+			project: 'b',
+			memory: { block: '- [entry-0001] (person) Olia leads QA', owner: true },
+		});
+		expect(owner).toContain(
+			"Memory (what Brigadir keeps about the person's work; id, kind, text):\n- [entry-0001] (person) Olia leads QA"
+		);
+		expect(owner).toContain('This message is from the person who owns Brigadir.');
+		expect(owner).toContain('`ACTION remember {"kind": "person|place|procedure|preference|fact"');
+		expect(owner).toContain('`ACTION forget {"id": "<entry id>"}`');
+		const other = quickCodePrompt({
+			question: 'q',
+			language: 'en',
+			project: 'b',
+			memory: { block: '', owner: false },
+		});
+		expect(other).toContain('id, kind, text):\n(empty)');
+		expect(other).toContain(
+			'This message is not from the person who owns Brigadir: never write `ACTION remember` or `ACTION forget` for it.'
+		);
+		expect(other).not.toContain('ACTION remember {');
+		expect(quickCodePrompt({ question: 'q', language: 'en', project: 'b' })).not.toContain(
+			'Memory ('
+		);
+	});
 	it('keeps the same rules on a follow-up', () => {
 		const prompt = quickSlackFollowUpPrompt({
 			question: 'and where is the token checked?',

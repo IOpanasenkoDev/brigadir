@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+	memoryFacts,
 	relativeAge,
 	setupInProgress,
 	t,
@@ -16,7 +17,7 @@ import { SkeletonRows } from './ui/Loading';
 import { toastError } from './ui/Toast';
 import { RenameDialog } from './RenameTask';
 import { SidebarGroup } from './SidebarGroup';
-import { useBrigadirList } from './brigadir-data';
+import { useBrigadirList, useBrigadirMemory } from './brigadir-data';
 import styles from './App.module.css';
 
 const setupNames: Record<BrigadirSetupState['kind'], MessageKey> = {
@@ -42,15 +43,22 @@ export function SidebarBrigadir({
 	locale,
 	selected,
 	projects,
+	memory,
 	onOpen,
+	onMemory,
 }: {
 	locale: Locale;
 	selected: string | null;
+	/** spec/settings-modules-and-onboarding#memory-screen: the memory screen is open; without `onMemory` (the intro) there is no Memory row. */
+	memory?: boolean;
+	onMemory?(): void;
 	/** spec/settings-modules-and-onboarding#project-chat: a project chat's row names its project. */
 	projects: readonly { id: string; name: string }[];
 	onOpen(chat: string | null, ask?: string): void;
 }) {
 	const list = useBrigadirList(),
+		memoryDoc = useBrigadirMemory(!!onMemory),
+		facts = memoryDoc ? memoryFacts(memoryDoc) : [],
 		[query, setQuery] = useState(''),
 		[renaming, setRenaming] = useState<BrigadirChatMeta | null>(null),
 		[deleting, setDeleting] = useState<BrigadirChatMeta | null>(null),
@@ -158,6 +166,29 @@ export function SidebarBrigadir({
 					<SkeletonRows count={4} height={46} />
 				) : (
 					<>
+						{/* spec/settings-modules-and-onboarding#memory-screen: the Memory row above Chats — its count, a dot while facts are unseen. */}
+						{onMemory && (
+							<button
+								className={styles.task}
+								data-brigadir-memory
+								aria-pressed={memory}
+								onClick={onMemory}>
+								<span className={styles.noteGlyph}>
+									<Glyph name="brain" size={14} />
+								</span>
+								<span className={styles.taskCopy}>
+									<span className={styles.taskHead}>
+										<span className={styles.taskTitle}>{t(locale, 'Memory')}</span>
+										{facts.some((entry) => !entry.seen) && (
+											<span className={styles.unread} role="img" aria-label={t(locale, 'New')} />
+										)}
+										<span className={styles.sectionGroupCount}>
+											{new Intl.NumberFormat(locale).format(facts.length)}
+										</span>
+									</span>
+								</span>
+							</button>
+						)}
 						{chats.length > 0 && group('Chats', 'chat', chats.length, chats.map(chatRow))}
 						{archived.length > 0 &&
 							group('In the archive', 'archive-box', archived.length, archived.map(chatRow))}

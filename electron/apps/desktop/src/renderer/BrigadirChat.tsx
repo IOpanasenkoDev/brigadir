@@ -6,6 +6,8 @@ import {
 	brigadirSecretScopes,
 	mcpCall,
 	mcpVerb,
+	memoryNotices,
+	type MemoryEntry,
 	settingEdit,
 	type ToolPatch,
 	t,
@@ -29,7 +31,8 @@ import { WebLink } from './ui/WebLink';
 import { MarkdownStill, markdown } from './MarkdownBlock';
 import { toastError } from './ui/Toast';
 import { chatLogLinkClick, chatMenuMouseDown, openChatMenu } from './chat-menu';
-import { useBrigadirChat } from './brigadir-data';
+import { useBrigadirChat, useBrigadirMemory } from './brigadir-data';
+import { MemoryNotice } from './MemoryNotice';
 import { useWorkspace } from './store';
 import n from './NoteChat.module.css';
 import s from './BrigadirChat.module.css';
@@ -173,6 +176,27 @@ export function BrigadirChat({
 		[draft, setDraft] = useState(''),
 		log = useRef<HTMLDivElement>(null);
 	const all = useMemo(() => turns(rows ?? []), [rows]);
+	// spec/settings-modules-and-onboarding#memory-notices: the facts each turn left, from memory itself (not the chat's journal).
+	const memory = useBrigadirMemory(),
+		notices = useMemo(() => {
+			const byTurn = new Map<number, MemoryEntry[]>();
+			if (chat && memory)
+				for (const entry of memoryNotices(memory.entries, { chat }))
+					byTurn.set(entry.source.turn ?? 0, [
+						...(byTurn.get(entry.source.turn ?? 0) ?? []),
+						entry,
+					]);
+			return byTurn;
+		}, [memory, chat]);
+	const noticesOf = (turn: Turn) =>
+		(notices.get(turn.prompt?.seq ?? -1) ?? []).map((entry) => (
+			<MemoryNotice
+				key={`memory-${entry.id}`}
+				entry={entry}
+				locale={locale}
+				onOpen={(id) => useWorkspace.getState().openMemory(id)}
+			/>
+		));
 	/** Brigadir's own tools read as what they did (`Changed a setting`); another tool keeps its title. */
 	const toolTitle = (part: Extract<Part, { kind: 'tool' }>) => {
 		const call = mcpCall(part.tool);
@@ -364,7 +388,9 @@ export function BrigadirChat({
 										/>
 									</div>
 								)}
-								{turn.parts.map((part) =>
+								{turn.parts.flatMap((part, index) => [
+									// The notices stand after the answer, above its `Done` line.
+									...(part.kind === 'row' && part.row.kind === 'done' ? noticesOf(turn) : []),
 									part.kind === 'text' ? (
 										<div key={part.key} className={n.text}>
 											<MarkdownStill html={markdown.render(part.text)} />
@@ -395,8 +421,10 @@ export function BrigadirChat({
 											<Glyph name="agent-failed" size={13} />
 											<span>{part.row.message}</span>
 										</div>
-									) : null
-								)}
+									) : null,
+								])}
+								{!turn.parts.some((part) => part.kind === 'row' && part.row.kind === 'done') &&
+									noticesOf(turn)}
 							</div>
 						))}
 						{busy && (

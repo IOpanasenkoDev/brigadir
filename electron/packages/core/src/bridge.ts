@@ -316,6 +316,11 @@ export type DesktopBridge = {
 	onBrigadirEvent(
 		listener: (event: import('./brigadir-chat').BrigadirChatEvent) => void
 	): () => void;
+	/** spec/settings-modules-and-onboarding#memory-store: Brigadir memory as main keeps it. */
+	readMemory(): Promise<import('./brigadir-memory').MemoryDoc>;
+	/** A change from the memory screen or a notice's Undo; throws with the reason (`The fact changed since. Undo is off.`). */
+	memoryAction(action: import('./brigadir-memory').MemoryAction): Promise<unknown>;
+	onMemoryChanged(listener: (doc: import('./brigadir-memory').MemoryDoc) => void): () => void;
 	/** The chat's `settings_open`: Settings at a row, lit as from Search Everywhere. */
 	onBrigadirOpenSettings(
 		listener: (target: { tab: import('./search').SettingsTab; setting?: string }) => void

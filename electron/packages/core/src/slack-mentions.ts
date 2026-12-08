@@ -1,3 +1,9 @@
+import {
+	isMemoryKind,
+	memoryPersonOf,
+	type MemoryKind,
+	type MemoryPerson,
+} from './brigadir-memory';
 import { boardColumn } from './board';
 import { slackEscape } from './slack';
 import { isRecord, type TaskStatus } from './workspace';
@@ -461,6 +467,8 @@ export const slackActions = {
 	watch: 'brigadir_watch',
 	/** spec/notifications-slack-notes-and-schedules#slack-note: the value's index picks the note, the project, or `Create note`. */
 	note: 'brigadir_note',
+	/** spec/settings-modules-and-onboarding#memory-notices: Undo of a fact in the bot's DM; the value is the entry and the text it showed. */
+	memory: 'brigadir_memory',
 } as const;
 export type SlackAction = (typeof slackActions)[keyof typeof slackActions];
 export type SlackButton = {
@@ -697,7 +705,16 @@ export type SlackAgentStep =
 			project: string | null;
 	  }
 	| { kind: 'watch'; kinds: SlackWatchKind[] }
-	| { kind: 'unwatch' };
+	| { kind: 'unwatch' }
+	/** spec/settings-modules-and-onboarding#memory-sources: a fact from the person's own message; the bot keeps it only when they wrote it. */
+	| {
+			kind: 'remember';
+			fact: MemoryKind;
+			text: string;
+			project: string | null;
+			person: MemoryPerson | null;
+	  }
+	| { kind: 'forget'; id: string };
 const text = (value: unknown, limit: number) =>
 	typeof value === 'string' && value.trim() ? value.trim().slice(0, limit) : null;
 /** A branch name the agent gave: plain ref characters only, so it never reads as a git option. */
@@ -757,6 +774,22 @@ function slackAgentStep(name: string, body: unknown): SlackAgentStep | null {
 		return { kind: name, kinds };
 	}
 	if (name === 'unwatch') return { kind: name };
+	if (name === 'remember') {
+		const said = text(value.text, 500);
+		return said && isMemoryKind(value.kind)
+			? {
+					kind: name,
+					fact: value.kind,
+					text: said,
+					project: text(value.project, 200),
+					person: memoryPersonOf(value.person),
+				}
+			: null;
+	}
+	if (name === 'forget') {
+		const id = text(value.id, 64);
+		return id ? { kind: name, id } : null;
+	}
 	return null;
 }
 /**

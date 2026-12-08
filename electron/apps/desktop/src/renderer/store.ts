@@ -45,8 +45,16 @@ type State = {
 	/** spec/settings-modules-and-onboarding#brigadir-chat-entry: the Brigadir section — its open chat (null — none, the example tiles) and a
 	 *  message to send in a new chat (Search Everywhere's `Ask Brigadir`); null — the section is closed. `project` — the new chat is
 	 *  that project's (spec/settings-modules-and-onboarding#project-chat). */
-	brigadir: { chat: string | null; ask?: string; project?: string } | null;
+	brigadir: {
+		chat: string | null;
+		ask?: string;
+		project?: string;
+		/** spec/settings-modules-and-onboarding#memory-screen: the memory screen is open; `lit` — the entry `Open memory` came for. */
+		memory?: { lit: string | null };
+	} | null;
 	openBrigadir(chat?: string | null, ask?: string, project?: string): void;
+	/** spec/settings-modules-and-onboarding#memory-screen: the Brigadir section with its memory screen. */
+	openMemory(lit?: string | null): void;
 	closeBrigadir(): void;
 	/** spec/todo-and-slack-inbox#todo-entry: the Todo section — its open list (null — none); null — the section is closed. */
 	todo: { list: string | null } | null;
@@ -133,6 +141,16 @@ export const useWorkspace = create<State>((set, get) => ({
 				...(ask ? { ask } : {}),
 				...(project ? { project } : {}),
 			},
+			todo: null,
+			selectedTask: null,
+			mainTree: null,
+			notes: null,
+			schedules: null,
+			slack: null,
+		})),
+	openMemory: (lit) =>
+		set((state) => ({
+			brigadir: { chat: state.brigadir?.chat ?? null, memory: { lit: lit ?? null } },
 			todo: null,
 			selectedTask: null,
 			mainTree: null,

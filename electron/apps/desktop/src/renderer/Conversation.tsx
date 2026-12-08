@@ -34,6 +34,7 @@ import {
 import { markdown, MarkdownBlock } from './MarkdownBlock';
 import { QuestionText } from './QuestionText';
 import {
+	memoryNotices,
 	agentSlashCommands,
 	withPlatformKeys,
 	mcpCall,
@@ -136,6 +137,8 @@ import { HireCard, HireSummary } from './HireCard';
 import { ModelCard } from './ModelCard';
 import { QuickAskLogRow } from './QuickAsk';
 import { ContextCompactedRow } from './ContextCompactedRow';
+import { MemoryNotice } from './MemoryNotice';
+import { useBrigadirMemory } from './brigadir-data';
 import { SimulatorDeviceRow } from './SimulatorDeviceRow';
 import { PlanApproval, PlanApprovalSummary, PlanDocument, PlanReadOnly } from './PlanApproval';
 import { TaskProposalCard, TaskProposalSummary } from './TaskProposal';
@@ -443,12 +446,32 @@ export function Conversation({
 	const busy = lastTurn?.event.kind === 'turn.started';
 	// spec/chat-turns-plans-and-questions#turn-status-row: the last log row while a turn runs; from the click on Send, before the host echoes turn.started.
 	const shownStatus = useMemo(() => shownTurnStatus(records, submittedAt), [records, submittedAt]);
+	// spec/settings-modules-and-onboarding#memory-notices: the facts the memory pass kept stand after the turn they came from.
+	const memory = useBrigadirMemory();
+	const withMemory = useMemo((): DisplayRow[] => {
+		const entries = memory
+			? memoryNotices(memory.entries, { task: { projectId: task.projectId, id: task.id } })
+			: [];
+		if (!entries.length) return rows;
+		const out = [...rows];
+		for (const entry of entries) {
+			const turn = entry.source.turn ?? 0,
+				at = out.findIndex((row) => {
+					const seq = /^user-(\d+)$/.exec(row.id)?.[1];
+					return seq !== undefined && Number(seq) > turn;
+				});
+			const row: DisplayRow = { id: `memory-${entry.id}`, kind: 'memory', entry };
+			if (at < 0) out.push(row);
+			else out.splice(at, 0, row);
+		}
+		return out;
+	}, [rows, memory, task.projectId, task.id]);
 	const logRows = useMemo(
 		(): DisplayRow[] =>
 			shownStatus
-				? [...rows, { id: 'turn-status', kind: 'turnStatus', status: shownStatus }]
-				: rows,
-		[rows, shownStatus]
+				? [...withMemory, { id: 'turn-status', kind: 'turnStatus', status: shownStatus }]
+				: withMemory,
+		[withMemory, shownStatus]
 	);
 	const session = records.findLast((r) => r.event.kind === 'session.started')?.event;
 	// spec/composer-steering-queue-and-ghost#steering: with steering the person's message goes into the running turn, not behind it.
@@ -1213,6 +1236,14 @@ export function Conversation({
 	};
 	const render = useCallback(
 		function render(row: DisplayRow): React.ReactNode {
+			if (row.kind === 'memory')
+				return (
+					<MemoryNotice
+						entry={row.entry}
+						locale={locale}
+						onOpen={(id) => useWorkspace.getState().openMemory(id)}
+					/>
+				);
 			if (row.kind === 'turnStatus')
 				return (
 					<TurnStatusRow
@@ -2441,6 +2472,7 @@ export function conversationSearchText(row: DisplayRow): string {
 			.filter(Boolean)
 			.join(' ');
 	if (row.kind === 'turnStatus') return '';
+	if (row.kind === 'memory') return row.entry.text;
 	return JSON.stringify(row.record.event);
 }
 /** spec/chat-turns-plans-and-questions#turn-status-row: state word · turn time · latest running tool +N. Only the icon moves; seconds stay out of the live region. */

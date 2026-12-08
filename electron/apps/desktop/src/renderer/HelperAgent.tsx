@@ -141,6 +141,7 @@ export const actionNames: Record<AgentAction, MessageKey> = {
 	slackCode: 'Slack: code questions',
 	slackSummaries: 'Slack: summaries',
 	brigadirChat: 'Brigadir chat',
+	brigadirMemory: 'Brigadir: memory',
 };
 /** spec/appearance#evolution-redesign: the checkbox of a capsule — only the actions that have one. */
 const rememberLabels: Partial<Record<AgentAction, MessageKey>> = {

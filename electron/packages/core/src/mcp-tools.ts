@@ -107,6 +107,10 @@ const verbs = {
 	// spec/todo-and-slack-inbox#todo-chat-tools
 	todo_add: ['Adding a to-do', 'Added a to-do', 'Could not add the to-do'],
 	todo_lists: ['Reading to-do lists', 'Read to-do lists', 'Could not read the to-do lists'],
+	memory_save: ['Remembering', 'Remembered', 'Could not remember'],
+	memory_update: ['Updating a memory', 'Updated a memory', 'Could not update the memory'],
+	memory_forget: ['Forgetting', 'Forgot', 'Could not forget'],
+	memory_search: ['Searching memory', 'Searched memory', 'Could not search memory'],
 	add_folder: ['Adding a folder', 'Added a folder', 'Could not add the folder'],
 	slack_post: ['Posting to Slack', 'Posted to Slack', 'Could not post to Slack'],
 	tasks_list: ['Looking up tasks', 'Looked up tasks', 'Could not look up tasks'],
@@ -271,6 +275,10 @@ const brigadirChatToolNames = new Set([
 	'unwatch',
 	'todo_add',
 	'todo_lists',
+	'memory_save',
+	'memory_update',
+	'memory_forget',
+	'memory_search',
 ]);
 export function mcpModule(tool: string): McpModule {
 	if (

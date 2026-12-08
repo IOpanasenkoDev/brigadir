@@ -1,0 +1,43 @@
+/* spec/settings-modules-and-onboarding#memory-notices: the notice places the crew service row's parts (Crew.module.css .service). */
+.row > svg {
+	color: var(--fg2);
+}
+.lead {
+	flex: none;
+}
+.fact {
+	color: var(--fg2);
+}
+.actions {
+	display: inline-flex;
+	flex: none;
+	gap: 2px;
+	margin-left: auto;
+	margin-right: -6px;
+}
+.tag {
+	margin-left: auto;
+	margin-right: 6px;
+}
+/* An updated fact: the row and `was …` under it share one tinted plate. */
+.updated {
+	display: flex;
+	flex-direction: column;
+	margin: 0 16px 6px;
+	border-radius: 9px;
+	background: var(--tint);
+}
+.updated > .row {
+	margin: 0;
+	background: none;
+}
+.was {
+	margin-top: -3px;
+	padding: 0 10px 6px 30px;
+	font-size: var(--text-11-5);
+	line-height: 15px;
+	color: var(--fg3);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

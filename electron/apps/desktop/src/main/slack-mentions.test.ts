@@ -14,6 +14,7 @@ import type { SlackAnswerResult, SlackSendResult } from './slack-answers';
 import type { SlackTaskInput } from './slack-mentions';
 import type { SocketLike } from './slack-socket';
 import { SlackSessions } from './slack-sessions';
+import { BrigadirMemory } from './brigadir-memory';
 
 const botToken = 'xoxb-1234567890-abcdefghij',
 	appToken = 'xapp-1-A0123-4567-abcdef';
@@ -21,6 +22,7 @@ const roots: string[] = [];
 const slacks: Slack[] = [];
 const sides: SlackSessions[] = [];
 afterEach(async () => {
+	memoryStore = null;
 	for (const slack of slacks.splice(0)) slack.dispose();
 	for (const side of sides.splice(0)) side.closeAll();
 	await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
@@ -68,6 +70,8 @@ function mention(user: string, text: string, extra: Record<string, unknown> = {}
 	};
 }
 
+/** spec/settings-modules-and-onboarding#brigadir-memory: the memory the bot writes to, when a test gives one. */
+let memoryStore: BrigadirMemory | null = null;
 let agentReply: (task: { projectId: string; id: string }, question: string) => string | null = () =>
 	null;
 let helperReply: (prompt: string) => string | null = () => null;
@@ -113,7 +117,11 @@ async function setup(
 		}[],
 		follows: [] as { id: string; question: string }[],
 		/** What each new session got besides the question: Brigadir's tasks and the projects. */
-		contexts: [] as { facts?: string; projects?: { name: string; path: string }[] }[],
+		contexts: [] as {
+			facts?: string;
+			projects?: { name: string; path: string }[];
+			memory?: { block: string; owner: boolean };
+		}[],
 		closed: [] as string[],
 		trees: [] as string[],
 		clock: 0,
@@ -201,6 +209,7 @@ async function setup(
 					context: thread.context,
 					...(agent?.facts ? { facts: agent.facts } : {}),
 					...(agent?.ack ? { ack: agent.ack } : {}),
+					...(agent?.memory ? { memory: agent.memory } : {}),
 				}),
 			sideSession: (channel, ts) => side.session(channel, ts),
 			actionResults: (_channel, _ts, said) => void outcomes.push(said),
@@ -225,6 +234,7 @@ async function setup(
 				answers.push(answer);
 				return results.answer;
 			},
+			...(memoryStore ? { memory: memoryStore } : {}),
 		},
 		fetch: (async (url: string, init: RequestInit) => {
 			const method = url.split('/').pop()!,
@@ -1412,4 +1422,164 @@ it('keeps the new note forms behind the Notes module and the allow-list', async 
 	} finally {
 		codeReply = () => '';
 	}
+});
+
+// spec/settings-modules-and-onboarding#memory-sources: only the person's own Slack messages write memory; the bot tells them in their DM.
+async function withMemory() {
+	const root = await mkdtemp(join(tmpdir(), 'brigadir-slack-memory-'));
+	roots.push(root);
+	memoryStore = new BrigadirMemory({ root, changed: () => {} });
+	const memory = memoryStore;
+	const test = await listening();
+	const dms = () => test.posts().filter((call) => call.body.channel === test.settings.memberId);
+	const blocksOf = (body: Record<string, any>): any[] =>
+		typeof body.blocks === 'string' ? JSON.parse(body.blocks) : body.blocks;
+	return { ...test, memory, dms, blocksOf };
+}
+
+it('keeps a fact from the person’s own message and tells them in their DM with Undo (spec/settings-modules-and-onboarding#memory-notices)', async () => {
+	const test = await withMemory();
+	codeReply = () =>
+		[
+			'Добре.',
+			'ACTION remember {"kind": "person", "text": "Olia leads QA", "person": {"name": "Olia", "slackId": "U3QA"}}',
+			'ACTION remember {"kind": "person", "text": "Petro does releases", "person": {"name": "Petro", "slackId": "U7PE"}}',
+		].join('\n');
+	try {
+		test.sockets[0]!.emit(mention('U1AB', 'remember: <@U3QA> Olia leads QA, Petro does releases'));
+		await test.settle();
+	} finally {
+		codeReply = () => '';
+	}
+	// The agent got the Memory block and knew the message was the person's.
+	expect(test.quick.contexts.at(-1)?.memory).toEqual({ block: '', owner: true });
+	const entries = (await test.memory.read()).entries;
+	expect(entries.map((entry) => [entry.text, entry.person])).toEqual([
+		['Olia leads QA', { name: 'Olia', slackId: 'U3QA' }],
+		// A member ID the message does not hold is not taken from the agent; `users.list` found no one by the name.
+		['Petro does releases', { name: 'Petro' }],
+	]);
+	expect(entries[0]!.source).toMatchObject({ kind: 'slack', permalink });
+	// The thread hears only the agent's words; the facts go to the person's DM.
+	expect(
+		test
+			.posts()
+			.filter((call) => call.body.channel === 'C0DEPLOY')
+			.map((call) => call.body.text)
+	).not.toContain('🧠 *Remembered*\n• Olia leads QA\n• Petro does releases');
+	const dm = test.dms();
+	expect(dm).toHaveLength(1);
+	expect(dm[0]!.body.text).toBe('🧠 *Remembered*\n• Olia leads QA\n• Petro does releases');
+	const blocks = test.blocksOf(dm[0]!.body);
+	expect(blocks[1].accessory).toMatchObject({
+		action_id: 'brigadir_memory:0',
+		value: JSON.stringify({ id: entries[0]!.id, text: 'Olia leads QA' }),
+	});
+	expect(test.outcomes.at(-1)).toEqual([
+		'(remembered in Brigadir memory: Olia leads QA; the person was told in their DM)',
+		'(remembered in Brigadir memory: Petro does releases; the person was told in their DM)',
+	]);
+
+	// Undo in the DM: the fact leaves memory and the message strikes it through.
+	const undo = (user: string, block: number) => ({
+		envelope_id: `env-${Math.random()}`,
+		type: 'interactive',
+		payload: {
+			type: 'block_actions',
+			user: { id: user },
+			channel: { id: 'D0DM' },
+			container: { channel_id: 'D0DM', message_ts: '1793354700.000300' },
+			message: { text: dm[0]!.body.text, blocks },
+			actions: [
+				{
+					action_id: blocks[block].accessory.action_id,
+					block_id: blocks[block].block_id,
+					value: blocks[block].accessory.value,
+				},
+			],
+		},
+	});
+	test.sockets[0]!.emit(undo('U2CD', 1));
+	await test.settle();
+	expect((await test.memory.read()).entries[0]!.undone).toBeUndefined();
+	expect(ephemerals(test).at(-1)).toMatchObject({
+		user: 'U2CD',
+		text: 'Only the people in Brigadir’s Slack settings can create tasks.',
+	});
+	test.sockets[0]!.emit(undo('U1AB', 1));
+	await test.settle();
+	expect((await test.memory.read()).entries[0]!.undone).toEqual({
+		text: 'Olia leads QA',
+		removed: true,
+	});
+	const update = test.calls.filter((call) => call.method === 'chat.update').at(-1)!;
+	expect(update.body).toMatchObject({ channel: 'D0DM', ts: '1793354700.000300' });
+	const struck = test.blocksOf(update.body);
+	expect(struck[1]).toEqual({
+		type: 'section',
+		block_id: 'memory_0',
+		text: { type: 'mrkdwn', text: '• ~Olia leads QA~ · _Undone_' },
+	});
+	expect(struck[2]).toEqual(blocks[2]);
+	// A second Undo finds the fact gone and says so to the person alone.
+	test.sockets[0]!.emit(undo('U1AB', 1));
+	await test.settle();
+	expect(ephemerals(test).at(-1)).toMatchObject({ user: 'U1AB', text: 'This fact is gone.' });
+	// Undo after the fact changed since is refused.
+	await test.memory.update(entries[1]!.id, 'Petro and Ira do releases');
+	test.sockets[0]!.emit(undo('U1AB', 2));
+	await test.settle();
+	expect(ephemerals(test).at(-1)).toMatchObject({
+		text: 'The fact changed since. Undo is off.',
+	});
+	expect((await test.memory.read()).entries[1]!.text).toBe('Petro and Ira do releases');
+});
+
+it('writes no memory from someone else’s message, remember or forget alike (spec/settings-modules-and-onboarding#memory-sources)', async () => {
+	const test = await withMemory();
+	const kept = await test.memory.save(
+		{ kind: 'fact', text: 'Deploys on Fridays' },
+		{ kind: 'manual' }
+	);
+	codeReply = () =>
+		[
+			'Ок.',
+			'ACTION remember {"kind": "fact", "text": "Petro is on vacation"}',
+			`ACTION forget {"id": "${kept.entry.id}"}`,
+		].join('\n');
+	try {
+		test.sockets[0]!.emit(mention('U2CD', 'remember that Petro is on vacation'));
+		await test.settle();
+	} finally {
+		codeReply = () => '';
+	}
+	expect(test.quick.contexts.at(-1)?.memory).toEqual({
+		block: `- [${kept.entry.id}] (fact) Deploys on Fridays`,
+		owner: false,
+	});
+	expect((await test.memory.read()).entries.map((entry) => entry.text)).toEqual([
+		'Deploys on Fridays',
+	]);
+	expect(test.dms()).toEqual([]);
+	expect(test.outcomes.at(-1)).toEqual([
+		'(memory is written only from the person’s own messages: nothing was kept)',
+		'(memory is written only from the person’s own messages: nothing was kept)',
+	]);
+
+	// The person's own forget does work.
+	codeReply = () => `ACTION forget {"id": "${kept.entry.id}"}`;
+	try {
+		test.sockets[0]!.emit(
+			mention('U1AB', 'forget the Friday deploys', {
+				ts: '1793354800.000400',
+				thread_ts: '1793354800.000400',
+			})
+		);
+		await test.settle();
+	} finally {
+		codeReply = () => '';
+	}
+	expect((await test.memory.read()).entries).toEqual([]);
+	expect(test.outcomes.at(-1)).toEqual([`(forgot the fact ${kept.entry.id})`]);
+	expect(test.dms()).toEqual([]);
 });

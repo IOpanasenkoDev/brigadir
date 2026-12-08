@@ -639,6 +639,13 @@ The crew is a foreman and its workers, or an Auto agent and the workers it hired
 | Filter memory | Фільтр памʼяті | | |
 | No memories yet | Ще нічого не запамʼятав | The empty memory screen. | |
 | Memory is full. Forget some facts. | Памʼять заповнена. Забудь кілька фактів. | A save past 1000 facts. | |
+| Brigadir memory | Памʼять Бригадира | `View ▸ Brigadir memory`, the action that opens the memory screen. | |
+| Person · Place · Procedure · Preference · Fact | Людина · Місце · Процедура · Вподобання · Факт | A fact's kind in the edit popup. | |
+| Added by you | Додано тобою | The source of a fact added on the screen. | |
+| was | було | The second line of an updated fact's notice: `was <old text>`. | |
+| The fact changed since. Undo is off. | Факт уже змінився. Скасувати не можна. | Undo after a later change. | |
+| This looks like a secret: secrets are never kept. | Схоже на секрет: секретів не зберігаю. | A save refused as a token or password. | |
+| Brigadir: memory | Бригадир: памʼять | The memory pass in Customize per action. | |
 
 ## Search
 
@@ -774,6 +781,7 @@ not decline. Tools of other servers are not translated: `server · tool`, as the
 | `pr_comment` | Writing a draft comment · Пише чернетку коментаря | Left a draft comment · Залишив чернетку коментаря | Could not save the draft comment · Чернетку коментаря не збережено |
 | `editor_state` | Reading the editor · Читає редактор | Read the editor · Прочитав редактор | Could not see your editor · Редактор не прочитано |
 | `memory_save` | Remembering · Запамʼятовує | Remembered · Запамʼятав | Could not remember · Не запамʼятовано |
+| `memory_update` | Updating a memory · Оновлює памʼять | Updated a memory · Оновив памʼять | Could not update the memory · Памʼять не оновлено |
 | `memory_forget` | Forgetting · Забуває | Forgot · Забув | Could not forget · Не забуто |
 | `memory_search` | Searching memory · Шукає в памʼяті | Searched memory · Пошукав у памʼяті | Could not search memory · Памʼять не прочитано |
 

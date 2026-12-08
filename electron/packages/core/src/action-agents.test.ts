@@ -141,7 +141,10 @@ describe('Remember and Reset (spec/appearance#evolution-redesign)', () => {
 		expect(isActionAgents({})).toBe(true);
 		expect(isActionAgents({ chat: sonnet })).toBe(false);
 		expect(isActionAgents({ prSummary: { provider: 'claude', model: 'sonnet' } })).toBe(false);
-		expect(agentActions).toHaveLength(18);
+		expect(agentActions).toHaveLength(19);
+		// spec/settings-modules-and-onboarding#memory-sources: the memory pass has its own action.
+		expect(agentActions).toContain('brigadirMemory');
+		expect(isActionAgents({ brigadirMemory: luna })).toBe(true);
 		expect(isActionAgents({ slackAnswers: luna, slackCode: sonnet })).toBe(true);
 		expect(isAppSettings({ ...defaultAppSettings, actionAgents: { split: luna } })).toBe(true);
 		expect(isAppSettings({ ...defaultAppSettings, actionAgents: { split: null } })).toBe(false);

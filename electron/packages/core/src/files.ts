@@ -154,6 +154,7 @@ export type WorkspaceAction =
 	| 'section-tasks'
 	| 'section-prs'
 	| 'section-brigadir'
+	| 'brigadir-memory'
 	| 'voice'
 	| 'section-todo'
 	| 'todo-add'

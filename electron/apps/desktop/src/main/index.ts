@@ -4,6 +4,7 @@ import { TaskActivities } from './task-activity';
 import { TaskLabels } from './task-labels';
 import { NoteChats } from './note-chats';
 import { BrigadirChats } from './brigadir-chats';
+import { BrigadirMemory, memoryWords } from './brigadir-memory';
 import { BrigadirChatMcp } from './brigadir-chat-mcp';
 import { TodoStore } from './todo-store';
 import { mergeNoteText } from './note-merge';
@@ -21,6 +22,10 @@ import {
 	settingLocation,
 	brigadirTitleOf,
 	brigadirTitlePrompt,
+	memoryBlock,
+	memoryPassLines,
+	memoryPassPrompt,
+	type MemoryAction,
 	slackActive,
 	slackFactsText,
 	type SlackTaskFacts,
@@ -1257,7 +1262,7 @@ const ghostTarget = async (
 	signal: AbortSignal,
 	run?: HelperRun | null,
 	/** spec/appearance#evolution-redesign: the action's own agent of Customize per action comes after the one-time choice. */
-	action?: HelperAction | SlackAgentAction
+	action?: HelperAction | SlackAgentAction | 'brigadirMemory'
 ) => {
 	const choice = appliedSettings.helperAgent,
 		enabled = appliedSettings.agents.enabled,
@@ -1566,6 +1571,8 @@ const notifications = new Notifications({
 	// spec/notifications-slack-notes-and-schedules#notification-center: the notification center keeps what the notice says and hears when the requests change.
 	log: ({ request, ...input }) => {
 		void noticeLog.addTask(input).catch(() => {});
+		// spec/settings-modules-and-onboarding#memory-sources: after a task's turn the memory pass reads the person's new words in it.
+		if (input.kind === 'turn-ended') memoryPass(input.task);
 		void slackTaskNotice(input.kind, input.task, request ?? null, input.read);
 	},
 	pendingChanged: () => noticeLog.pendingChanged(),
@@ -1602,6 +1609,95 @@ const sharedTodoStore = () =>
 		},
 		() => t(currentLocale(), 'Inbox')
 	));
+/** spec/settings-modules-and-onboarding#memory-store: one Brigadir memory for the chats, Slack, the memory pass and the windows. */
+let memoryOnce: Promise<BrigadirMemory> | undefined;
+const sharedMemory = () =>
+	(memoryOnce ??= resolveDataRoot(process.env.BRIGADIR_DATA_DIR).then(
+		(root) =>
+			new BrigadirMemory({
+				root: join(root, 'assistant'),
+				changed: (doc) => clients.broadcast('memory:changed', doc),
+			})
+	));
+/** One memory pass per task at a time; a turn that ends while one runs is read by the next. */
+const memoryPasses = new Map<string, Promise<void>>();
+function memoryPass(key: TaskKey) {
+	const id = `${key.projectId}/${key.id}`;
+	const run = (memoryPasses.get(id) ?? Promise.resolve())
+		.then(() => runMemoryPass({ projectId: key.projectId, id: key.id }))
+		.catch(() => {});
+	memoryPasses.set(id, run);
+	void run.finally(() => {
+		if (memoryPasses.get(id) === run) memoryPasses.delete(id);
+	});
+}
+/**
+ * spec/settings-modules-and-onboarding#memory-sources: the memory pass — `Brigadir: memory` of Customize per action, else the Helper agent —
+ * reads the person's new words in a task and keeps what will matter again. Without an agent the cursor stays, so the next turn reads them.
+ */
+async function runMemoryPass(key: TaskKey) {
+	const memory = await sharedMemory(),
+		store = await SessionStore.at(process.env.BRIGADIR_DATA_DIR),
+		file = await safePath(await store.taskDir(key), 'events.jsonl'),
+		from = await memory.cursor(key),
+		{ words, cursor } = await memoryWords(file, from);
+	if (!words.length) {
+		if (cursor !== from) await memory.setCursor(key, cursor);
+		return;
+	}
+	const signal = AbortSignal.timeout(90_000),
+		target = await ghostTarget(signal, null, 'brigadirMemory');
+	if (!target || quotaExhausted(quota.read(), target.provider)) return;
+	const projects = (
+			await readWorkspace(
+				process.env.BRIGADIR_DATA_DIR ? { dataDir: process.env.BRIGADIR_DATA_DIR } : {}
+			)
+		).projects.map(({ id, name }) => ({ id, name })),
+		doc = await memory.read();
+	const said = await writeHintOneShot(
+		memoryPassPrompt({
+			messages: words.map((word, index) => ({ n: index + 1, text: word.text })),
+			block: memoryBlock(doc.entries, projects, [key.projectId]),
+			projects: projects.map((project) => project.name),
+			project: projects.find((project) => project.id === key.projectId)?.name ?? null,
+		}),
+		signal,
+		target,
+		4000,
+		80_000
+	).catch(() => undefined);
+	// A failed run leaves the cursor, so the next turn reads these words again.
+	if (said === undefined) return;
+	await memory.setCursor(key, cursor);
+	if (!said) return;
+	for (const line of memoryPassLines(said)) {
+		const turn = words[line.from - 1]?.turn,
+			source = {
+				kind: 'task' as const,
+				task: { projectId: key.projectId, id: key.id },
+				...(turn ? { turn } : {}),
+			};
+		try {
+			if (line.kind === 'update') await memory.update(line.id, line.text, source);
+			else
+				await memory.save(
+					{
+						kind: line.fact,
+						text: line.text,
+						project: line.project
+							? (projects.find(
+									(project) => project.name.toLowerCase() === line.project!.toLowerCase()
+								)?.id ?? null)
+							: null,
+						person: line.person,
+					},
+					source
+				);
+		} catch {
+			// A secret, a full memory or a gone entry: nothing is kept.
+		}
+	}
+}
 /** spec/settings-modules-and-onboarding#modules: the Brigadir chat's tool list follows the modules (the Todo module's tools). */
 const chatModuleListeners = new Set<() => void>();
 /** The note chats, once the app is ready: a Slack addition waits while a note's agent answers. */
@@ -1660,6 +1756,7 @@ const slack: Slack = new Slack({
 					: {}),
 				...(agent?.facts ? { facts: agent.facts } : {}),
 				...(agent?.ack ? { ack: agent.ack } : {}),
+				...(agent?.memory ? { memory: agent.memory } : {}),
 				bot: await slack.botHandle().catch(() => null),
 			});
 		},
@@ -1688,6 +1785,14 @@ const slack: Slack = new Slack({
 				title,
 				project,
 			})),
+		// spec/settings-modules-and-onboarding#memory-sources: the person's own Slack messages write Brigadir memory; the bot tells them in their DM.
+		memory: {
+			read: async () => (await sharedMemory()).read(),
+			save: async (input, source) => (await sharedMemory()).save(input, source),
+			forget: async (id) => (await sharedMemory()).forget(id),
+			undo: async (id, text) => (await sharedMemory()).undo(id, text),
+			used: async (ids) => (await sharedMemory()).used(ids),
+		},
 		// spec/notifications-slack-notes-and-schedules#slack-note: the addition goes through the store's queue; an open note re-reads it.
 		appendNote: async (id, addition) => {
 			await noteChatsOnce?.idle(id);
@@ -2348,8 +2453,8 @@ function knownModels() {
 }
 const slackSessions = new SlackSessions({
 	ask: (key, request, mode, thread, slack) => quickAsks.ask(key, request, mode, thread, slack),
-	followUp: (key, id, question, language, results) =>
-		quickAsks.followUp(key, id, question, language, results),
+	followUp: (key, id, question, language, results, owner) =>
+		quickAsks.followUp(key, id, question, language, results, owner),
 	stop: (id) => quickAsks.stop(id),
 	close: (id) => quickAsks.close(id),
 	listen: (id, listener) => {
@@ -4433,6 +4538,7 @@ void app.whenReady().then(async () => {
 			lists: async () => (await sharedTodoStore()).lists(),
 		},
 		openExternal: (url) => void shell.openExternal(url),
+		memory: await sharedMemory(),
 		slack: {
 			connectBot: (token) => slack.connectBot(token),
 			connectApp: async (token) => {
@@ -4633,6 +4739,9 @@ void app.whenReady().then(async () => {
 			shortcutTaken: voiceShortcut.taken,
 		};
 	});
+	// spec/settings-modules-and-onboarding#memory-store: the windows read memory and change it through main.
+	handle('memory:read', async () => (await sharedMemory()).read());
+	handle('memory:action', async (action: MemoryAction) => (await sharedMemory()).act(action));
 	handle('brigadir:list', () => brigadirChats.list());
 	handle('brigadir:read', (id: string) => brigadirChats.read(id));
 	handle('brigadir:create', (project: string | null) => brigadirChats.create(project));

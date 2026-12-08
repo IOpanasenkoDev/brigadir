@@ -213,6 +213,7 @@ export type GlyphName =
 	| 'more'
 	| 'helmet'
 	| 'helmet-chat'
+	| 'brain'
 	| 'person'
 	| 'claude'
 	| 'effort'
@@ -2627,6 +2628,30 @@ export function Glyph({ name, size = 12 }: { name: GlyphName; size?: number }) {
 					strokeLinecap="round">
 					<circle cx="8" cy="8" r="6.2" opacity=".3" />
 					<path d="M8 1.8A6.2 6.2 0 0 1 14.2 8" />
+				</svg>
+			);
+		// spec/settings-modules-and-onboarding#memory-notices: Brigadir memory — Lucide's brain, on the memory screen and its notices.
+		case 'brain':
+			return (
+				<svg
+					data-glyph={name}
+					aria-hidden="true"
+					width={size}
+					height={size}
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.75"
+					strokeLinecap="round"
+					strokeLinejoin="round">
+					<path d="M12 18V5" />
+					<path d="M15 13a4.17 4.17 0 0 1-3-4 4.17 4.17 0 0 1-3 4" />
+					<path d="M17.707 6.294A3 3 0 1 0 12 5a3 3 0 1 0-5.707 1.294" />
+					<path d="M17.996 5.125a4 4 0 0 1 2.526 5.77" />
+					<path d="M18 18a4 4 0 0 0 2-7.465" />
+					<path d="M19.967 17.482a4 4 0 1 1-7.967.517 4 4 0 1 1-7.967-.517" />
+					<path d="M6 18a4 4 0 0 1-2-7.465" />
+					<path d="M6.004 5.125a4 4 0 0 0-2.526 5.77" />
 				</svg>
 			);
 		case 'bubble':

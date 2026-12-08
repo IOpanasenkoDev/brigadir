@@ -48,8 +48,15 @@ import {
 	slackWatchKinds,
 	slackWatchReply,
 	type SlackWatchKind,
+	memoryBlock,
+	memorySlackMessage,
+	memorySlackUndone,
+	type MemoryDoc,
+	type MemoryEntry,
+	type MemorySource,
 } from '@brigadir/core';
 import type { SlackAnswering } from './slack-answers';
+import type { MemorySave, MemorySaved } from './brigadir-memory';
 import type { SlackWatchInput } from './slack-watches';
 import type { SlackSideSession } from './slack-sessions';
 
@@ -93,7 +100,12 @@ export type SlackBrigadir = SlackAnswering & {
 		question: string,
 		language: SlackLanguage,
 		thread: SlackSideThread,
-		agent?: { facts?: string; ack?(text: string): void }
+		agent?: {
+			facts?: string;
+			ack?(text: string): void;
+			/** spec/settings-modules-and-onboarding#memory-recall: the `Memory` block; `owner` — the message's author is the person. */
+			memory?: { block: string; owner: boolean };
+		}
 	): Promise<string | null>;
 	/** The thread's side session that still waits for a follow-up (ten minutes after its last answer). */
 	sideSession?(channel: string, ts: string): SlackSideSession | null;
@@ -107,7 +119,17 @@ export type SlackBrigadir = SlackAnswering & {
 	/** spec/notifications-slack-notes-and-schedules#slack-note: every note, for `append` to find one by its title. */
 	notes(): Promise<SlackNoteRef[]>;
 	/** The addition goes to the end of the note, after a blank line; an open note in the app takes it without losing an edit. */
-	appendNote(id: string, addition: string): Promise<void>;
+	appendNote(
+		id: string,
+		addition: string
+	): Promise<void>; /** spec/settings-modules-and-onboarding#brigadir-memory: Brigadir memory; without it the agent gets no block and `remember` does nothing. */
+	memory?: {
+		read(): Promise<MemoryDoc>;
+		save(input: MemorySave, source: MemorySource): Promise<MemorySaved>;
+		forget(id: string): Promise<MemoryEntry>;
+		undo(id: string, text: string): Promise<MemoryEntry>;
+		used(ids: readonly string[]): Promise<void>;
+	};
 };
 export type SlackMentionDeps = SlackBrigadir & {
 	api(
@@ -169,6 +191,8 @@ type Mention = {
 	text: string;
 	/** The message as the person wrote it, spacing kept: a note's own words are taken from it. */
 	words: string;
+	/** The message as Slack sent it, `<@U…>` mentions kept: a remembered person's member ID must stand in it. */
+	raw?: string;
 	projectId: string | null;
 	/** The project named by an `in <project>: …` prefix, found or not; a note resolves it itself (several of that name → asked). */
 	prefixName: string | null;
@@ -301,6 +325,7 @@ export class SlackMentions {
 				typeof event.text === 'string' ? event.text : '',
 				this.deps.botUser()
 			),
+			raw: typeof event.text === 'string' ? event.text : '',
 			prefixName: prefix ? ('project' in prefix ? prefix.name : prefix.unknown) : null,
 			projectId:
 				prefix && 'project' in prefix
@@ -337,6 +362,10 @@ export class SlackMentions {
 		if (!isRecord(action) || typeof action.action_id !== 'string' || !user || !channel) return;
 		const kind = slackActionOf(action.action_id);
 		if (!kind || kind === slackActions.answer) return;
+		if (kind === slackActions.memory) {
+			await this.memoryUndo(payload, action, user, channel);
+			return;
+		}
 		const [pendingId = '', taskId] = (typeof action.value === 'string' ? action.value : '').split(
 				':'
 			),
@@ -680,6 +709,7 @@ export class SlackMentions {
 				this.sideThread(mention),
 				{
 					facts,
+					...(await this.memoryFor(mention)),
 					ack: (text) => {
 						const said = slackModelAnswer(text);
 						if (said)
@@ -702,8 +732,16 @@ export class SlackMentions {
 		// A message takes the line away; an answer that is only actions leaves none, so the line is cleared.
 		if (said) await this.reply(where, said);
 		else await working.clear();
-		const acting = { ...mention, log: [] as string[], noStatus: working.refused };
+		const acting = {
+			...mention,
+			log: [] as string[],
+			noStatus: working.refused,
+			remembered: [] as { id: string; text: string }[],
+		};
 		for (const action of actions) await this.step(acting, action, tasks);
+		if (acting.remembered.length)
+			await this.memoryNotice(acting, acting.remembered).catch(() => {});
+		if (said) void this.memoryUsed(said);
 		// The agent learns what its actions did: it never claims a task that was not made.
 		if (actions.length)
 			this.deps.actionResults?.(
@@ -737,7 +775,11 @@ export class SlackMentions {
 		return { facts: slackFactsText(facts, this.now()), tasks: all.map((item) => item.task) };
 	}
 	/** One action the agent asked for; Brigadir runs it and says so in the thread. */
-	private async step(mention: Mention, action: SlackAgentStep, tasks: SlackTaskInfo[]) {
+	private async step(
+		mention: Mention & { remembered?: { id: string; text: string }[] },
+		action: SlackAgentStep,
+		tasks: SlackTaskInfo[]
+	) {
 		const taskOf = (ref: string) =>
 			tasks.find((task) => task.id === ref.trim()) ??
 			tasks.find((task) => task.title.toLowerCase() === ref.trim().toLowerCase());
@@ -775,9 +817,156 @@ export class SlackMentions {
 			else if (action.kind === 'watch' && this.deps.watch)
 				await this.watch(mention, { kinds: action.kinds });
 			else if (action.kind === 'unwatch' && this.deps.unwatch) await this.unwatch(mention);
+			else if (action.kind === 'remember' || action.kind === 'forget')
+				await this.memoryStep(mention, action);
 		} catch (error) {
 			await this.reply(mention, slackReply.failed(reason(error))).catch(() => {});
 		}
+	}
+	// ---------- memory ----------
+	/** The person: the Slack member ID in Settings ▸ Slack. Only their own messages write memory. */
+	private owner(user: string) {
+		const id = this.deps.settings().memberId;
+		return !!id && id === user;
+	}
+	/** spec/settings-modules-and-onboarding#memory-recall: the `Memory` block of every project, and whether the message is the person's. */
+	private async memoryFor(mention: Mention) {
+		if (!this.deps.memory) return {};
+		const doc = await this.deps.memory.read().catch(() => null);
+		if (!doc) return {};
+		const projects = await this.deps.projects().catch(() => []);
+		return {
+			memory: { block: memoryBlock(doc.entries, projects), owner: this.owner(mention.user) },
+		};
+	}
+	/** The entries whose person the answer tagged were used. */
+	private async memoryUsed(said: string) {
+		const doc = await this.deps.memory?.read().catch(() => null);
+		if (!doc) return;
+		const ids = doc.entries
+			.filter((entry) => entry.person?.slackId && said.includes(`<@${entry.person.slackId}>`))
+			.map((entry) => entry.id);
+		await this.deps.memory!.used(ids).catch(() => {});
+	}
+	/**
+	 * spec/settings-modules-and-onboarding#memory-sources: `ACTION remember` and `ACTION forget` count only for the person's own message;
+	 * what they did goes to the person's DM, never to the thread.
+	 */
+	private async memoryStep(
+		mention: Mention & { remembered?: { id: string; text: string }[] },
+		action: Extract<SlackAgentStep, { kind: 'remember' | 'forget' }>
+	) {
+		const memory = this.deps.memory;
+		if (!memory || !this.owner(mention.user)) {
+			mention.log?.push(
+				'(memory is written only from the person’s own messages: nothing was kept)'
+			);
+			return;
+		}
+		if (action.kind === 'forget') {
+			await memory.forget(action.id);
+			mention.log?.push(`(forgot the fact ${action.id})`);
+			return;
+		}
+		const projects = await this.deps.projects().catch(() => []),
+			project = action.project
+				? (slackProjectsNamed(action.project, projects)[0]?.id ?? null)
+				: null;
+		let person = action.person;
+		if (person) {
+			const known = person.slackId && (mention.raw ?? '').includes(`<@${person.slackId}`);
+			const slackId = known ? person.slackId : await this.slackUserNamed(person.name);
+			person = { name: person.name, ...(slackId ? { slackId } : {}) };
+		}
+		const channel = await this.deps.channelName(mention.channel).catch(() => null),
+			permalink = await this.permalink(mention.channel, mention.ts);
+		const saved = await memory.save(
+			{ kind: action.fact, text: action.text, project, person },
+			{
+				kind: 'slack',
+				...(permalink ? { permalink } : {}),
+				...(channel ? { channel } : {}),
+			}
+		);
+		mention.log?.push(
+			`(remembered in Brigadir memory: ${saved.entry.text}; the person was told in their DM)`
+		);
+		if (saved.change !== 'same')
+			mention.remembered?.push({ id: saved.entry.id, text: saved.entry.text });
+	}
+	/** A person's member ID by name (`users.list`, the bot's `users:read`); more than one match or none — none. */
+	private async slackUserNamed(name: string): Promise<string | null> {
+		const key = name.trim().toLowerCase();
+		const value = await this.deps.api('users.list', { limit: 1000 }, true).catch(() => null);
+		const members = value && Array.isArray(value.members) ? value.members : [];
+		const found = members.filter((member) => {
+			if (!isRecord(member) || member.deleted || member.is_bot) return false;
+			const profile = isRecord(member.profile) ? member.profile : {};
+			return [
+				member.name,
+				member.real_name,
+				profile.display_name,
+				profile.real_name,
+				profile.first_name,
+			]
+				.filter((item): item is string => typeof item === 'string')
+				.some((item) => item.trim().toLowerCase() === key);
+		});
+		return found.length === 1 && isRecord(found[0]) && typeof found[0].id === 'string'
+			? found[0].id
+			: null;
+	}
+	/** spec/settings-modules-and-onboarding#memory-notices: the bot's DM to the person — a line and an Undo per fact, a link to the message. */
+	private async memoryNotice(mention: Mention, facts: { id: string; text: string }[]) {
+		const member = this.deps.settings().memberId;
+		if (!member) return;
+		const channel = await this.deps.channelName(mention.channel).catch(() => null),
+			permalink = await this.permalink(mention.channel, mention.ts);
+		await this.deps.api('chat.postMessage', {
+			channel: member,
+			unfurl_links: false,
+			unfurl_media: false,
+			...memorySlackMessage(facts, { permalink, channel }, mention.language, slackActions.memory),
+		});
+	}
+	/** Undo in the DM: the fact goes (or gets its old text back); the bot's message strikes it through. */
+	private async memoryUndo(
+		payload: Record<string, unknown>,
+		action: Record<string, unknown>,
+		user: string,
+		channel: string
+	) {
+		const container = isRecord(payload.container) ? payload.container : {},
+			ts = typeof container.message_ts === 'string' ? container.message_ts : null,
+			message = isRecord(payload.message) ? payload.message : {},
+			language = slackLanguage(typeof message.text === 'string' ? message.text : '');
+		const where = { channel, user, replyTs: ts ?? '', language };
+		if (!this.owner(user) || !this.deps.memory) {
+			await this.ephemeral(where, slackReply.notAllowed);
+			return;
+		}
+		let value: unknown = null;
+		try {
+			value = JSON.parse(typeof action.value === 'string' ? action.value : '');
+		} catch {
+			value = null;
+		}
+		if (!isRecord(value) || typeof value.id !== 'string' || typeof value.text !== 'string') return;
+		try {
+			await this.deps.memory.undo(value.id, value.text);
+		} catch (error) {
+			await this.ephemeral(where, reason(error));
+			return;
+		}
+		if (ts && Array.isArray(message.blocks) && typeof action.block_id === 'string')
+			await this.deps
+				.api('chat.update', {
+					channel,
+					ts,
+					text: typeof message.text === 'string' ? message.text : '',
+					blocks: memorySlackUndone(message.blocks, action.block_id, language),
+				})
+				.catch(() => {});
 	}
 	/** spec/notifications-slack-notes-and-schedules#slack-agent: a plain reply in a thread whose agent session still waits goes to the agent. */
 	listens(channel: string, threadTs: string): boolean {

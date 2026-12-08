@@ -232,6 +232,37 @@ it('answers in the request’s language', () => {
 });
 
 describe('the Slack agent’s answer (spec/notifications-slack-notes-and-schedules#slack-agent)', () => {
+	// spec/settings-modules-and-onboarding#memory-sources: the Slack agent asks for memory with action lines.
+	it('reads ACTION remember and ACTION forget and drops the ones that do not parse', () => {
+		const { text, actions } = slackAgentSteps(
+			[
+				'Добре.',
+				'ACTION remember {"kind": "person", "text": " Olia leads QA ", "project": "b2c", "person": {"name": "Olia", "slackId": "<@U3QA>"}}',
+				'`ACTION remember {"kind": "place", "text": "Releases go to #qa"}`',
+				'ACTION remember {"kind": "person", "text": "Petro", "person": {"name": "Petro", "slackId": "petro"}}',
+				'ACTION remember {"kind": "rumor", "text": "x"}',
+				'ACTION remember {"kind": "fact", "text": "   "}',
+				`ACTION remember {"kind": "fact", "text": "${'a'.repeat(600)}"}`,
+				'ACTION forget {"id": "entry-0001"}',
+				'ACTION forget {}',
+				'ACTION forget {broken',
+			].join('\n')
+		);
+		expect(text).toBe('Добре.');
+		expect(actions).toEqual([
+			{
+				kind: 'remember',
+				fact: 'person',
+				text: 'Olia leads QA',
+				project: 'b2c',
+				person: { name: 'Olia', slackId: 'U3QA' },
+			},
+			{ kind: 'remember', fact: 'place', text: 'Releases go to #qa', project: null, person: null },
+			{ kind: 'remember', fact: 'person', text: 'Petro', project: null, person: { name: 'Petro' } },
+			{ kind: 'remember', fact: 'fact', text: 'a'.repeat(500), project: null, person: null },
+			{ kind: 'forget', id: 'entry-0001' },
+		]);
+	});
 	it('posts the ACK line as soon as it is finished, and never twice', () => {
 		expect(slackAckOf('ACK: Пішов дивитись')).toBeNull();
 		expect(slackAckOf('ACK: Пішов дивитись, що зарелізили сьогодні\nСьогодні')).toEqual({

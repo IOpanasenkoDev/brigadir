@@ -8,6 +8,7 @@ import {
 	toolRuns,
 	type ActivityRow,
 	type EventRecord,
+	type MemoryEntry,
 	type SubagentRow,
 	type SubagentView,
 	type TurnStatus,
@@ -36,7 +37,9 @@ export type DisplayRow =
 	| ToolGroupRow
 	| SubagentDisplayRow
 	| { id: string; kind: 'markdown'; html: string; tokens: MarkdownTokens }
-	| { id: string; kind: 'turnStatus'; status: TurnStatus };
+	| { id: string; kind: 'turnStatus'; status: TurnStatus }
+	/** spec/settings-modules-and-onboarding#memory-notices: a fact the memory pass kept from this turn; the computer's log only. */
+	| { id: string; kind: 'memory'; entry: MemoryEntry };
 export type MarkdownRow = Extract<DisplayRow, { kind: 'markdown' }>;
 /** Parsed answers by message id: a streamed delta re-parses only the message it grew (perf review CHAT-01). */
 export type MarkdownCache = Map<string, { text: string; blocks: MarkdownRow[] }>;

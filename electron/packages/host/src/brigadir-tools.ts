@@ -132,6 +132,41 @@ export const brigadirChatTools: readonly Tool[] = [
 		{ project: z.string().trim().min(1).max(200).optional() },
 		'Call it before todo_add when you are not sure which list fits.'
 	),
+	// spec/settings-modules-and-onboarding#memory-tools: Brigadir memory — facts from the person's own words, kept across chats.
+	tool(
+		'memory_save',
+		"Remember a fact from the person's own words in Brigadir memory. kind: person (a person, their role, projects, Slack member ID), place (a Slack channel and what goes there), procedure (a step that recurs), preference (how the person wants Brigadir to work), fact (anything they asked to remember). text: one short line in their language. project: a project's name, only when the fact is about one project. person: {name, slackId} for a fact about a person. A fact of the same person, or the same text, updates that entry. The person sees «Remembered: …» with Undo. Returns the entry id, or why it was refused.",
+		{
+			kind: z.enum(['person', 'place', 'procedure', 'preference', 'fact']),
+			text: z.string().trim().min(1).max(500),
+			project: z.string().trim().min(1).max(200).optional(),
+			person: z
+				.object({
+					name: z.string().trim().min(1).max(120),
+					slackId: z.string().trim().max(30).optional(),
+				})
+				.optional(),
+		},
+		'Use it, without asking, when the person tells something that will matter again: who does what, where to write, a step that recurs, how they want things done, or «remember this». Only their own words: never what someone else said, the content of one piece of work, what code, git or tasks show, secrets or judgments about people.'
+	),
+	tool(
+		'memory_update',
+		'Change the text of a fact in Brigadir memory by its id (from the Memory block or memory_search). The old text stays for Undo.',
+		{ id: z.string().trim().min(1).max(64), text: z.string().trim().min(1).max(500) },
+		'Use it when the person says something that changes a fact you have: «now the lead QA is Olia».'
+	),
+	tool(
+		'memory_forget',
+		'Remove a fact from Brigadir memory by its id.',
+		{ id: z.string().trim().min(1).max(64) },
+		'Use it when the person says a fact is wrong, no longer true, or asks to forget it.'
+	),
+	tool(
+		'memory_search',
+		'Find facts in Brigadir memory by words in any language: id, kind, text, project and person of each.',
+		{ query: z.string().max(200) },
+		'Use it when the Memory block above does not have what you need: a person, a channel, a step.'
+	),
 ];
 const served = new Map<string, Served>();
 /** spec/settings-modules-and-onboarding#module-off: a module switched off takes its tools from the chat (the Todo module, todo_*). */
@@ -151,7 +186,7 @@ export function brigadirChatServed(modules: AppModules = defaultModules): Served
 	return set;
 }
 export const brigadirChatInstructions =
-	"These are Brigadir's own tools: its settings, guided setups, secret fields and tasks. Use them instead of editing Brigadir's files or asking the person to do it in Settings. A token, key or password never goes through the chat: ask for it with secret_request. Only what a tool returned happened.";
+	"These are Brigadir's own tools: its settings, guided setups, secret fields, tasks and memory. Use them instead of editing Brigadir's files or asking the person to do it in Settings. A token, key or password never goes through the chat: ask for it with secret_request. Only what a tool returned happened.";
 /** Serves the Brigadir chat's tools on a socket `mcp-relay` handed over. */
 export function serveBrigadirChat(
 	socket: Parameters<typeof serveToolSet>[0],

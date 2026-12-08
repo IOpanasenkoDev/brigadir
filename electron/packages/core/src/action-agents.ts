@@ -40,8 +40,11 @@ export const helperActions = [
  * section's one-shots (spec/todo-and-slack-inbox#slack-inbox-agent: a mention, a day, a week), inherits the Helper agent.
  */
 export const slackAgentActions = ['slackAnswers', 'slackCode', 'slackSummaries'] as const;
-/** spec/settings-modules-and-onboarding#brigadir-chat-session: the agent of the Brigadir chats; inherits the Default agent. */
-export const brigadirActions = ['brigadirChat'] as const;
+/**
+ * spec/settings-modules-and-onboarding#brigadir-chat-session: the agent of the Brigadir chats; inherits the Default agent. `brigadirMemory` —
+ * the memory pass over a task's new words (spec/settings-modules-and-onboarding#memory-sources); inherits the Helper agent.
+ */
+export const brigadirActions = ['brigadirChat', 'brigadirMemory'] as const;
 export const agentActions = [
 	...taskActions,
 	...helperActions,

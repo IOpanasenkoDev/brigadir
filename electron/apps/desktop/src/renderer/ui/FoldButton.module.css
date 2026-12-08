@@ -1,0 +1,27 @@
+.fold {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	height: 28px;
+	border: 0;
+	background: transparent;
+	color: var(--fg3);
+	font-size: var(--text-12);
+	font-weight: 400;
+	text-align: left;
+}
+.fold:hover {
+	background: var(--hover);
+}
+.fold svg {
+	flex: none;
+	transition: transform var(--motion-nudge) var(--motion-ease);
+}
+.fold[aria-expanded='false'] svg {
+	transform: rotate(-90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+	.fold svg {
+		transition: none;
+	}
+}

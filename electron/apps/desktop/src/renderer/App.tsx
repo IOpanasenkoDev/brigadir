@@ -51,6 +51,8 @@ import { SectionsRail, SettingsTile } from './SectionsRail';
 import { SidebarPRs } from './SidebarPRs';
 import { SidebarNotes } from './SidebarNotes';
 import { SidebarBrigadir } from './SidebarBrigadir';
+import { FoldButton } from './ui/FoldButton';
+import { MemoryScreen } from './MemoryScreen';
 import { SidebarTodo } from './SidebarTodo';
 import { TodoScreen, type TodoTaskSeed } from './TodoScreen';
 import { BrigadirChat } from './BrigadirChat';
@@ -1157,6 +1159,10 @@ export function App() {
 				// spec/voice#voice-start: Talk to Brigadir from the menu or Search Everywhere; the system-wide key reaches main directly.
 				if (action === 'voice' && useWorkspace.getState().appearance.modules.voice)
 					void window.brigadir.voiceCommand('toggle').catch(() => {});
+				if (action === 'brigadir-memory') {
+					setSidebarHidden(false);
+					useWorkspace.getState().openMemory();
+				}
 				if (action === 'section-brigadir') {
 					if (useWorkspace.getState().brigadir) setSidebarHidden((value) => !value);
 					else {
@@ -1434,9 +1440,11 @@ export function App() {
 									) : brigadirOpen ? (
 										<SidebarBrigadir
 											locale={locale}
-											selected={brigadirRoute.chat}
+											selected={brigadirRoute.memory ? null : brigadirRoute.chat}
 											projects={workspace?.projects ?? []}
+											memory={!!brigadirRoute.memory}
 											onOpen={(chat, ask) => openBrigadir(chat, ask)}
+											onMemory={() => useWorkspace.getState().openMemory()}
 										/>
 									) : schedulesOpen && workspace ? (
 										<SidebarSchedules
@@ -1697,11 +1705,10 @@ export function App() {
 																		return (
 																			<Fragment key={item.id}>
 																				{done && list[index - 1]?.status !== 'completed' && (
-																					<button
-																						type="button"
+																					<FoldButton
 																						className={styles.doneFold}
 																						data-done-fold
-																						aria-expanded={!doneFolded}
+																						open={!doneFolded}
 																						title={t(
 																							locale,
 																							doneFolded ? 'Expand completed' : 'Collapse completed'
@@ -1709,18 +1716,14 @@ export function App() {
 																						onClick={() =>
 																							collapseCompleted(project.id, !doneFolded, locale)
 																						}>
-																						<span>
-																							{t(locale, 'Completed · {n}').replace(
-																								'{n}',
-																								new Intl.NumberFormat(locale).format(
-																									list.filter(
-																										(other) => other.status === 'completed'
-																									).length
-																								)
-																							)}
-																						</span>
-																						<Glyph name="sidebar-chevron" size={9} />
-																					</button>
+																						{t(locale, 'Completed · {n}').replace(
+																							'{n}',
+																							new Intl.NumberFormat(locale).format(
+																								list.filter((other) => other.status === 'completed')
+																									.length
+																							)
+																						)}
+																					</FoldButton>
 																				)}
 																				{!(done && doneFolded) && (
 																					<SwipeToArchive
@@ -1830,6 +1833,20 @@ export function App() {
 													setSettings('modules');
 												}}
 												onSearch={() => setSearch('search')}
+											/>
+										</SurfaceBoundary>
+									) : brigadirOpen && brigadirRoute.memory ? (
+										<SurfaceBoundary surface="project" locale={locale} resetKey="memory">
+											<MemoryScreen
+												locale={locale}
+												lit={brigadirRoute.memory.lit}
+												projects={workspace?.projects ?? []}
+												chats={[...(brigadirList?.chats ?? []), ...(brigadirList?.archived ?? [])]}
+												tasks={workspace?.tasks ?? []}
+												onOpenChat={(chat) => openBrigadir(chat)}
+												onOpenTask={(key) =>
+													useWorkspace.getState().selectTask(key.projectId, key.id)
+												}
 											/>
 										</SurfaceBoundary>
 									) : brigadirOpen ? (

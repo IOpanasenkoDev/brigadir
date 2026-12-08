@@ -86,6 +86,31 @@ describe('Brigadir chat (spec/settings-modules-and-onboarding#brigadir-chat)', (
 	});
 });
 
+describe('Brigadir chat memory (spec/settings-modules-and-onboarding#memory-recall)', () => {
+	it('carries the Memory block and its tools only when memory is there', () => {
+		const prompt = (memory?: string) =>
+			brigadirChatPrompt({
+				text: 'hi',
+				language: 'en',
+				today: '2026-12-08',
+				project: null,
+				scoped: false,
+				projects: [],
+				facts: '',
+				settings: '',
+				setups: '',
+				memory,
+			});
+		expect(prompt('- [entry-0001] (fact) Deploys on Fridays')).toContain(
+			"Memory (what you keep about the person's work; id, kind, text):\n- [entry-0001] (fact) Deploys on Fridays"
+		);
+		expect(prompt('')).toContain('id, kind, text):\n(empty)');
+		expect(prompt('')).toContain('memory_save it at once without asking');
+		expect(prompt()).not.toContain('Memory (');
+		expect(prompt()).not.toContain('memory_save');
+	});
+});
+
 describe('Brigadir chat attachments (spec/composer#chat-composer)', () => {
 	it("keeps the message's attachments in its row, within the prompt's limits", () => {
 		const item = {

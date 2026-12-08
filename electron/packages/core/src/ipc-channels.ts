@@ -41,6 +41,7 @@ import { isReviewPoint, isTaskReviewChoice } from './task-review';
 import { isScheduleDraft, isScheduleId } from './schedules';
 import { noteChatLimits } from './note-chat';
 import { brigadirChatLimits } from './brigadir-chat';
+import { isMemoryAction } from './brigadir-memory';
 import {
 	isVoicePlace,
 	voiceCardActions,
@@ -773,6 +774,22 @@ export const ipcTable = {
 		validate: (a) => a.length === 1 && isId(a[0]),
 	},
 	onBrigadirEvent: { kind: 'subscribe', channel: 'brigadir:event', class: 'client' },
+	// spec/settings-modules-and-onboarding#memory-store: Brigadir memory — main owns the file; windows read it and ask for changes.
+	readMemory: {
+		kind: 'invoke',
+		channel: 'memory:read',
+		class: 'client',
+		arity: 0,
+		validate: noArgs,
+	},
+	memoryAction: {
+		kind: 'invoke',
+		channel: 'memory:action',
+		class: 'client',
+		arity: 1,
+		validate: (a) => a.length === 1 && isMemoryAction(a[0]),
+	},
+	onMemoryChanged: { kind: 'subscribe', channel: 'memory:changed', class: 'client' },
 	onBrigadirOpenSettings: { kind: 'subscribe', channel: 'brigadir:open-settings', class: 'client' },
 	// spec/task-window#detached-panel: a panel tab in a window of its own. The windows are this machine's: never from a remote client.
 	detachPanel: {

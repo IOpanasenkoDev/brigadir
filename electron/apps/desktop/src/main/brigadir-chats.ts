@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { MemorySave, MemorySaved } from './brigadir-memory';
 import { appendFile, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { atomicJson, readDocument, safePath } from '@brigadir/persistence';
@@ -54,6 +55,14 @@ import {
 	type TodoList,
 	moduleOffMessages,
 	todoListsText,
+	memoryBlock,
+	memoryLine,
+	memoryPersonOf,
+	memorySearch,
+	isMemoryKind,
+	type MemoryDoc,
+	type MemoryEntry,
+	type MemorySource,
 } from '@brigadir/core';
 
 /** spec/settings-modules-and-onboarding#brigadir-chat: what the chat needs from the rest of main; injected so a test runs without Electron. */
@@ -107,6 +116,14 @@ export type BrigadirChatDeps = {
 		lists(): Promise<TodoList[]>;
 	};
 	openExternal(url: string): void;
+	/** spec/settings-modules-and-onboarding#brigadir-memory: Brigadir memory; absent — no memory block and no memory tools answer. */
+	memory?: {
+		read(): Promise<MemoryDoc>;
+		save(input: MemorySave, source: MemorySource): Promise<MemorySaved>;
+		update(id: string, text: string, source?: MemorySource): Promise<MemorySaved>;
+		forget(id: string): Promise<MemoryEntry>;
+		used(ids: readonly string[]): Promise<void>;
+	};
 	slack: {
 		/** Seals a bot token after `auth.test`; the bot, team, granted scopes and app id when Slack gives them. */
 		connectBot(
@@ -150,6 +167,8 @@ type Live = {
 	options: AgentOption[];
 	controller: AbortController;
 	timer?: ReturnType<typeof setTimeout>;
+	/** spec/settings-modules-and-onboarding#memory-notices: the prompt row of the turn now running; a fact saved in it shows after it. */
+	turn?: number;
 };
 type Waiting = { chat: string; resolve(value: { action: string; value?: string }): void };
 type WatchKind = 'ci' | 'merged' | 'done';
@@ -408,12 +427,14 @@ export class BrigadirChats {
 		const choice = voice ? voiceChoice : this.deps.choice();
 		try {
 			const rows = await this.rows(id);
-			await this.append(id, {
-				kind: 'prompt',
-				text,
-				choice,
-				...(attachments.length ? { attachments } : {}),
-			});
+			chat.turn = (
+				await this.append(id, {
+					kind: 'prompt',
+					text,
+					choice,
+					...(attachments.length ? { attachments } : {}),
+				})
+			).seq;
 			const fresh = voice
 				? !(chat.transport instanceof CodexAppServer)
 				: !chat.transport || !sameChoice(chat.choice, choice);
@@ -465,6 +486,7 @@ export class BrigadirChats {
 									settings: settingsRegistryText(this.deps.settings()),
 									setups: await this.unfinishedSetups(),
 									todo: this.deps.todo?.enabled() ?? false,
+									memory: await this.memoryText(scope ? [scope.id] : null, projects),
 								})
 							: brigadirChatFollowUp({ text: said, facts: facts.text }),
 					},
@@ -661,6 +683,7 @@ export class BrigadirChats {
 			settings: settingsRegistryText(this.deps.settings()),
 			setups: await this.unfinishedSetups(),
 			todo: this.deps.todo?.enabled() ?? false,
+			memory: await this.memoryText(null, projects),
 			voice: true,
 		});
 		return server.startVoice({ ...input, agentInstructions });
@@ -863,9 +886,68 @@ export class BrigadirChats {
 				});
 			case 'todo_lists':
 				return this.todoLists(str('project') || null);
+			case 'memory_save':
+				return this.memorySave(chat, args);
+			case 'memory_update': {
+				const saved = await this.memoryStore().update(
+					str('id'),
+					str('text'),
+					this.memorySource(chat)
+				);
+				return saved.change === 'same' ? 'unchanged' : 'updated';
+			}
+			case 'memory_forget':
+				await this.memoryStore().forget(str('id'));
+				return 'forgotten';
+			case 'memory_search': {
+				const projects = await this.deps.projects().catch(() => []),
+					found = memorySearch((await this.memoryStore().read()).entries, str('query'), projects);
+				void this.memoryStore()
+					.used(found.map((entry) => entry.id))
+					.catch(() => {});
+				return found.length
+					? found.map((entry) => memoryLine(entry, projects)).join('\n')
+					: 'Nothing in memory matches.';
+			}
 			default:
 				throw new Error(`Unknown tool ${method}`);
 		}
+	}
+	// ---------- memory ----------
+	private memoryStore() {
+		if (!this.deps.memory) throw new Error('Brigadir memory is unavailable.');
+		return this.deps.memory;
+	}
+	/** spec/settings-modules-and-onboarding#memory-recall: the prompt's `Memory` block — entries with no project and the chat's projects'. */
+	private async memoryText(
+		scope: string[] | null,
+		projects: { id: string; name: string }[]
+	): Promise<string | undefined> {
+		if (!this.deps.memory) return undefined;
+		const doc = await this.deps.memory.read().catch(() => null);
+		return doc ? memoryBlock(doc.entries, projects, scope) : '';
+	}
+	/** The notice of a fact saved now stands after the turn that is running. */
+	private memorySource(chat: string): MemorySource {
+		const turn = this.live.get(chat)?.turn;
+		return { kind: 'chat', chat, ...(turn ? { turn } : {}) };
+	}
+	private async memorySave(chat: string, args: Record<string, unknown>) {
+		if (!isMemoryKind(args.kind)) throw new Error('Unknown kind of fact.');
+		const text = typeof args.text === 'string' ? args.text : '',
+			project =
+				typeof args.project === 'string' && args.project.trim()
+					? await this.projectOf(args.project)
+					: null;
+		if (typeof args.project === 'string' && args.project.trim() && !project)
+			throw new Error(`No project ${args.project}.`);
+		const saved = await this.memoryStore().save(
+			{ kind: args.kind, text, project: project?.id ?? null, person: memoryPersonOf(args.person) },
+			this.memorySource(chat)
+		);
+		return saved.change === 'same'
+			? { id: saved.entry.id, saved: 'already remembered' }
+			: { id: saved.entry.id, saved: saved.change };
 	}
 	// ---------- notes and watches ----------
 	private async note(chat: string, text: string, title: string | null, project: string | null) {

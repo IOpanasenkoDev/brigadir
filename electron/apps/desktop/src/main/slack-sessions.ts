@@ -22,7 +22,12 @@ export type SlackSessionDeps = {
 		request: QuickAskRequest,
 		mode: SlackSessionMode,
 		thread: string | null,
-		slack?: { projects?: SlackSessionProject[]; facts?: string; bot?: string | null }
+		slack?: {
+			projects?: SlackSessionProject[];
+			facts?: string;
+			bot?: string | null;
+			memory?: { block: string; owner: boolean };
+		}
 	): Promise<void>;
 	followUp(
 		key: TaskKey,
@@ -30,7 +35,9 @@ export type SlackSessionDeps = {
 		question: string,
 		language: SlackLanguage,
 		/** What Brigadir said running the session's last actions. */
-		results?: string[]
+		results?: string[],
+		/** spec/settings-modules-and-onboarding#memory-sources: whether this message's author is the person. */
+		owner?: boolean
 	): Promise<void>;
 	stop(id: string): Promise<void>;
 	close(id: string): void;
@@ -61,6 +68,8 @@ export type SlackSessionAsk = {
 	bot?: string | null;
 	/** spec/notifications-slack-notes-and-schedules#slack-agent: the agent's `ACK: …` line, as soon as it is written. */
 	ack?(text: string): void;
+	/** spec/settings-modules-and-onboarding#memory-recall: the `Memory` block for a new session; `owner` — the message is the person's. */
+	memory?: { block: string; owner: boolean };
 };
 export type SlackSessionProject = { name: string; path: string };
 type Live = {
@@ -131,7 +140,15 @@ export class SlackSessions {
 			delete entry.results;
 			const said = await this.turn(
 				entry,
-				() => this.deps.followUp(key, entry.id, input.question, input.language, results),
+				() =>
+					this.deps.followUp(
+						key,
+						entry.id,
+						input.question,
+						input.language,
+						results,
+						input.memory?.owner
+					),
 				input.ack
 			);
 			if (said !== gone) {
@@ -165,6 +182,7 @@ export class SlackSessions {
 					...(input.projects ? { projects: input.projects } : {}),
 					...(input.facts ? { facts: input.facts } : {}),
 					...(input.bot ? { bot: input.bot } : {}),
+					...(input.memory ? { memory: input.memory } : {}),
 				}),
 			input.ack
 		);

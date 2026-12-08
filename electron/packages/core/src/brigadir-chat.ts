@@ -2,6 +2,7 @@ import type { AgentEvent, AgentProvider } from './agent';
 import { t, type Locale, type MessageKey } from './messages';
 import { isAttachmentList, type PromptAttachment } from './attachments';
 import { slackUserEvents, slackUserScopes } from './slack-inbox';
+import { memoryRules } from './brigadir-memory';
 
 /**
  * spec/settings-modules-and-onboarding#brigadir-chat: the Brigadir chat — the rail section's chats with Brigadir's own agent. Each chat is
@@ -270,6 +271,8 @@ export function brigadirChatPrompt(input: {
 	todo?: boolean;
 	/** spec/voice#voice-agent: the person talks; their phrases arrive as `<realtime_delegation>` blocks and the voice reads the answer aloud. */
 	voice?: boolean;
+	/** spec/settings-modules-and-onboarding#memory-recall: the `Memory` block; absent — no memory tools. */
+	memory?: string | undefined;
 }): string {
 	const fallback = input.language === 'uk' ? 'Ukrainian' : 'English';
 	return [
@@ -288,10 +291,21 @@ export function brigadirChatPrompt(input: {
 		...(input.setups.trim()
 			? [`Setups left unfinished — offer to go on with them when it fits:\n${input.setups}`]
 			: []),
+		...(input.memory !== undefined
+			? [
+					`Memory (what you keep about the person's work; id, kind, text):\n${input.memory.trim() || '(empty)'}`,
+					memoryRules,
+				]
+			: []),
 		'How to work:',
 		'- Answer from the tasks above when they tell enough. Otherwise find it yourself: read the code and run commands that only read (git log, git show, gh pr list, gh run list, gh run view). Never tell the person to check what you can check. You may not edit files or run anything that changes state: such commands are declined.',
 		'- To change Brigadir, use settings_set; to see the keys, settings_find. Change only what was asked. To set up Slack or remote access, use setup_start and follow the steps it returns; ask for every token with secret_request, never in the chat.',
 		"- New work: create_task. A change to work a task covers: send_to_task. Why something was done in a task: ask_task. To save their words or a summary as a note: note. To tell them here later when a task's CI ends, its PR is merged or it is done: watch.",
+		...(input.memory !== undefined
+			? [
+					'- Use what Memory says without saying you remembered it: «tell QA» goes to the person Memory names, in the channel it names. When it lacks something, memory_search. When the person tells something worth keeping, memory_save it at once without asking (they see it with Undo); a change to a fact you have: memory_update; a fact that is wrong or gone: memory_forget.',
+				]
+			: []),
 		...(input.todo
 			? [
 					"- A to-do for the person (something they must do, not an agent): todo_add, in the list they name or the project's latest list. To see their lists and what is open: todo_lists.",

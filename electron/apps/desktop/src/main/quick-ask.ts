@@ -101,6 +101,8 @@ export class QuickAsks {
 			projects?: { name: string; path: string }[];
 			facts?: string;
 			bot?: string | null;
+			/** spec/settings-modules-and-onboarding#memory-recall: the `Memory` block, and whether the message's author is the person. */
+			memory?: { block: string; owner: boolean };
 		} = {}
 	): Promise<void> {
 		const projects = context.projects ?? [];
@@ -256,6 +258,7 @@ export class QuickAsks {
 							...(projects.length ? { projects } : {}),
 							...(context.facts ? { facts: context.facts } : {}),
 							...(context.bot ? { bot: context.bot } : {}),
+							...(context.memory ? { memory: context.memory } : {}),
 						})
 					: mode === 'aboutTask'
 						? quickTaskPrompt({
@@ -283,7 +286,9 @@ export class QuickAsks {
 		question: string,
 		language?: QuickAskRequest['language'],
 		/** spec/notifications-slack-notes-and-schedules#slack-agent: what Brigadir said running the Slack agent's last actions. */
-		results?: string[]
+		results?: string[],
+		/** spec/settings-modules-and-onboarding#memory-sources: whether this message's author is the person. */
+		owner?: boolean
 	) {
 		const thread = this.threads.get(id);
 		if (!thread || name(thread.key) !== name(key) || !thread.transport)
@@ -305,6 +310,7 @@ export class QuickAsks {
 								question,
 								language: language ?? thread.request.language,
 								...(results?.length ? { results } : {}),
+								...(owner !== undefined ? { owner } : {}),
 							})
 						: quickSlackFollowUpPrompt({ question, language: language ?? thread.request.language }),
 				question
