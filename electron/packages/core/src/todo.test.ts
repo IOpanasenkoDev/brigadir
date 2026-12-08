@@ -146,7 +146,7 @@ describe('to-do lists (spec/todo-and-slack-inbox#todo)', () => {
 		expect(todoListMatches(one, 'crashlytics')).toBe(true);
 		expect(todoListMatches(one, 'zzz')).toBe(false);
 		expect(todoListsText([one], (id) => id ?? 'No project')).toBe(
-			'Release 1.15 (b2c) — 0 of 1 done\n  - aaaa'
+			'Release 1.15 (b2c) — 0 of 1 done\n  - [item-aaaa] aaaa'
 		);
 		expect(todoListsText([], () => '')).toBe('No to-do lists.');
 	});

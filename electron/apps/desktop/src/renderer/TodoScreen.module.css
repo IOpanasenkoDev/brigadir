@@ -173,6 +173,14 @@ button.name:focus-visible {
 	display: flex;
 	flex-direction: column;
 }
+/* spec/todo-and-slack-inbox#todo-reminder: the title, then the reminder's chip on the same line. */
+.titleLine {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	min-width: 0;
+}
 .titleButton {
 	all: unset;
 	align-self: flex-start;

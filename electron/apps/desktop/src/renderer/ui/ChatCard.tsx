@@ -65,16 +65,27 @@ export function ChatCardChips({ children }: { children: ReactNode }) {
 export function ChatCardChip({
 	children,
 	onClick,
+	size,
+	tone,
 	...rest
-}: { children: ReactNode; onClick?: (() => void) | undefined } & HTMLAttributes<HTMLSpanElement> & {
+}: {
+	children: ReactNode;
+	onClick?: (() => void) | undefined;
+	/** `s` — 20 px, 11.5 px text: a chip inside a row's title line (a to-do's reminder, spec/todo-and-slack-inbox#todo-reminder). */
+	size?: 's' | undefined;
+	/** `amber` — something waits on the person now (a reminder that is due). */
+	tone?: 'amber' | undefined;
+} & HTMLAttributes<HTMLSpanElement> & {
 		[key: `data-${string}`]: string | boolean | undefined;
 	}) {
+	const look = { 'data-chip-size': size, 'data-tone': tone };
 	// spec/reviews#plan-surfaces: a chip that opens something (a saved source) is a button with the chip's look and a hover.
 	if (onClick)
 		return (
 			<button
 				type="button"
 				{...(rest as HTMLAttributes<HTMLButtonElement>)}
+				{...look}
 				className={s.chip}
 				data-action
 				onClick={onClick}>
@@ -82,7 +93,7 @@ export function ChatCardChip({
 			</button>
 		);
 	return (
-		<span {...rest} className={s.chip}>
+		<span {...rest} {...look} className={s.chip}>
 			{children}
 		</span>
 	);

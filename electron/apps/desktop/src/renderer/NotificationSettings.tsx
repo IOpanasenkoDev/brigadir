@@ -14,10 +14,11 @@ import { SettingsRow, SettingsSection } from './SettingsForm';
 import styles from './LayoutSettings.module.css';
 /** Only macOS has a notification pane main can open (`notifications:system-settings`). */
 const systemSettings = window.brigadir.chromePlatform === 'darwin';
-const slotLabels: Record<SoundSlot, 'Needs you' | 'Turn ended' | 'Error'> = {
+const slotLabels: Record<SoundSlot, 'Needs you' | 'Turn ended' | 'Error' | 'Reminder (sound)'> = {
 	needsYou: 'Needs you',
 	turnEnded: 'Turn ended',
 	failed: 'Error',
+	reminder: 'Reminder (sound)',
 };
 /** spec/sidebar#layout Notifications tab: OS delivery and in-app sound are independent axes; sounds come from the Mac.
  *  spec/notifications-slack-notes-and-schedules#macos-permission: one «When» picker for each axis and the macOS permission as a state, never an explanation. */
@@ -178,17 +179,25 @@ export function NotificationSettings({
 						}}
 					/>
 				</SettingsRow>
-				{soundSlots.map((slot) => (
-					<SettingsRow label={t(locale, slotLabels[slot])} key={slot} wide>
-						<Popup
-							label={t(locale, slotLabels[slot])}
-							disabled={busy || preferences.soundMode === 'off' || sounds === null}
-							value={preferences.sounds[slot] ?? ''}
-							options={soundOptions(preferences.sounds[slot])}
-							onChange={(value) => chooseSound(slot, value)}
-						/>
-					</SettingsRow>
-				))}
+				{/* spec/notifications-slack-notes-and-schedules#notification-settings: `Reminder` only with the Todo module on; a reminder ignores
+				    the sound's «When», so its slot stays open when that is `Never`. */}
+				{soundSlots
+					.filter((slot) => slot !== 'reminder' || settings.modules.todo)
+					.map((slot) => (
+						<SettingsRow label={t(locale, slotLabels[slot])} key={slot} wide>
+							<Popup
+								label={t(locale, slotLabels[slot])}
+								disabled={
+									busy ||
+									(slot !== 'reminder' && preferences.soundMode === 'off') ||
+									sounds === null
+								}
+								value={preferences.sounds[slot] ?? ''}
+								options={soundOptions(preferences.sounds[slot])}
+								onChange={(value) => chooseSound(slot, value)}
+							/>
+						</SettingsRow>
+					))}
 			</SettingsSection>
 			<SettingsSection label={t(locale, 'Quiet while I am viewing the task')} disabled={busy}>
 				<SettingsRow label={t(locale, 'Quiet while I am viewing the task')}>

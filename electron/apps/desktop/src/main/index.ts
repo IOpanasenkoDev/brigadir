@@ -7,6 +7,7 @@ import { BrigadirChats } from './brigadir-chats';
 import { BrigadirMemory, memoryWords } from './brigadir-memory';
 import { BrigadirChatMcp } from './brigadir-chat-mcp';
 import { TodoStore } from './todo-store';
+import { TodoReminders, type FiredReminder, type ReminderDelivery } from './todo-reminders';
 import { mergeNoteText } from './note-merge';
 import {
 	type AgentTask,
@@ -130,6 +131,11 @@ import {
 	type SlackRowMenu,
 	todoItemMenuIcons,
 	todoListName,
+	todoClock,
+	todoReminderPresets,
+	snoozeTodoRemind,
+	remindersMissedCount,
+	type TodoItemMenuChoice,
 	type TodoItem,
 	type TodoItemPatch,
 	type TodoList,
@@ -1487,7 +1493,8 @@ type WindowAction = {
 		| 'project:open'
 		| 'notification:open'
 		| 'ci:open'
-		| 'voice:open-note';
+		| 'voice:open-note'
+		| 'todo:open';
 	value: unknown;
 };
 let pendingWindowAction: WindowAction | null = null;
@@ -1600,6 +1607,7 @@ const noticeLog = new NoticeLog({
 	openTask,
 	openSchedule: () => dispatchWindowAction('workspace:action', 'schedules'),
 	openRun: (watch) => dispatchWindowAction('ci:open', { watch }),
+	openTodo: (target) => openTodo(target),
 	changed: (center) => clients.broadcast('notices:changed', center),
 });
 /** spec/notifications-slack-notes-and-schedules#note-concurrent: one store for every writer of notes (windows, the note chat, Slack), so their writes queue. */
@@ -1617,9 +1625,137 @@ const sharedTodoStore = () =>
 			clients.broadcast('todo:changed', change);
 			// spec/todo-and-slack-inbox#slack-inbox-to-todo: the Slack section's targets name the lists as they are now.
 			slack.inbox?.viewChanged();
+			// spec/todo-and-slack-inbox#todo-reminder: any list change re-arms the reminders' timer.
+			void todoReminders.kick();
 		},
 		() => t(currentLocale(), 'Inbox')
 	));
+/** spec/todo-and-slack-inbox#todo-reminder: a reminder's banner or center row brings the window to Todo with the item selected. */
+function openTodo(target: { list: string; item: string }) {
+	dispatchWindowAction('todo:open', target);
+}
+/** spec/todo-and-slack-inbox#todo-reminder: the reminders' timer; started once the app is ready. */
+const todoReminders = new TodoReminders({
+	store: {
+		lists: async () => (await sharedTodoStore()).lists(),
+		fireReminders: async (now) => (await sharedTodoStore()).fireReminders(now),
+	},
+	enabled: () => appliedSettings.modules.todo,
+	deliver: (delivery) => void deliverReminder(delivery).catch(() => {}),
+	stillDue: (ids) => notifications.closeRemindersExcept(ids),
+});
+/**
+ * spec/todo-and-slack-inbox#todo-reminder: a reminder went off — the banner (`Done` · `Snooze · 10 min`), its sound, a center row per to-do and,
+ * with the `Reminder` event on, a DM in Slack. Several missed ones make one banner, one sound and one message.
+ */
+async function deliverReminder(delivery: ReminderDelivery) {
+	const locale = currentLocale(),
+		projects = await readWorkspace(
+			process.env.BRIGADIR_DATA_DIR ? { dataDir: process.env.BRIGADIR_DATA_DIR } : {}
+		)
+			.then((workspace) => workspace.projects)
+			.catch(() => []),
+		projectName = (id: string | null) =>
+			id ? (projects.find((project) => project.id === id)?.name ?? null) : null,
+		where = ({ list }: FiredReminder) => {
+			const project = projectName(list.project);
+			return project ? `${todoListName(locale, list)} · ${project}` : todoListName(locale, list);
+		};
+	const reminders = delivery.kind === 'one' ? [delivery.reminder] : delivery.reminders;
+	for (const reminder of reminders)
+		void noticeLog
+			.addTodo({
+				title: reminder.item.title,
+				body: where(reminder),
+				list: reminder.list.id,
+				item: reminder.item.id,
+			})
+			.catch(() => {});
+	const slot = appliedSettings.notifications.sounds.reminder;
+	if (delivery.kind === 'missed') {
+		const first = reminders[0]!,
+			titles = reminders.map((reminder) => reminder.item.title);
+		slack.post({ kind: 'remindersMissed', titles }, null);
+		await notifications.reminder(
+			{
+				id: 'reminder/missed',
+				title: remindersMissedCount(locale, reminders.length),
+				body: titles.slice(0, 3).join(', '),
+				done: null,
+				snooze: null,
+			},
+			{
+				open: () => openTodo({ list: first.list.id, item: first.item.id }),
+				allow: () => {},
+				deny: () => {},
+			},
+			slot
+		);
+		return;
+	}
+	const { list, item } = delivery.reminder,
+		sound = item.remind?.sound === undefined ? slot : item.remind.sound;
+	slack.post(
+		{
+			kind: 'reminder',
+			list: todoListName(locale, list),
+			listId: list.id,
+			item: item.id,
+			title: item.title,
+			project: projectName(list.project),
+			line:
+				item.description
+					.split('\n')
+					.find((line) => line.trim())
+					?.trim() ?? null,
+			// spec/notifications-slack-notes-and-schedules#slack-replies: buttons only while Socket Mode can hear the click.
+			buttons: slack.state().listen.state === 'on',
+		},
+		null
+	);
+	await notifications.reminder(
+		{
+			id: `reminder/${item.id}`,
+			title: item.title,
+			body: where(delivery.reminder),
+			done: t(locale, 'Done (to-do)'),
+			snooze: t(locale, 'Snooze · 10 min'),
+		},
+		{
+			open: () => openTodo({ list: list.id, item: item.id }),
+			allow: () => void todoReminderAnswer(list.id, item.id, 'done', 0).catch(() => {}),
+			deny: () => void todoReminderAnswer(list.id, item.id, 'snooze', 10 * 60_000).catch(() => {}),
+		},
+		sound
+	);
+}
+/**
+ * spec/todo-and-slack-inbox#todo-reminder: `Done` or `Snooze` from the banner or Slack, checked live — a to-do done (or no longer due)
+ * already answers `already`, a deleted one `gone`.
+ */
+async function todoReminderAnswer(
+	listId: string,
+	itemId: string,
+	option: 'done' | 'snooze',
+	snoozeMs: number
+): Promise<SlackAnswerResult> {
+	const store = await sharedTodoStore();
+	let item: TodoItem | undefined;
+	try {
+		item = (await store.read(listId)).items.find((one) => one.id === itemId);
+	} catch {
+		return 'gone';
+	}
+	if (!item) return 'gone';
+	if (item.done || !item.remind?.firedAt) return 'already';
+	notifications.closeReminder(`reminder/${itemId}`);
+	if (option === 'done') await store.updateItem(listId, itemId, { done: true });
+	else
+		await store.updateItem(listId, itemId, {
+			remind: snoozeTodoRemind(item.remind, Date.now() + snoozeMs),
+		});
+	return 'answered';
+}
 /** spec/settings-modules-and-onboarding#memory-store: one Brigadir memory for the chats, Slack, the memory pass and the windows. */
 let memoryOnce: Promise<BrigadirMemory> | undefined;
 const sharedMemory = () =>
@@ -2062,6 +2198,11 @@ async function slackAnswer(answer: SlackAnswer): Promise<SlackAnswerResult> {
 	if (answer.kind === 'schedule')
 		return appliedSettings.modules.schedules && slackScheduleAnswer
 			? slackScheduleAnswer(answer.projectId, answer.schedule, answer.option)
+			: 'gone';
+	// spec/notifications-slack-notes-and-schedules#slack-replies: a reminder's `Done` · `Snooze · 1 h` act as the banner's.
+	if (answer.kind === 'reminder')
+		return appliedSettings.modules.todo
+			? todoReminderAnswer(answer.list, answer.item, answer.option, 3_600_000)
 			: 'gone';
 	const key = answer.task;
 	try {
@@ -3841,6 +3982,8 @@ void app.whenReady().then(async () => {
 		if (modulesChanged) scheduleSettings?.();
 		// spec/todo-and-slack-inbox#todo: the Slack section's `Add to Todo` follows the Todo module.
 		if (todoChanged) slack.inbox?.viewChanged();
+		// spec/todo-and-slack-inbox#todo-reminder: switched on, missed reminders come back; off, the timer stops arming.
+		if (todoChanged) void todoReminders.kick();
 		if (modulesChanged) for (const listener of chatModuleListeners) listener();
 		if (keymapChanged || modulesChanged || authorChanged || columnsChanged) rebuildMenu?.();
 		if (keymapChanged || modulesChanged) syncVoiceShortcut();
@@ -4552,6 +4695,8 @@ void app.whenReady().then(async () => {
 			enabled: () => appliedSettings.modules.todo,
 			addItem: async (input) => (await sharedTodoStore()).addItem(input),
 			lists: async () => (await sharedTodoStore()).lists(),
+			setRemind: async (listId, itemId, remind) =>
+				(await sharedTodoStore()).updateItem(listId, itemId, { remind }),
 		},
 		openExternal: (url) => void shell.openExternal(url),
 		memory: await sharedMemory(),
@@ -5037,20 +5182,77 @@ void app.whenReady().then(async () => {
 			{ id: 'delete', label: t(locale, 'Delete…'), icon: todoListMenuIcons.delete },
 		])) as 'rename' | 'project' | 'delete' | null;
 	});
-	handleClient('todo:item-menu', async (client, x: number | null, y: number | null) => {
-		const locale = currentLocale();
-		return (await ui.menu(
-			client,
-			[
-				{ id: 'edit', label: t(locale, 'Edit (to-do)'), icon: todoItemMenuIcons.edit },
-				{ id: 'task', label: t(locale, 'Make a task'), icon: todoItemMenuIcons.task },
-				{ id: 'move', label: t(locale, 'Move to list…'), icon: todoItemMenuIcons.move },
-				null,
-				{ id: 'delete', label: t(locale, 'Delete'), icon: todoItemMenuIcons.delete },
-			],
-			menuPoint(x, y)
-		)) as 'edit' | 'task' | 'move' | 'delete' | null;
-	});
+	handleClient(
+		'todo:item-menu',
+		async (client, x: number | null, y: number | null, reminder: 'none' | 'set' | 'due') => {
+			const locale = currentLocale(),
+				presets = todoReminderPresets(),
+				clock = (at: number) => {
+					const date = new Date(at);
+					return todoClock(date.getHours() * 60 + date.getMinutes());
+				},
+				custom = {
+					id: 'remind-custom',
+					label: t(locale, reminder === 'none' ? 'Custom… (reminder)' : 'Edit Reminder…'),
+					icon: todoItemMenuIcons.custom,
+				};
+			// spec/todo-and-slack-inbox#todo-reminder: `Remind Me` ▸ for an item without one; `Snooze` ▸ first while it is due.
+			const remindMe = {
+				id: 'remind',
+				label: t(locale, 'Remind Me'),
+				icon: todoItemMenuIcons.remind,
+				submenu: [
+					{ id: 'remind-hour', label: t(locale, 'In 1 hour') },
+					...(presets.later !== null
+						? [
+								{
+									id: 'remind-later',
+									label: `${t(locale, 'Later today')} · ${clock(presets.later)}`,
+								},
+							]
+						: []),
+					{ id: 'remind-tomorrow', label: `${t(locale, 'Tomorrow')} · ${clock(presets.tomorrow)}` },
+					{
+						id: 'remind-monday',
+						label: `${t(locale, 'Monday (snooze)')} · ${clock(presets.monday)}`,
+					},
+					null,
+					custom,
+				],
+			};
+			const snooze = {
+				id: 'snooze',
+				label: t(locale, 'Snooze'),
+				icon: todoItemMenuIcons.snooze,
+				submenu: [
+					{ id: 'snooze-10', label: t(locale, '10 minutes') },
+					{ id: 'snooze-hour', label: t(locale, '1 hour (snooze)') },
+					{ id: 'snooze-tomorrow', label: `${t(locale, 'Tomorrow')} · ${clock(presets.tomorrow)}` },
+					null,
+					{ ...custom, label: t(locale, 'Custom… (reminder)') },
+				],
+			};
+			const remove = {
+				id: 'remind-remove',
+				label: t(locale, 'Remove Reminder'),
+				icon: todoItemMenuIcons['remind-remove'],
+			};
+			return (await ui.menu(
+				client,
+				[
+					...(reminder === 'due' ? [snooze, custom, remove, null] : []),
+					{ id: 'edit', label: t(locale, 'Edit (to-do)'), icon: todoItemMenuIcons.edit },
+					...(reminder === 'none' ? [remindMe] : []),
+					...(reminder === 'set' ? [custom, remove] : []),
+					{ id: 'task', label: t(locale, 'Make a task'), icon: todoItemMenuIcons.task },
+					{ id: 'move', label: t(locale, 'Move to list…'), icon: todoItemMenuIcons.move },
+					null,
+					{ id: 'delete', label: t(locale, 'Delete'), icon: todoItemMenuIcons.delete },
+				],
+				menuPoint(x, y)
+			)) as TodoItemMenuChoice | null;
+		}
+	);
 	handleClient(
 		'todo:project-menu',
 		async (client, id: string, x: number | null, y: number | null) => {
@@ -5977,6 +6179,11 @@ void app.whenReady().then(async () => {
 	// spec/notifications-slack-notes-and-schedules#schedules: a wake or an unlock is the moment missed slots are noticed.
 	powerMonitor.on('resume', () => void scheduler.kick());
 	powerMonitor.on('unlock-screen', () => void scheduler.kick());
+	// spec/todo-and-slack-inbox#todo-reminder: the reminders' timer passes on start, on wake and on unlock as the schedules' does.
+	void todoReminders.start();
+	app.on('will-quit', () => todoReminders.stop());
+	powerMonitor.on('resume', () => void todoReminders.kick());
+	powerMonitor.on('unlock-screen', () => void todoReminders.kick());
 	scheduleEvents = (key) => scheduler.taskEvent(key);
 	scheduleSettings = () => {
 		if (appliedSettings.modules.schedules) void scheduler.kick();

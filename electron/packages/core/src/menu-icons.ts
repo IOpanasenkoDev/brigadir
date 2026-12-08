@@ -328,6 +328,10 @@ export const todoItemMenuIcons = {
 	task: 'task-new',
 	move: 'list',
 	delete: 'trash',
+	remind: 'clock',
+	snooze: 'clock',
+	custom: 'calendar',
+	'remind-remove': 'trash',
 } as const satisfies Record<string, MenuIcon>;
 /** spec/notifications-slack-notes-and-schedules#schedules: a schedule's row menu in the Schedules section, and the menu bar's Schedules items. */
 export const scheduleMenuIcons = {

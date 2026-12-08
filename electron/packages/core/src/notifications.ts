@@ -8,8 +8,9 @@ export type NotificationScope = 'needs-you' | 'turn-ended';
 /** `ready` — the agent's Ready to look (spec/smoke-run#ready-surfaces): shown like a page's, sounding like a turn's end. */
 export type NoticeKind =
 	'needs-you' | 'turn-ended' | 'failed' | 'rate-limited' | 'scope-violation' | 'page' | 'ready';
-export type SoundSlot = 'needsYou' | 'turnEnded' | 'failed';
-export const soundSlots: readonly SoundSlot[] = ['needsYou', 'turnEnded', 'failed'];
+/** `reminder` — the default sound of to-do reminders (spec/todo-and-slack-inbox#todo-reminder), shown only with the Todo module on. */
+export type SoundSlot = 'needsYou' | 'turnEnded' | 'failed' | 'reminder';
+export const soundSlots: readonly SoundSlot[] = ['needsYou', 'turnEnded', 'failed', 'reminder'];
 /** spec/notifications-slack-notes-and-schedules#macos-permission: one «When» picker; `turn-ended` also covers needs-you. `off` silences every kind. */
 export type NotificationMode = 'off' | NotificationScope;
 export const notificationModes: readonly NotificationMode[] = ['off', 'needs-you', 'turn-ended'];
@@ -29,7 +30,7 @@ export type NotificationPreferences = {
 export const defaultNotificationPreferences: NotificationPreferences = {
 	mode: 'needs-you',
 	soundMode: 'needs-you',
-	sounds: { needsYou: 'Ping', turnEnded: 'Tink', failed: 'Basso' },
+	sounds: { needsYou: 'Ping', turnEnded: 'Tink', failed: 'Basso', reminder: 'Glass' },
 	muteVisibleTask: true,
 };
 /** A system sound is addressed by its file stem only; paths are resolved from the catalog in main. */
@@ -55,11 +56,23 @@ export function isNotificationPreferences(value: unknown): value is Notification
 	);
 }
 export type NotificationDecision = { show: boolean; sound: string | null };
-/** spec/notifications-slack-notes-and-schedules#macos-permission: settings written before the single picker carried `enabled` and `scope`; read them as `mode`. */
+/**
+ * spec/notifications-slack-notes-and-schedules#macos-permission: settings written before the single picker carried `enabled` and `scope`; read them as `mode`.
+ * A document from before the `Reminder` slot takes its default.
+ */
 export function migrateNotificationPreferences(value: unknown): unknown {
-	if (!isRecord(value) || 'mode' in value || !('enabled' in value)) return value;
-	const { enabled, scope, ...rest } = value;
-	return { ...rest, mode: enabled === false ? 'off' : scope };
+	if (!isRecord(value)) return value;
+	let next: Record<string, unknown> = value;
+	if (!('mode' in next) && 'enabled' in next) {
+		const { enabled, scope, ...rest } = next;
+		next = { ...rest, mode: enabled === false ? 'off' : scope };
+	}
+	if (isRecord(next.sounds) && !('reminder' in next.sounds))
+		next = {
+			...next,
+			sounds: { ...next.sounds, reminder: defaultNotificationPreferences.sounds.reminder },
+		};
+	return next;
 }
 export function notificationDecision(
 	kind: NoticeKind,

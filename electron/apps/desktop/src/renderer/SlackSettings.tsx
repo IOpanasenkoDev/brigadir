@@ -35,6 +35,7 @@ const eventNames: Record<SlackEvent, MessageKey> = {
 	taskDone: 'Turn ended',
 	taskCompleted: 'Task completed',
 	scheduleFailed: 'Scheduled run failed',
+	reminder: 'Reminder (event)',
 };
 const sourceText = (locale: Locale, state: Exclude<SlackState, { state: 'off' }>) =>
 	state.source === 'keychain'
@@ -297,16 +298,19 @@ export function SlackSettings({
 				working={working}
 			/>
 			<SettingsSection title={t(locale, 'Events')} disabled={busy}>
-				{slackEvents.map((event) => (
-					<SettingsRow key={event} label={t(locale, eventNames[event])}>
-						<Switch
-							label={t(locale, eventNames[event])}
-							checked={slack.events[event]}
-							disabled={busy}
-							onChange={(on) => save({ events: { ...slack.events, [event]: on } })}
-						/>
-					</SettingsRow>
-				))}
+				{/* spec/notifications-slack-notes-and-schedules#slack-events: `Reminder` only with the Todo module on. */}
+				{slackEvents
+					.filter((event) => event !== 'reminder' || settings.modules.todo)
+					.map((event) => (
+						<SettingsRow key={event} label={t(locale, eventNames[event])}>
+							<Switch
+								label={t(locale, eventNames[event])}
+								checked={slack.events[event]}
+								disabled={busy}
+								onChange={(on) => save({ events: { ...slack.events, [event]: on } })}
+							/>
+						</SettingsRow>
+					))}
 			</SettingsSection>
 			{/* spec/notifications-slack-notes-and-schedules#slack-agent-post: without it, every `slack_post` asks `Post to Slack as …`. */}
 			<SettingsSection title={t(locale, 'Agents')} disabled={busy}>

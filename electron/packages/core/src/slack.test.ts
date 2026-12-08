@@ -154,3 +154,36 @@ it('reads a Slack message link as the channel and the ts to answer in', () => {
 	).toEqual({ channel: 'C0B', ts: '1793884400.000100' });
 	expect(slackPermalinkTarget('1793884455.669649')).toBeNull();
 });
+
+it('writes a reminder with its list, project and first line, escaped (spec/notifications-slack-notes-and-schedules#slack-events)', () => {
+	const notice = {
+		kind: 'reminder',
+		list: 'Release <1.15>',
+		listId: 'todo-l1',
+		item: 'todo-i1',
+		title: 'Ship & tag',
+		project: 'b2c',
+		line: 'Crashlytics first',
+		buttons: true,
+	} as const;
+	expect(slackText(notice)).toBe(
+		['⏰ *Reminder* — Ship &amp; tag', '📋 Release &lt;1.15&gt; · b2c', 'Crashlytics first'].join(
+			'\n'
+		)
+	);
+	expect(slackText({ ...notice, project: null, line: null }, '<!subteam^S1>')).toBe(
+		['<!subteam^S1>', '⏰ *Reminder* — Ship &amp; tag', '📋 Release &lt;1.15&gt;'].join('\n')
+	);
+});
+
+it('writes several missed reminders as one message with up to ten titles', () => {
+	expect(slackText({ kind: 'remindersMissed', titles: ['Standup', 'Pay <rent>'] })).toBe(
+		['⏰ *2 reminders missed*', '• Standup', '• Pay &lt;rent&gt;'].join('\n')
+	);
+	const titles = Array.from({ length: 12 }, (_, i) => `t${i + 1}`);
+	const lines = slackText({ kind: 'remindersMissed', titles }).split('\n');
+	expect(lines[0]).toBe('⏰ *12 reminders missed*');
+	expect(lines.slice(1, 11)).toEqual(titles.slice(0, 10).map((title) => `• ${title}`));
+	expect(lines.at(-1)).toBe('+2');
+	expect(lines).toHaveLength(12);
+});

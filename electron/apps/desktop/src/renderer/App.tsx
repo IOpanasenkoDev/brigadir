@@ -55,6 +55,7 @@ import { FoldButton } from './ui/FoldButton';
 import { MemoryScreen } from './MemoryScreen';
 import { SidebarTodo } from './SidebarTodo';
 import { TodoScreen, type TodoTaskSeed } from './TodoScreen';
+import { useTodoDue } from './todo-data';
 import { BrigadirChat } from './BrigadirChat';
 import { useBrigadirList } from './brigadir-data';
 import { SidebarSlack } from './SidebarSlack';
@@ -394,6 +395,8 @@ export function App() {
 	const brigadirDot = !!brigadirList?.setups.some(setupInProgress);
 	// spec/todo-and-slack-inbox#todo-entry: the Todo section — its open list in the main area, its lists in the sidebar, while its module is on.
 	const todoOpen = !!todoRoute && appearance.modules.todo;
+	/** spec/todo-and-slack-inbox#todo-reminder: the Todo tile's dot — a reminder is due. */
+	const todoDot = useTodoDue(appearance.modules.todo);
 	// spec/notifications-slack-notes-and-schedules#notes: the Notes screen, while its module is on.
 	const notesOpen = !!notesRoute && appearance.modules.notes;
 	// spec/notifications-slack-notes-and-schedules#schedules: the Schedules section, while its module is on; a run's task opened from it keeps the section's sidebar.
@@ -1097,6 +1100,14 @@ export function App() {
 			moveRefusal(task, { moving: false, git: !!task.taskTree }) === null &&
 			route !== '#kit'
 	);
+	// spec/todo-and-slack-inbox#todo-reminder: a reminder's banner or center row opens Todo at its to-do.
+	useEffect(() => {
+		if (!appearance.modules.todo) return;
+		return window.brigadir.onTodoOpen(({ list, item }) => {
+			setSettings(false);
+			useWorkspace.getState().openTodo(list, item);
+		});
+	}, [appearance.modules.todo]);
 	// spec/settings-modules-and-onboarding#brigadir-chat-tools: the chat's `settings_open` — Settings at the row, lit as from Search Everywhere.
 	useEffect(
 		() =>
@@ -1364,6 +1375,7 @@ export function App() {
 									}}
 									scheduleDot={scheduleDot}
 									brigadirDot={brigadirDot}
+									todoDot={todoDot}
 									onOpen={(id) => {
 										if (id === 'notes') {
 											if (notesOpen) setSidebarHidden((value) => !value);
@@ -1813,6 +1825,7 @@ export function App() {
 												locale={locale}
 												projects={workspace.projects}
 												selected={todoRoute.list}
+												focus={todoRoute.focus}
 												onSelect={(id) => openTodo(id)}
 												onMakeTask={(seed) => void todoTask(seed)}
 												onSearch={() => setSearch('search')}

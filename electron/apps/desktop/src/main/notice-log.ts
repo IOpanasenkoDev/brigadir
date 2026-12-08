@@ -27,6 +27,8 @@ type Deps = {
 		key: TaskKey
 	): void;
 	openRun(watch: CIWatch): void;
+	/** spec/todo-and-slack-inbox#todo-reminder: a reminder's row opens Todo with its item selected. */
+	openTodo?(target: { list: string; item: string }): void;
 	changed(center: NoticeCenter): void;
 	now?(): number;
 };
@@ -125,6 +127,23 @@ export class NoticeLog {
 			...entries,
 		]);
 	}
+	/** spec/todo-and-slack-inbox#todo-reminder: a to-do's reminder went off — the to-do's title and its list; the row opens the to-do. */
+	addTodo(input: { title: string; body: string; list: string; item: string }) {
+		return this.update((entries) => [
+			{
+				id: randomUUID(),
+				at: this.now(),
+				kind: 'reminder',
+				title: input.title,
+				body: input.body,
+				target: { kind: 'todo', list: input.list, item: input.item },
+				action: null,
+				count: 1,
+				read: false,
+			},
+			...entries,
+		]);
+	}
 	addRun(event: CIFinished) {
 		return this.update((entries) => [
 			{
@@ -169,6 +188,8 @@ export class NoticeLog {
 					);
 					if (entry.target?.kind === 'task') this.deps.openTask(entry.target.task);
 					else if (entry.target?.kind === 'run') this.deps.openRun(entry.target.watch);
+					else if (entry.target?.kind === 'todo')
+						this.deps.openTodo?.({ list: entry.target.list, item: entry.target.item });
 					return;
 				}
 				const live = this.deps.pending().find((item) => item.id === action.id);

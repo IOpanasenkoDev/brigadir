@@ -8,27 +8,6 @@
 	font-size: var(--text-13);
 	letter-spacing: -0.08px;
 }
-.row {
-	display: grid;
-	grid-template-columns: 70px minmax(0, 1fr);
-	align-items: center;
-	gap: 10px;
-	min-height: 28px;
-}
-.label {
-	font-size: var(--text-12);
-	color: var(--fg2);
-	white-space: nowrap;
-}
-.control {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	min-width: 0;
-}
-.control > :global(*) {
-	min-width: 0;
-}
 .chips {
 	display: flex;
 	flex-wrap: wrap;
@@ -129,17 +108,9 @@
 	font-family: var(--mono-family);
 	font-size: 12px;
 }
-/* A lone control spans its row, as the sheet's rail popups do; a popup's trigger inside it too. */
-.control > :only-child {
-	flex: 1;
-	min-width: 0;
-}
-.control > :only-child > button[aria-haspopup] {
-	width: 100%;
-}
 /* The Edit column (320) is narrower than the sheet's popover (340): labels 62, days 3 apart, so the week fits. */
 @container (max-width: 300px) {
-	.row {
+	.editor [data-form-row] {
 		grid-template-columns: 62px minmax(0, 1fr);
 	}
 	.days {

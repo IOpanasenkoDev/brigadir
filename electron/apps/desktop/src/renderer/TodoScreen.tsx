@@ -12,13 +12,19 @@ import {
 	externalLink,
 	formatTime,
 	placeTodoItem,
+	snoozeTodoRemind,
 	stepTodoItem,
 	t,
 	todoListName,
+	todoReminderDue,
+	todoReminderPresets,
+	todoWhenLabel,
 	type Locale,
 	type Project,
 	type TodoItem,
+	type TodoItemMenuChoice,
 	type TodoList,
+	type TodoRemind,
 } from '@brigadir/core';
 import { Button, Choice, IconButton } from './ui/Controls';
 import { Glyph } from './ui/Glyph';
@@ -33,6 +39,7 @@ import { MarkdownStill } from './MarkdownBlock';
 import { markdown } from './markdown';
 import { patchTodoList, takeFreshTodoList, useTodoLists } from './todo-data';
 import { moveTodoList, newTodoList, TodoDeleteDialog } from './SidebarTodo';
+import { localTimeZone, ReminderChip, ReminderPopover } from './TodoReminder';
 import s from './TodoScreen.module.css';
 
 /** What `Make a task` hands the launch sheet: the title, the description as the prompt and the list's project. */
@@ -55,6 +62,7 @@ export function TodoScreen({
 	locale,
 	projects,
 	selected,
+	focus,
 	onSelect,
 	onMakeTask,
 	onSearch,
@@ -62,6 +70,8 @@ export function TodoScreen({
 	locale: Locale;
 	projects: Project[];
 	selected: string | null;
+	/** spec/todo-and-slack-inbox#todo-reminder: a reminder's banner or center row asks for this item (`at` tells two asks apart). */
+	focus?: { item: string; at: number } | null | undefined;
 	onSelect(id: string | null): void;
 	onMakeTask(seed: TodoTaskSeed): void;
 	onSearch(): void;
@@ -84,6 +94,7 @@ export function TodoScreen({
 					locale={locale}
 					list={list}
 					projects={projects}
+					focus={focus ?? null}
 					onClose={() => onSelect(null)}
 					onMakeTask={onMakeTask}
 					onSearch={onSearch}
@@ -127,6 +138,7 @@ function TodoListView({
 	locale,
 	list,
 	projects,
+	focus,
 	onClose,
 	onMakeTask,
 	onSearch,
@@ -134,6 +146,7 @@ function TodoListView({
 	locale: Locale;
 	list: TodoList;
 	projects: Project[];
+	focus: { item: string; at: number } | null;
 	onClose(): void;
 	onMakeTask(seed: TodoTaskSeed): void;
 	onSearch(): void;
@@ -146,7 +159,11 @@ function TodoListView({
 		[deleting, setDeleting] = useState(false),
 		[dragging, setDragging] = useState<string | null>(null),
 		[drop, setDrop] = useState<Drop | null>(null),
-		[draft, setDraft] = useState('');
+		[draft, setDraft] = useState(''),
+		/** spec/todo-and-slack-inbox#todo-reminder: the item whose `Custom…` is open (kept while it closes). */
+		[reminder, setReminder] = useState<{ id: string; open: boolean } | null>(null),
+		/** A repeating item checked: struck for a second, then it stays open with its next time. */
+		[striking, setStriking] = useState<ReadonlySet<string>>(new Set());
 	const listRef = useRef<HTMLDivElement>(null),
 		addRef = useRef<HTMLInputElement>(null),
 		chipRef = useRef<HTMLButtonElement>(null),
@@ -154,13 +171,27 @@ function TodoListView({
 		/** spec/todo-and-slack-inbox#todo-item: ⌘Z while the list is open brings back what ⌫ deleted. */
 		undo = useRef<{ item: TodoItem; index: number }[]>([]),
 		/** Items added on this screen: an empty title deletes such an item. */
-		fresh = useRef(new Set<string>());
+		fresh = useRef(new Set<string>()),
+		reminderAnchor = useRef<HTMLElement | null>(null);
 	useEffect(() => {
 		const pending = timers.current;
 		return () => {
 			for (const timer of pending.values()) clearTimeout(timer);
 		};
 	}, []);
+	// spec/todo-and-slack-inbox#todo-reminder: a reminder's banner or center row selects its item.
+	useEffect(() => {
+		if (!focus || !list.items.some((item) => item.id === focus.item)) return;
+		const item = list.items.find((one) => one.id === focus.item)!;
+		if (item.done) setDoneOpen(true);
+		setSelectedItem(focus.item);
+		requestAnimationFrame(() => {
+			document
+				.querySelector(`[data-todo-item="${focus.item}"]`)
+				?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+			listRef.current?.focus({ preventScroll: true });
+		});
+	}, [focus?.at]);
 	const project = projects.find((item) => item.id === list.project);
 	const open = list.items.filter((item) => !item.done || settling.has(item.id)),
 		done = doneTodoItems(list).filter((item) => !settling.has(item.id));
@@ -175,6 +206,8 @@ function TodoListView({
 		}));
 	const toggle = (item: TodoItem) => {
 		const next = !item.done;
+		// spec/todo-and-slack-inbox#todo-reminder: a repeating item is struck for a second, stays open and moves to its next time.
+		if (next && item.remind?.repeat) return void doneRepeating(item, item.remind);
 		patchItem(item.id, { done: next, doneAt: next ? new Date().toISOString() : null });
 		const timer = timers.current.get(item.id);
 		if (timer) clearTimeout(timer);
@@ -199,6 +232,83 @@ function TodoListView({
 				return rest;
 			});
 		void window.brigadir.updateTodoItem(list.id, item.id, { done: next }).catch(fail);
+	};
+	const doneRepeating = async (item: TodoItem, before: TodoRemind) => {
+		setStriking((value) => new Set(value).add(item.id));
+		setTimeout(
+			() =>
+				setStriking((value) => {
+					const rest = new Set(value);
+					rest.delete(item.id);
+					return rest;
+				}),
+			DONE_DELAY
+		);
+		try {
+			const after = await window.brigadir.updateTodoItem(list.id, item.id, { done: true });
+			if (!after?.remind) return;
+			showToast(
+				t(locale, 'Next · {when}').replace(
+					'{when}',
+					todoWhenLabel(locale, Date.parse(after.remind.at), Date.now())
+				),
+				{
+					label: t(locale, 'Undo'),
+					run: () =>
+						void window.brigadir.updateTodoItem(list.id, item.id, { remind: before }).catch(fail),
+				}
+			);
+		} catch {
+			fail();
+		}
+	};
+	/** Sets (or, with null, removes) the item's reminder at once and in main. */
+	const putRemind = (item: TodoItem, remind: TodoRemind | null) => {
+		patchTodoList(list.id, (value) => ({
+			...value,
+			items: value.items.map((one) => {
+				if (one.id !== item.id) return one;
+				const { remind: _old, ...rest } = one;
+				return remind ? { ...rest, remind } : rest;
+			}),
+		}));
+		return window.brigadir.updateTodoItem(list.id, item.id, { remind }).catch(() => {
+			fail();
+			return null;
+		});
+	};
+	const when = (ms: number) => todoWhenLabel(locale, ms, Date.now());
+	/** `Remind Me` ▸ a preset: a reminder at that time, keeping a sound the item had. */
+	const remindAt = (item: TodoItem, at: number) => {
+		const remind: TodoRemind = {
+			at: new Date(at).toISOString(),
+			timeZone: localTimeZone(),
+			repeat: null,
+			...(item.remind?.sound !== undefined ? { sound: item.remind.sound } : {}),
+			firedAt: null,
+		};
+		void putRemind(item, remind);
+		showToast(t(locale, 'Reminder set · {when}').replace('{when}', when(at)));
+	};
+	/** `Snooze` ▸: this one time moves; `Undo` brings the due reminder back. */
+	const snooze = (item: TodoItem, at: number) => {
+		const before = item.remind;
+		if (!before) return;
+		void putRemind(item, snoozeTodoRemind(before, at));
+		const today = new Date(at).toDateString() === new Date().toDateString();
+		showToast(
+			today
+				? t(locale, 'Snoozed till {time}').replace('{time}', when(at))
+				: t(locale, 'Snoozed · {when}').replace('{when}', when(at)),
+			{ label: t(locale, 'Undo'), run: () => void putRemind(item, before) }
+		);
+	};
+	const openReminder = (item: TodoItem) => {
+		setSelectedItem(item.id);
+		reminderAnchor.current =
+			document.querySelector<HTMLElement>(`[data-todo-item="${item.id}"] [data-todo-title]`) ??
+			document.querySelector<HTMLElement>(`[data-todo-item="${item.id}"]`);
+		setReminder({ id: item.id, open: true });
 	};
 	const fold = (item: TodoItem, value: boolean) => {
 		if (!item.description || item.open === value) return;
@@ -274,8 +384,22 @@ function TodoListView({
 	};
 	const menu = async (item: TodoItem, x: number | null, y: number | null) => {
 		setSelectedItem(item.id);
-		const action = await window.brigadir.todoItemMenu(x, y);
-		if (action === 'edit') setEditing(item.id);
+		const action: TodoItemMenuChoice | null = await window.brigadir.todoItemMenu(
+			x,
+			y,
+			!item.remind || item.done ? 'none' : todoReminderDue(item) ? 'due' : 'set'
+		);
+		const presets = todoReminderPresets();
+		if (action === 'remind-hour') remindAt(item, presets.hour);
+		else if (action === 'remind-later' && presets.later !== null) remindAt(item, presets.later);
+		else if (action === 'remind-tomorrow') remindAt(item, presets.tomorrow);
+		else if (action === 'remind-monday') remindAt(item, presets.monday);
+		else if (action === 'remind-custom') openReminder(item);
+		else if (action === 'remind-remove') void putRemind(item, null);
+		else if (action === 'snooze-10') snooze(item, Date.now() + 10 * 60_000);
+		else if (action === 'snooze-hour') snooze(item, Date.now() + 60 * 60_000);
+		else if (action === 'snooze-tomorrow') snooze(item, presets.tomorrow);
+		else if (action === 'edit') setEditing(item.id);
 		else if (action === 'delete') void remove(item);
 		else if (action === 'move') void moveToList(item, x, y);
 		else if (action === 'task')
@@ -311,6 +435,7 @@ function TodoListView({
 		else if (action === 'todo-delete') void remove(current);
 		else if (action === 'todo-move-up') step(current, -1);
 		else if (action === 'todo-move-down') step(current, 1);
+		else if (action === 'todo-remind' && !current.done) openReminder(current);
 	};
 	const actRef = useRef(act);
 	actRef.current = act;
@@ -335,7 +460,8 @@ function TodoListView({
 	const onKeyDown = (event: KeyboardEvent) => {
 		if (editing || isField(event.target)) return;
 		if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-		const action = keys[event.key];
+		// spec/todo-and-slack-inbox#todo-reminder: `R` by the key's place, so another layout's letter works too.
+		const action = event.code === 'KeyR' ? 'todo-remind' : keys[event.key];
 		if (!action) return;
 		event.preventDefault();
 		act(action);
@@ -371,6 +497,7 @@ function TodoListView({
 			key={item.id}
 			locale={locale}
 			item={item}
+			struck={striking.has(item.id)}
 			selected={item.id === selectedItem}
 			editing={item.id === editing}
 			draggable={!item.done && !editing}
@@ -384,6 +511,7 @@ function TodoListView({
 			}}
 			onSave={(title, description) => save(item, title, description)}
 			onMenu={(x, y) => void menu(item, x, y)}
+			onReminder={() => openReminder(item)}
 			onDragStart={(event) => {
 				event.dataTransfer.effectAllowed = 'move';
 				event.dataTransfer.setData('text/plain', item.title);
@@ -531,6 +659,29 @@ function TodoListView({
 					</div>
 				</div>
 			</div>
+			{reminder && list.items.some((item) => item.id === reminder.id) && (
+				<ReminderPopover
+					key={reminder.id}
+					open={reminder.open}
+					onClose={() => setReminder((value) => value && { ...value, open: false })}
+					anchor={reminderAnchor}
+					locale={locale}
+					item={list.items.find((item) => item.id === reminder.id)!}
+					onSave={(remind) => {
+						const item = list.items.find((one) => one.id === reminder.id)!;
+						setReminder({ id: reminder.id, open: false });
+						void putRemind(item, remind);
+						showToast(
+							t(locale, 'Reminder set · {when}').replace('{when}', when(Date.parse(remind.at)))
+						);
+					}}
+					onRemove={() => {
+						const item = list.items.find((one) => one.id === reminder.id)!;
+						setReminder({ id: reminder.id, open: false });
+						void putRemind(item, null);
+					}}
+				/>
+			)}
 			{deleting && (
 				<TodoDeleteDialog
 					locale={locale}
@@ -600,6 +751,7 @@ function NameField({
 function TodoRow({
 	locale,
 	item,
+	struck,
 	selected,
 	editing,
 	draggable,
@@ -610,6 +762,7 @@ function TodoRow({
 	onEdit,
 	onSave,
 	onMenu,
+	onReminder,
 	onDragStart,
 	onDragOver,
 	onDrop,
@@ -618,6 +771,8 @@ function TodoRow({
 }: {
 	locale: Locale;
 	item: TodoItem;
+	/** A repeating item just checked: struck for a second while it moves to its next time. */
+	struck: boolean;
 	selected: boolean;
 	editing: boolean;
 	draggable: boolean;
@@ -628,6 +783,7 @@ function TodoRow({
 	onEdit(): void;
 	onSave(title: string, description: string): void;
 	onMenu(x: number | null, y: number | null): void;
+	onReminder(): void;
 	onDragStart(event: DragEvent): void;
 	onDragOver(event: DragEvent): void;
 	onDrop(event: DragEvent): void;
@@ -659,7 +815,8 @@ function TodoRow({
 			className={s.item}
 			data-todo-item={item.id}
 			data-selected={selected || undefined}
-			data-done={item.done || undefined}
+			data-done={item.done || struck || undefined}
+			data-due={todoReminderDue(item) || undefined}
 			data-editing={editing || undefined}
 			data-drop={drop ?? undefined}
 			draggable={draggable}
@@ -685,7 +842,7 @@ function TodoRow({
 			<Choice
 				type="checkbox"
 				label={`${t(locale, 'Done (to-do)')} · ${item.title}`}
-				checked={item.done}
+				checked={item.done || struck}
 				tabIndex={-1}
 				onChange={onToggle}
 			/>
@@ -693,24 +850,34 @@ function TodoRow({
 				<TodoEditor locale={locale} item={item} onSave={onSave} />
 			) : (
 				<div className={s.body}>
-					<button
-						type="button"
-						className={s.titleButton}
-						tabIndex={-1}
-						aria-expanded={hasDescription ? item.open : undefined}
-						onClick={() => (hasDescription ? onFold(!item.open) : onEdit())}>
-						<span className={s.itemTitle}>{item.title}</span>
-						{hasDescription && (
-							<span className={s.chevron} data-open={item.open}>
-								<Glyph name="sidebar-chevron" size={10} />
-							</span>
+					<div className={s.titleLine}>
+						<button
+							type="button"
+							className={s.titleButton}
+							data-todo-title
+							tabIndex={-1}
+							aria-expanded={hasDescription ? item.open : undefined}
+							onClick={() => (hasDescription ? onFold(!item.open) : onEdit())}>
+							<span className={s.itemTitle}>{item.title}</span>
+							{hasDescription && (
+								<span className={s.chevron} data-open={item.open}>
+									<Glyph name="sidebar-chevron" size={10} />
+								</span>
+							)}
+							{source && hasDescription && !item.open && (
+								<span className={s.mini} title={t(locale, 'Open in Slack')}>
+									<Glyph name="slack" size={11} />
+								</span>
+							)}
+						</button>
+						{item.remind && !item.done && !struck && (
+							<ReminderChip
+								locale={locale}
+								item={item as TodoItem & { remind: TodoRemind }}
+								onOpen={onReminder}
+							/>
 						)}
-						{source && hasDescription && !item.open && (
-							<span className={s.mini} title={t(locale, 'Open in Slack')}>
-								<Glyph name="slack" size={11} />
-							</span>
-						)}
-					</button>
+					</div>
 					{hasDescription ? (
 						<div className={s.disclosure} data-open={item.open} inert={!item.open}>
 							<div>

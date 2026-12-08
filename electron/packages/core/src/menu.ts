@@ -389,6 +389,8 @@ export const menuCommands: readonly Command[] = [
 	todo('Edit', 'Edit to-do', 'todo-edit', 'Enter', 'todoItem', true),
 	todo('Edit', 'Toggle done', 'todo-toggle', 'Space', 'todoItem', true),
 	todo('Edit', 'Delete to-do', 'todo-delete', 'Backspace', 'todoItem', true),
+	// spec/todo-and-slack-inbox#todo-reminder: `R` opens the selected item's `Custom…`.
+	todo('Edit', 'Remind Me…', 'todo-remind', 'R', 'todoItem', true),
 	todo('Edit', 'Move up', 'todo-move-up', 'CmdOrCtrl+Alt+Up', 'todoItem'),
 	todo('Edit', 'Move down', 'todo-move-down', 'CmdOrCtrl+Alt+Down', 'todoItem'),
 	// spec/todo-and-slack-inbox#slack-inbox-keys: the Slack section's keys (rule 11); a letter does nothing while a field has the focus.
@@ -504,6 +506,7 @@ export const menuCommandIcons: Readonly<Record<string, MenuIcon>> = {
 	'todo-edit': 'edit',
 	'todo-toggle': 'check-pass',
 	'todo-delete': 'trash',
+	'todo-remind': 'clock',
 	'todo-move-up': 'back',
 	'todo-move-down': 'forward',
 	'section-slack': 'slack',

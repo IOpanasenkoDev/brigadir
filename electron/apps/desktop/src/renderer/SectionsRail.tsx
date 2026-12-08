@@ -25,6 +25,7 @@ export function SectionsRail({
 	tileRefs,
 	tools,
 	brigadirDot = false,
+	todoDot = false,
 }: {
 	locale: Locale;
 	/** ☰ on Windows and Linux; nothing under the macOS traffic lights. */ strip?: ReactNode;
@@ -49,6 +50,7 @@ export function SectionsRail({
 	>;
 	tools: ReactNode;
 	/** spec/sidebar#rail-sections: the Brigadir tile's accent dot — a setup is left unfinished. */ brigadirDot?: boolean;
+	/** spec/todo-and-slack-inbox#todo-reminder: the Todo tile's amber dot — a reminder is due. */ todoDot?: boolean;
 }) {
 	const shortcut = useCommandShortcut();
 	const tile = (
@@ -99,7 +101,10 @@ export function SectionsRail({
 						...(brigadirDot ? { dot: 'var(--accent)' } : {}),
 					})}
 					{/* spec/todo-and-slack-inbox#todo-entry: Todo under Brigadir, ⌃⌘6, the module's; no count. */}
-					{modules.todo && tile('todo', t(locale, 'Todo'), 'section-todo', 'todo')}
+					{modules.todo &&
+						tile('todo', t(locale, 'Todo'), 'section-todo', 'todo', {
+							...(todoDot ? { dot: 'var(--amber)' } : {}),
+						})}
 					{/* spec/todo-and-slack-inbox#slack-inbox-entry: Slack is the seventh section, ⌃⌘7, while the Slack module is on. */}
 					{modules.slack &&
 						tile('slack', t(locale, 'Slack'), 'section-slack', 'slack', {

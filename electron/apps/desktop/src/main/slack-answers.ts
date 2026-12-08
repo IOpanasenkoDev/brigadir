@@ -10,6 +10,7 @@ import {
 	slackAnswerReply,
 	slackReply,
 	slackThreadReplyOf,
+	todoClock,
 	type SlackAnswer,
 	type SlackSettings,
 	type TaskKey,
@@ -115,6 +116,9 @@ export class SlackAnswers {
 			isRecord(payload.message) && typeof payload.message.text === 'string'
 				? payload.message.text
 				: null;
+		// spec/notifications-slack-notes-and-schedules#slack-replies: a reminder snoozed for an hour names the time it went to.
+		const later = new Date(Date.now() + 3_600_000),
+			until = todoClock(later.getHours() * 60 + later.getMinutes());
 		// Answered anywhere, the buttons go: here they give way to who answered.
 		if (text)
 			await this.deps
@@ -123,15 +127,21 @@ export class SlackAnswers {
 					ts: messageTs,
 					...slackAnsweredMessage(
 						text,
-						result === 'answered' ? slackAnsweredLine(answer, user) : null
+						result === 'answered' ? slackAnsweredLine(answer, user, until) : null
 					),
 				})
 				.catch(() => {});
-		if (result === 'already') await this.reply(where, slackAnswerReply.already);
+		// A reminder done in Brigadir already only loses its buttons.
+		if (result === 'already' && answer.kind !== 'reminder')
+			await this.reply(where, slackAnswerReply.already);
 		else if (result === 'gone')
 			await this.ephemeral(
 				where,
-				answer.kind === 'schedule' ? slackAnswerReply.scheduleGone : slackAnswerReply.gone
+				answer.kind === 'schedule'
+					? slackAnswerReply.scheduleGone
+					: answer.kind === 'reminder'
+						? slackAnswerReply.todoGone
+						: slackAnswerReply.gone
 			);
 	}
 	private reply(where: { channel: string; replyTs: string }, text: string) {

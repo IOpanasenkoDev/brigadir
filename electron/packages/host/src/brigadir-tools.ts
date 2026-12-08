@@ -117,14 +117,32 @@ export const brigadirChatTools: readonly Tool[] = [
 	// spec/todo-and-slack-inbox#todo-chat-tools: the person's own to-do lists (the Todo module).
 	tool(
 		'todo_add',
-		"Add a to-do to the person's Todo: title, an optional Markdown description, the project by name (none — No project) and the list by name (a missing list in that project is made; none — the project's most recently changed list, else a new list Inbox). The person sees a card with Open list.",
+		"Add a to-do to the person's Todo: title, an optional Markdown description, the project by name (none — No project) and the list by name (a missing list in that project is made; none — the project's most recently changed list, else a new list Inbox). remind: a reminder at a time — at is ISO 8601 (with an offset, or a local time like 2026-12-08T17:00 in the computer's zone), repeat daily, weekdays, weekly or monthly, sound an installed sound's name or none (left out — the person's default). At its time Brigadir shows a notification and plays the sound. The person sees a card with Open list.",
 		{
 			title: z.string().trim().min(1).max(500),
 			description: z.string().max(20000).optional(),
 			project: z.string().trim().min(1).max(200).optional(),
 			list: z.string().trim().min(1).max(120).optional(),
+			remind: z
+				.object({
+					at: z.string().trim().min(1).max(40),
+					repeat: z.enum(['daily', 'weekdays', 'weekly', 'monthly']).optional(),
+					sound: z.string().trim().min(1).max(64).optional(),
+				})
+				.optional(),
 		},
-		'Use it when the person asks to remember to do something themselves, or to add it to a to-do list. Not for work an agent should do: that is create_task.'
+		'Use it when the person asks to remember to do something themselves, or to add it to a to-do list; «remind me at 17:00 to call» is one call with remind. Not for work an agent should do: that is create_task.'
+	),
+	tool(
+		'todo_remind',
+		"Set, change or remove the reminder of an existing to-do. item: the to-do's id from todo_lists (item-…) or its title. at: ISO 8601 (with an offset, or a local time in the computer's zone); left out — the reminder is removed. repeat: daily, weekdays, weekly or monthly. sound: an installed sound's name or none.",
+		{
+			item: z.string().trim().min(1).max(500),
+			at: z.string().trim().min(1).max(40).optional(),
+			repeat: z.enum(['daily', 'weekdays', 'weekly', 'monthly']).optional(),
+			sound: z.string().trim().min(1).max(64).optional(),
+		},
+		'Use it when the person asks to be reminded of a to-do that is already on a list, or to move or drop its reminder.'
 	),
 	tool(
 		'todo_lists',

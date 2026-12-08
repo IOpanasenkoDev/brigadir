@@ -461,6 +461,10 @@
 	border-radius: 50%;
 	background: var(--accent);
 }
+/* spec/todo-and-slack-inbox#todo-reminder: a list with a due reminder. */
+.unread[data-tone='amber'] {
+	background: var(--amber);
+}
 /* spec/sidebar#project-groups: no chevron at rest; it shows over the tile, in the tile's own tone, under the pointer or keyboard focus. */
 .projectCollapse {
 	position: absolute;

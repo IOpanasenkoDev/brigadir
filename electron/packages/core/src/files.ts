@@ -165,6 +165,7 @@ export type WorkspaceAction =
 	| 'todo-edit'
 	| 'todo-toggle'
 	| 'todo-delete'
+	| 'todo-remind'
 	| 'todo-move-up'
 	| 'todo-move-down'
 	| 'todo-undo'

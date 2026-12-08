@@ -4,6 +4,7 @@ import {
 	todoCountsLine,
 	todoListMatches,
 	todoListName,
+	todoReminderDue,
 	type Locale,
 	type Project,
 	type TodoList,
@@ -191,6 +192,14 @@ export function SidebarTodo({
 										<span className={styles.taskCopy}>
 											<span className={styles.taskHead}>
 												<span className={styles.taskTitle}>{todoListName(locale, list)}</span>
+												{list.items.some(todoReminderDue) && (
+													<span
+														className={styles.unread}
+														data-tone="amber"
+														role="img"
+														aria-label={t(locale, 'Reminder')}
+													/>
+												)}
 											</span>
 											<small className={styles.prLine}>{todoCountsLine(locale, list)}</small>
 										</span>

@@ -122,6 +122,34 @@
 	outline: none;
 	box-shadow: var(--ring-soft);
 }
+/* spec/todo-and-slack-inbox#todo-reminder: the small chip of a row's title line — 20 px, 11.5 px quiet text; amber while it waits on the person. */
+.chip[data-chip-size='s'] {
+	gap: 4px;
+	height: 20px;
+	min-width: 20px;
+	padding: 0 7px 0 6px;
+	border-radius: 10px;
+	font-size: var(--text-11-5);
+	color: var(--fg2);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	flex: none;
+}
+.chip[data-chip-size='s'][data-action] {
+	font-size: var(--text-11-5);
+}
+.chip[data-chip-size='s'][data-action]:hover {
+	color: var(--fg);
+}
+.chip[data-tone='amber'],
+.chip[data-tone='amber'][data-action]:hover {
+	background: var(--amber-soft);
+	color: var(--amber);
+	font-weight: 600;
+}
+.chip[data-tone='amber'] > svg {
+	color: inherit;
+}
 .chip > span {
 	min-width: 0;
 	overflow: hidden;
