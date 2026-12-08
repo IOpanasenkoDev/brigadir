@@ -31,8 +31,8 @@ import { Glyph } from './ui/Glyph';
 import { SkeletonText } from './ui/Loading';
 import { showToast, toastError } from './ui/Toast';
 import { SurfaceBoundary } from './ui/ErrorBoundary';
+import { DetachedColumn, type ColumnSize } from './DetachedColumn';
 import styles from './DetachedPanel.module.css';
-import taskStyles from './TaskView.module.css';
 import editorStyles from './CodeEditor.module.css';
 
 type Ref = { scopeId: string; number: number };
@@ -90,7 +90,7 @@ export function DetachedDiffs({
 	feed,
 	send,
 	request,
-	columnMinimum,
+	column,
 	list,
 }: {
 	task: AgentTask;
@@ -100,8 +100,8 @@ export function DetachedDiffs({
 	send(action: PanelWireAction): void;
 	/** An action whose outcome the main window answers: code for the composer. */
 	request(action: PanelWireAction): Promise<boolean>;
-	/** The width the list's one-row header needs, when it needs more than the column's 280 px. */
-	columnMinimum?: number | null;
+	/** The list column's width. */
+	column: ColumnSize;
 	/** The tab's list, with its clicks opening here and its rows pressed for what is shown here. */
 	list(
 		openers: DiffOpeners,
@@ -383,13 +383,9 @@ export function DetachedDiffs({
 
 	return (
 		<div className={styles.files}>
-			<section
-				className={`${taskStyles.changes} ${styles.panel}`}
-				data-files-tree={active ? 'beside' : undefined}
-				data-header-column=""
-				style={columnMinimum ? { minWidth: columnMinimum } : undefined}>
+			<DetachedColumn locale={locale} size={column} beside={Boolean(active)}>
 				{list(openers, shown)}
-			</section>
+			</DetachedColumn>
 			{active && (
 				<div className={styles.editor}>
 					<DocumentStrip

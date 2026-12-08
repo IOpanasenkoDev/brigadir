@@ -1222,6 +1222,7 @@ const uk = {
 	'Open chat': 'Відкрити чат',
 	'Resize chat': 'Змінити ширину чату',
 	'Resize the files': 'Змінити ширину файлів',
+	'Resize the list': 'Змінити ширину списку',
 	'Resize the step column': 'Змінити ширину колонки кроку',
 	'Resize sidebar': 'Змінити ширину сайдбару',
 	// spec/task-window#narrow-toolbar: «…» of the narrow task toolbar and the Panel section of its menu.

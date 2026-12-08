@@ -262,7 +262,14 @@ function PanelOfTask({
 	const [readTurns, setReadTurns] = useState(false);
 	// spec/task-window#detached-panel «Viewer of the Changes and PR windows»: the list column never cuts its header row.
 	const [changesHeader, setChangesHeader] = useState<HTMLElement | null>(null);
-	const columnMinimum = useHeaderMinimum(changesHeader, 280, locale);
+	const headerMinimum = useHeaderMinimum(changesHeader, 280, locale);
+	// spec/task-window#detached-panel «Viewer of the Changes and PR windows»: the dragged width, in this window's memory.
+	const [columnWidth, setColumnWidth] = useState(280);
+	const column = {
+		width: columnWidth,
+		minimum: Math.max(200, tab === 'changes' ? (headerMinimum ?? 0) : 0),
+		onResize: setColumnWidth,
+	};
 	useEffect(() => {
 		if (turnsShown) setReadTurns(true);
 	}, [turnsShown]);
@@ -326,6 +333,7 @@ function PanelOfTask({
 					feed={feed}
 					send={sender.send}
 					request={sender.request}
+					column={column}
 					tree={(open) => body({ ...host, openFile: open })}
 				/>
 			) : (
@@ -337,7 +345,7 @@ function PanelOfTask({
 					feed={feed}
 					send={sender.send}
 					request={sender.request}
-					columnMinimum={columnMinimum}
+					column={column}
 					list={(openers, shown) => body({ ...host, ...openers }, shown)}
 				/>
 			)}

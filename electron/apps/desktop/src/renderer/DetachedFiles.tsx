@@ -10,7 +10,7 @@ import { FileIcon } from './ui/FileIcon';
 import { showToast, toastError } from './ui/Toast';
 import { SurfaceBoundary } from './ui/ErrorBoundary';
 import styles from './DetachedPanel.module.css';
-import taskStyles from './TaskView.module.css';
+import { DetachedColumn, type ColumnSize } from './DetachedColumn';
 
 const fileName = (path: string) => path.split('/').at(-1) || path;
 /** The last file the main window showed here, by its place's generation and count: a remount does not show it again. */
@@ -27,6 +27,7 @@ export function DetachedFiles({
 	feed,
 	send,
 	request,
+	column,
 	tree,
 }: {
 	task: AgentTask;
@@ -35,6 +36,8 @@ export function DetachedFiles({
 	send(action: PanelWireAction): void;
 	/** An action whose outcome the main window answers: a claim of a file, code for the composer. */
 	request(action: PanelWireAction): Promise<boolean>;
+	/** The tree column's width. */
+	column: ColumnSize;
 	/** The Files tab, with its clicks opening files here. */
 	tree(open: (id: string, path?: string) => void): ReactNode;
 }) {
@@ -128,12 +131,13 @@ export function DetachedFiles({
 
 	return (
 		<div className={styles.files}>
-			<section
-				className={`${taskStyles.changes} ${styles.panel}`}
-				data-files-tree={active ? 'beside' : undefined}
-				aria-label={t(locale, 'Files')}>
+			<DetachedColumn
+				locale={locale}
+				size={column}
+				beside={Boolean(active)}
+				label={t(locale, 'Files')}>
 				{tree((id, path) => void open(id, path))}
-			</section>
+			</DetachedColumn>
 			{active && (
 				<div className={styles.editor}>
 					<DocumentStrip
