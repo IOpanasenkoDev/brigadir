@@ -150,7 +150,7 @@ pointer travels along the rail. No stripes or borders.
 
 | Tile | Behaviour |
 | --- | --- |
-| `Talk to Brigadir` | glyph `mic`; starts or ends a [voice session](voice.md#voice-start) (`⌃⌥⌘Space`); `--accent` glyph and an accent dot while one is live; absent when the Voice module is off |
+| `Talk to Brigadir` | glyph `mic`; starts a [voice session](voice.md#voice-start) and opens its popover (`⌃⌥⌘Space` starts or ends one); while one is live the tile shows its [state](voice.md#voice-tile) — level bars, a spinner, `mic-muted` — and a click opens the popover; absent when the Voice module is off |
 | `Notifications` | bell; opens the notification center popover to the right, see [Notification center](notifications-slack-notes-and-schedules.md) (`⇧⌘N`) |
 | Remote | the machine button with a state dot (green: connected, grey: listening); absent when remote access is off; see [Remote access](remote-access-and-mobile.md) (`⌥⌘O`) |
 | Limits | one taller tile: per provider a 30 px ring with the provider glyph inside and the shown window's percent under it (10 / 600; `--amber` < 25 %, `--red` < 10 %, else `--fg2`). Claude: 5-hour ring outside, weekly inside; Codex: one ring. Click opens the quota popover to the right; see [Usage and quota](agents-and-providers.md) |
