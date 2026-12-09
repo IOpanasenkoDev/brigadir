@@ -12,6 +12,7 @@ import {
 	taskClassAdds,
 	taskClassLabel,
 	isMainTree,
+	isMessageKey,
 	providerName,
 	reviewPoints,
 	t,
@@ -20,6 +21,7 @@ import {
 	taskReviewLive,
 	taskReviewRunning,
 	taskReviewStep,
+	type AgentProvider,
 	type AgentTask,
 	type EventRecord,
 	type Locale,
@@ -68,8 +70,24 @@ type ReviewStore = {
 	step: Record<string, ReviewPoint>;
 	/** The strip was closed with × after the review ended; it comes back with the next review. */
 	hidden: Record<string, string>;
+	/** spec/reviews#strip: the providers this run of `Retry`s has passed over; another start begins anew. */
+	passedOver: Record<string, AgentProvider[]>;
 };
-const useReviewStore = create<ReviewStore>(() => ({ views: {}, open: {}, step: {}, hidden: {} }));
+const useReviewStore = create<ReviewStore>(() => ({
+	views: {},
+	open: {},
+	step: {},
+	hidden: {},
+	passedOver: {},
+}));
+const passOver = (task: TaskKey, providers: AgentProvider[] | null) =>
+	useReviewStore.setState((state) => {
+		const { [name(task)]: _, ...passedOver } = state.passedOver;
+		return { passedOver: providers ? { ...passedOver, [name(task)]: providers } : passedOver };
+	});
+/** rule 8: a failure main or the host wrote (`No reviewer is available: …`) is a catalog key; an agent's own words stay as they are. */
+export const reviewFailureText = (locale: Locale, text: string) =>
+	isMessageKey(text) ? t(locale, text) : text;
 const name = (key: TaskKey) => `${key.projectId}/${key.id}`;
 const moves = new Set([
 	'review.proposed',
@@ -160,6 +178,7 @@ export function openTaskReviewLaunch(task: AgentTask, view: TaskReviewView) {
 				: null,
 		agent: agentName(task),
 		start: async (choice) => {
+			passOver(task, null);
 			const reason = await window.brigadir.startTaskReview(task, choice);
 			if (reason === null) {
 				openReviewStrip(task, false);
@@ -176,12 +195,13 @@ async function startNow(
 	point: ReviewPoint = 'pre-pr',
 	startedBy: 'person' | 'host' = 'person'
 ) {
+	passOver(task, null);
 	const reason = await window.brigadir
 		.startTaskReview(task, { agent: null, crew: null, notes: '', since: 'start', point, startedBy })
 		.catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
 	void load(task);
 	if (reason !== null && startedBy === 'person')
-		toastError(`${t(locale, 'Could not start the review')}: ${reason}`, {
+		toastError(`${t(locale, 'Could not start the review')}: ${reviewFailureText(locale, reason)}`, {
 			action: { label: t(locale, 'Retry'), run: () => void startNow(task, locale, point) },
 		});
 	return reason;
@@ -207,21 +227,33 @@ export async function reviewBeforePR(task: AgentTask, locale: Locale): Promise<b
 }
 /**
  * spec/reviews#strip: `Retry` on a review that did not start. A review whose reviewer failed to start still lives on the host (it waits for
- * the read), so it is stopped first and a new one starts; the person fixes the sign-in and retries.
+ * the read), so it is stopped first and a new one starts without the providers whose reviewers did not start in this run of retries. When
+ * nobody is left, main records the review as not started and the next `Retry` tries every provider again.
  */
 export async function retryReview(
 	task: TaskKey,
 	review: { point: ReviewPoint; state: TaskReview['state'] },
-	bridge: Pick<typeof window.brigadir, 'stopTaskReview' | 'startTaskReview'> = window.brigadir
+	bridge: Pick<typeof window.brigadir, 'stopTaskReview' | 'startTaskReview'> = window.brigadir,
+	members: readonly Pick<TaskReviewMember, 'provider' | 'state'>[] = []
 ): Promise<string | null> {
 	if (taskReviewLive(review as TaskReview)) await bridge.stopTaskReview(task).catch(() => {});
-	return bridge.startTaskReview(task, {
+	const skip = [
+		...new Set([
+			...(useReviewStore.getState().passedOver[name(task)] ?? []),
+			...members.filter((member) => member.state === 'failed').map((member) => member.provider),
+		]),
+	];
+	// `skip` goes even when empty: it tells main this is `Retry`, whose failure is recorded.
+	const reason = await bridge.startTaskReview(task, {
 		agent: null,
 		crew: null,
 		notes: '',
 		since: 'start',
 		point: review.point,
+		skip,
 	});
+	passOver(task, reason === null ? skip : null);
+	return reason;
 }
 /** spec/reviews#start: who reviews unless the person chooses — the remembered crew or agent of `Code reviews`, else `Auto`. */
 function useRememberedWho(locale: Locale) {
@@ -853,7 +885,7 @@ export function ReviewStripView({
 				t(locale, 'no findings')
 			)
 		) : (
-			(review.failure ??
+			((review.failure && reviewFailureText(locale, review.failure)) ??
 			(failed ? `${failed.name}: ${failed.failure ?? t(locale, 'did not start')}` : ''))
 		);
 	const title = t(
@@ -930,9 +962,14 @@ export function ReviewStripView({
 								</>
 							)}
 							{state === 'failed' && (
-								<Button size="s" appearance="primary" disabled={disabled} onClick={onRetry}>
-									{t(locale, 'Retry')}
-								</Button>
+								<>
+									<Button size="s" variant="ghost" disabled={disabled} onClick={onHide}>
+										{t(locale, 'Cancel')}
+									</Button>
+									<Button size="s" appearance="primary" disabled={disabled} onClick={onRetry}>
+										{t(locale, 'Retry')}
+									</Button>
+								</>
 							)}
 							{(state === 'passed' || state === 'accepted') && prPoint && (
 								<Button size="s" appearance="primary" onClick={onOpenPR ?? onCreatePR}>
@@ -953,7 +990,7 @@ export function ReviewStripView({
 										{t(locale, 'Review again')}
 									</Button>
 								)}
-							{!taskReviewLive(review) && (
+							{!taskReviewLive(review) && state !== 'failed' && (
 								<IconButton size="s" label={t(locale, 'Hide')} onClick={onHide}>
 									<Glyph name="close" size={12} />
 								</IconButton>
@@ -1051,11 +1088,13 @@ export function ReviewStrip({
 			onStop={() => act(window.brigadir.stopTaskReview(task))}
 			onDecide={(decision) => act(window.brigadir.decideTaskReview(task, decision))}
 			onRetry={() =>
-				void retryReview(task, review).then(
+				void retryReview(task, review, window.brigadir, view.members).then(
 					(reason) => {
 						void load(task);
 						if (reason !== null)
-							toastError(`${t(locale, 'Could not start the review')}: ${reason}`);
+							toastError(
+								`${t(locale, 'Could not start the review')}: ${reviewFailureText(locale, reason)}`
+							);
 					},
 					(error: unknown) => toastError(error instanceof Error ? error.message : String(error))
 				)
@@ -1079,9 +1118,16 @@ export function ReviewStrip({
 						}
 					: null
 			}
-			onHide={() =>
-				useReviewStore.setState((current) => ({ hidden: { ...current.hidden, [id]: review.id } }))
-			}
+			onHide={() => {
+				const hide = () =>
+					useReviewStore.setState((current) => ({
+						hidden: { ...current.hidden, [id]: review.id },
+					}));
+				if (!taskReviewLive(review)) return hide();
+				// spec/reviews#strip: `Cancel` on a review that did not start stops it first — it still waits for the read — and hides the
+				// strip only once it has stopped, so a review still live never goes out of sight.
+				act(window.brigadir.stopTaskReview(task).then(hide));
+			}}
 			onComment={onComment}
 			onReviewer={onReviewer}
 			planWaiting={planWaiting}

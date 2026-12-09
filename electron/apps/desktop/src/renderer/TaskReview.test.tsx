@@ -8,7 +8,13 @@ import {
 	type TaskReviewCommentRow,
 	type TaskReviewView,
 } from '@brigadir/core';
-import { ReviewEventRow, ReviewStripView, retryReview, reviewStripState } from './TaskReview';
+import {
+	ReviewEventRow,
+	ReviewStripView,
+	retryReview,
+	reviewFailureText,
+	reviewStripState,
+} from './TaskReview';
 import type { EventRecord, SessionEvent } from '@brigadir/core';
 
 /** spec/reviews#strip: the strip's row in every state, from props only. */
@@ -173,6 +179,8 @@ describe('the Review strip (spec/reviews#strip)', () => {
 		expect(failed).toContain('data-review-strip="failed"');
 		expect(text(failed)).toContain('Review did not start No reviewer is available');
 		expect(buttons(failed)).toContain('Retry');
+		expect(buttons(failed)).toContain('Cancel');
+		expect(failed).not.toContain('aria-label="Hide"');
 	});
 	it('no row when nothing was started or a pass went out of date', () => {
 		expect(reviewStripState(emptyTaskReviewView)).toBeNull();
@@ -320,10 +328,101 @@ describe('Retry (spec/reviews#strip)', () => {
 		expect(await retryReview(task, { point: 'pre-pr', state: 'reading' }, b as never)).toBeNull();
 		expect(b.calls).toEqual(['stop', 'start pre-pr']);
 	});
+	it('passes over the provider whose reviewer did not start', async () => {
+		const seen: unknown[] = [];
+		await retryReview(
+			task,
+			{ point: 'pre-pr', state: 'reading' },
+			{
+				stopTaskReview: async () => {},
+				startTaskReview: async (_: unknown, choice: unknown) => {
+					seen.push(choice);
+					return null;
+				},
+			} as never,
+			[
+				{ provider: 'codex', state: 'failed' },
+				{ provider: 'claude', state: 'reading' },
+			]
+		);
+		expect(seen).toEqual([expect.objectContaining({ point: 'pre-pr', skip: ['codex'] })]);
+	});
 	it('starts at once after a review that could not start', async () => {
 		const b = bridge();
 		await retryReview(task, { point: 'mid', state: 'failed' }, b as never);
 		expect(b.calls).toEqual(['start mid']);
+	});
+	/** A bridge that records every choice and answers each start in turn (null: started). */
+	const recording = (...answers: (string | null)[]) => {
+		const choices: { skip?: string[] }[] = [];
+		return {
+			choices,
+			stopTaskReview: async () => {},
+			startTaskReview: async (_: unknown, choice: { skip?: string[] }) => {
+				choices.push(choice);
+				return answers.shift() ?? null;
+			},
+		};
+	};
+	// The run of retries is remembered per task: each test takes its own task.
+	const own = (id: string) => ({ ...task, id });
+	it('always sends skip, empty when nothing failed: it tells main this is Retry', async () => {
+		const b = recording();
+		await retryReview(own('retry-empty'), { point: 'pre-pr', state: 'failed' }, b as never);
+		expect(b.choices).toEqual([expect.objectContaining({ skip: [] })]);
+	});
+	it('successive Retries keep passing over every provider that did not start', async () => {
+		const key = own('retry-accumulate'),
+			b = recording(null, null);
+		await retryReview(key, { point: 'pre-pr', state: 'reading' }, b as never, [
+			{ provider: 'codex', state: 'failed' },
+		]);
+		await retryReview(key, { point: 'pre-pr', state: 'reading' }, b as never, [
+			{ provider: 'claude', state: 'failed' },
+		]);
+		expect(b.choices[0]!.skip).toEqual(['codex']);
+		expect([...b.choices[1]!.skip!].sort()).toEqual(['claude', 'codex']);
+	});
+	it('once nobody is left, the next Retry tries every provider again', async () => {
+		const key = own('retry-anew'),
+			b = recording(null, 'No reviewer is available: no agent is signed in.', null);
+		await retryReview(key, { point: 'pre-pr', state: 'reading' }, b as never, [
+			{ provider: 'codex', state: 'failed' },
+		]);
+		expect(
+			await retryReview(key, { point: 'pre-pr', state: 'reading' }, b as never, [
+				{ provider: 'claude', state: 'failed' },
+			])
+		).toBe('No reviewer is available: no agent is signed in.');
+		await retryReview(key, { point: 'pre-pr', state: 'failed' }, b as never);
+		expect(b.choices.map((choice) => choice.skip)).toEqual([
+			['codex'],
+			expect.arrayContaining(['codex', 'claude']),
+			[],
+		]);
+	});
+});
+
+describe('the reason a review did not start (rule 8, spec/reviews#strip)', () => {
+	it('translates a catalog key and keeps an agent’s own words as they are', () => {
+		const key = 'No reviewer is available: no agent is signed in.';
+		expect(reviewFailureText('en', key)).toBe(key);
+		expect(reviewFailureText('uk', key)).not.toBe(key);
+		expect(reviewFailureText('uk', key)).toBeTruthy();
+		const said = 'You’ve hit your usage limit. Try again at 2:43 PM.';
+		expect(reviewFailureText('uk', said)).toBe(said);
+	});
+	it('Cancel on a review that did not start is disabled while the host is not connected', () => {
+		const cancel = (disabled: boolean) =>
+			[
+				...strip(
+					view({ state: 'failed', failure: 'No reviewer is available: no agent is signed in.' }),
+					false,
+					{ disabled }
+				).matchAll(/<button([^>]*)>(.*?)<\/button>/g),
+			].find((match) => text(match[2]!).trim() === 'Cancel')![1]!;
+		expect(cancel(true)).toMatch(/\bdisabled=""/);
+		expect(cancel(false)).not.toMatch(/\bdisabled=""/);
 	});
 });
 

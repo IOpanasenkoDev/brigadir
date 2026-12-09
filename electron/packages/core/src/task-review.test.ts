@@ -3,6 +3,7 @@ import {
 	emptyTaskReviewDocument,
 	readTaskReviewDocument,
 	resolveReviewer,
+	reviewerStartFailure,
 	reviewLoop,
 	taskReviewAt,
 	taskReviewCommentState,
@@ -296,6 +297,61 @@ describe('who reviews (spec/reviews#who)', () => {
 			})
 		).toMatchObject({ provider: 'claude', source: 'same' });
 	});
+	it('passes over a provider out of usage or whose reviewer did not start, the setting included', () => {
+		expect(
+			resolveReviewer({
+				providers,
+				author: 'claude',
+				enabled,
+				ready: { claude: true, codex: true },
+				override: { provider: 'codex', model: 'gpt', effort: null },
+				defaults,
+				skip: ['codex'],
+			})
+		).toEqual({ provider: 'claude', model: 'opus', effort: 'high', source: 'same' });
+		expect(
+			resolveReviewer({
+				providers,
+				author: 'claude',
+				enabled,
+				ready: { claude: true, codex: true },
+				override: null,
+				skip: ['codex', 'claude'],
+			})
+		).toEqual({
+			failure: 'No reviewer is available: every agent is out of usage or failed to start.',
+		});
+	});
+	it('a reviewer that did not start names what its agent said when the session failed', () => {
+		const record = (seq: number, event: SessionEvent): EventRecord => ({
+			schemaVersion: 1,
+			seq,
+			at: '2026-12-09T12:43:00.000Z',
+			event,
+		});
+		const said = (seq: number, text: string): EventRecord =>
+			record(seq, {
+				kind: 'message.delta',
+				role: 'assistant',
+				messageId: null,
+				content: { kind: 'text', text },
+			});
+		expect(
+			reviewerStartFailure([
+				said(1, 'an earlier turn'),
+				record(2, { kind: 'turn.started', text: 'Check' } as SessionEvent),
+				said(3, 'You’ve hit your usage limit. '),
+				said(4, 'Try again at 2:43 PM.\n\n'),
+				record(5, { kind: 'session.failed', message: 'Internal error' }),
+			])
+		).toBe('You’ve hit your usage limit. Try again at 2:43 PM.');
+		expect(
+			reviewerStartFailure([
+				record(1, { kind: 'session.failed', message: 'Codex is not signed in' }),
+			])
+		).toBe('Codex is not signed in');
+		expect(reviewerStartFailure([said(1, 'fine')])).toBeNull();
+	});
 	it('nobody when the task’s own provider is signed out and no other is ready', () => {
 		expect(
 			resolveReviewer({
@@ -306,6 +362,66 @@ describe('who reviews (spec/reviews#who)', () => {
 				override: null,
 			})
 		).toEqual({ failure: 'No reviewer is available: no agent is signed in.' });
+	});
+	it('the reason names why the last rule failed: the author passed over, or signed out', () => {
+		// The author itself passed over (out of usage or did not start), whatever the other provider's state.
+		expect(
+			resolveReviewer({
+				providers,
+				author: 'claude',
+				enabled,
+				ready: { claude: true, codex: false },
+				override: null,
+				skip: ['claude'],
+			})
+		).toEqual({
+			failure: 'No reviewer is available: every agent is out of usage or failed to start.',
+		});
+		// The other provider passed over, the author signed out: the author's own rule failed on sign-in.
+		expect(
+			resolveReviewer({
+				providers,
+				author: 'claude',
+				enabled,
+				ready: { claude: false, codex: true },
+				override: null,
+				skip: ['codex'],
+			})
+		).toEqual({ failure: 'No reviewer is available: no agent is signed in.' });
+	});
+	it('a failed start names only the last message of the failing turn, its end kept when long', () => {
+		const record = (seq: number, event: SessionEvent): EventRecord => ({
+			schemaVersion: 1,
+			seq,
+			at: '2026-12-09T12:43:00.000Z',
+			event,
+		});
+		const said = (seq: number, messageId: string, text: string): EventRecord =>
+			record(seq, {
+				kind: 'message.delta',
+				role: 'assistant',
+				messageId,
+				content: { kind: 'text', text },
+			});
+		expect(
+			reviewerStartFailure([
+				record(1, { kind: 'turn.started', text: 'Check' } as SessionEvent),
+				said(2, 'm1', 'Reading the diff first. '),
+				said(3, 'm1', 'Looking at the files.'),
+				said(4, 'm2', 'You’ve hit your usage limit. '),
+				said(5, 'm2', 'Try again later.'),
+				record(6, { kind: 'session.failed', message: 'Internal error' }),
+			])
+		).toBe('You’ve hit your usage limit. Try again later.');
+		const long = `${'narration '.repeat(400)}the end of the reason`;
+		const failure = reviewerStartFailure([
+			record(1, { kind: 'turn.started', text: 'Check' } as SessionEvent),
+			said(2, 'm1', long),
+			record(3, { kind: 'session.failed', message: 'Internal error' }),
+		]);
+		expect(failure?.startsWith('…')).toBe(true);
+		expect(failure!.length).toBeLessThanOrEqual(2001);
+		expect(failure?.endsWith('the end of the reason')).toBe(true);
 	});
 });
 

@@ -45,6 +45,12 @@ provider's own option catalog.
 4. Otherwise nobody: the review is recorded as `failed` with `No reviewer is available: <reason>` and the strip says
    [`Review did not start`](#strip).
 
+Every rule passes over a provider that cannot read now: one whose usage window is exhausted in the
+[usage meter](agents-and-providers.md#quota-display), and, on `Retry`, one whose reviewer did not start in this run of
+retries. A remembered crew loses the reviewers of such a provider; a crew left with none counts as none. When rule 3's
+own provider is passed over, the reason is `every agent is out of usage or failed to start`; otherwise it is
+`no agent is signed in`.
+
 - The reviewer is named after its provider (`Codex`, `Claude`; `Codex 2` when the name is taken).
 - When no app window is attached to the task's host, the host cannot read sign-in states: it takes rule 3.
 - The person's launch dialog ([Starting](#start)) may pick an agent or a crew for that one review instead.
@@ -312,13 +318,20 @@ the state in muted text, the **step track**, actions, chevron.
 | Passed                                 | `check-pass`             | `Review passed` · `<N findings>` or `no findings`; the plan adds `· <N gaps>`    | before PR: `Create PR` or `Open PR` (primary), `×`; mid-task and plan: `×` | `--green-soft` |
 | Accepted                               | `check-pass` (`--fg2`)   | `Review closed` · `N accepted`                                                   | before PR: `Create PR` or `Open PR`, `×`; mid-task and plan: `×`           | —              |
 | Stopped                                | `stop`                   | `Review stopped` · `<N findings>` or `no findings`                               | `Start again…` (the plan: `Review again` while a plan waits), `×`          | —              |
-| Could not start                        | `agent-failed` (`--red`) | `Review did not start` · `<reviewer>: <reason>` or `No reviewer is available: …` | `Retry` (primary), `×`                                                     | —              |
+| Could not start                        | `agent-failed` (`--red`) | `Review did not start` · `<reviewer>: <reason>` or `No reviewer is available: …` | `Cancel`, `Retry` (primary)                                                | —              |
 
 - `<point>` is `plan`, `mid-task` or `before PR`. **The findings count is a link** wherever it stands — the strip row
   and the chat rows: a dotted underline in the text colour at rest, solid on hover; a click expands the strip on the
   findings.
 - `Retry` on a review whose reviewer failed to start stops that review first (it still waits for the read), then starts
-  a new one.
+  a new one without that reviewer's provider: the next one by [Who reviews](#who) reads instead. Successive `Retry`s
+  keep passing over every provider that did not start since the first one; once nobody is left, the review is recorded
+  as `No reviewer is available: …` and the next `Retry` tries every provider again. Another start (the launch dialog,
+  the agent, the gate) begins anew.
+- `Cancel` stops a review that still waits for the read and hides the strip once it has stopped; while the task's host
+  is not connected it is disabled, as `Retry` is.
+- A reviewer that did not start names its reason: the last message its agent wrote in the turn its session failed (a
+  usage limit, for one), else the failure itself. It is read once per reviewer session.
 - **A pull request is already open** for a task repo (the agent or the person opened it): the strip offers `Open PR`
   instead of `Create PR`. It opens that pull request in the task's PR panel on `Comments`, as the Checks popover's
   `Open PR` does ([Task PR badge](pull-requests-and-ci.md#task-pr-badge)); without the PR module it opens it on GitHub.

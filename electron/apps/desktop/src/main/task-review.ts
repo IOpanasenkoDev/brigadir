@@ -8,6 +8,7 @@ import {
 	readTaskReviewDocument,
 	resolveCrewAgent,
 	resolveReviewer,
+	reviewerStartFailure,
 	selectOption,
 	taskReviewAt,
 	taskReviewCommentState,
@@ -76,7 +77,7 @@ export function reviewerAgent(
 }
 /**
  * spec/reviews#who: who reviews a task of `author` at `point` now — the action's own agent (`planReview`, `taskReview`), else another provider
- * that is enabled and signed in, else a fresh session of the author's provider. Sign-in comes from the environment check; a state it cannot
+ * that is enabled and signed in, else a fresh session of the author's provider; a provider in `skip` is passed over at every step. Sign-in comes from the environment check; a state it cannot
  * tell counts as not known.
  */
 export function reviewerFor(input: {
@@ -86,6 +87,8 @@ export function reviewerFor(input: {
 	actionAgents: ActionAgents;
 	agents: readonly AgentCheck[];
 	catalogs: Partial<Record<AgentProviderId, ProviderCatalog | null>>;
+	/** Providers out of usage, or whose reviewer just failed to start. */
+	skip?: readonly AgentProviderId[];
 }): ReviewerChoice | { failure: string } {
 	const own = input.actionAgents[input.point === 'plan' ? 'planReview' : 'taskReview'];
 	const ready: Partial<Record<AgentProviderId, boolean>> = {};
@@ -110,6 +113,7 @@ export function reviewerFor(input: {
 		ready,
 		override: own ? { provider: own.provider, model: own.model, effort: own.effort } : null,
 		defaults,
+		skip: input.skip ?? [],
 	});
 }
 /**
@@ -245,7 +249,10 @@ export async function readTaskReview(
 										item.kind !== 'gap'
 								)
 							),
-							...(worker?.status === 'failed' && worker.failure ? { failure: worker.failure } : {}),
+							// A stopped review shows its reviewers as stopped, so the reason is read only while it shows.
+							...(worker?.status === 'failed' && current.state !== 'stopped'
+								? await startFailure(store, key, taskId!, worker.failure)
+								: {}),
 						};
 					})
 				);
@@ -274,6 +281,27 @@ export async function readTaskReview(
 		sources,
 		beforePR: gate(taskReviewAt(doc, 'pre-pr')),
 	};
+}
+/**
+ * spec/reviews#strip: why a reviewer did not start — what its agent said when its session failed, else the task's own failure. A failed
+ * session stays failed (a new review starts fresh sessions), so its journal is read once and remembered by session.
+ */
+const startFailures = new Map<string, string>();
+async function startFailure(
+	store: SessionStore,
+	key: TaskKey,
+	taskId: string,
+	fallback: string | null | undefined
+): Promise<{ failure?: string }> {
+	const id = `${key.projectId}/${taskId}`;
+	if (!startFailures.has(id)) {
+		const journal = await store.journal({ projectId: key.projectId, id: taskId }).catch(() => null);
+		const said = journal ? reviewerStartFailure(journal.records) : null;
+		// A journal that could not be read, or has no failure yet, is read again next time.
+		if (said !== null) startFailures.set(id, said);
+	}
+	const failure = startFailures.get(id) ?? fallback;
+	return failure ? { failure } : {};
 }
 /**
  * spec/reviews#surfaces: a reviewer's state in this review. `findings` counts what it filed, except while the person decides (`open`), where it
