@@ -1311,14 +1311,23 @@ const knownCatalogs = () =>
 			return catalog ? [[provider, catalog]] : [];
 		})
 	) as Partial<Record<'claude' | 'codex', ProviderCatalog>>;
+/** spec/reviews#who: the providers that cannot read now — out of usage, or (on `Retry`) whose reviewers did not start. */
+function cannotRead(failed: readonly AgentProviderId[] = []): AgentProviderId[] {
+	const usage = quota.read();
+	return [
+		...new Set([
+			...failed,
+			...agentProviders.filter((provider) => quotaExhausted(usage, provider)),
+		]),
+	];
+}
 /** spec/reviews#who: who would review a task of `author` at `point` now. */
 async function reviewerNow(
 	author: AgentProviderId,
 	point: ReviewPoint,
 	failed: readonly AgentProviderId[] = []
 ) {
-	const check = await environment.check().catch(() => null),
-		usage = quota.read();
+	const check = await environment.check().catch(() => null);
 	return reviewerFor({
 		author,
 		point,
@@ -1326,13 +1335,7 @@ async function reviewerNow(
 		actionAgents: appliedSettings.actionAgents,
 		agents: check?.agents ?? [],
 		catalogs: knownCatalogs(),
-		// spec/reviews#who: a provider out of usage cannot read; neither can one whose reviewer just failed to start.
-		skip: [
-			...new Set([
-				...failed,
-				...agentProviders.filter((provider) => quotaExhausted(usage, provider)),
-			]),
-		],
+		skip: cannotRead(failed),
 	});
 }
 /**
@@ -1369,11 +1372,12 @@ async function reviewStart(
 						)));
 	if (crewId) {
 		const crew = resolveReviewCrew(library, crewId, appliedSettings.agents.provider);
-		return {
-			...base,
-			reviewers: crew.root.agents,
-			who: { kind: 'crew', id: crewId, name: crew.name },
-		};
+		// spec/reviews#who: a remembered crew loses the reviewers that cannot read now; left with none, it counts as none. The person's
+		// one-time crew stays as chosen.
+		const skip = choice.crew ? [] : cannotRead(choice.skip),
+			reviewers = crew.root.agents.filter((agent) => !skip.includes(agent.provider));
+		if (reviewers.length)
+			return { ...base, reviewers, who: { kind: 'crew', id: crewId, name: crew.name } };
 	}
 	const reviewer: ReviewerChoice | { failure: string } = choice.agent
 		? { ...choice.agent, source: 'person' }
@@ -6550,8 +6554,9 @@ void app.whenReady().then(async () => {
 		try {
 			const command = await reviewStart(key, choice);
 			if ('failure' in command) {
-				// spec/reviews#before-pr: the gate's review that cannot start is recorded, so the strip says `Review did not start`.
-				if (choice.startedBy === 'host')
+				// spec/reviews#before-pr, spec/reviews#strip: the gate's review that cannot start is recorded, so the strip says `Review did not
+				// start`; so is `Retry`'s (it sends `skip`), whose stopped review would otherwise read `Review stopped`.
+				if (choice.startedBy === 'host' || choice.skip !== undefined)
 					await sessions.command(key, {
 						kind: 'startReview',
 						reviewers: [],
@@ -6559,7 +6564,7 @@ void app.whenReady().then(async () => {
 						instructions: '',
 						guidance: '',
 						point: choice.point ?? 'pre-pr',
-						startedBy: 'host',
+						startedBy: choice.startedBy ?? 'person',
 						failure: command.failure,
 					});
 				return command.failure;

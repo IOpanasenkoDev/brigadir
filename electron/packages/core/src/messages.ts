@@ -2858,6 +2858,10 @@ const uk = {
 	'Your call': 'Вирішуєш ти',
 	'Review stopped': 'Ревʼю зупинено',
 	'Review did not start': 'Ревʼю не почалося',
+	'No reviewer is available.': 'Немає ревʼюера.',
+	'No reviewer is available: no agent is signed in.': 'Немає ревʼюера: жоден агент не підключений.',
+	'No reviewer is available: every agent is out of usage or failed to start.':
+		'Немає ревʼюера: усі агенти вичерпали ліміт або не запустилися.',
 	Reviewed: 'Переглянуто',
 	'Review…': 'Ревʼю…',
 	'Since the last review': 'Після останнього ревʼю',

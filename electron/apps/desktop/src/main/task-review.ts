@@ -249,7 +249,8 @@ export async function readTaskReview(
 										item.kind !== 'gap'
 								)
 							),
-							...(worker?.status === 'failed'
+							// A stopped review shows its reviewers as stopped, so the reason is read only while it shows.
+							...(worker?.status === 'failed' && current.state !== 'stopped'
 								? await startFailure(store, key, taskId!, worker.failure)
 								: {}),
 						};
@@ -281,17 +282,25 @@ export async function readTaskReview(
 		beforePR: gate(taskReviewAt(doc, 'pre-pr')),
 	};
 }
-/** spec/reviews#strip: why a reviewer did not start — what its agent said when its session failed, else the task's own failure. */
+/**
+ * spec/reviews#strip: why a reviewer did not start — what its agent said when its session failed, else the task's own failure. A failed
+ * session stays failed (a new review starts fresh sessions), so its journal is read once and remembered by session.
+ */
+const startFailures = new Map<string, string>();
 async function startFailure(
 	store: SessionStore,
 	key: TaskKey,
 	taskId: string,
 	fallback: string | null | undefined
 ): Promise<{ failure?: string }> {
-	const journal = await store
-		.journal({ projectId: key.projectId, id: taskId })
-		.catch(() => ({ records: [] }));
-	const failure = reviewerStartFailure(journal.records) ?? fallback;
+	const id = `${key.projectId}/${taskId}`;
+	if (!startFailures.has(id)) {
+		const journal = await store.journal({ projectId: key.projectId, id: taskId }).catch(() => null);
+		const said = journal ? reviewerStartFailure(journal.records) : null;
+		// A journal that could not be read, or has no failure yet, is read again next time.
+		if (said !== null) startFailures.set(id, said);
+	}
+	const failure = startFailures.get(id) ?? fallback;
 	return failure ? { failure } : {};
 }
 /**
