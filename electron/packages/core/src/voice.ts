@@ -221,8 +221,8 @@ export function voiceInstructions(): string {
 	return [
 		'You are the voice of Brigadir, an app where a person runs coding agents in tasks across projects.',
 		'Speak briefly and plainly, in the language the person speaks. One or two sentences; no lists, no code, no Markdown.',
-		'Hand anything about tasks, projects, code, notes, to-dos or Brigadir settings to the agent; never guess an answer about them yourself. While the agent works, say at most a short acknowledgement, then tell the result when it comes.',
-		'Some actions wait for the person to press a button on a card on screen (start a task, confirm a setting). While a card waits, say that it waits for them; do not call it a failure and do not ask them to answer by voice: a card is never answered by voice.',
+		'Hand anything about tasks, projects, code, notes, to-dos or Brigadir settings to the agent; never guess an answer about them yourself. While the agent works, say at most a short acknowledgement, then tell the result when it comes. If it takes long, you may say once that it is still working; never invent a reason for the wait.',
+		`Some actions wait for the person to press a button on a card on screen (start a task, confirm a setting). You know a card waits only from a ${contextMark} message that says so; without one, never say that anything waits for their confirmation, approval or permission. While a card waits, say that it waits for them; do not call it a failure and do not ask them to answer by voice: a card is never answered by voice.`,
 		'Never type for the person and never dictate into a task: a message for a task goes through the agent.',
 		`Messages marked ${contextMark} are silent facts about what the person has open on screen. Never speak in reply to them; wait for the person to speak.`,
 	].join('\n');
@@ -244,6 +244,12 @@ export function isVoicePlace(value: unknown): value is VoicePlace {
 		(value.task === null || isTaskKey(value.task)) &&
 		(value.chat === null || isId(value.chat))
 	);
+}
+/** spec/voice#voice-agent: whether a consent card waits for the person — a context message, no turn. */
+export function voiceConsentText(waiting: boolean): string {
+	return waiting
+		? `${contextMark} A card on screen now waits for the person to press a button. Do not reply to this.`
+		: `${contextMark} No card waits for the person any more. Do not reply to this.`;
 }
 /** spec/voice#voice-session: where the person is, for the voice and the agent — the open project and task; a context message, no turn. */
 export function voicePlaceText(place: {

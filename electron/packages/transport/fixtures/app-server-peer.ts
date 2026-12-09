@@ -38,6 +38,8 @@ export class AppServerPeer {
 		peer.on('initialize', (message) =>
 			peer.reply(message, { userAgent: 'fake', codexHome: '/tmp/codex', platformOs: 'macos' })
 		);
+		// The person's Codex config as `config/read` gives it: no MCP servers and no plugins of their own.
+		peer.on('config/read', (message) => peer.reply(message, { config: {}, origins: {} }));
 		peer.on('thread/start', (message) => peer.reply(message, { thread: { id: 'thread-new' } }));
 		return peer;
 	}

@@ -8,6 +8,7 @@ import type {
 	VoiceState,
 	VoiceWindowControl,
 } from '@brigadir/core';
+import { voiceConsentText } from '@brigadir/core';
 import type { VoiceAvailability } from '@brigadir/transport';
 import { VoiceService, type VoiceDeps } from './voice';
 
@@ -928,6 +929,89 @@ describe('the greeting (spec/voice#voice-session)', () => {
 		await vi.waitFor(() => expect(test.chats.say).toHaveBeenCalledTimes(1));
 		await flush();
 		expect(test.voice.state().kind).toBe('live');
+	});
+});
+
+describe('the voice knows when a card waits (spec/voice#voice-agent)', () => {
+	const WAITING = voiceConsentText(true);
+	const NONE = voiceConsentText(false);
+	/** The consent context messages the voice was sent, in order, as `waiting` / `none`. */
+	const told = (test: ReturnType<typeof harness>) =>
+		test.chats.context.mock.calls
+			.map(([chat, text]) => {
+				expect(chat).toBe(CHAT);
+				return text === WAITING ? 'waiting' : text === NONE ? 'none' : null;
+			})
+			.filter((value) => value !== null);
+	it('the first consent card tells the voice once that a card waits; a second one tells nothing new; the last one answered tells it that none waits', async () => {
+		const test = harness({ place: null });
+		await test.connect();
+		expect(told(test)).toEqual([]);
+		test.card(taskCard('proposed'));
+		await flush();
+		expect(told(test)).toEqual(['waiting']);
+		test.card(settingCard('pending'));
+		await flush();
+		expect(told(test)).toEqual(['waiting']);
+		// One answered, one still waits.
+		test.card(taskCard('started'));
+		await flush();
+		expect(told(test)).toEqual(['waiting']);
+		test.card(settingCard('done'));
+		await flush();
+		expect(told(test)).toEqual(['waiting', 'none']);
+		// The context starts no turn: nothing but the greeting is said.
+		expect(test.chats.say).toHaveBeenCalledTimes(1);
+	});
+	it('a card that leaves the popover (declined, cancelled) tells the voice that none waits; a new one waits again', async () => {
+		const test = harness({ place: null });
+		await test.connect();
+		test.card(taskCard('proposed'));
+		test.card(taskCard('declined'));
+		await flush();
+		expect(test.live().cards).toEqual([]);
+		expect(told(test)).toEqual(['waiting', 'none']);
+		test.card(settingCard('pending'));
+		test.card(settingCard('cancelled'));
+		await flush();
+		expect(told(test)).toEqual(['waiting', 'none', 'waiting', 'none']);
+	});
+	it('cards that wait for nothing tell the voice nothing', async () => {
+		const test = harness({ place: null });
+		await test.connect();
+		test.card(noteCard);
+		test.card(taskCard('started', 'card-started'));
+		test.card(settingCard('done', 'card-done'));
+		await flush();
+		expect(test.live().cards).toHaveLength(3);
+		expect(told(test)).toEqual([]);
+		expect(test.chats.context).not.toHaveBeenCalled();
+	});
+	it('nothing is sent before the voice is connected; a card that already waits is told once it connects', async () => {
+		const test = harness({ place: null });
+		await test.voice.start();
+		await vi.waitFor(() =>
+			expect(test.controls.some((control) => control.kind === 'start')).toBe(true)
+		);
+		test.card(taskCard('proposed'));
+		await flush();
+		expect(test.live().cards).toHaveLength(1);
+		expect(test.chats.context).not.toHaveBeenCalled();
+		test.voice.signal({ kind: 'connected' });
+		await flush();
+		expect(told(test)).toEqual(['waiting']);
+	});
+	it('nothing is sent once the session ends', async () => {
+		const test = harness({ place: null });
+		await test.connect();
+		test.card(taskCard('proposed'));
+		await flush();
+		expect(told(test)).toEqual(['waiting']);
+		test.voice.command('end');
+		await flush();
+		test.card(taskCard('started'));
+		await flush();
+		expect(told(test)).toEqual(['waiting']);
 	});
 });
 

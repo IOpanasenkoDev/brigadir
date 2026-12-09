@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
 	isBrigadirChatRow,
 	mcpCall,
+	voiceConsentText,
 	voiceLimitReached,
 	voiceLimits,
 	type BrigadirCard,
@@ -79,6 +80,8 @@ type Live = {
 	greeted: boolean;
 	lastSpeech: number;
 	place: string | null;
+	/** spec/voice#voice-agent: what the voice was last told — a consent card waits. */
+	consentTold: boolean;
 	idle: ReturnType<typeof setInterval>;
 };
 const consent = (card: VoiceCard) =>
@@ -149,7 +152,17 @@ export class VoiceService {
 			this.published = key;
 			this.deps.publish(state);
 		}
+		this.tellConsent();
 		this.placePanel();
+	}
+	/** spec/voice#voice-agent: the voice learns that a consent card waits, and that none does any more, as a context message. */
+	private tellConsent() {
+		const live = this.live;
+		if (!live?.chat || !live.connected || live.ending) return;
+		const waiting = live.cards.some(consent);
+		if (waiting === live.consentTold) return;
+		live.consentTold = waiting;
+		void this.deps.chats.context(live.chat, voiceConsentText(waiting)).catch(() => {});
 	}
 	/** spec/voice#voice-strip-background: the circle on the screen while voice has something to show and Brigadir is not in front. */
 	private placePanel() {
@@ -227,6 +240,7 @@ export class VoiceService {
 			greeted: false,
 			lastSpeech: this.now(),
 			place: null,
+			consentTold: false,
 			idle: setInterval(() => this.checkIdle(), 5_000),
 		};
 		live.idle.unref?.();

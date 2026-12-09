@@ -7,6 +7,7 @@ import {
 	CodexAppServer,
 	readVoiceAvailability,
 	startVoiceSample,
+	threadConfig,
 	type AppServerOptions,
 } from './codex-app-server';
 import { AppServerPeer, type WireMessage } from '../fixtures/app-server-peer';
@@ -101,7 +102,7 @@ describe('start', () => {
 			],
 		});
 		expect(peer.hello).toEqual({ argv: ['app-server'], cwd });
-		const [initialize, initialized, threadStart] = peer.received;
+		const [initialize, initialized, configRead, threadStart] = peer.received;
 		expect(initialize).toMatchObject({
 			method: 'initialize',
 			params: {
@@ -110,6 +111,7 @@ describe('start', () => {
 			},
 		});
 		expect(initialized).toEqual({ method: 'initialized' });
+		expect(configRead).toMatchObject({ method: 'config/read', params: { cwd } });
 		expect(threadStart).toMatchObject({
 			method: 'thread/start',
 			params: {
@@ -140,9 +142,65 @@ describe('start', () => {
 		expect(server.running).toBe(false);
 	});
 
-	it('without MCP servers the thread has no config', async () => {
+	it('without MCP servers of its own the thread still turns off apps', async () => {
 		const { peer } = await start();
-		expect((await peer.waitFor('thread/start')).params).not.toHaveProperty('config');
+		expect((await peer.waitFor('thread/start')).params).toMatchObject({
+			config: { mcp_servers: {}, plugins: {}, features: { apps: false } },
+		});
+	});
+
+	it('asks config/read with the session folder before thread/start', async () => {
+		const { peer, cwd } = await start();
+		expect((await peer.waitFor('config/read')).params).toEqual({ cwd });
+		expect(peer.methods()).toEqual(['initialize', 'initialized', 'config/read', 'thread/start']);
+	});
+
+	it('turns off every MCP server and plugin config/read reports, and keeps the chat’s own server', async () => {
+		const { peer } = await start(
+			{ mcpServers: [{ name: 'brigadir', command: 'node', args: ['/app/mcp.cjs'], env: [] }] },
+			(peer) =>
+				peer.on('config/read', (message) =>
+					peer.reply(message, {
+						config: {
+							mcp_servers: {
+								github: { command: 'gh-mcp' },
+								linear: { url: 'https://mcp.linear.app' },
+								brigadir: { command: 'stale-brigadir' },
+							},
+							plugins: { 'figma@openai': { enabled: true }, 'slack@openai': {} },
+						},
+						origins: {},
+					})
+				)
+		);
+		const config = ((await peer.waitFor('thread/start')).params as { config: unknown }).config;
+		expect(config).toEqual({
+			mcp_servers: {
+				github: { enabled: false },
+				linear: { enabled: false },
+				brigadir: { command: 'node', args: ['/app/mcp.cjs'], env: {}, tool_timeout_sec: 604800 },
+			},
+			plugins: { 'figma@openai': { enabled: false }, 'slack@openai': { enabled: false } },
+			features: { apps: false },
+		});
+	});
+
+	it('a config/read that fails still starts the thread with the chat’s server and apps off', async () => {
+		const { peer, server, events } = await start(
+			{ mcpServers: [{ name: 'brigadir', command: 'node', args: [], env: [] }] },
+			(peer) => peer.on('config/read', (message) => peer.fail(message, -32601, 'unknown method'))
+		);
+		expect(server.id).toBe(THREAD);
+		expect(events).toEqual([
+			expect.objectContaining({ kind: 'session.started', sessionId: THREAD }),
+		]);
+		expect(((await peer.waitFor('thread/start')).params as { config: unknown }).config).toEqual({
+			mcp_servers: {
+				brigadir: { command: 'node', args: [], env: {}, tool_timeout_sec: 604800 },
+			},
+			plugins: {},
+			features: { apps: false },
+		});
 	});
 
 	it('resumes the chat’s thread with the same settings', async () => {
@@ -173,7 +231,13 @@ describe('start', () => {
 				peer.fail(message, -32600, 'no rollout found for thread id thread-gone')
 			)
 		);
-		expect(peer.methods()).toEqual(['initialize', 'initialized', 'thread/resume', 'thread/start']);
+		expect(peer.methods()).toEqual([
+			'initialize',
+			'initialized',
+			'config/read',
+			'thread/resume',
+			'thread/start',
+		]);
 		expect(events).toEqual([
 			expect.objectContaining({ kind: 'session.started', sessionId: THREAD }),
 		]);
@@ -218,6 +282,70 @@ describe('start', () => {
 				onEvent: () => {},
 			})
 		).rejects.toThrow();
+	});
+});
+
+describe('threadConfig (spec/voice#voice-transport)', () => {
+	const brigadir = {
+		name: 'brigadir',
+		command: '/usr/local/bin/node',
+		args: ['/app/mcp.cjs'],
+		env: [{ name: 'BRIGADIR_MCP_TOKEN', value: 'secret' }],
+	};
+	const ours = {
+		command: '/usr/local/bin/node',
+		args: ['/app/mcp.cjs'],
+		env: { BRIGADIR_MCP_TOKEN: 'secret' },
+		tool_timeout_sec: 604800,
+	};
+
+	it('turns off every foreign MCP server and plugin of the config/read answer', () => {
+		const config = threadConfig(
+			{
+				config: {
+					mcp_servers: { github: { command: 'gh' }, notion: { url: 'https://x', enabled: true } },
+					plugins: { 'figma@openai': { enabled: true }, 'gmail@openai': {} },
+					model: 'gpt-5',
+				},
+				origins: {},
+			},
+			[]
+		);
+		expect(config).toEqual({
+			mcp_servers: { github: { enabled: false }, notion: { enabled: false } },
+			plugins: { 'figma@openai': { enabled: false }, 'gmail@openai': { enabled: false } },
+			features: { apps: false },
+		});
+	});
+
+	it('keeps the chat’s brigadir server on with its command, even when the config has one of that name', () => {
+		const config = threadConfig(
+			{ config: { mcp_servers: { brigadir: { command: 'old' }, github: {} } } },
+			[brigadir]
+		);
+		expect(config.mcp_servers).toEqual({ brigadir: ours, github: { enabled: false } });
+		expect((config.mcp_servers as Record<string, object>).brigadir).not.toHaveProperty('enabled');
+	});
+
+	it('always turns the ChatGPT apps off', () => {
+		expect(threadConfig({ config: { features: { apps: true } } }, [brigadir]).features).toEqual({
+			apps: false,
+		});
+	});
+
+	it.each([
+		['null', null],
+		['undefined', undefined],
+		['a string', 'config'],
+		['no config', { origins: {} }],
+		['a config that is not an object', { config: 'nope' }],
+		['servers and plugins that are not objects', { config: { mcp_servers: ['a'], plugins: 3 } }],
+	])('%s gives only the chat’s servers, no plugins and apps off', (_, read) => {
+		expect(threadConfig(read, [brigadir])).toEqual({
+			mcp_servers: { brigadir: ours },
+			plugins: {},
+			features: { apps: false },
+		});
 	});
 });
 

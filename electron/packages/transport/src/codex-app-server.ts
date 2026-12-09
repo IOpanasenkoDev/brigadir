@@ -230,13 +230,14 @@ export class CodexAppServer {
 		try {
 			const timeout = config.startupTimeoutMs ?? 30_000;
 			await initialize(server.rpc, timeout);
+			const own = await server.rpc
+				.request('config/read', { cwd: config.cwd }, Math.min(timeout, 5_000))
+				.catch(() => null);
 			const params = {
 				cwd: config.cwd,
 				sandbox: 'read-only',
 				approvalPolicy: 'on-request',
-				...(config.mcpServers?.length
-					? { config: { mcp_servers: mcpConfig(config.mcpServers) } }
-					: {}),
+				config: threadConfig(own, config.mcpServers ?? []),
 			};
 			let thread: unknown = null;
 			if (config.resumeSessionId)
@@ -553,6 +554,23 @@ export class CodexAppServer {
 		this.rpc.close();
 		this.ended(new Error('codex app-server closed'), true);
 	}
+}
+/**
+ * spec/voice#voice-transport: the thread's `config` — only Brigadir's tools. Every other MCP server and plugin of the person's Codex setup,
+ * as `config/read` answered, is turned off for this thread, and so are the ChatGPT apps; the chat's own servers are added.
+ */
+export function threadConfig(read: unknown, servers: McpCommand[]): Record<string, unknown> {
+	const effective = isRecord(read) && isRecord(read.config) ? read.config : {};
+	const names = (value: unknown) => (isRecord(value) ? Object.keys(value) : []);
+	const off = { enabled: false };
+	return {
+		mcp_servers: {
+			...Object.fromEntries(names(effective.mcp_servers).map((name) => [name, off])),
+			...mcpConfig(servers),
+		},
+		plugins: Object.fromEntries(names(effective.plugins).map((name) => [name, off])),
+		features: { apps: false },
+	};
 }
 /** spec/voice#voice-transport: the chat's MCP server for this thread, as `mcp_servers` of its config. Brigadir's tools may wait for the person. */
 function mcpConfig(servers: McpCommand[]) {

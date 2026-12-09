@@ -73,8 +73,11 @@
 		scale var(--motion-fast) var(--motion-ease),
 		box-shadow var(--motion-fast) var(--motion-ease);
 }
+/* The button fills the whole circle, so the glyph sits in its centre and the hover covers the circle (rule 15). */
 .circleButton.circleButton {
 	--c-ghost-r: 50%;
+	width: 100%;
+	height: 100%;
 }
 .circle[data-dragging] {
 	scale: 1.06;

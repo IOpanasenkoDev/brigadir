@@ -5,6 +5,7 @@ import {
 	isVoiceScreenPlace,
 	isVoiceSettings,
 	isVoiceWindowSignal,
+	voiceConsentText,
 	voiceGreeting,
 	voiceInstructions,
 	voiceLimitReached,
@@ -232,6 +233,34 @@ describe('the voice model’s instructions (spec/voice#voice-agent)', () => {
 		expect(text).toMatch(/wait/);
 		expect(text).toMatch(/not call it a failure/);
 		expect(text).toMatch(/never answered by voice/);
+	});
+	it('say: the voice knows a card waits only from a `[Context]` message, and never invents a reason for a wait', () => {
+		const sentence = text.split('\n').find((line) => /card waits only from/i.test(line));
+		expect(sentence).toBeDefined();
+		expect(sentence).toContain('[Context]');
+		expect(sentence).toMatch(/without one, never say/i);
+		expect(sentence).toMatch(/confirmation|approval|permission/);
+		expect(text).toMatch(/never invent a reason for the wait/i);
+	});
+});
+
+describe('whether a consent card waits (spec/voice#voice-agent)', () => {
+	const waiting = voiceConsentText(true);
+	const none = voiceConsentText(false);
+	it('is a context message the voice does not answer: both texts are marked `[Context]`', () => {
+		for (const value of [waiting, none]) {
+			expect(value.startsWith('[Context] ')).toBe(true);
+			expect(value).toMatch(/do not reply/i);
+		}
+	});
+	it('says a card waits, or that none does any more: the two texts differ', () => {
+		expect(waiting).not.toBe(none);
+		expect(waiting).toMatch(/card/i);
+		expect(waiting).toMatch(/wait/i);
+		expect(none).toMatch(/no card/i);
+	});
+	it('is English (rule 12)', () => {
+		for (const value of [waiting, none]) expect(value).toMatch(/^[\x20-\x7E]+$/);
 	});
 });
 
