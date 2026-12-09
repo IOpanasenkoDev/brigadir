@@ -240,6 +240,31 @@ it('reads the two-control notification preferences as one mode without rewriting
 	}
 });
 
+it('reads notification preferences saved before the reminder sound with the default reminder, without rewriting the file (spec/todo-and-slack-inbox#todo-reminder)', async () => {
+	const root = await mkdtemp(join(tmpdir(), 'brigadir-notification-reminder-'));
+	try {
+		const path = join(root, 'settings.json'),
+			stored = {
+				mode: 'turn-ended',
+				soundMode: 'off',
+				sounds: { needsYou: null, turnEnded: 'Hero', failed: 'Basso' },
+				muteVisibleTask: false,
+			},
+			legacy = JSON.stringify({
+				schemaVersion: 1,
+				settings: { ...defaultAppSettings, notifications: stored },
+			});
+		await writeFile(path, legacy);
+		expect((await new Settings(root).read()).notifications).toEqual({
+			...stored,
+			sounds: { ...stored.sounds, reminder: defaultAppSettings.notifications.sounds.reminder },
+		});
+		expect(await readFile(path, 'utf8')).toBe(legacy);
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
 it('reads settings saved before modules existed with the browser on and the simulator off, and persists a switch (spec/settings-modules-and-onboarding#modules)', async () => {
 	const root = await mkdtemp(join(tmpdir(), 'brigadir-settings-modules-'));
 	try {

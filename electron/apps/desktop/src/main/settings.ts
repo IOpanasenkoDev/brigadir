@@ -119,7 +119,7 @@ export class Settings {
 						}
 					: {};
 			const notifications =
-				isRecord(value) && isRecord(value.notifications) && !('mode' in value.notifications)
+				isRecord(value) && isRecord(value.notifications)
 					? { notifications: migrateNotificationPreferences(value.notifications) }
 					: {};
 			const normalized = isRecord(value)
