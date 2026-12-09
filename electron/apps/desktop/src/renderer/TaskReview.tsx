@@ -207,20 +207,28 @@ export async function reviewBeforePR(task: AgentTask, locale: Locale): Promise<b
 }
 /**
  * spec/reviews#strip: `Retry` on a review that did not start. A review whose reviewer failed to start still lives on the host (it waits for
- * the read), so it is stopped first and a new one starts; the person fixes the sign-in and retries.
+ * the read), so it is stopped first and a new one starts without that reviewer's provider.
  */
 export async function retryReview(
 	task: TaskKey,
 	review: { point: ReviewPoint; state: TaskReview['state'] },
-	bridge: Pick<typeof window.brigadir, 'stopTaskReview' | 'startTaskReview'> = window.brigadir
+	bridge: Pick<typeof window.brigadir, 'stopTaskReview' | 'startTaskReview'> = window.brigadir,
+	members: readonly Pick<TaskReviewMember, 'provider' | 'state'>[] = []
 ): Promise<string | null> {
 	if (taskReviewLive(review as TaskReview)) await bridge.stopTaskReview(task).catch(() => {});
+	// The providers whose reviewers did not start are passed over: the next one by the rules reads instead.
+	const skip = [
+		...new Set(
+			members.filter((member) => member.state === 'failed').map((member) => member.provider)
+		),
+	];
 	return bridge.startTaskReview(task, {
 		agent: null,
 		crew: null,
 		notes: '',
 		since: 'start',
 		point: review.point,
+		...(skip.length ? { skip } : {}),
 	});
 }
 /** spec/reviews#start: who reviews unless the person chooses — the remembered crew or agent of `Code reviews`, else `Auto`. */
@@ -930,9 +938,14 @@ export function ReviewStripView({
 								</>
 							)}
 							{state === 'failed' && (
-								<Button size="s" appearance="primary" disabled={disabled} onClick={onRetry}>
-									{t(locale, 'Retry')}
-								</Button>
+								<>
+									<Button size="s" variant="ghost" onClick={onHide}>
+										{t(locale, 'Cancel')}
+									</Button>
+									<Button size="s" appearance="primary" disabled={disabled} onClick={onRetry}>
+										{t(locale, 'Retry')}
+									</Button>
+								</>
 							)}
 							{(state === 'passed' || state === 'accepted') && prPoint && (
 								<Button size="s" appearance="primary" onClick={onOpenPR ?? onCreatePR}>
@@ -953,7 +966,7 @@ export function ReviewStripView({
 										{t(locale, 'Review again')}
 									</Button>
 								)}
-							{!taskReviewLive(review) && (
+							{!taskReviewLive(review) && state !== 'failed' && (
 								<IconButton size="s" label={t(locale, 'Hide')} onClick={onHide}>
 									<Glyph name="close" size={12} />
 								</IconButton>
@@ -1051,7 +1064,7 @@ export function ReviewStrip({
 			onStop={() => act(window.brigadir.stopTaskReview(task))}
 			onDecide={(decision) => act(window.brigadir.decideTaskReview(task, decision))}
 			onRetry={() =>
-				void retryReview(task, review).then(
+				void retryReview(task, review, window.brigadir, view.members).then(
 					(reason) => {
 						void load(task);
 						if (reason !== null)
@@ -1079,9 +1092,11 @@ export function ReviewStrip({
 						}
 					: null
 			}
-			onHide={() =>
-				useReviewStore.setState((current) => ({ hidden: { ...current.hidden, [id]: review.id } }))
-			}
+			onHide={() => {
+				// spec/reviews#strip: `Cancel` on a review that did not start stops it first — it still waits for the read.
+				if (taskReviewLive(review)) act(window.brigadir.stopTaskReview(task));
+				useReviewStore.setState((current) => ({ hidden: { ...current.hidden, [id]: review.id } }));
+			}}
 			onComment={onComment}
 			onReviewer={onReviewer}
 			planWaiting={planWaiting}

@@ -61,6 +61,7 @@ import {
 	type TaskAction,
 	type HelperRun,
 	quotaExhausted,
+	agentProviders,
 	taskSummaryPrefix,
 	taskSummaryText,
 } from '@brigadir/core';
@@ -1311,8 +1312,13 @@ const knownCatalogs = () =>
 		})
 	) as Partial<Record<'claude' | 'codex', ProviderCatalog>>;
 /** spec/reviews#who: who would review a task of `author` at `point` now. */
-async function reviewerNow(author: AgentProviderId, point: ReviewPoint) {
-	const check = await environment.check().catch(() => null);
+async function reviewerNow(
+	author: AgentProviderId,
+	point: ReviewPoint,
+	failed: readonly AgentProviderId[] = []
+) {
+	const check = await environment.check().catch(() => null),
+		usage = quota.read();
 	return reviewerFor({
 		author,
 		point,
@@ -1320,6 +1326,13 @@ async function reviewerNow(author: AgentProviderId, point: ReviewPoint) {
 		actionAgents: appliedSettings.actionAgents,
 		agents: check?.agents ?? [],
 		catalogs: knownCatalogs(),
+		// spec/reviews#who: a provider out of usage cannot read; neither can one whose reviewer just failed to start.
+		skip: [
+			...new Set([
+				...failed,
+				...agentProviders.filter((provider) => quotaExhausted(usage, provider)),
+			]),
+		],
 	});
 }
 /**
@@ -1364,7 +1377,7 @@ async function reviewStart(
 	}
 	const reviewer: ReviewerChoice | { failure: string } = choice.agent
 		? { ...choice.agent, source: 'person' }
-		: await reviewerNow(task.provider ?? appliedSettings.agents.provider, point);
+		: await reviewerNow(task.provider ?? appliedSettings.agents.provider, point, choice.skip ?? []);
 	if ('failure' in reviewer) return reviewer;
 	const chosen = reviewer.source === 'setting' || reviewer.source === 'person';
 	const catalog =

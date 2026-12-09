@@ -173,6 +173,8 @@ describe('the Review strip (spec/reviews#strip)', () => {
 		expect(failed).toContain('data-review-strip="failed"');
 		expect(text(failed)).toContain('Review did not start No reviewer is available');
 		expect(buttons(failed)).toContain('Retry');
+		expect(buttons(failed)).toContain('Cancel');
+		expect(failed).not.toContain('aria-label="Hide"');
 	});
 	it('no row when nothing was started or a pass went out of date', () => {
 		expect(reviewStripState(emptyTaskReviewView)).toBeNull();
@@ -319,6 +321,25 @@ describe('Retry (spec/reviews#strip)', () => {
 		const b = bridge();
 		expect(await retryReview(task, { point: 'pre-pr', state: 'reading' }, b as never)).toBeNull();
 		expect(b.calls).toEqual(['stop', 'start pre-pr']);
+	});
+	it('passes over the provider whose reviewer did not start', async () => {
+		const seen: unknown[] = [];
+		await retryReview(
+			task,
+			{ point: 'pre-pr', state: 'reading' },
+			{
+				stopTaskReview: async () => {},
+				startTaskReview: async (_: unknown, choice: unknown) => {
+					seen.push(choice);
+					return null;
+				},
+			} as never,
+			[
+				{ provider: 'codex', state: 'failed' },
+				{ provider: 'claude', state: 'reading' },
+			]
+		);
+		expect(seen).toEqual([expect.objectContaining({ point: 'pre-pr', skip: ['codex'] })]);
 	});
 	it('starts at once after a review that could not start', async () => {
 		const b = bridge();

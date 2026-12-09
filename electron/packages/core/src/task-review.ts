@@ -1,5 +1,6 @@
 import type { AgentProvider } from './agent';
 import { crewName, isCrewSpec, type CrewSpec, type CrewSpecAgent } from './crew';
+import type { EventRecord } from './session';
 import type { AgentProviderId } from './settings';
 import { isRecord } from './workspace';
 import type { TaskSourceEntry } from './task-sources';
@@ -366,6 +367,8 @@ export function resolveReviewer(input: {
 	override: { provider: AgentProviderId; model: string; effort: string | null } | null;
 	/** Each provider's catalog default, for the record and the strip. */
 	defaults?: Partial<Record<AgentProviderId, { model: string | null; effort: string | null }>>;
+	/** Providers that cannot review now: their usage window is exhausted, or their reviewer just failed to start. */
+	skip?: readonly AgentProviderId[];
 }): ReviewerChoice | { failure: string } {
 	const own = (provider: AgentProviderId, source: ReviewerSource): ReviewerChoice => ({
 		provider,
@@ -373,15 +376,56 @@ export function resolveReviewer(input: {
 		effort: input.defaults?.[provider]?.effort ?? null,
 		source,
 	});
-	if (input.override && input.enabled[input.override.provider])
+	const skip = new Set(input.skip ?? []);
+	if (
+		input.override &&
+		input.enabled[input.override.provider] &&
+		!skip.has(input.override.provider)
+	)
 		return { ...input.override, source: 'setting' };
 	const other = input.providers.find(
 		(provider) =>
-			provider !== input.author && input.enabled[provider] && input.ready[provider] === true
+			provider !== input.author &&
+			input.enabled[provider] &&
+			input.ready[provider] === true &&
+			!skip.has(provider)
 	);
 	if (other) return own(other, 'other');
-	if (input.ready[input.author] !== false) return own(input.author, 'same');
-	return { failure: 'No reviewer is available: no agent is signed in.' };
+	if (input.ready[input.author] !== false && !skip.has(input.author))
+		return own(input.author, 'same');
+	return {
+		failure: skip.size
+			? 'No reviewer is available: every agent is out of usage or failed to start.'
+			: 'No reviewer is available: no agent is signed in.',
+	};
+}
+
+/**
+ * spec/reviews#strip: why a reviewer did not start, from its own journal — what the agent said in the turn its session failed (a usage
+ * limit, for one), else the failure itself.
+ */
+export function reviewerStartFailure(records: readonly EventRecord[]): string | null {
+	const at = records.findLastIndex((record) => record.event.kind === 'session.failed');
+	if (at < 0) return null;
+	const failed = records[at]!.event;
+	let said = '';
+	for (let i = at - 1; i >= 0; i--) {
+		const event = records[i]!.event;
+		if (event.kind === 'turn.started' || event.kind === 'session.started') break;
+		if (
+			event.kind === 'message.delta' &&
+			event.role === 'assistant' &&
+			!event.subagentId &&
+			!event.parentId &&
+			event.content.kind === 'text'
+		)
+			said = event.content.text + said;
+	}
+	const text = (said.trim() || (failed.kind === 'session.failed' ? failed.message : '')).replace(
+		/\s+/g,
+		' '
+	);
+	return text ? text.slice(0, 2000) : null;
 }
 
 // ── reviewers as crew members (spec/reviews#reviewer-sessions) ───────────────
@@ -452,6 +496,8 @@ export type TaskReviewChoice = {
 	since: 'start' | 'last';
 	point?: ReviewPoint;
 	startedBy?: TaskReviewStarter;
+	/** spec/reviews#strip: `Retry` skips the providers whose reviewers did not start. */
+	skip?: AgentProvider[];
 };
 export function isTaskReviewChoice(value: unknown): value is TaskReviewChoice {
 	return (
@@ -465,7 +511,11 @@ export function isTaskReviewChoice(value: unknown): value is TaskReviewChoice {
 		text(value.notes, taskReviewInstructionsLimit) &&
 		(value.since === 'start' || value.since === 'last') &&
 		(value.point === undefined || isReviewPoint(value.point)) &&
-		(value.startedBy === undefined || ['person', 'agent', 'host'].includes(String(value.startedBy)))
+		(value.startedBy === undefined ||
+			['person', 'agent', 'host'].includes(String(value.startedBy))) &&
+		(value.skip === undefined ||
+			(Array.isArray(value.skip) &&
+				value.skip.every((provider) => provider === 'claude' || provider === 'codex')))
 	);
 }
 export const isTaskReviewSpec = (value: unknown): value is CrewSpec =>
