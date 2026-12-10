@@ -196,3 +196,9 @@ button.numbers {
 	background: var(--tint);
 	color: var(--fg);
 }
+/* spec/editor-code-intelligence#diff-cmd-click: ⌘ over a name on the new side — the editor's link look. */
+::highlight(diff-definition) {
+	color: var(--accent);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}

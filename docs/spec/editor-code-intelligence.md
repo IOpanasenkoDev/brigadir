@@ -186,6 +186,7 @@ Serves languages without a server, failed starts, exhausted restarts and `Langua
 
 ⌘+click on a name in the new side of a task diff opens the file in the editor at that line and column and runs `Go to definition` there (so the declaration rule above applies too).
 
+- ⌘ over a name on the new side underlines it in `--accent` and turns the pointer into a hand, as in the editor; releasing ⌘, leaving the line or scrolling removes it. This holds wherever the diff takes ⌘+click: task diffs, PR file diffs and the review modal.
 - The renderer passes the diff line text; after opening, the editor compares it with the document line. Mismatch (the file changed after the snapshot): footer `The file changed. Refresh the changes.`, no jump.
 - The old side and commit diffs do not handle ⌘+click: they do not match the text on disk.
 - The new side of a PR file diff resolves by name in the PR head tree without the editor or disk: see [Pull requests](pull-requests-and-ci.md).

@@ -115,7 +115,9 @@ export function diffRows(
 	rangeSide: 'old' | 'new' | undefined,
 	rangeEnd: number | undefined,
 	draft: boolean,
-	editingId: string | null
+	editingId: string | null,
+	/** spec/pull-requests-and-ci#pr-definition: a new-side line a landing goes to stays out of any fold. */
+	reveal: number | null = null
 ): Row[] {
 	const all: Row[] =
 		mode === 'unified'
@@ -158,7 +160,12 @@ export function diffRows(
 			!expanded.has(id) &&
 			!all
 				.slice(start, stop)
-				.some((row) => (rangeSide && lineAt(row, rangeSide) === rangeEnd) || ending(row))
+				.some(
+					(row) =>
+						(rangeSide && lineAt(row, rangeSide) === rangeEnd) ||
+						(reveal !== null && lineAt(row, 'new') === reveal) ||
+						ending(row)
+				)
 		) {
 			out.push(
 				...all.slice(i, start),

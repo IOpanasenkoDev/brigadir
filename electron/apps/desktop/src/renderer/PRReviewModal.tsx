@@ -55,7 +55,7 @@ import { usePullRequests } from './PullRequests';
 import { HelperCapsule, useHelperRun } from './HelperAgent';
 import { AgentReviewButton, PRFileRow } from './PullRequestPanel';
 import type { ReviewChoice } from './ReviewLaunch';
-import { PRDiffView } from './PRDiffView';
+import { PRDiffView, type PRCrumb } from './PRDiffView';
 import { MergeControl, mergeWhy } from './PROverview';
 import { useTaskState } from './task-state';
 import { useWorkspace } from './store';
@@ -293,6 +293,15 @@ export function PRReviewModal({
 		] = useState<'step' | 'summary'>('step'),
 		[path, setPath] = useState<string | null>(null),
 		[landing, setLanding] = useState<{ path: string; start: number; end: number } | null>(null),
+		/** spec/pull-requests-and-ci#pr-definition: where ⌘+click came from, for `Back to {file}`. */ [
+			crumb,
+			setCrumb,
+		] = useState<PRCrumb | null>(null),
+		/** The exact line that ⌘+click or `Back to {file}` lands on; `navigation` counts every move so a late lookup loses. */ [
+			reveal,
+			setReveal,
+		] = useState<{ path: string; line: number; id: number } | null>(null),
+		[navigation, setNavigation] = useState(0),
 		[diffs, setDiffs] = useState<Record<string, FileDiff | 'loading' | 'failed'>>({}),
 		[narrow, setNarrow] = useState(false),
 		[sending, setSending] = useState(false),
@@ -302,7 +311,8 @@ export function PRReviewModal({
 		[body, setBody] = useState(review.body),
 		[writing, setWriting] = useState(false),
 		[generated, setGenerated] = useState(false),
-		root = useRef<HTMLDivElement>(null);
+		root = useRef<HTMLDivElement>(null),
+		fileList = useRef<HTMLDivElement>(null);
 	// The files and the step column are dragged wider like the app's own columns, kept in surface-layout.json.
 	const filesWidth = useSurfaceLayout((state) => state.layout.reviewFilesWidth),
 		columnWidth = useSurfaceLayout((state) => state.layout.reviewColumnWidth),
@@ -342,7 +352,9 @@ export function PRReviewModal({
 	// The first file opens with the modal; the selected one stays while the PR is read again.
 	useEffect(() => {
 		if (!files.length) return;
-		if (!path || !files.some((file) => file.path === path)) setPath(files[0]!.path);
+		// spec/pull-requests-and-ci#pr-definition: a definition in a file the PR did not change stays open; anything else falls back with its crumb.
+		if (path && (files.some((file) => file.path === path) || reveal?.path === path)) return;
+		goTo(files[0]!.path, null);
 	}, [files.map((file) => file.path).join('\n')]);
 	useEffect(() => {
 		if (detail) void window.brigadir.preparePullRequestTrees(task, target).catch(() => {});
@@ -361,6 +373,13 @@ export function PRReviewModal({
 	useEffect(() => {
 		if (path && !diffs[path]) load(path);
 	}, [path]);
+	// spec/pull-requests-and-ci#review-modal: the file in the center is the selected row, scrolled into view however it was opened.
+	useEffect(() => {
+		if (!path) return;
+		fileList.current
+			?.querySelector(`[data-pr-file="${CSS.escape(path)}"]`)
+			?.scrollIntoView({ block: 'nearest' });
+	}, [path, files.length > 0, narrow]);
 	// The agent's suggestions quote their lines: their files are read once.
 	useEffect(() => {
 		for (const draft of proposals) if (!diffs[draft.path]) load(draft.path);
@@ -397,10 +416,21 @@ export function PRReviewModal({
 	}, [step === 3, draftKey]);
 	const goTo = (file: string, start: number | null, end?: number | null) => {
 		setPath(file);
+		setCrumb(null);
+		setReveal(null);
+		setNavigation((value) => value + 1);
 		if (start) {
 			setLanding({ path: file, start, end: end ?? start });
 			setTaskState({ diffLineTarget: start });
 		} else setLanding(null);
+	};
+	/** spec/pull-requests-and-ci#pr-definition: open `file` on `line` exactly, with the crumb back (or none on the way back). */
+	const land = (file: string, line: number, next: PRCrumb | null) => {
+		setPath(file);
+		setLanding({ path: file, start: line, end: line });
+		setReveal((value) => ({ path: file, line, id: (value?.id ?? 0) + 1 }));
+		setNavigation((value) => value + 1);
+		setCrumb(next);
 	};
 	const reviewTask = useMemo(
 		() =>
@@ -941,7 +971,11 @@ export function PRReviewModal({
 						} as CSSProperties
 					}>
 					{!narrow && (
-						<div className={styles.files} aria-label={t(locale, 'Files')} role="group">
+						<div
+							className={styles.files}
+							ref={fileList}
+							aria-label={t(locale, 'Files')}
+							role="group">
 							{zero ? (
 								<Empty
 									glyph="folder"
@@ -1012,6 +1046,20 @@ export function PRReviewModal({
 								onCompose={onCompose}
 								onDeliver={onDeliver}
 								highlight={landing?.path === path ? landing : null}
+								crumb={crumb}
+								reveal={reveal?.path === path ? reveal : null}
+								navigation={navigation}
+								onBack={() => {
+									if (crumb?.from) land(crumb.from.path, crumb.from.line, null);
+								}}
+								onGoTo={(place, word, from) =>
+									land(place.path, place.line, {
+										text: word,
+										start: place.line,
+										end: place.line,
+										from: { path: diff.file.path, line: from },
+									})
+								}
 								summary={
 									summary.summary
 										? {
@@ -1035,7 +1083,7 @@ export function PRReviewModal({
 										base={pr.base}
 										head={detail.headSha}
 										badges={badges(diff.file.path, true)}
-										viewed={selected?.viewed ?? false}
+										viewed={selected ? selected.viewed : null}
 										view={() => {
 											if (selected) void actions.viewed(selected.path, !selected.viewed);
 										}}
@@ -1110,7 +1158,8 @@ function DiffHead({
 	path: string;
 	base: string;
 	head: string;
-	viewed: boolean;
+	/** Null for a file the PR did not change (spec/pull-requests-and-ci#pr-definition): it is not in the list. */
+	viewed: boolean | null;
 	view(): void;
 }) {
 	return (
@@ -1124,15 +1173,17 @@ function DiffHead({
 				{base}…{head.slice(0, 7)}
 			</small>
 			{layout}
-			<label className={styles.viewed}>
-				<Choice
-					type="checkbox"
-					label={`${t(locale, 'Viewed')} · ${path}`}
-					checked={viewed}
-					onChange={view}
-				/>
-				<span>{t(locale, 'Viewed')}</span>
-			</label>
+			{viewed !== null && (
+				<label className={styles.viewed}>
+					<Choice
+						type="checkbox"
+						label={`${t(locale, 'Viewed')} · ${path}`}
+						checked={viewed}
+						onChange={view}
+					/>
+					<span>{t(locale, 'Viewed')}</span>
+				</label>
+			)}
 		</div>
 	);
 }

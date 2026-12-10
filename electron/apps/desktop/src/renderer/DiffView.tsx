@@ -83,16 +83,12 @@ import {
 } from './PRThreads';
 import { ChangeCounts } from './ui/ChangeCounts';
 import { primaryKey } from './ui/primary-key';
-/** spec/editor-code-intelligence#diff-cmd-click: the UTF-16 column under the pointer within the clicked code line, or null outside it. */
-function diffColumn(event: { clientX: number; clientY: number; currentTarget: HTMLElement }) {
-	const text = event.currentTarget.querySelector<HTMLElement>('[data-code-line]');
-	const caret = document.caretPositionFromPoint?.(event.clientX, event.clientY);
-	if (!text || !caret || !text.contains(caret.offsetNode)) return null;
-	const range = document.createRange();
-	range.setStart(text, 0);
-	range.setEnd(caret.offsetNode, caret.offset);
-	return range.toString().length + 1;
-}
+import {
+	clearDefinitionLink,
+	diffColumn,
+	hoverDefinitionLink,
+	leaveDefinitionLink,
+} from './diff-definition-link';
 export type PRDiff = {
 	threads: PRThread[];
 	drafts: PRDraft[];
@@ -113,6 +109,7 @@ export function DiffView({
 	comments: taskComments,
 	pr,
 	highlight = null,
+	reveal = null,
 	banner = null,
 	head = null,
 	onReviewChanged,
@@ -128,6 +125,10 @@ export function DiffView({
 	/** spec/appearance#evolution-redesign: a compact file header of the host (the review modal's 32 px row) in place of the own header and sides line; a function gets the layout controls to place. */ head?:
 		ReactNode | ((layout: ReactNode) => ReactNode);
 	highlight?: { side: 'old' | 'new'; start: number; end: number } | null;
+	/** spec/pull-requests-and-ci#pr-definition: land on this new-side line exactly — out of its fold and scrolled to; a new `id` lands again. */ reveal?: {
+		line: number;
+		id: number;
+	} | null;
 	canOpenEditor?: boolean;
 	diff: FileDiff;
 	locale: Locale;
@@ -481,7 +482,8 @@ export function DiffView({
 				rowRange?.side,
 				rowRange?.end,
 				Boolean(draft),
-				draft?.editingId ?? null
+				draft?.editingId ?? null,
+				reveal?.line ?? null
 			),
 		[
 			diff,
@@ -492,6 +494,7 @@ export function DiffView({
 			rowRange?.end,
 			Boolean(draft),
 			draft?.editingId,
+			reveal?.line,
 		]
 	);
 	// spec/editor#change-marks: «Open diff» from the editor peek: the first changed row at or after that buffer line; a removed row
@@ -512,6 +515,17 @@ export function DiffView({
 		if (row) setHunkTarget(row.id);
 		setTask({ diffLineTarget: null });
 	}, [diffLineTarget, rows]);
+	// spec/pull-requests-and-ci#pr-definition: a definition or `Back to {file}` lands on its own line, not on the next change.
+	const revealed = useRef<number | null>(null);
+	useEffect(() => {
+		if (!reveal || revealed.current === reveal.id) return;
+		const row = rows.find(
+			(row) => !row.comment && !row.selection && lineAt(row, 'new') === reveal.line
+		);
+		if (!row) return;
+		revealed.current = reveal.id;
+		setHunkTarget(row.id);
+	}, [reveal?.id, rows]);
 	useEffect(
 		() =>
 			window.brigadir.onWorkspaceAction((action) => {
@@ -598,6 +612,7 @@ export function DiffView({
 		const actualSide = side === 'both' ? (line?.kind === 'removed' ? 'old' : 'new') : side;
 		const number = actualSide === 'old' ? line?.oldLine : line?.newLine;
 		const target = canOpenLine ? editorLine(line) : undefined;
+		const linkable = Boolean(actualSide === 'new' && line?.newLine && onDefinition);
 		return (
 			<DiffCode
 				line={line}
@@ -618,6 +633,18 @@ export function DiffView({
 						() => toastError(t(locale, 'Could not open the menu.'))
 					);
 				}}
+				onMouseMove={
+					linkable
+						? (event) =>
+								hoverDefinitionLink(
+									event,
+									line!.newLine!,
+									line!.text,
+									syntaxLanguage(diff.file.path)
+								)
+						: undefined
+				}
+				onMouseLeave={linkable ? (event) => leaveDefinitionLink(event.currentTarget) : undefined}
 				onMouseDown={(event) => {
 					if (
 						primaryKey(event) &&
@@ -628,12 +655,13 @@ export function DiffView({
 						line?.newLine &&
 						onDefinition
 					) {
-						const column = diffColumn(event);
+						const column = diffColumn(event.currentTarget, event.clientX, event.clientY);
 						if (
 							column !== null &&
 							codeWordAt(line.text, column - 1, syntaxLanguage(diff.file.path))
 						) {
 							event.preventDefault();
+							clearDefinitionLink();
 							onDefinition(line.newLine, column, line.text);
 						}
 					}

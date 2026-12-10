@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
 	t,
 	type AgentTask,
@@ -45,8 +45,15 @@ export function PRDiffView({
 	onJumpToSource,
 	head,
 	highlight: landing,
+	reveal,
+	navigation,
 	summary,
 }: {
+	/** spec/pull-requests-and-ci#pr-definition: the exact line a definition or `Back to {file}` lands on. */ reveal?: {
+		line: number;
+		id: number;
+	} | null;
+	/** Grows with each navigation of the host: a definition still being looked up for an earlier click is dropped. */ navigation?: number;
 	/** spec/appearance#evolution-redesign: the review modal's summary markers on this file. */ summary?: PRDiff['summary'];
 	/** spec/appearance#evolution-redesign: the review modal's compact file row in place of the diff header; a function places the layout controls. */ head?:
 		ReactNode | ((layout: ReactNode) => ReactNode);
@@ -168,6 +175,16 @@ export function PRDiffView({
 			places: PRDefinitionPlace[];
 			truncated: boolean;
 		} | null>(null);
+	// The latest action wins: another file, a summary link or a list pick drops a lookup still under way.
+	useEffect(() => {
+		request.current++;
+	}, [navigation]);
+	useEffect(
+		() => () => {
+			request.current++;
+		},
+		[]
+	);
 	const definition = onGoTo
 		? (line: number, column: number, text: string) => {
 				const id = ++request.current;
@@ -248,6 +265,7 @@ export function PRDiffView({
 								summary,
 							}
 				}
+				reveal={reveal ?? null}
 				highlight={
 					landing
 						? { side: 'new', ...landing }
